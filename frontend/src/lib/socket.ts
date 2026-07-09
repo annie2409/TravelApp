@@ -5,7 +5,7 @@ let socket: Socket | null = null;
 
 export function getSocket(): Socket {
   if (!socket) {
-    socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000', {
+    socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000', {
       autoConnect: false,
       auth: { token: typeof window !== 'undefined' ? localStorage.getItem('ws_token') : '' },
     });
@@ -19,7 +19,7 @@ export function connectSocket(token: string): Socket {
     return socket;
   }
   if (socket) socket.disconnect();
-  socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000', {
+  socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000', {
     auth: { token },
   });
   (socket as any).token = token;
