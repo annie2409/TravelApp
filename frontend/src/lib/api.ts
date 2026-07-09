@@ -35,6 +35,8 @@ export const authApi = {
   login: (data: { email: string; password: string }) =>
     api.post('/api/auth/login', data),
   me: () => api.get('/api/auth/me'),
+  updateProfile: (data: { email: string; name: string; avatar: string | null; password?: string }) =>
+    api.put('/api/auth/profile', data),
 };
 
 // --- Trips ---

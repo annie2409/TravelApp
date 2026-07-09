@@ -1,14 +1,8 @@
 'use client';
 // src/components/map/PlaceSearch.tsx
 import { useEffect, useRef, useState } from 'react';
-import { Loader } from '@googlemaps/js-api-loader';
 import { PlaceResult } from '@/types';
-
-const loader = new Loader({
-  apiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
-  version: 'weekly',
-  libraries: ['places'],
-});
+import { googleMapsLoader } from '@/lib/maps';
 
 interface Props {
   onSelect: (place: PlaceResult) => void;
@@ -27,7 +21,7 @@ export default function PlaceSearch({ onSelect, value, onChange, placeholder = '
 
   const initAutocomplete = async () => {
     try {
-      await loader.load();
+      await googleMapsLoader.load();
       if (!inputRef.current) return;
 
       autocompleteRef.current = new google.maps.places.Autocomplete(inputRef.current, {

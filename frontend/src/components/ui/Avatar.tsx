@@ -39,6 +39,7 @@ export default function Avatar({ name, avatar, size = 'md', className = '' }: Pr
       <img
         src={avatar}
         alt={name}
+        title={name}
         className={`${sizes[size]} rounded-full object-cover ${className}`}
       />
     );

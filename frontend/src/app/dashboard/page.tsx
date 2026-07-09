@@ -10,6 +10,7 @@ import CreateTripModal from '@/components/ui/CreateTripModal';
 import JoinTripModal from '@/components/ui/JoinTripModal';
 import NotificationBell from '@/components/ui/NotificationBell';
 import Avatar from '@/components/ui/Avatar';
+import ProfileModal from '@/components/ui/ProfileModal';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function DashboardPage() {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [showCreate, setShowCreate] = useState(false);
   const [showJoin, setShowJoin] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => { hydrate(); }, []);
@@ -62,10 +64,13 @@ export default function DashboardPage() {
           </div>
           <div className="flex items-center gap-3">
             <NotificationBell />
-            <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-              <Avatar name={user.name} size="sm" />
+            <button
+              onClick={() => setShowProfile(true)}
+              className="flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:opacity-85 transition-opacity"
+            >
+              <Avatar name={user.name} avatar={user.avatar} size="sm" />
               <span className="hidden sm:inline">{user.name}</span>
-            </div>
+            </button>
             <button onClick={clearAuth} className="btn-ghost text-xs px-3 py-1.5">
               Sign out
             </button>
@@ -140,6 +145,9 @@ export default function DashboardPage() {
           onClose={() => setShowJoin(false)}
           onJoined={(tripId) => { router.push(`/trip/${tripId}`); }}
         />
+      )}
+      {showProfile && (
+        <ProfileModal onClose={() => setShowProfile(false)} />
       )}
     </div>
   );

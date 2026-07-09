@@ -1,6 +1,7 @@
 'use client';
 // src/components/ui/NotificationBell.tsx
 import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
 import { notificationsApi } from '@/lib/api';
 import { useTripStore } from '@/lib/stores/tripStore';
@@ -13,11 +14,24 @@ const typeIcons: Record<string, string> = {
 };
 
 export default function NotificationBell() {
-  const { notifications, markAllRead } = useTripStore();
+  const router = useRouter();
+  const { notifications, setNotifications, markRead, markAllRead } = useTripStore();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   const unread = notifications.filter(n => !n.read).length;
+
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      try {
+        const res = await notificationsApi.list();
+        setNotifications(res.data);
+      } catch (err) {
+        console.error('Error fetching notifications:', err);
+      }
+    };
+    fetchNotifications();
+  }, [setNotifications]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -34,6 +48,31 @@ export default function NotificationBell() {
         await notificationsApi.readAll();
         markAllRead();
       } catch {}
+    }
+  };
+
+  const handleNotificationClick = async (n: any) => {
+    setOpen(false);
+
+    if (!n.read) {
+      try {
+        await notificationsApi.read(n.id);
+        markRead(n.id);
+      } catch (err) {
+        console.error('Failed to mark notification as read:', err);
+      }
+    }
+
+    if (n.tripId) {
+      if (n.type === 'NEW_MESSAGE') {
+        router.push(`/trip/${n.tripId}?tab=chat`);
+      } else if (n.type === 'ACTIVITY_ADDED' || n.type === 'ITINERARY_EDITED') {
+        router.push(`/trip/${n.tripId}?tab=itinerary`);
+      } else {
+        router.push(`/trip/${n.tripId}`);
+      }
+    } else {
+      router.push('/dashboard');
     }
   };
 
@@ -71,7 +110,8 @@ export default function NotificationBell() {
               notifications.slice(0, 20).map(n => (
                 <div
                   key={n.id}
-                  className={`flex items-start gap-3 px-4 py-3 border-b border-[var(--border)] last:border-0 hover:bg-ink-800/50 transition-colors ${
+                  onClick={() => handleNotificationClick(n)}
+                  className={`flex items-start gap-3 px-4 py-3 border-b border-[var(--border)] last:border-0 hover:bg-ink-800/50 cursor-pointer transition-colors ${
                     !n.read ? 'bg-sand-500/5' : ''
                   }`}
                 >

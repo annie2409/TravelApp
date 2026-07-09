@@ -11,16 +11,19 @@ const router = Router();
 const ItemSchema = z.object({
   tripId: z.string(),
   title: z.string().min(1),
-  location: z.string().optional(),
-  lat: z.number().optional(),
-  lng: z.number().optional(),
-  placeId: z.string().optional(),
-  date: z.string().optional(),
-  startTime: z.string().optional(),
-  endTime: z.string().optional(),
-  notes: z.string().optional(),
+  location: z.string().nullable().optional(),
+  lat: z.number().nullable().optional(),
+  lng: z.number().nullable().optional(),
+  placeId: z.string().nullable().optional(),
+  date: z.string().nullable().optional(),
+  startTime: z.string().nullable().optional(),
+  endTime: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
   order: z.number().optional(),
   dayIndex: z.number().optional(),
+  category: z.string().nullable().optional(),
+  budget: z.number().nullable().optional(),
+  status: z.string().nullable().optional(),
 });
 
 // Get all itinerary items for a trip

@@ -1,238 +1,206 @@
 'use client';
-// src/components/map/MapComponent.tsx
-import { useEffect, useRef, useState } from 'react';
-import { Loader } from '@googlemaps/js-api-loader';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { ItineraryItem } from '@/types';
+import { GoogleMap, useJsApiLoader, Marker, InfoWindow } from '@react-google-maps/api';
+import { useTripStore } from '@/lib/stores/tripStore';
 
 interface Props {
   items: ItineraryItem[];
   tripId: string;
 }
 
-const loader = new Loader({
-  apiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
-  version: 'weekly',
-  libraries: ['places', 'geometry'],
-});
+const CATEGORY_COLORS: Record<string, string> = {
+  Attraction: '#9d77f3', // purple
+  Food: '#f38e4a',       // orange
+  Hotel: '#4a8df3',      // blue
+  Shopping: '#f36fa9',   // pink
+  Transport: '#2cbda1',  // green
+  Other: '#6b7280',      // gray
+};
+
+const mapContainerStyle = {
+  width: '100%',
+  height: '100%',
+};
 
 export default function MapComponent({ items }: Props) {
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
-  const directionsRendererRef = useRef<google.maps.DirectionsRenderer | null>(null);
-  const [showRoute, setShowRoute] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [selectedItem, setSelectedItem] = useState<ItineraryItem | null>(null);
+  const { isLoaded } = useJsApiLoader({
+    id: 'google-map-script',
+    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
+    libraries: ['places', 'geometry'] as any,
+  });
 
-  const locatedItems = items.filter(i => i.lat && i.lng);
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const [selectedMarker, setSelectedMarker] = useState<ItineraryItem | null>(null);
 
-  useEffect(() => {
-    initMap();
-  }, []);
+  const focusedItemId = useTripStore(s => s.focusedItemId);
+  const setFocusedItemId = useTripStore(s => s.setFocusedItemId);
 
-  useEffect(() => {
-    if (mapInstanceRef.current) updateMarkers();
+  const locatedItems = useMemo(() => {
+    return items.filter(i => i.lat !== undefined && i.lat !== null && i.lng !== undefined && i.lng !== null);
   }, [items]);
 
-  useEffect(() => {
-    if (mapInstanceRef.current) {
-      if (showRoute) drawRoute();
-      else clearRoute();
-    }
-  }, [showRoute, items]);
-
-  const initMap = async () => {
-    try {
-      await loader.load();
-      if (!mapRef.current) return;
-
-      const defaultCenter = locatedItems.length > 0
-        ? { lat: locatedItems[0].lat!, lng: locatedItems[0].lng! }
-        : { lat: 48.8566, lng: 2.3522 }; // Paris default
-
-      mapInstanceRef.current = new google.maps.Map(mapRef.current, {
-        center: defaultCenter,
-        zoom: 12,
-        styles: darkMapStyles,
-        disableDefaultUI: false,
-        zoomControl: true,
-        streetViewControl: false,
-        mapTypeControl: false,
-        fullscreenControl: false,
-      });
-
-      directionsRendererRef.current = new google.maps.DirectionsRenderer({
-        map: mapInstanceRef.current,
-        suppressMarkers: false,
-        polylineOptions: { strokeColor: '#c5aa82', strokeWeight: 3 },
-      });
-
-      updateMarkers();
-      setIsLoading(false);
-    } catch (e) {
-      console.error('Maps failed to load', e);
-      setIsLoading(false);
-    }
-  };
-
-  const updateMarkers = () => {
-    // Clear existing markers
-    markersRef.current.forEach(m => m.setMap(null));
-    markersRef.current = [];
-
-    if (!mapInstanceRef.current) return;
-
-    const bounds = new google.maps.LatLngBounds();
-
-    locatedItems.forEach((item, idx) => {
-      const position = { lat: item.lat!, lng: item.lng! };
-      bounds.extend(position);
-
-      const marker = new google.maps.Marker({
-        position,
-        map: mapInstanceRef.current!,
-        title: item.title,
-        label: {
-          text: String(idx + 1),
-          color: '#0d0b09',
-          fontWeight: 'bold',
-          fontSize: '11px',
-        },
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 14,
-          fillColor: '#c5aa82',
-          fillOpacity: 1,
-          strokeColor: '#0d0b09',
-          strokeWeight: 2,
-        },
-      });
-
-      const infoWindow = new google.maps.InfoWindow({
-        content: `
-          <div style="background:#221e1a;color:#f5f4f2;padding:10px 12px;border-radius:8px;min-width:160px;font-family:sans-serif;">
-            <div style="font-weight:600;font-size:13px;margin-bottom:4px;">${item.title}</div>
-            ${item.location ? `<div style="font-size:11px;color:#ada69a;">${item.location}</div>` : ''}
-            ${item.startTime ? `<div style="font-size:11px;color:#ada69a;margin-top:4px;">⏰ ${item.startTime}</div>` : ''}
-          </div>
-        `,
-      });
-
-      marker.addListener('click', () => {
-        infoWindow.open(mapInstanceRef.current!, marker);
-        setSelectedItem(item);
-      });
-
-      markersRef.current.push(marker);
-    });
-
+  const defaultCenter = useMemo(() => {
     if (locatedItems.length > 0) {
-      mapInstanceRef.current!.fitBounds(bounds, { padding: 60 });
+      return { lat: locatedItems[0].lat!, lng: locatedItems[0].lng! };
     }
+    return { lat: 35.6762, lng: 139.6503 }; // Tokyo default fallback
+  }, [locatedItems]);
+
+  // Focus map on selected activity when redirected
+  useEffect(() => {
+    if (isLoaded && mapRef.current && focusedItemId) {
+      const item = locatedItems.find(i => i.id === focusedItemId);
+      if (item && item.lat !== undefined && item.lat !== null && item.lng !== undefined && item.lng !== null) {
+        mapRef.current.panTo({ lat: item.lat, lng: item.lng });
+        mapRef.current.setZoom(16);
+        setSelectedMarker(item);
+        setFocusedItemId(null);
+      }
+    }
+  }, [isLoaded, focusedItemId, locatedItems, setFocusedItemId]);
+
+  // Adjust zoom & fit bounds when items are loaded
+  useEffect(() => {
+    if (isLoaded && mapRef.current && locatedItems.length > 0) {
+      const bounds = new window.google.maps.LatLngBounds();
+      locatedItems.forEach(item => {
+        bounds.extend({ lat: item.lat!, lng: item.lng! });
+      });
+      mapRef.current.fitBounds(bounds);
+      
+      // If only one item, don't zoom in too close
+      if (locatedItems.length === 1) {
+        mapRef.current.setZoom(14);
+      }
+    }
+  }, [isLoaded, locatedItems]);
+
+  const handleMapLoad = (map: google.maps.Map) => {
+    mapRef.current = map;
   };
 
-  const drawRoute = async () => {
-    if (locatedItems.length < 2 || !directionsRendererRef.current) return;
-
-    const directionsService = new google.maps.DirectionsService();
-    const waypoints = locatedItems.slice(1, -1).map(item => ({
-      location: { lat: item.lat!, lng: item.lng! },
-      stopover: true,
-    }));
-
-    const request: google.maps.DirectionsRequest = {
-      origin: { lat: locatedItems[0].lat!, lng: locatedItems[0].lng! },
-      destination: {
-        lat: locatedItems[locatedItems.length - 1].lat!,
-        lng: locatedItems[locatedItems.length - 1].lng!,
-      },
-      waypoints,
-      travelMode: google.maps.TravelMode.DRIVING,
-      optimizeWaypoints: false,
+  const getMarkerIcon = (category?: string | null) => {
+    if (typeof window === 'undefined' || !window.google) return undefined;
+    const color = CATEGORY_COLORS[category || 'Attraction'] || CATEGORY_COLORS.Other;
+    return {
+      path: window.google.maps.SymbolPath.CIRCLE,
+      scale: 12,
+      fillColor: color,
+      fillOpacity: 1,
+      strokeColor: '#ffffff',
+      strokeWeight: 2,
     };
+  };
 
-    try {
-      const result = await directionsService.route(request);
-      directionsRendererRef.current.setDirections(result);
-    } catch (e) {
-      console.error('Directions failed', e);
+  const getMapsUrl = (item: ItineraryItem) => {
+    if (item.placeId) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location || '')}&query_place_id=${item.placeId}`;
     }
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location || '')}`;
   };
 
-  const clearRoute = () => {
-    directionsRendererRef.current?.setDirections({ routes: [] } as any);
-    updateMarkers();
-  };
+  if (!isLoaded) {
+    return (
+      <div className="w-full h-[520px] bg-[var(--bg-card)] rounded-2xl flex items-center justify-center border border-[var(--border)]">
+        <div className="w-8 h-8 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
       {/* Controls */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="section-title">Map</h2>
-          <p className="text-sm text-[var(--text-muted)] mt-0.5">
-            {locatedItems.length} location{locatedItems.length !== 1 ? 's' : ''} mapped
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          {locatedItems.length >= 2 && (
-            <label className="flex items-center gap-2 cursor-pointer">
-              <span className="text-sm text-[var(--text-secondary)]">Show route</span>
-              <div
-                onClick={() => setShowRoute(v => !v)}
-                className={`w-10 h-5 rounded-full transition-colors duration-200 ${showRoute ? 'bg-sand-500' : 'bg-ink-700'} relative`}
-              >
-                <div className={`w-4 h-4 bg-white rounded-full absolute top-0.5 transition-transform duration-200 ${showRoute ? 'translate-x-5' : 'translate-x-0.5'}`} />
+      <div>
+        <h2 className="text-xl font-bold text-[#2c3a37] tracking-tight">Interactive Trip Map</h2>
+        <p className="text-xs text-[var(--text-muted)] mt-0.5">
+          {locatedItems.length} activity location{locatedItems.length !== 1 ? 's' : ''} mapped
+        </p>
+      </div>
+
+      {/* Map Container */}
+      <div className="relative rounded-2xl overflow-hidden border border-[var(--border)] h-[520px] bg-white">
+        <GoogleMap
+          mapContainerStyle={mapContainerStyle}
+          center={defaultCenter}
+          zoom={12}
+          onLoad={handleMapLoad}
+          options={{
+            disableDefaultUI: false,
+            zoomControl: true,
+            streetViewControl: false,
+            mapTypeControl: false,
+            fullscreenControl: false,
+          }}
+        >
+          {locatedItems.map(item => (
+            <Marker
+              key={item.id}
+              position={{ lat: item.lat!, lng: item.lng! }}
+              onClick={() => setSelectedMarker(item)}
+              icon={getMarkerIcon(item.category)}
+              title={item.title}
+            />
+          ))}
+
+          {selectedMarker && (
+            <InfoWindow
+              position={{ lat: selectedMarker.lat!, lng: selectedMarker.lng! }}
+              onCloseClick={() => setSelectedMarker(null)}
+            >
+              <div className="p-2 min-w-[200px] text-[var(--text-primary)]">
+                <h4 className="font-bold text-sm text-[#2c3a37] leading-snug mb-1">{selectedMarker.title}</h4>
+                <p className="text-[10px] text-[var(--text-muted)] leading-tight mb-2">{selectedMarker.location}</p>
+                <p className="text-[10px] text-[var(--text-secondary)] font-semibold mb-3">
+                  ⏰ {selectedMarker.startTime ? `${selectedMarker.startTime}${selectedMarker.endTime ? ` – ${selectedMarker.endTime}` : ''}` : 'All Day'}
+                </p>
+                <a
+                  href={getMapsUrl(selectedMarker)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[10px] font-bold text-white bg-sand-400 hover:bg-sand-300 px-3 py-1.5 rounded-lg transition-all"
+                >
+                  📍 Open in Maps
+                </a>
               </div>
-            </label>
+            </InfoWindow>
           )}
-        </div>
-      </div>
+        </GoogleMap>
 
-      {/* Map container */}
-      <div className="relative rounded-2xl overflow-hidden border border-[var(--border)]" style={{ height: '520px' }}>
-        {isLoading && (
-          <div className="absolute inset-0 bg-[var(--bg-card)] flex items-center justify-center z-10">
-            <div className="w-8 h-8 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
-          </div>
-        )}
-        <div ref={mapRef} className="w-full h-full" />
-
-        {locatedItems.length === 0 && !isLoading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-[var(--bg-card)]/80 backdrop-blur-sm">
-            <div className="text-center">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-sand-500 mx-auto mb-3">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
-              </svg>
-              <p className="text-sm text-[var(--text-muted)]">Add activities with locations to see them on the map</p>
-            </div>
+        {locatedItems.length === 0 && (
+          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-white/95 backdrop-blur-sm border border-[var(--border)] px-4 py-2.5 rounded-xl shadow-lg pointer-events-none z-10 flex items-center gap-2">
+            <span className="text-sm">📍</span>
+            <p className="text-[11px] text-[#2c3a37] font-bold tracking-tight">No activity locations mapped yet. Add locations to see them here.</p>
           </div>
         )}
       </div>
 
-      {/* Location list */}
+      {/* Actionable List under map */}
       {locatedItems.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
           {locatedItems.map((item, idx) => (
             <button
               key={item.id}
               onClick={() => {
-                setSelectedItem(item);
-                mapInstanceRef.current?.panTo({ lat: item.lat!, lng: item.lng! });
-                mapInstanceRef.current?.setZoom(15);
+                setSelectedMarker(item);
+                mapRef.current?.panTo({ lat: item.lat!, lng: item.lng! });
+                mapRef.current?.setZoom(15);
               }}
               className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
-                selectedItem?.id === item.id
+                selectedMarker?.id === item.id
                   ? 'border-sand-500 bg-sand-500/10'
-                  : 'border-[var(--border)] hover:border-[var(--border-light)] bg-[var(--bg-card)]'
+                  : 'border-[var(--border)] hover:border-[var(--border-light)] bg-[var(--bg-card)] bg-white'
               }`}
             >
-              <div className="w-6 h-6 rounded-full bg-sand-500 text-ink-950 text-xs font-bold flex items-center justify-center flex-shrink-0">
+              <div
+                style={{ backgroundColor: CATEGORY_COLORS[item.category || 'Attraction'] || CATEGORY_COLORS.Other }}
+                className="w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0"
+              >
                 {idx + 1}
               </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-[var(--text-primary)] truncate">{item.title}</p>
-                <p className="text-xs text-[var(--text-muted)] truncate">{item.location}</p>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-[#2c3a37] truncate">{item.title}</p>
+                <p className="text-[10px] text-[var(--text-muted)] truncate">{item.location}</p>
               </div>
             </button>
           ))}
@@ -241,19 +209,3 @@ export default function MapComponent({ items }: Props) {
     </div>
   );
 }
-
-const darkMapStyles: google.maps.MapTypeStyle[] = [
-  { elementType: 'geometry', stylers: [{ color: '#1a1714' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#1a1714' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#ada69a' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2a2520' }] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#221e1a' }] },
-  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#3a342e' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0c2340' }] },
-  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#221e1a' }] },
-  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#5f5650' }] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#1a2a1a' }] },
-  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#2a2520' }] },
-  { featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{ color: '#3a342e' }] },
-  { featureType: 'administrative.land_parcel', elementType: 'labels.text.fill', stylers: [{ color: '#5f5650' }] },
-];

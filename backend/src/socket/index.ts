@@ -34,7 +34,11 @@ export function initSocket(httpServer: HttpServer) {
       });
       if (!user) return next(new Error('User not found'));
 
-      (socket as any).user = user;
+      (socket as any).user = {
+        userId: user.id,
+        name: user.name,
+        avatar: user.avatar,
+      };
       next();
     } catch {
       next(new Error('Invalid token'));
@@ -52,14 +56,17 @@ export function initSocket(httpServer: HttpServer) {
 
     // Join trip room
     socket.on('trip:join', async (tripId: string) => {
+      console.log(`[Socket Server] User ${user.name} (${user.userId}) requesting to join room trip:${tripId}`);
       const member = await prisma.tripMember.findFirst({
         where: { tripId, userId: user.userId },
       });
       if (!member) {
+        console.warn(`[Socket Server] User ${user.name} (${user.userId}) is NOT a member of trip ${tripId}. Join request rejected.`);
         socket.emit('error', { message: 'Not a member of this trip' });
         return;
       }
       socket.join(`trip:${tripId}`);
+      console.log(`[Socket Server] User ${user.name} successfully joined room trip:${tripId}`);
       socket.to(`trip:${tripId}`).emit('presence:joined', {
         userId: user.userId,
         name: user.name,
@@ -71,17 +78,20 @@ export function initSocket(httpServer: HttpServer) {
       const onlineUsers = roomSockets
         .map(s => connectedUsers.get(s.id))
         .filter(Boolean);
+      console.log(`[Socket Server] Broadcasting online presence user list:`, onlineUsers.map(u => u?.name));
       socket.emit('presence:online', onlineUsers);
     });
 
     // Leave trip room
     socket.on('trip:leave', (tripId: string) => {
+      console.log(`[Socket Server] User ${user.name} (${user.userId}) leaving room trip:${tripId}`);
       socket.leave(`trip:${tripId}`);
       socket.to(`trip:${tripId}`).emit('presence:left', { userId: user.userId });
     });
 
     // Real-time chat via socket
     socket.on('chat:send', async (data: { tripId: string; content: string }) => {
+      console.log(`[Socket Server] User ${user.name} (${user.userId}) sending message to trip ${data.tripId}: "${data.content}"`);
       if (!data.content?.trim()) return;
 
       try {
@@ -96,12 +106,14 @@ export function initSocket(httpServer: HttpServer) {
           },
         });
 
+        console.log(`[Socket Server] Message created in DB: ${message.id}. Broadcasting 'chat:message' to room trip:${data.tripId}...`);
         io.to(`trip:${data.tripId}`).emit('chat:message', message);
 
         // Notify offline members
         const members = await prisma.tripMember.findMany({
           where: { tripId: data.tripId, userId: { not: user.userId } },
         });
+        console.log(`[Socket Server] Creating notifications for offline members. Member count:`, members.length);
         for (const member of members) {
           await prisma.notification.create({
             data: {
@@ -111,11 +123,12 @@ export function initSocket(httpServer: HttpServer) {
               message: `${user.name}: ${data.content.substring(0, 60)}`,
             },
           }).then(notif => {
+            console.log(`[Socket Server] Sending 'notification:new' to user:${member.userId}`);
             io.to(`user:${member.userId}`).emit('notification:new', notif);
           });
         }
       } catch (err) {
-        console.error('Chat send error:', err);
+        console.error('[Socket Server] Chat send error:', err);
       }
     });
 

@@ -104,6 +104,9 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
   const myVote = s.votes.find(v => v.userId === currentUserId);
   const isOwn = s.userId === currentUserId;
 
+  const upvoters = s.votes.filter(v => v.value === 1).map(v => v.user);
+  const downvoters = s.votes.filter(v => v.value === -1).map(v => v.user);
+
   return (
     <div className="card p-4 flex items-start gap-4 hover:border-[var(--border-light)] transition-all animate-slide-up">
       {/* Rank */}
@@ -134,7 +137,7 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
             )}
           </div>
           {isOwn && (
-            <button onClick={() => onDelete(s.id)} className="p-1.5 rounded-lg hover:bg-red-950/40 text-[var(--text-muted)] hover:text-red-400 transition-colors">
+            <button onClick={() => onDelete(s.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-[var(--text-muted)] hover:text-red-600 transition-colors">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/>
               </svg>
@@ -142,40 +145,71 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
           )}
         </div>
 
-        <div className="flex items-center justify-between mt-3">
-          <div className="flex items-center gap-1">
-            <Avatar name={s.user.name} size="xs" />
-            <span className="text-xs text-[var(--text-muted)]">{s.user.name}</span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-4 pt-3 border-t border-[var(--border)]">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Suggested by:</span>
+            <Avatar name={s.user.name} avatar={s.user.avatar} size="xs" />
+            <span className="text-xs font-medium text-[var(--text-secondary)]">{s.user.name}</span>
           </div>
 
           {/* Vote buttons */}
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-3">
+            {/* Downvote Button */}
             <button
               onClick={() => onVote(s.id, -1)}
               disabled={isVoting}
-              className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all text-sm ${
+              className={`flex items-center gap-2 px-2.5 py-1 rounded-xl transition-all border text-xs font-semibold ${
                 myVote?.value === -1
-                  ? 'bg-red-900/40 text-red-400'
-                  : 'hover:bg-red-950/30 text-[var(--text-muted)] hover:text-red-400'
+                  ? 'bg-[#fdf2f0] text-[#c96a59] border-[#F2C3B9]'
+                  : 'bg-ink-850 hover:bg-[#fdf2f0] text-[var(--text-muted)] hover:text-[#c96a59] border-transparent'
               }`}
             >
-              ↓
+              <span className="text-sm font-semibold">↓</span>
+              {downvoters.length > 0 && (
+                <div className="flex items-center gap-1.5 border-l border-[var(--border)] pl-1.5">
+                  <span className="text-[11px] font-bold">{downvoters.length}</span>
+                  <div className="flex -space-x-1 overflow-hidden">
+                    {downvoters.map(user => (
+                      <Avatar
+                        key={user.id}
+                        name={user.name}
+                        avatar={user.avatar}
+                        size="xs"
+                        className="ring-1 ring-[var(--bg-card)]"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
             </button>
-            <span className={`text-sm font-bold w-6 text-center ${
-              s.score > 0 ? 'text-green-400' : s.score < 0 ? 'text-red-400' : 'text-[var(--text-muted)]'
-            }`}>
-              {s.score}
-            </span>
+
+            {/* Upvote Button */}
             <button
               onClick={() => onVote(s.id, 1)}
               disabled={isVoting}
-              className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all text-sm ${
+              className={`flex items-center gap-2 px-2.5 py-1 rounded-xl transition-all border text-xs font-semibold ${
                 myVote?.value === 1
-                  ? 'bg-green-900/40 text-green-400'
-                  : 'hover:bg-green-950/30 text-[var(--text-muted)] hover:text-green-400'
+                  ? 'bg-[#eef5f4] text-[#557f79] border-[#97B3AE]'
+                  : 'bg-ink-850 hover:bg-[#eef5f4] text-[var(--text-muted)] hover:text-[#557f79] border-transparent'
               }`}
             >
-              ↑
+              {upvoters.length > 0 && (
+                <div className="flex items-center gap-1.5 border-r border-[var(--border)] pr-1.5">
+                  <div className="flex -space-x-1 overflow-hidden">
+                    {upvoters.map(user => (
+                      <Avatar
+                        key={user.id}
+                        name={user.name}
+                        avatar={user.avatar}
+                        size="xs"
+                        className="ring-1 ring-[var(--bg-card)]"
+                      />
+                    ))}
+                  </div>
+                  <span className="text-[11px] font-bold">{upvoters.length}</span>
+                </div>
+              )}
+              <span className="text-sm font-semibold">↑</span>
             </button>
           </div>
         </div>

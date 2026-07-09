@@ -8,6 +8,7 @@ interface AuthState {
   token: string | null;
   isLoading: boolean;
   setAuth: (user: User, token: string) => void;
+  setUser: (user: User) => void;
   clearAuth: () => void;
   hydrate: () => void;
 }
@@ -23,6 +24,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     connectSocket(token);
     set({ user, token, isLoading: false });
   },
+
+  setUser: (user) => set({ user }),
 
   clearAuth: () => {
     localStorage.removeItem('ws_token');

@@ -28,6 +28,7 @@ export default function ChatPanel({ tripId, userId, userName }: Props) {
   const sendMessage = () => {
     const content = input.trim();
     if (!content) return;
+    console.log("[ChatPanel] Sending message via socket.emit('chat:send'):", content);
     socket.emit('chat:send', { tripId, content });
     setInput('');
     // Stop typing indicator

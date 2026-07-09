@@ -5,25 +5,41 @@ import { itineraryApi } from '@/lib/api';
 import PlaceSearch from '@/components/map/PlaceSearch';
 import { PlaceResult } from '@/types';
 import Modal from '@/components/ui/Modal';
+import { useTripStore } from '@/lib/stores/tripStore';
 
 interface Props {
   tripId: string;
   dayIndex: number;
   defaultOrder: number;
+  prefilledStartTime?: string;
+  prefilledEndTime?: string;
+  prefilledDate?: string;
   onClose: () => void;
 }
 
-export default function AddItemModal({ tripId, dayIndex, defaultOrder, onClose }: Props) {
+export default function AddItemModal({
+  tripId,
+  dayIndex,
+  defaultOrder,
+  prefilledStartTime,
+  prefilledEndTime,
+  prefilledDate,
+  onClose,
+}: Props) {
+  const { addItem } = useTripStore();
   const [form, setForm] = useState({
     title: '',
     location: '',
     lat: undefined as number | undefined,
     lng: undefined as number | undefined,
     placeId: '',
-    date: '',
-    startTime: '',
-    endTime: '',
+    date: prefilledDate || '',
+    startTime: prefilledStartTime || '',
+    endTime: prefilledEndTime || '',
     notes: '',
+    category: 'Attraction',
+    budget: 0,
+    status: 'Planned',
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -44,12 +60,13 @@ export default function AddItemModal({ tripId, dayIndex, defaultOrder, onClose }
     if (!form.title.trim()) return setError('Title is required');
     setLoading(true);
     try {
-      await itineraryApi.create({
+      const res = await itineraryApi.create({
         tripId,
         dayIndex,
         order: defaultOrder,
         ...form,
       });
+      addItem(res.data);
       onClose();
     } catch {
       setError('Failed to add activity');
@@ -108,6 +125,47 @@ export default function AddItemModal({ tripId, dayIndex, defaultOrder, onClose }
               value={form.endTime}
               onChange={e => setForm(f => ({ ...f, endTime: e.target.value }))}
             />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-3">
+          <div>
+            <label className="label">Category</label>
+            <select
+              className="input pr-8"
+              value={form.category}
+              onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+            >
+              <option value="Attraction">Attraction</option>
+              <option value="Food">Food</option>
+              <option value="Hotel">Hotel</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Transport">Transport</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label className="label">Budget ($)</label>
+            <input
+              className="input"
+              type="number"
+              min="0"
+              step="any"
+              value={form.budget || ''}
+              onChange={e => setForm(f => ({ ...f, budget: parseFloat(e.target.value) || 0 }))}
+            />
+          </div>
+          <div>
+            <label className="label">Status</label>
+            <select
+              className="input pr-8"
+              value={form.status}
+              onChange={e => setForm(f => ({ ...f, status: e.target.value }))}
+            >
+              <option value="Planned">Planned</option>
+              <option value="Booked">Booked</option>
+              <option value="Completed">Completed</option>
+            </select>
           </div>
         </div>
 

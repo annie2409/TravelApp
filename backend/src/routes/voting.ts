@@ -23,7 +23,13 @@ router.get('/trip/:tripId', async (req: AuthRequest, res: Response) => {
     where: { tripId: req.params.tripId },
     include: {
       user: { select: { id: true, name: true, avatar: true } },
-      votes: { select: { userId: true, value: true } },
+      votes: {
+        select: {
+          userId: true,
+          value: true,
+          user: { select: { id: true, name: true, avatar: true } },
+        },
+      },
     },
     orderBy: { score: 'desc' },
   });
@@ -38,7 +44,13 @@ router.post('/', async (req: AuthRequest, res: Response) => {
       data: { ...data, userId: req.userId! },
       include: {
         user: { select: { id: true, name: true, avatar: true } },
-        votes: { select: { userId: true, value: true } },
+        votes: {
+          select: {
+            userId: true,
+            value: true,
+            user: { select: { id: true, name: true, avatar: true } },
+          },
+        },
       },
     });
     io.to(`trip:${data.tripId}`).emit('voting:suggestion_added', suggestion);
@@ -89,7 +101,13 @@ router.post('/:id/vote', async (req: AuthRequest, res: Response) => {
     data: { score: { increment: scoreDelta } },
     include: {
       user: { select: { id: true, name: true, avatar: true } },
-      votes: { select: { userId: true, value: true } },
+      votes: {
+        select: {
+          userId: true,
+          value: true,
+          user: { select: { id: true, name: true, avatar: true } },
+        },
+      },
     },
   });
 

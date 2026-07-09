@@ -33,11 +33,18 @@ interface TripState {
   notifications: Notification[];
   setNotifications: (n: Notification[]) => void;
   addNotification: (n: Notification) => void;
+  markRead: (id: string) => void;
   markAllRead: () => void;
 
   // Typing
   typingUsers: { userId: string; name: string }[];
   setTyping: (userId: string, name: string, isTyping: boolean) => void;
+
+  // Active Tab & Focused Map Marker
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
+  focusedItemId: string | null;
+  setFocusedItemId: (id: string | null) => void;
 
   reset: () => void;
 }
@@ -49,9 +56,14 @@ export const useTripStore = create<TripState>((set) => ({
   onlineUsers: [],
   notifications: [],
   typingUsers: [],
+  activeTab: 'itinerary',
+  focusedItemId: null,
 
   setItems: (items) => set({ items }),
-  addItem: (item) => set((s) => ({ items: [...s.items, item] })),
+  addItem: (item) =>
+    set((s) => ({
+      items: s.items.some((i) => i.id === item.id) ? s.items : [...s.items, item],
+    })),
   updateItem: (item) =>
     set((s) => ({ items: s.items.map((i) => (i.id === item.id ? item : i)) })),
   deleteItem: (id) => set((s) => ({ items: s.items.filter((i) => i.id !== id) })),
@@ -64,10 +76,18 @@ export const useTripStore = create<TripState>((set) => ({
     })),
 
   setMessages: (messages) => set({ messages }),
-  addMessage: (msg) => set((s) => ({ messages: [...s.messages, msg] })),
+  addMessage: (msg) =>
+    set((s) => ({
+      messages: s.messages.some((m) => m.id === msg.id) ? s.messages : [...s.messages, msg],
+    })),
 
   setSuggestions: (suggestions) => set({ suggestions }),
-  addSuggestion: (s) => set((st) => ({ suggestions: [...st.suggestions, s] })),
+  addSuggestion: (s) =>
+    set((st) => ({
+      suggestions: st.suggestions.some((x) => x.id === s.id)
+        ? st.suggestions
+        : [...st.suggestions, s],
+    })),
   updateSuggestion: (s) =>
     set((st) => ({
       suggestions: st.suggestions
@@ -89,6 +109,10 @@ export const useTripStore = create<TripState>((set) => ({
 
   setNotifications: (notifications) => set({ notifications }),
   addNotification: (n) => set((s) => ({ notifications: [n, ...s.notifications] })),
+  markRead: (id) =>
+    set((s) => ({
+      notifications: s.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
+    })),
   markAllRead: () =>
     set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, read: true })) })),
 
@@ -101,6 +125,9 @@ export const useTripStore = create<TripState>((set) => ({
         : s.typingUsers.filter((t) => t.userId !== userId),
     })),
 
+  setActiveTab: (tab) => set({ activeTab: tab }),
+  setFocusedItemId: (id) => set({ focusedItemId: id }),
+
   reset: () =>
     set({
       items: [],
@@ -108,5 +135,7 @@ export const useTripStore = create<TripState>((set) => ({
       suggestions: [],
       onlineUsers: [],
       typingUsers: [],
+      activeTab: 'itinerary',
+      focusedItemId: null,
     }),
 }));

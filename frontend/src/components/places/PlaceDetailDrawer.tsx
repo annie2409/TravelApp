@@ -126,11 +126,11 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
           <div className="w-8 h-8 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
         </div>
       ) : error && !place ? (
-        <p className="text-sm text-red-400 py-8 text-center">{error}</p>
+        <p className="text-sm text-red-600 py-8 text-center">{error}</p>
       ) : place ? (
         <div className="space-y-6 max-h-[75vh] overflow-y-auto pr-1">
           {error && (
-            <div className="text-sm text-red-400 bg-red-900/20 border border-red-800/30 rounded-lg px-3 py-2">
+            <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
               {error}
             </div>
           )}
@@ -231,7 +231,7 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
             <button
               onClick={handleDelete}
               disabled={deleting}
-              className="btn-ghost text-red-400 hover:text-red-300 hover:bg-red-900/20 text-sm disabled:opacity-50"
+              className="btn-ghost text-[#c96a59] hover:text-[#9c3e2e] hover:bg-[#fdf2f0] text-sm disabled:opacity-50"
             >
               {deleting ? 'Deleting…' : 'Delete Place'}
             </button>

@@ -1,7 +1,7 @@
 'use client';
 // src/app/trip/[id]/page.tsx
-import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useState, useEffect, Suspense } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { tripsApi, itineraryApi, chatApi, votingApi, notificationsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores/authStore';
 import { useTripStore } from '@/lib/stores/tripStore';
@@ -16,16 +16,26 @@ import PresenceBar from '@/components/ui/PresenceBar';
 
 type Tab = 'itinerary' | 'map' | 'voting' | 'chat';
 
-export default function TripPage() {
+function TripPageContent() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const tripId = params.id as string;
 
   const { user, hydrate, isLoading } = useAuthStore();
   const store = useTripStore();
 
   const [trip, setTrip] = useState<Trip | null>(null);
-  const [activeTab, setActiveTab] = useState<Tab>('itinerary');
+  const activeTab = useTripStore(s => s.activeTab);
+  const setActiveTab = useTripStore(s => s.setActiveTab);
+
+  // Sync tab search parameter with activeTab state
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab && ['itinerary', 'map', 'voting', 'chat'].includes(tab)) {
+      setActiveTab(tab);
+    }
+  }, [searchParams, setActiveTab]);
   const [loading, setLoading] = useState(true);
 
   // Connect socket and bind real-time events
@@ -56,7 +66,8 @@ export default function TripPage() {
       store.setSuggestions(suggestionsRes.data);
       store.setNotifications(notifsRes.data);
     } catch (e) {
-      console.error(e);
+      console.error('Failed to load trip data, redirecting to dashboard:', e);
+      router.push('/dashboard');
     } finally {
       setLoading(false);
     }
@@ -129,7 +140,7 @@ export default function TripPage() {
       {/* Content */}
       <div className="flex-1 max-w-7xl mx-auto w-full px-4 py-6">
         {activeTab === 'itinerary' && (
-          <ItineraryPanel tripId={tripId} userId={user!.id} />
+          <ItineraryPanel tripId={tripId} userId={user!.id} trip={trip} />
         )}
         {activeTab === 'map' && (
           <MapComponent items={store.items} tripId={tripId} />
@@ -142,5 +153,20 @@ export default function TripPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function TripPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm text-[var(--text-muted)]">Loading trip...</p>
+        </div>
+      </div>
+    }>
+      <TripPageContent />
+    </Suspense>
   );
 }

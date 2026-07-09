@@ -14,10 +14,15 @@ export function getSocket(): Socket {
 }
 
 export function connectSocket(token: string): Socket {
+  if (socket && (socket as any).token === token) {
+    if (!socket.connected) socket.connect();
+    return socket;
+  }
   if (socket) socket.disconnect();
   socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000', {
     auth: { token },
   });
+  (socket as any).token = token;
   return socket;
 }
 

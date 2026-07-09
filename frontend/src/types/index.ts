@@ -48,6 +48,9 @@ export interface ItineraryItem {
   notes?: string | null;
   order: number;
   dayIndex: number;
+  category?: string | null;
+  budget?: number | null;
+  status?: string | null;
   createdAt: string;
   updatedAt: string;
   createdBy: User;
@@ -75,7 +78,7 @@ export interface Suggestion {
   score: number;
   createdAt: string;
   user: User;
-  votes: { userId: string; value: number }[];
+  votes: { userId: string; value: number; user: User }[];
 }
 
 export interface Notification {

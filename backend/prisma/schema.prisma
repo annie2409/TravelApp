@@ -89,6 +89,9 @@ model ItineraryItem {
   startTime   String?
   endTime     String?
   notes       String?
+  category    String?   @default("Attraction")
+  budget      Float?    @default(0)
+  status      String?   @default("Planned")
   order       Int       @default(0)
   dayIndex    Int       @default(0)
   createdAt   DateTime  @default(now())

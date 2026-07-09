@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
+import { authMiddleware, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
@@ -83,6 +84,41 @@ router.get('/me', async (req: Request, res: Response) => {
     res.json(user);
   } catch {
     res.status(401).json({ error: 'Invalid token' });
+  }
+});
+
+const ProfileUpdateSchema = z.object({
+  email: z.string().email(),
+  name: z.string().min(2),
+  avatar: z.string().nullable().optional(),
+  password: z.string().min(6).optional(),
+});
+
+router.put('/profile', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const { email, name, avatar, password } = ProfileUpdateSchema.parse(req.body);
+
+    const existing = await prisma.user.findFirst({
+      where: { email, id: { not: req.userId! } },
+    });
+    if (existing) return res.status(400).json({ error: 'Email already in use' });
+
+    const updateData: any = { email, name, avatar };
+    if (password) {
+      updateData.passwordHash = await bcrypt.hash(password, 12);
+    }
+
+    const updated = await prisma.user.update({
+      where: { id: req.userId! },
+      data: updateData,
+      select: { id: true, email: true, name: true, avatar: true },
+    });
+
+    res.json(updated);
+  } catch (err: any) {
+    if (err.name === 'ZodError') return res.status(400).json({ error: err.errors });
+    console.error('Profile update error:', err);
+    res.status(500).json({ error: 'Failed to update profile' });
   }
 });
 
