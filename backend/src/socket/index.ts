@@ -13,9 +13,13 @@ interface SocketUser {
 const connectedUsers = new Map<string, SocketUser>(); // socketId -> user
 
 export function initSocket(httpServer: HttpServer) {
+  const allowedOrigin = process.env.FRONTEND_URL
+    ? process.env.FRONTEND_URL.replace(/\/$/, '')
+    : 'http://localhost:3000';
+
   const io = new Server(httpServer, {
     cors: {
-      origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+      origin: allowedOrigin,
       methods: ['GET', 'POST'],
       credentials: true,
     },
