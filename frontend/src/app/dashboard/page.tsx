@@ -42,6 +42,17 @@ export default function DashboardPage() {
     }
   };
 
+  const handleDeleteTrip = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this trip? This will permanently delete all itinerary items, messages, and suggestions.')) return;
+    try {
+      await tripsApi.delete(id);
+      setTrips(prev => prev.filter(t => t.id !== id));
+    } catch (e) {
+      console.error('Failed to delete trip:', e);
+      alert('Failed to delete trip. Only the trip owner can delete it.');
+    }
+  };
+
   if (isLoading || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -128,7 +139,14 @@ export default function DashboardPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {trips.map((trip, i) => (
-              <TripCard key={trip.id} trip={trip} index={i} onClick={() => router.push(`/trip/${trip.id}`)} />
+              <TripCard
+                key={trip.id}
+                trip={trip}
+                index={i}
+                onClick={() => router.push(`/trip/${trip.id}`)}
+                onDelete={() => handleDeleteTrip(trip.id)}
+                isOwner={trip.ownerId === user.id}
+              />
             ))}
           </div>
         )}
@@ -153,7 +171,19 @@ export default function DashboardPage() {
   );
 }
 
-function TripCard({ trip, index, onClick }: { trip: Trip; index: number; onClick: () => void }) {
+function TripCard({
+  trip,
+  index,
+  onClick,
+  onDelete,
+  isOwner,
+}: {
+  trip: Trip;
+  index: number;
+  onClick: () => void;
+  onDelete: () => void;
+  isOwner: boolean;
+}) {
   const colors = ['from-amber-900/40', 'from-blue-900/40', 'from-emerald-900/40', 'from-purple-900/40', 'from-rose-900/40'];
   const color = colors[index % colors.length];
 
@@ -166,13 +196,29 @@ function TripCard({ trip, index, onClick }: { trip: Trip; index: number; onClick
       <div className={`h-2 bg-gradient-to-r ${color} to-transparent`} />
       <div className="p-5">
         <div className="flex items-start justify-between mb-3">
-          <h3 className="font-display font-semibold text-[var(--text-primary)] text-lg leading-tight group-hover:text-sand-300 transition-colors line-clamp-1">
+          <h3 className="font-display font-semibold text-[var(--text-primary)] text-lg leading-tight group-hover:text-sand-300 transition-colors line-clamp-1 pr-2">
             {trip.name}
           </h3>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-            className="text-[var(--text-muted)] group-hover:text-sand-400 transition-colors flex-shrink-0 mt-1 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-            <path d="M7 17L17 7M7 7h10v10"/>
-          </svg>
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {isOwner && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete();
+                }}
+                className="text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 p-1.5 rounded-md transition-colors"
+                title="Delete Trip"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6"/>
+                </svg>
+              </button>
+            )}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+              className="text-[var(--text-muted)] group-hover:text-sand-400 transition-colors flex-shrink-0 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+              <path d="M7 17L17 7M7 7h10v10"/>
+            </svg>
+          </div>
         </div>
 
         {trip.destination && (
