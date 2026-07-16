@@ -1,59 +1,86 @@
 // src/routes/auth.ts
 import { Router, Request, Response } from 'express';
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
+import { OAuth2Client } from 'google-auth-library';
 import { prisma } from '../lib/prisma';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
-const RegisterSchema = z.object({
-  email: z.string().email(),
-  name: z.string().min(2),
-  password: z.string().min(6),
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+const GoogleAuthSchema = z.object({
+  idToken: z.string(),
 });
 
-const LoginSchema = z.object({
+const MagicLinkRequestSchema = z.object({
   email: z.string().email(),
-  password: z.string(),
 });
 
-router.post('/register', async (req: Request, res: Response) => {
+const MagicLinkVerifySchema = z.object({
+  token: z.string(),
+});
+
+// Google OAuth authentication route
+router.post('/google', async (req: Request, res: Response) => {
   try {
-    const { email, name, password } = RegisterSchema.parse(req.body);
+    const { idToken } = GoogleAuthSchema.parse(req.body);
 
-    const existing = await prisma.user.findUnique({ where: { email } });
-    if (existing) return res.status(400).json({ error: 'Email already registered' });
+    // Support simulated mode for development if GOOGLE_CLIENT_ID is not configured
+    if (!process.env.GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID === 'mock') {
+      let email = 'user@example.com';
+      let name = 'Google User';
+      let avatar = null;
+      try {
+        const parsed = JSON.parse(idToken);
+        email = parsed.email || email;
+        name = parsed.name || name;
+        avatar = parsed.avatar || avatar;
+      } catch {
+        email = idToken.includes('@') ? idToken : `google-${idToken}@example.com`;
+        name = `Google User ${idToken.slice(0, 5)}`;
+      }
 
-    const passwordHash = await bcrypt.hash(password, 12);
-    const user = await prisma.user.create({
-      data: { email, name, passwordHash },
-      select: { id: true, email: true, name: true, avatar: true },
+      let user = await prisma.user.findUnique({ where: { email } });
+      if (!user) {
+        user = await prisma.user.create({
+          data: { email, name, avatar },
+        });
+      }
+
+      const token = jwt.sign(
+        { userId: user.id, email: user.email },
+        process.env.JWT_SECRET!,
+        { expiresIn: '7d' }
+      );
+
+      return res.json({
+        user: { id: user.id, email: user.email, name: user.name, avatar: user.avatar },
+        token,
+      });
+    }
+
+    const ticket = await googleClient.verifyIdToken({
+      idToken,
+      audience: process.env.GOOGLE_CLIENT_ID,
     });
+    const payload = ticket.getPayload();
+    if (!payload || !payload.email) {
+      return res.status(400).json({ error: 'Invalid Google token payload' });
+    }
 
-    const token = jwt.sign(
-      { userId: user.id, email: user.email },
-      process.env.JWT_SECRET!,
-      { expiresIn: '7d' }
-    );
-
-    res.status(201).json({ user, token });
-  } catch (err: any) {
-    if (err.name === 'ZodError') return res.status(400).json({ error: err.errors });
-    res.status(500).json({ error: 'Registration failed' });
-  }
-});
-
-router.post('/login', async (req: Request, res: Response) => {
-  try {
-    const { email, password } = LoginSchema.parse(req.body);
-
-    const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) return res.status(401).json({ error: 'Invalid credentials' });
-
-    const valid = await bcrypt.compare(password, user.passwordHash);
-    if (!valid) return res.status(401).json({ error: 'Invalid credentials' });
+    const { email, name, picture: avatar } = payload;
+    let user = await prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          email,
+          name: name || email.split('@')[0],
+          avatar,
+        },
+      });
+    }
 
     const token = jwt.sign(
       { userId: user.id, email: user.email },
@@ -66,11 +93,109 @@ router.post('/login', async (req: Request, res: Response) => {
       token,
     });
   } catch (err: any) {
-    if (err.name === 'ZodError') return res.status(400).json({ error: err.errors });
-    res.status(500).json({ error: 'Login failed' });
+    console.error('Google sign-in error:', err);
+    res.status(500).json({ error: 'Google sign-in failed' });
   }
 });
 
+// Request magic link route
+router.post('/magic-link/request', async (req: Request, res: Response) => {
+  try {
+    const { email } = MagicLinkRequestSchema.parse(req.body);
+
+    const magicToken = jwt.sign(
+      { email, purpose: 'magic-link' },
+      process.env.JWT_SECRET!,
+      { expiresIn: '15m' }
+    );
+
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const magicLink = `${frontendUrl.replace(/\/$/, '')}/login/verify?token=${magicToken}`;
+
+    console.log(`\n======================================================`);
+    console.log(`✉️  MAGIC LINK REQUESTED FOR: ${email}`);
+    console.log(`🔗  LINK: ${magicLink}`);
+    console.log(`======================================================\n`);
+
+    if (process.env.SMTP_HOST) {
+      const nodemailer = require('nodemailer');
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: parseInt(process.env.SMTP_PORT || '587'),
+        secure: process.env.SMTP_SECURE === 'true',
+        auth: {
+          user: process.env.SMTP_USER,
+          pass: process.env.SMTP_PASS,
+        },
+      });
+
+      await transporter.sendMail({
+        from: `"WanderSync" <${process.env.SMTP_FROM || 'no-reply@wandersync.app'}>`,
+        to: email,
+        subject: 'Sign in to WanderSync',
+        html: `
+          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 12px;">
+            <h2 style="color: #2c3a37;">Sign in to WanderSync</h2>
+            <p>Click the button below to sign in to your account. This link will expire in 15 minutes.</p>
+            <div style="margin: 30px 0;">
+              <a href="${magicLink}" style="background-color: #c5aa82; color: #1e1e1e; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">Continue to WanderSync</a>
+            </div>
+            <p style="color: #666; font-size: 12px;">If you didn't request this email, you can safely ignore it.</p>
+          </div>
+        `,
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Magic link sent successfully',
+      ...(process.env.NODE_ENV !== 'production' ? { devLink: magicLink } : {})
+    });
+  } catch (err: any) {
+    if (err.name === 'ZodError') return res.status(400).json({ error: err.errors });
+    console.error('Magic link request error:', err);
+    res.status(500).json({ error: 'Failed to request magic link' });
+  }
+});
+
+// Verify magic link token route
+router.post('/magic-link/verify', async (req: Request, res: Response) => {
+  try {
+    const { token } = MagicLinkVerifySchema.parse(req.body);
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { email: string; purpose?: string };
+    if (decoded.purpose !== 'magic-link') {
+      return res.status(400).json({ error: 'Invalid token purpose' });
+    }
+
+    const email = decoded.email;
+    let user = await prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          email,
+          name: email.split('@')[0],
+        },
+      });
+    }
+
+    const sessionToken = jwt.sign(
+      { userId: user.id, email: user.email },
+      process.env.JWT_SECRET!,
+      { expiresIn: '7d' }
+    );
+
+    res.json({
+      user: { id: user.id, email: user.email, name: user.name, avatar: user.avatar },
+      token: sessionToken,
+    });
+  } catch (err: any) {
+    console.error('Magic link verification error:', err);
+    res.status(401).json({ error: 'Invalid or expired magic link' });
+  }
+});
+
+// Get current user profile
 router.get('/me', async (req: Request, res: Response) => {
   const token = req.headers.authorization?.split(' ')[1];
   if (!token) return res.status(401).json({ error: 'No token' });
@@ -91,26 +216,21 @@ const ProfileUpdateSchema = z.object({
   email: z.string().email(),
   name: z.string().min(2),
   avatar: z.string().nullable().optional(),
-  password: z.string().min(6).optional(),
 });
 
+// Update user profile
 router.put('/profile', authMiddleware, async (req: AuthRequest, res: Response) => {
   try {
-    const { email, name, avatar, password } = ProfileUpdateSchema.parse(req.body);
+    const { email, name, avatar } = ProfileUpdateSchema.parse(req.body);
 
     const existing = await prisma.user.findFirst({
       where: { email, id: { not: req.userId! } },
     });
     if (existing) return res.status(400).json({ error: 'Email already in use' });
 
-    const updateData: any = { email, name, avatar };
-    if (password) {
-      updateData.passwordHash = await bcrypt.hash(password, 12);
-    }
-
     const updated = await prisma.user.update({
       where: { id: req.userId! },
-      data: updateData,
+      data: { email, name, avatar },
       select: { id: true, email: true, name: true, avatar: true },
     });
 

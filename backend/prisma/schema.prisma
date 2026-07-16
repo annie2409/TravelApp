@@ -13,7 +13,7 @@ model User {
   email        String   @unique
   name         String
   avatar       String?
-  passwordHash String
+  passwordHash String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

@@ -30,12 +30,14 @@ export default api;
 
 // --- Auth ---
 export const authApi = {
-  register: (data: { email: string; name: string; password: string }) =>
-    api.post('/api/auth/register', data),
-  login: (data: { email: string; password: string }) =>
-    api.post('/api/auth/login', data),
+  googleLogin: (idToken: string) =>
+    api.post('/api/auth/google', { idToken }),
+  requestMagicLink: (email: string) =>
+    api.post('/api/auth/magic-link/request', { email }),
+  verifyMagicLink: (token: string) =>
+    api.post('/api/auth/magic-link/verify', { token }),
   me: () => api.get('/api/auth/me'),
-  updateProfile: (data: { email: string; name: string; avatar: string | null; password?: string }) =>
+  updateProfile: (data: { email: string; name: string; avatar: string | null }) =>
     api.put('/api/auth/profile', data),
 };
 

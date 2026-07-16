@@ -2,7 +2,7 @@
 import { Router, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth';
-import { io } from '../index';
+import { getIO } from '../socket';
 import { createNotification } from '../services/notifications';
 
 const router = Router();
@@ -43,7 +43,7 @@ router.post('/trip/:tripId', async (req: AuthRequest, res: Response) => {
     },
   });
 
-  io.to(`trip:${req.params.tripId}`).emit('chat:message', message);
+  getIO().to(`trip:${req.params.tripId}`).emit('chat:message', message);
 
   // Notify members
   const members = await prisma.tripMember.findMany({
@@ -56,7 +56,7 @@ router.post('/trip/:tripId', async (req: AuthRequest, res: Response) => {
       type: 'NEW_MESSAGE',
       message: `${message.user.name}: ${content.substring(0, 60)}`,
     });
-    io.to(`user:${member.userId}`).emit('notification:new', notif);
+    getIO().to(`user:${member.userId}`).emit('notification:new', notif);
   }
 
   res.status(201).json(message);

@@ -3,7 +3,7 @@ import { Router, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth';
-import { io } from '../index';
+import { getIO } from '../socket';
 import { createNotification } from '../services/notifications';
 
 const router = Router();
@@ -54,7 +54,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     });
 
     // Broadcast to trip room
-    io.to(`trip:${data.tripId}`).emit('itinerary:added', item);
+    getIO().to(`trip:${data.tripId}`).emit('itinerary:added', item);
 
     // Notify members
     const members = await prisma.tripMember.findMany({
@@ -68,7 +68,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         type: 'ACTIVITY_ADDED',
         message: `${user?.name} added "${item.title}" to the itinerary`,
       });
-      io.to(`user:${member.userId}`).emit('notification:new', notif);
+      getIO().to(`user:${member.userId}`).emit('notification:new', notif);
     }
 
     res.status(201).json(item);
@@ -93,7 +93,7 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
       },
     });
 
-    io.to(`trip:${item.tripId}`).emit('itinerary:updated', item);
+    getIO().to(`trip:${item.tripId}`).emit('itinerary:updated', item);
 
     // Notify members
     const members = await prisma.tripMember.findMany({
@@ -107,7 +107,7 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
         type: 'ITINERARY_EDITED',
         message: `${user?.name} edited "${item.title}"`,
       });
-      io.to(`user:${member.userId}`).emit('notification:new', notif);
+      getIO().to(`user:${member.userId}`).emit('notification:new', notif);
     }
 
     res.json(item);
@@ -119,7 +119,7 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
 // Delete itinerary item
 router.delete('/:id', async (req: AuthRequest, res: Response) => {
   const item = await prisma.itineraryItem.delete({ where: { id: req.params.id } });
-  io.to(`trip:${item.tripId}`).emit('itinerary:deleted', { id: item.id });
+  getIO().to(`trip:${item.tripId}`).emit('itinerary:deleted', { id: item.id });
   res.status(204).send();
 });
 
@@ -136,7 +136,7 @@ router.put('/reorder/bulk', async (req: AuthRequest, res: Response) => {
   // Broadcast reorder to all trip members
   const firstItem = await prisma.itineraryItem.findUnique({ where: { id: items[0]?.id } });
   if (firstItem) {
-    io.to(`trip:${firstItem.tripId}`).emit('itinerary:reordered', items);
+    getIO().to(`trip:${firstItem.tripId}`).emit('itinerary:reordered', items);
   }
 
   res.json({ success: true });

@@ -15,8 +15,6 @@ export default function ProfileModal({ onClose }: Props) {
     name: user?.name || '',
     email: user?.email || '',
     avatar: user?.avatar || '',
-    password: '',
-    confirmPassword: '',
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,22 +25,16 @@ export default function ProfileModal({ onClose }: Props) {
     setError(null);
     setSuccess(false);
 
-    if (form.password && form.password !== form.confirmPassword) {
-      return setError('Passwords do not match');
-    }
-
     setLoading(true);
     try {
       const res = await authApi.updateProfile({
         name: form.name,
         email: form.email,
         avatar: form.avatar || null,
-        ...(form.password ? { password: form.password } : {}),
       });
       setUser(res.data);
       localStorage.setItem('ws_user', JSON.stringify(res.data));
       setSuccess(true);
-      setForm(f => ({ ...f, password: '', confirmPassword: '' }));
     } catch (err: any) {
       setError(err.response?.data?.error || 'Failed to update profile');
     } finally {
@@ -102,32 +94,7 @@ export default function ProfileModal({ onClose }: Props) {
           />
         </div>
 
-        <div className="border-t border-[var(--border)] pt-3 mt-2">
-          <h4 className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-2">Change Password (Optional)</h4>
-          <div className="space-y-3">
-            <div>
-              <label className="label">New Password</label>
-              <input
-                type="password"
-                className="input"
-                placeholder="Leave blank to keep current"
-                value={form.password}
-                onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
-                minLength={6}
-              />
-            </div>
-            <div>
-              <label className="label">Confirm New Password</label>
-              <input
-                type="password"
-                className="input"
-                placeholder="Leave blank to keep current"
-                value={form.confirmPassword}
-                onChange={e => setForm(f => ({ ...f, confirmPassword: e.target.value }))}
-              />
-            </div>
-          </div>
-        </div>
+
 
         <div className="flex gap-2 justify-end pt-2 border-t border-[var(--border)]">
           <button type="button" onClick={onClose} className="btn-ghost">Close</button>

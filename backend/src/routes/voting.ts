@@ -3,7 +3,7 @@ import { Router, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth';
-import { io } from '../index';
+import { getIO } from '../socket';
 
 const router = Router();
 
@@ -53,7 +53,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         },
       },
     });
-    io.to(`trip:${data.tripId}`).emit('voting:suggestion_added', suggestion);
+    getIO().to(`trip:${data.tripId}`).emit('voting:suggestion_added', suggestion);
     res.status(201).json(suggestion);
   } catch (err: any) {
     if (err.name === 'ZodError') return res.status(400).json({ error: err.errors });
@@ -111,7 +111,7 @@ router.post('/:id/vote', async (req: AuthRequest, res: Response) => {
     },
   });
 
-  io.to(`trip:${suggestion.tripId}`).emit('voting:updated', updated);
+  getIO().to(`trip:${suggestion.tripId}`).emit('voting:updated', updated);
   res.json(updated);
 });
 
@@ -123,7 +123,7 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
   if (!suggestion) return res.status(403).json({ error: 'Not authorized' });
   
   await prisma.suggestion.delete({ where: { id: req.params.id } });
-  io.to(`trip:${suggestion.tripId}`).emit('voting:deleted', { id: req.params.id });
+  getIO().to(`trip:${suggestion.tripId}`).emit('voting:deleted', { id: req.params.id });
   res.status(204).send();
 });
 

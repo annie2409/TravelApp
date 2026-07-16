@@ -18,7 +18,7 @@ const app = express();
 const httpServer = createServer(app);
 
 // Initialize Socket.io
-export const io = initSocket(httpServer);
+initSocket(httpServer);
 
 // Middleware
 const allowedOrigin = process.env.FRONTEND_URL

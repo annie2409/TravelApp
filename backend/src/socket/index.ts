@@ -11,6 +11,12 @@ interface SocketUser {
 }
 
 const connectedUsers = new Map<string, SocketUser>(); // socketId -> user
+let ioInstance: Server | null = null;
+
+export function getIO(): Server {
+  if (!ioInstance) throw new Error('Socket.io not initialized');
+  return ioInstance;
+}
 
 export function initSocket(httpServer: HttpServer) {
   const allowedOrigin = process.env.FRONTEND_URL
@@ -24,6 +30,7 @@ export function initSocket(httpServer: HttpServer) {
       credentials: true,
     },
   });
+  ioInstance = io;
 
   // Auth middleware for socket
   io.use(async (socket: Socket, next) => {
