@@ -27,38 +27,8 @@ router.post('/google', async (req: Request, res: Response) => {
   try {
     const { idToken } = GoogleAuthSchema.parse(req.body);
 
-    // Support simulated mode for development if GOOGLE_CLIENT_ID is not configured
-    if (!process.env.GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID === 'mock') {
-      let email = 'user@example.com';
-      let name = 'Google User';
-      let avatar = null;
-      try {
-        const parsed = JSON.parse(idToken);
-        email = parsed.email || email;
-        name = parsed.name || name;
-        avatar = parsed.avatar || avatar;
-      } catch {
-        email = idToken.includes('@') ? idToken : `google-${idToken}@example.com`;
-        name = `Google User ${idToken.slice(0, 5)}`;
-      }
-
-      let user = await prisma.user.findUnique({ where: { email } });
-      if (!user) {
-        user = await prisma.user.create({
-          data: { email, name, avatar },
-        });
-      }
-
-      const token = jwt.sign(
-        { userId: user.id, email: user.email },
-        process.env.JWT_SECRET!,
-        { expiresIn: '7d' }
-      );
-
-      return res.json({
-        user: { id: user.id, email: user.email, name: user.name, avatar: user.avatar },
-        token,
-      });
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      return res.status(500).json({ error: 'GOOGLE_CLIENT_ID environment variable is missing on the server.' });
     }
 
     const ticket = await googleClient.verifyIdToken({
@@ -149,7 +119,6 @@ router.post('/magic-link/request', async (req: Request, res: Response) => {
     res.json({
       success: true,
       message: 'Magic link sent successfully',
-      ...(process.env.NODE_ENV !== 'production' ? { devLink: magicLink } : {})
     });
   } catch (err: any) {
     if (err.name === 'ZodError') return res.status(400).json({ error: err.errors });
