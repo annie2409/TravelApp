@@ -87,6 +87,12 @@ router.post('/magic-link/request', async (req: Request, res: Response) => {
     console.log(`🔗  LINK: ${magicLink}`);
     console.log(`======================================================\n`);
 
+    console.log(`SMTP Configuration Status:`);
+    console.log(`- SMTP_HOST: ${process.env.SMTP_HOST || 'NOT SET'}`);
+    console.log(`- SMTP_PORT: ${process.env.SMTP_PORT || 'NOT SET'}`);
+    console.log(`- SMTP_USER: ${process.env.SMTP_USER || 'NOT SET'}`);
+    console.log(`- SMTP_PASS: ${process.env.SMTP_PASS ? 'SET' : 'NOT SET'}`);
+
     if (process.env.SMTP_HOST) {
       const nodemailer = require('nodemailer');
       const transporter = nodemailer.createTransport({
