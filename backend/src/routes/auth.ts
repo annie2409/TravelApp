@@ -87,13 +87,47 @@ router.post('/magic-link/request', async (req: Request, res: Response) => {
     console.log(`🔗  LINK: ${magicLink}`);
     console.log(`======================================================\n`);
 
-    console.log(`SMTP Configuration Status:`);
+    console.log(`Email Integration Status:`);
+    console.log(`- BREVO_API_KEY: ${process.env.BREVO_API_KEY ? 'SET' : 'NOT SET'}`);
     console.log(`- SMTP_HOST: ${process.env.SMTP_HOST || 'NOT SET'}`);
     console.log(`- SMTP_PORT: ${process.env.SMTP_PORT || 'NOT SET'}`);
     console.log(`- SMTP_USER: ${process.env.SMTP_USER || 'NOT SET'}`);
     console.log(`- SMTP_PASS: ${process.env.SMTP_PASS ? 'SET' : 'NOT SET'}`);
 
-    if (process.env.SMTP_HOST) {
+    if (process.env.BREVO_API_KEY) {
+      console.log(`Using Brevo HTTP API to send email to ${email}`);
+      const response = await fetch('https://api.brevo.com/v3/smtp/emails', {
+        method: 'POST',
+        headers: {
+          'accept': 'application/json',
+          'api-key': process.env.BREVO_API_KEY,
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          sender: {
+            name: 'WanderSync',
+            email: process.env.SMTP_USER || 'no-reply@wandersync.app'
+          },
+          to: [{ email }],
+          subject: 'Sign in to WanderSync',
+          htmlContent: `
+            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 12px;">
+              <h2 style="color: #2c3a37;">Sign in to WanderSync</h2>
+              <p>Click the button below to sign in to your account. This link will expire in 15 minutes.</p>
+              <div style="margin: 30px 0;">
+                <a href="${magicLink}" style="background-color: #c5aa82; color: #1e1e1e; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">Continue to WanderSync</a>
+              </div>
+              <p style="color: #666; font-size: 12px;">If you didn't request this email, you can safely ignore it.</p>
+            </div>
+          `
+        })
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Brevo API error: ${response.status} - ${errorText}`);
+      }
+    } else if (process.env.SMTP_HOST) {
       const nodemailer = require('nodemailer');
       const transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST,
