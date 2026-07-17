@@ -96,7 +96,7 @@ router.post('/magic-link/request', async (req: Request, res: Response) => {
 
     if (process.env.BREVO_API_KEY) {
       console.log(`Using Brevo HTTP API to send email to ${email}`);
-      const response = await fetch('https://api.brevo.com/v3/smtp/emails', {
+      const response = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: {
           'accept': 'application/json',
