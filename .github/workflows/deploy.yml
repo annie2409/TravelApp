@@ -31,8 +31,23 @@ permissions:
   contents: read
 
 jobs:
+  setup:
+    name: Setup Matrix
+    runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.set-matrix.outputs.services }}
+    steps:
+      - id: set-matrix
+        run: |
+          if [ "${{ inputs.service }}" = "both" ]; then
+            echo 'services=["backend", "frontend"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'services=["${{ inputs.service }}"]' >> "$GITHUB_OUTPUT"
+          fi
+
   build-and-push:
     name: Build & push images
+    needs: setup
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: ${{ inputs.environment }}
@@ -42,10 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service:
-          - backend
-          - frontend
-    if: ${{ inputs.service == matrix.service || inputs.service == 'both' }}
+        service: ${{ fromJson(needs.setup.outputs.services) }}
     steps:
       - uses: actions/checkout@v4
 
