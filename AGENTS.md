@@ -39,6 +39,9 @@ frontend/
 │   └── types/index.ts         # ⬅ Shared TS interfaces (mirror Prisma models)
 
 change_log/                    # ⬅ Append a new entry after EVERY major feature (see §6)
+.agents/read/                  # ⬅ Agent session-start context pack and role briefs
+docs/agent-harness/            # ⬅ Deeper agent harness principles and automation playbooks
+scripts/                       # ⬅ Root utility scripts, including agent context refresh/checks
 .github/workflows/             # ⬅ CI/CD: backend-ci.yml, frontend-ci.yml, deploy.yml
 Architecture.md                # ⬅ Update when adding a new layer or external system
 PRODUCT_SPEC.md                # ⬅ What we're building and why (F1–F10)
@@ -75,6 +78,20 @@ npm run dev                     # http://localhost:3000
 ```
 
 Or `docker compose up` for everything in one shot.
+
+---
+
+## 3.1 Agent Harness
+
+For non-trivial work, use the repo-local harness as the context map:
+
+```bash
+npm run agent:context          # refresh .agents/read/recent-changes.md
+npm run agent:check            # verify agent docs and generated context
+```
+
+Read `.agents/read/README.md` after this file. Deeper principles and automation
+playbooks live in `docs/agent-harness/`.
 
 ---
 
@@ -157,6 +174,8 @@ environment input (`staging` or `production`).
 ## 9. Quick References
 
 - Real-time event matrix: `Architecture.md §6`
+- Agent context map: `.agents/read/README.md`
+- Agent harness: `docs/agent-harness/README.md`
 - Prisma models: `backend/prisma/schema.prisma`
 - Shared TS types: `frontend/src/types/index.ts`
 - Socket client: `frontend/src/lib/socket.ts`

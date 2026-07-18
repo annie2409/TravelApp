@@ -1,0 +1,57 @@
+name: Agent Harness
+
+on:
+  pull_request:
+    paths:
+      - 'AGENTS.md'
+      - '.agents/**'
+      - 'docs/agent-harness/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'change_log/**'
+      - '.github/pull_request_template.md'
+      - '.github/workflows/agent-harness.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'AGENTS.md'
+      - '.agents/**'
+      - 'docs/agent-harness/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'change_log/**'
+      - '.github/pull_request_template.md'
+      - '.github/workflows/agent-harness.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-harness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check agent context
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 80
+
+      - name: Fetch default branch context
+        run: git fetch origin main --depth=80
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Check agent harness
+        run: npm run agent:check

@@ -19,6 +19,7 @@
 5. [Cross-cutting Concerns](#5-cross-cutting-concerns)
 6. [Real-time Event Map](#6-real-time-event-map)
 7. [Deployment Topology](#7-deployment-topology)
+8. [Agent Harness](#8-agent-harness)
 
 ---
 
@@ -43,6 +44,9 @@
 │       ├── lib/              # api client, socket client, stores (zustand)
 │       └── types/            # Shared TS interfaces
 ├── change_log/               # Per-feature summaries (≤300 words each). See AGENTS.md.
+├── .agents/read/             # Agent session-start context pack and role briefs
+├── docs/agent-harness/       # Agent harness principles, playbooks, research notes
+├── scripts/                  # Root utilities, including agent context checks
 ├── .github/workflows/        # CI/CD (backend, frontend, deploy)
 ├── docker-compose.yml        # postgres + backend + frontend (dev)
 ├── Architecture.md           # ← this file
@@ -278,8 +282,8 @@ mobile/
 ### 5.1 Authentication
 
 - JWT-based, signed with `JWT_SECRET`, 7-day expiry.
-- Issued by `/api/auth/{register,login}`, verified by `authMiddleware` (REST) and the
-  socket auth middleware.
+- Issued by `/api/auth/google` and `/api/auth/magic-link/verify`, verified by
+  `authMiddleware` (REST) and the socket auth middleware.
 - Frontend persists in `localStorage` under `ws_token` / `ws_user` and rehydrates via
   `authStore.hydrate()`.
 
@@ -291,10 +295,11 @@ mobile/
 
 ### 5.3 Security Checklist
 
-- [x] Passwords hashed with `bcryptjs` (cost 12).
 - [x] CORS restricted to `FRONTEND_URL`.
 - [x] JWT auth on REST and sockets.
+- [x] Google OAuth and email magic links replace password-based login.
 - [ ] Rate-limit `/api/auth/*` (recommend `express-rate-limit`).
+- [ ] Remove diagnostic auth-provider logging before production if it exposes deployment configuration.
 - [ ] Helmet middleware for security headers.
 - [ ] CSRF not required for token-in-header auth, but document it.
 
@@ -415,3 +420,24 @@ Status legend: ✅ implemented · 🟡 partial · ⏳ planned (see [`CI_CD.md` �
 - The Next.js layer can be deployed on any Node host (Vercel, Fly, ECS, K8s).
 - The Express layer needs persistent connections — pick a runtime that supports
   long-lived WS (avoid serverless for the websocket tier).
+
+---
+
+## 8. Agent Harness
+
+WanderSync uses a repo-local agent harness to keep future coding sessions fast,
+grounded, and mechanically checkable.
+
+| Layer | Path | Responsibility |
+|---|---|---|
+| Entry map | `AGENTS.md` | Short contributor and agent contract. |
+| Fast context | `.agents/read/` | Session-start project map, generated recent changes, and role briefs. |
+| Deep harness docs | `docs/agent-harness/` | Principles, automation playbooks, and research rationale. |
+| Freshness tooling | `scripts/update-agent-context.mjs`, `scripts/check-agent-harness.mjs` | Regenerate and verify the agent context pack. |
+| CI gate | `.github/workflows/agent-harness.yml` | Runs `npm run agent:check` when harness files change. |
+
+The recent-change digest tracks the latest 20 non-context-only commits from
+`origin/main` by default, which keeps feature branches stable while still giving
+agents a compact view of current repository history. Run `npm run agent:context`
+to refresh it and `npm run agent:check` before opening PRs that touch harness
+files.
