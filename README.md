@@ -20,7 +20,7 @@ wandersync/
 │       ├── lib/
 │       │   └── prisma.ts     # Prisma singleton
 │       ├── routes/
-│       │   ├── auth.ts       # POST /api/auth/register|login, GET /me
+│       │   ├── auth.ts       # POST /api/auth/google, magic-link routes, GET /me
 │       │   ├── trips.ts      # CRUD + invite join
 │       │   ├── itinerary.ts  # CRUD + bulk reorder
 │       │   ├── chat.ts       # Messages REST fallback
@@ -150,9 +150,8 @@ npm run dev
 
 Visit http://localhost:3000
 
-Demo accounts (if seeded):
-- `alice@example.com` / `password123`
-- `bob@example.com` / `password123`
+Authentication uses Google OAuth or email magic links. In local development,
+magic links are printed to the backend console when no email provider is configured.
 
 ---
 
@@ -191,8 +190,9 @@ docker-compose exec backend npx ts-node prisma/seed.ts
 
 ### Auth
 ```
-POST   /api/auth/register   { email, name, password }
-POST   /api/auth/login      { email, password }
+POST   /api/auth/google                 { idToken }
+POST   /api/auth/magic-link/request     { email }
+POST   /api/auth/magic-link/verify      { token }
 GET    /api/auth/me         (Bearer token)
 ```
 
@@ -245,6 +245,12 @@ PUT    /api/notifications/:id/read
 ```
 DATABASE_URL=postgresql://postgres:password@localhost:5432/wandersync
 JWT_SECRET=your-secret-at-least-32-chars
+GOOGLE_CLIENT_ID=your-google-oauth-client-id
+BREVO_API_KEY=optional-brevo-api-key
+SMTP_HOST=optional-smtp-host
+SMTP_PORT=587
+SMTP_USER=optional-smtp-user-or-sender
+SMTP_PASS=optional-smtp-password
 PORT=4000
 FRONTEND_URL=http://localhost:3000
 NODE_ENV=development

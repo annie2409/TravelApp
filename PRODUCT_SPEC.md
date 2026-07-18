@@ -15,7 +15,7 @@
 | **Owner** | Product (TBD) |
 | **Stakeholders** | Eng (backend, frontend, mobile), Design, Data, GTM |
 | **Last updated** | 2026-05-10 |
-| **Related docs** | `Architecture.md`, `Agent.md`, `fl_product_spec/topics/competitive-analysis.md` |
+| **Related docs** | `Architecture.md`, `AGENTS.md`, `docs/agent-harness/README.md`, `fl_product_spec/topics/competitive-analysis.md` |
 
 ---
 
