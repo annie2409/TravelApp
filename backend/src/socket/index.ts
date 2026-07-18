@@ -3,6 +3,7 @@ import { Server as HttpServer } from 'http';
 import { Server, Socket } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../lib/prisma';
+import { getFrontendOrigins, getJwtSecret } from '../lib/env';
 
 interface SocketUser {
   userId: string;
@@ -19,13 +20,11 @@ export function getIO(): Server {
 }
 
 export function initSocket(httpServer: HttpServer) {
-  const allowedOrigin = process.env.FRONTEND_URL
-    ? process.env.FRONTEND_URL.replace(/\/$/, '')
-    : 'http://localhost:3000';
+  const allowedOrigins = getFrontendOrigins();
 
   const io = new Server(httpServer, {
     cors: {
-      origin: allowedOrigin,
+      origin: allowedOrigins,
       methods: ['GET', 'POST'],
       credentials: true,
     },
@@ -38,7 +37,7 @@ export function initSocket(httpServer: HttpServer) {
     if (!token) return next(new Error('Authentication required'));
 
     try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { userId: string };
+      const decoded = jwt.verify(token, getJwtSecret()) as { userId: string };
       const user = await prisma.user.findUnique({
         where: { id: decoded.userId },
         select: { id: true, name: true, avatar: true },

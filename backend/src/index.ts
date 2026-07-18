@@ -13,6 +13,7 @@ import { errorHandler } from './middleware/errorHandler';
 import { authMiddleware } from './middleware/auth';
 import placesRoutes from './routes/places';
 import placeNotesRoutes from './routes/placeNotes';
+import { getFrontendOrigins, isAllowedOrigin } from './lib/env';
 
 const app = express();
 const httpServer = createServer(app);
@@ -21,12 +22,17 @@ const httpServer = createServer(app);
 initSocket(httpServer);
 
 // Middleware
-const allowedOrigin = process.env.FRONTEND_URL
-  ? process.env.FRONTEND_URL.replace(/\/$/, '')
-  : 'http://localhost:3000';
+const allowedOrigins = getFrontendOrigins();
 
 app.use(cors({
-  origin: allowedOrigin,
+  origin: (origin, callback) => {
+    if (!origin || isAllowedOrigin(origin, allowedOrigins)) {
+      callback(null, true);
+      return;
+    }
+
+    callback(new Error('Not allowed by CORS'));
+  },
   credentials: true,
 }));
 app.use(express.json());

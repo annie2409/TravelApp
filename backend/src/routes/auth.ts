@@ -4,14 +4,13 @@ import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { OAuth2Client } from 'google-auth-library';
 import { prisma } from '../lib/prisma';
+import { ConfigurationError, getJwtSecret, getPrimaryFrontendUrl, getRequiredEnv } from '../lib/env';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
-const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
-
 const GoogleAuthSchema = z.object({
-  idToken: z.string(),
+  idToken: z.string().min(1),
 });
 
 const MagicLinkRequestSchema = z.object({
@@ -22,49 +21,106 @@ const MagicLinkVerifySchema = z.object({
   token: z.string(),
 });
 
+class GoogleAuthError extends Error {
+  statusCode: number;
+
+  constructor(message: string, statusCode = 401) {
+    super(message);
+    this.name = 'GoogleAuthError';
+    this.statusCode = statusCode;
+  }
+}
+
+function publicUser(user: { id: string; email: string; name: string; avatar: string | null }) {
+  return { id: user.id, email: user.email, name: user.name, avatar: user.avatar };
+}
+
+function createSessionToken(user: { id: string; email: string }) {
+  return jwt.sign(
+    { userId: user.id, email: user.email },
+    getJwtSecret(),
+    { expiresIn: '7d' }
+  );
+}
+
+function handleAuthRouteError(err: unknown, res: Response, fallbackMessage: string) {
+  if (err instanceof z.ZodError) {
+    return res.status(400).json({ error: err.errors });
+  }
+
+  if (err instanceof ConfigurationError) {
+    console.error('Auth configuration error:', err.message);
+    return res.status(503).json({ error: 'Authentication is not configured correctly.' });
+  }
+
+  if (err instanceof GoogleAuthError) {
+    return res.status(err.statusCode).json({ error: err.message });
+  }
+
+  console.error(`${fallbackMessage}:`, err);
+  return res.status(500).json({ error: fallbackMessage });
+}
+
 // Google OAuth authentication route
 router.post('/google', async (req: Request, res: Response) => {
   try {
     const { idToken } = GoogleAuthSchema.parse(req.body);
-
-    if (!process.env.GOOGLE_CLIENT_ID) {
-      return res.status(500).json({ error: 'GOOGLE_CLIENT_ID environment variable is missing on the server.' });
-    }
+    const googleClientId = getRequiredEnv('GOOGLE_CLIENT_ID');
+    const googleClient = new OAuth2Client(googleClientId);
 
     const ticket = await googleClient.verifyIdToken({
       idToken,
-      audience: process.env.GOOGLE_CLIENT_ID,
+      audience: googleClientId,
     });
     const payload = ticket.getPayload();
-    if (!payload || !payload.email) {
-      return res.status(400).json({ error: 'Invalid Google token payload' });
+    if (!payload?.sub || !payload.email) {
+      throw new GoogleAuthError('Invalid Google token payload');
     }
 
-    const { email, name, picture: avatar } = payload;
-    let user = await prisma.user.findUnique({ where: { email } });
+    if (!payload.email_verified) {
+      throw new GoogleAuthError('Google account email is not verified');
+    }
+
+    const email = payload.email.toLowerCase();
+    const name = payload.name?.trim() || email.split('@')[0];
+    const avatar = payload.picture;
+    const googleId = payload.sub;
+
+    let user = await prisma.user.findUnique({ where: { googleId } });
+    if (!user) {
+      user = await prisma.user.findUnique({ where: { email } });
+      if (user) {
+        user = await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            googleId,
+            emailVerified: true,
+            avatar: user.avatar || avatar,
+          },
+        });
+      }
+    }
+
     if (!user) {
       user = await prisma.user.create({
         data: {
           email,
-          name: name || email.split('@')[0],
+          googleId,
+          emailVerified: true,
+          name,
           avatar,
         },
       });
     }
 
-    const token = jwt.sign(
-      { userId: user.id, email: user.email },
-      process.env.JWT_SECRET!,
-      { expiresIn: '7d' }
-    );
+    const token = createSessionToken(user);
 
     res.json({
-      user: { id: user.id, email: user.email, name: user.name, avatar: user.avatar },
+      user: publicUser(user),
       token,
     });
-  } catch (err: any) {
-    console.error('Google sign-in error:', err);
-    res.status(500).json({ error: 'Google sign-in failed' });
+  } catch (err: unknown) {
+    handleAuthRouteError(err, res, 'Google sign-in failed');
   }
 });
 
@@ -75,12 +131,11 @@ router.post('/magic-link/request', async (req: Request, res: Response) => {
 
     const magicToken = jwt.sign(
       { email, purpose: 'magic-link' },
-      process.env.JWT_SECRET!,
+      getJwtSecret(),
       { expiresIn: '15m' }
     );
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    const magicLink = `${frontendUrl.replace(/\/$/, '')}/login/verify?token=${magicToken}`;
+    const magicLink = `${getPrimaryFrontendUrl()}/login/verify?token=${magicToken}`;
 
     console.log(`\n======================================================`);
     console.log(`✉️  MAGIC LINK REQUESTED FOR: ${email}`);
@@ -160,10 +215,8 @@ router.post('/magic-link/request', async (req: Request, res: Response) => {
       success: true,
       message: 'Magic link sent successfully',
     });
-  } catch (err: any) {
-    if (err.name === 'ZodError') return res.status(400).json({ error: err.errors });
-    console.error('Magic link request error:', err);
-    res.status(500).json({ error: 'Failed to request magic link' });
+  } catch (err: unknown) {
+    handleAuthRouteError(err, res, 'Failed to request magic link');
   }
 });
 
@@ -172,7 +225,7 @@ router.post('/magic-link/verify', async (req: Request, res: Response) => {
   try {
     const { token } = MagicLinkVerifySchema.parse(req.body);
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { email: string; purpose?: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as { email: string; purpose?: string };
     if (decoded.purpose !== 'magic-link') {
       return res.status(400).json({ error: 'Invalid token purpose' });
     }
@@ -188,17 +241,17 @@ router.post('/magic-link/verify', async (req: Request, res: Response) => {
       });
     }
 
-    const sessionToken = jwt.sign(
-      { userId: user.id, email: user.email },
-      process.env.JWT_SECRET!,
-      { expiresIn: '7d' }
-    );
+    const sessionToken = createSessionToken(user);
 
     res.json({
-      user: { id: user.id, email: user.email, name: user.name, avatar: user.avatar },
+      user: publicUser(user),
       token: sessionToken,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    if (err instanceof ConfigurationError) {
+      return handleAuthRouteError(err, res, 'Magic link verification failed');
+    }
+
     console.error('Magic link verification error:', err);
     res.status(401).json({ error: 'Invalid or expired magic link' });
   }
@@ -209,14 +262,18 @@ router.get('/me', async (req: Request, res: Response) => {
   const token = req.headers.authorization?.split(' ')[1];
   if (!token) return res.status(401).json({ error: 'No token' });
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { userId: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as { userId: string };
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
       select: { id: true, email: true, name: true, avatar: true },
     });
     if (!user) return res.status(404).json({ error: 'User not found' });
     res.json(user);
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof ConfigurationError) {
+      return handleAuthRouteError(err, res, 'Profile lookup failed');
+    }
+
     res.status(401).json({ error: 'Invalid token' });
   }
 });
@@ -244,10 +301,8 @@ router.put('/profile', authMiddleware, async (req: AuthRequest, res: Response) =
     });
 
     res.json(updated);
-  } catch (err: any) {
-    if (err.name === 'ZodError') return res.status(400).json({ error: err.errors });
-    console.error('Profile update error:', err);
-    res.status(500).json({ error: 'Failed to update profile' });
+  } catch (err: unknown) {
+    handleAuthRouteError(err, res, 'Failed to update profile');
   }
 });
 
