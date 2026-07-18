@@ -247,6 +247,8 @@ DATABASE_URL=postgresql://postgres:password@localhost:5432/wandersync
 JWT_SECRET=your-secret-at-least-32-chars
 PORT=4000
 FRONTEND_URL=http://localhost:3000
+FRONTEND_URLS=http://localhost:3000
+GOOGLE_CLIENT_ID=your-google-web-client-id.apps.googleusercontent.com
 NODE_ENV=development
 ```
 
@@ -254,6 +256,7 @@ NODE_ENV=development
 ```
 NEXT_PUBLIC_API_URL=http://localhost:4000
 NEXT_PUBLIC_SOCKET_URL=http://localhost:4000
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=your-google-web-client-id.apps.googleusercontent.com
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=AIza...
 ```
 
@@ -263,6 +266,7 @@ NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=AIza...
 
 - [ ] Set strong `JWT_SECRET` (32+ random chars)
 - [ ] Set `NODE_ENV=production`
+- [ ] Configure Google OAuth Authorized JavaScript origins for local, production, and preview domains
 - [ ] Restrict Google Maps API key to your domain
 - [ ] Use a managed PostgreSQL (e.g. Supabase, Neon, RDS)
 - [ ] Add rate limiting (`express-rate-limit`)

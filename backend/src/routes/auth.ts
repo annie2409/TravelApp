@@ -43,6 +43,15 @@ function createSessionToken(user: { id: string; email: string }) {
   );
 }
 
+async function getVerifiedGooglePayload(googleClient: OAuth2Client, idToken: string, audience: string) {
+  try {
+    const ticket = await googleClient.verifyIdToken({ idToken, audience });
+    return ticket.getPayload();
+  } catch {
+    throw new GoogleAuthError('Invalid Google token');
+  }
+}
+
 function handleAuthRouteError(err: unknown, res: Response, fallbackMessage: string) {
   if (err instanceof z.ZodError) {
     return res.status(400).json({ error: err.errors });
@@ -68,11 +77,7 @@ router.post('/google', async (req: Request, res: Response) => {
     const googleClientId = getRequiredEnv('GOOGLE_CLIENT_ID');
     const googleClient = new OAuth2Client(googleClientId);
 
-    const ticket = await googleClient.verifyIdToken({
-      idToken,
-      audience: googleClientId,
-    });
-    const payload = ticket.getPayload();
+    const payload = await getVerifiedGooglePayload(googleClient, idToken, googleClientId);
     if (!payload?.sub || !payload.email) {
       throw new GoogleAuthError('Invalid Google token payload');
     }
@@ -87,7 +92,15 @@ router.post('/google', async (req: Request, res: Response) => {
     const googleId = payload.sub;
 
     let user = await prisma.user.findUnique({ where: { googleId } });
-    if (!user) {
+    if (user) {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          emailVerified: true,
+          avatar: user.avatar || avatar,
+        },
+      });
+    } else {
       user = await prisma.user.findUnique({ where: { email } });
       if (user) {
         user = await prisma.user.update({
