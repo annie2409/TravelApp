@@ -13,7 +13,7 @@ Users need a low-friction way to sign in with their Google account without creat
 
 ## How
 - Added `User.googleId` and `User.emailVerified`, plus a migration that also makes `passwordHash` nullable for OAuth-only users.
-- Hardened `POST /api/auth/google` to verify Google ID tokens server-side, require verified email, link existing email users, and return safe configuration errors.
+- Hardened `POST /api/auth/google` to verify Google ID tokens server-side, require verified email, reject unsupported legacy email-only accounts, and return safe configuration errors.
 - Added comma-separated `FRONTEND_URLS` support for CORS and Socket.io.
 - Added setup instructions in `oauth_setup_steps.md`.
 

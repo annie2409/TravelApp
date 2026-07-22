@@ -183,16 +183,7 @@ describe('POST /api/auth/google', () => {
     });
   });
 
-  it('links an existing email user to the Google account', async () => {
-    const existingUser = testUser({ id: 'user-2', email: 'traveler@example.com' });
-    const linkedUser = testUser({
-      id: 'user-2',
-      email: 'traveler@example.com',
-      googleId: 'google-user-2',
-      emailVerified: true,
-      avatar: 'https://example.com/google-avatar.png',
-    });
-
+  it('does not link unsupported legacy email users to Google accounts', async () => {
     mockGooglePayload({
       sub: 'google-user-2',
       email: 'traveler@example.com',
@@ -202,22 +193,15 @@ describe('POST /api/auth/google', () => {
     });
     (mockUser.findUnique as jest.Mock)
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(existingUser);
-    (mockUser.update as jest.Mock).mockResolvedValue(linkedUser);
+      .mockResolvedValueOnce(testUser({ id: 'legacy-user-1', email: 'traveler@example.com' }));
 
     const res = await request(app)
       .post('/api/auth/google')
       .send({ idToken: 'google-id-token' });
 
-    expect(res.status).toBe(200);
-    expect(mockUser.update).toHaveBeenCalledWith({
-      where: { id: 'user-2' },
-      data: {
-        googleId: 'google-user-2',
-        emailVerified: true,
-        avatar: 'https://example.com/google-avatar.png',
-      },
-    });
-    expect(res.body.user.id).toBe('user-2');
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe('This email is registered on an unsupported legacy account.');
+    expect(mockUser.update).not.toHaveBeenCalled();
+    expect(mockUser.create).not.toHaveBeenCalled();
   });
 });

@@ -285,8 +285,9 @@ mobile/
 - JWT-based, signed with `JWT_SECRET`, 7-day expiry.
 - Google login uses Google Identity Services on the frontend. The browser posts
   the Google ID token to `POST /api/auth/google`; the backend verifies audience
-  and token validity with `google-auth-library`, requires `email_verified`, links
-  by `User.googleId` when available, and then issues the WanderSync JWT.
+  and token validity with `google-auth-library`, requires `email_verified`, finds
+  returning users by `User.googleId`, rejects unsupported legacy email-only
+  accounts, and then issues the WanderSync JWT.
 - Magic-link login remains available at `/api/auth/magic-link/*`.
 - WanderSync JWTs are verified by `authMiddleware` (REST) and the socket auth middleware.
 - Frontend persists in `localStorage` under `ws_token` / `ws_user` and rehydrates via

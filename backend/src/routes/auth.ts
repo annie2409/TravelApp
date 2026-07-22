@@ -101,20 +101,11 @@ router.post('/google', async (req: Request, res: Response) => {
         },
       });
     } else {
-      user = await prisma.user.findUnique({ where: { email } });
-      if (user) {
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            googleId,
-            emailVerified: true,
-            avatar: user.avatar || avatar,
-          },
-        });
+      const emailUser = await prisma.user.findUnique({ where: { email } });
+      if (emailUser) {
+        throw new GoogleAuthError('This email is registered on an unsupported legacy account.', 409);
       }
-    }
 
-    if (!user) {
       user = await prisma.user.create({
         data: {
           email,

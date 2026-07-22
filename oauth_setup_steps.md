@@ -48,7 +48,7 @@ NEXT_PUBLIC_GOOGLE_MAPS_API_KEY="your-google-maps-api-key"
 
 ## 3. Run the database migration
 
-Google-only users do not have passwords, so this change adds Google account-linking fields and makes `passwordHash` nullable.
+Google-only users do not have passwords, so this change adds Google account fields and makes `passwordHash` nullable. This rollout does not migrate or link legacy email/password or magic-link users into Google login.
 
 ```bash
 cd backend
@@ -105,3 +105,4 @@ Common failures:
 - `Authentication is not configured correctly.`: set `GOOGLE_CLIENT_ID` and `JWT_SECRET` on the backend.
 - Google button missing: set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` on the frontend and redeploy.
 - Browser CORS error: add the frontend origin to backend `FRONTEND_URLS`.
+- `This email is registered on an unsupported legacy account.`: the email already exists without `googleId`. Existing non-Google accounts are intentionally not supported by this OAuth rollout.
