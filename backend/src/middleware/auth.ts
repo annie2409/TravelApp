@@ -1,6 +1,7 @@
 // src/middleware/auth.ts
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { ConfigurationError, getJwtSecret } from '../lib/env';
 
 export interface AuthRequest extends Request {
   userId?: string;
@@ -12,11 +13,15 @@ export function authMiddleware(req: AuthRequest, res: Response, next: NextFuncti
   if (!token) return res.status(401).json({ error: 'No token provided' });
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { userId: string; email: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as { userId: string; email: string };
     req.userId = decoded.userId;
     req.userEmail = decoded.email;
     next();
-  } catch {
+  } catch (err) {
+    if (err instanceof ConfigurationError) {
+      console.error('Auth configuration error:', err.message);
+      return res.status(503).json({ error: 'Authentication is not configured correctly.' });
+    }
     res.status(401).json({ error: 'Invalid token' });
   }
 }

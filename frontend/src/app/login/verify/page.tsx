@@ -2,7 +2,7 @@
 // src/app/login/verify/page.tsx
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { authApi } from '@/lib/api';
+import { authApi, getApiErrorMessage } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores/authStore';
 
 function VerifyMagicLinkContent() {
@@ -25,15 +25,15 @@ function VerifyMagicLinkContent() {
         const res = await authApi.verifyMagicLink(token);
         setAuth(res.data.user, res.data.token);
         router.push('/dashboard');
-      } catch (err: any) {
-        setError(err.response?.data?.error || 'Invalid or expired magic link token');
+      } catch (err: unknown) {
+        setError(getApiErrorMessage(err, 'Invalid or expired magic link token'));
       } finally {
         setVerifying(false);
       }
     };
 
     verifyToken();
-  }, [searchParams]);
+  }, [router, searchParams, setAuth]);
 
   return (
     <div className="card p-8 text-center max-w-sm w-full space-y-6 animate-fade-in">

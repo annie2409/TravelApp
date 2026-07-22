@@ -125,7 +125,12 @@ Highlights:
 `backend/.env`:
 - `DATABASE_URL` — Postgres connection string
 - `JWT_SECRET` — 32+ random characters in production
-- `PORT`, `FRONTEND_URL`, `NODE_ENV`
+- `GOOGLE_CLIENT_ID` — Google Web OAuth client ID used to verify Google ID tokens
+- `PORT`, `FRONTEND_URL`, `FRONTEND_URLS`, `NODE_ENV`
+
+`FRONTEND_URL` is the canonical app URL for magic links. `FRONTEND_URLS` is an
+optional comma-separated allowlist for CORS and Socket.io origins, useful for
+Vercel production plus stable preview domains.
 
 ### 2.6 Node.js Backend — Reference Architecture (deep research)
 
@@ -282,8 +287,14 @@ mobile/
 ### 5.1 Authentication
 
 - JWT-based, signed with `JWT_SECRET`, 7-day expiry.
-- Issued by `/api/auth/google` and `/api/auth/magic-link/verify`, verified by
-  `authMiddleware` (REST) and the socket auth middleware.
+- Google login uses Google Identity Services on the frontend. The browser posts
+  the Google ID token to `POST /api/auth/google`; the backend verifies audience
+  and token validity with `google-auth-library`, requires `email_verified`, finds
+  returning users by `User.googleId`, rejects unsupported legacy email-only
+  accounts, and then issues the WanderSync JWT.
+- Magic-link login remains available at `/api/auth/magic-link/*`.
+- JWTs are issued by `/api/auth/google` and `/api/auth/magic-link/verify`, then
+  verified by `authMiddleware` (REST) and the socket auth middleware.
 - Frontend persists in `localStorage` under `ws_token` / `ws_user` and rehydrates via
   `authStore.hydrate()`.
 
@@ -295,6 +306,7 @@ mobile/
 
 ### 5.3 Security Checklist
 
+- [x] Google ID tokens verified server-side before issuing app JWTs.
 - [x] CORS restricted to `FRONTEND_URL`.
 - [x] JWT auth on REST and sockets.
 - [x] Google OAuth and email magic links replace password-based login.

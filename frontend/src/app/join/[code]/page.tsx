@@ -53,7 +53,7 @@ export default function JoinPage() {
                 <circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/>
               </svg>
             </div>
-            <h3 className="font-display font-semibold text-[var(--text-primary)] mb-2">Couldn't join</h3>
+            <h3 className="font-display font-semibold text-[var(--text-primary)] mb-2">Couldn&apos;t join</h3>
             <p className="text-sm text-[var(--text-muted)] mb-5">{error}</p>
             <button onClick={() => router.push('/dashboard')} className="btn-primary w-full justify-center">
               Go to Dashboard
