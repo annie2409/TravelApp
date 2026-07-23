@@ -19,7 +19,7 @@ export default function TripHeader({ trip, onBack }: Props) {
   const { user } = useAuthStore();
 
   const copyInviteLink = async () => {
-    const url = `${window.location.origin}/join/${trip.inviteCode}`;
+    const url = `${window.location.origin}/wandersync/join/${trip.inviteCode}`;
     await navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
