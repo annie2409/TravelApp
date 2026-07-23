@@ -1,77 +1,127 @@
 'use client';
 // src/app/login/page.tsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { authApi } from '@/lib/api';
+import { authApi, getApiErrorMessage } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores/authStore';
+
+type GoogleCredentialResponse = {
+  credential?: string;
+};
+
+type GoogleButtonOptions = {
+  theme: 'outline' | 'filled_blue' | 'filled_black';
+  size: 'large' | 'medium' | 'small';
+  width?: number;
+  text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
+};
+
+type GoogleIdentityServices = {
+  accounts: {
+    id: {
+      initialize: (config: {
+        client_id: string;
+        callback: (response: GoogleCredentialResponse) => void;
+        auto_select?: boolean;
+      }) => void;
+      renderButton: (parent: HTMLElement, options: GoogleButtonOptions) => void;
+    };
+  };
+};
 
 declare global {
   interface Window {
-    google?: any;
+    google?: GoogleIdentityServices;
   }
 }
 
+const GOOGLE_SCRIPT_ID = 'google-identity-services-script';
+
 export default function LoginPage() {
   const router = useRouter();
-  const { setAuth, hydrate, user } = useAuthStore();
+  const setAuth = useAuthStore((state) => state.setAuth);
+  const hydrate = useAuthStore((state) => state.hydrate);
+  const user = useAuthStore((state) => state.user);
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
+  const googleButtonRef = useRef<HTMLDivElement | null>(null);
 
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
 
   useEffect(() => {
     hydrate();
-  }, []);
+  }, [hydrate]);
 
   useEffect(() => {
     if (user) router.push('/dashboard');
-  }, [user]);
+  }, [router, user]);
 
-  // Load Google Identity Services script
-  useEffect(() => {
-    if (!clientId) return;
+  const handleGoogleSignIn = useCallback(async (response: GoogleCredentialResponse) => {
+    if (!response.credential) {
+      setError('Google did not return a sign-in credential. Please try again.');
+      return;
+    }
 
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    document.head.appendChild(script);
-
-    script.onload = () => {
-      if (window.google) {
-        window.google.accounts.id.initialize({
-          client_id: clientId,
-          callback: handleGoogleSignIn,
-        });
-        window.google.accounts.id.renderButton(
-          document.getElementById('google-signin-btn'),
-          { theme: 'outline', size: 'large', width: '380' }
-        );
-      }
-    };
-
-    return () => {
-      if (document.head.contains(script)) {
-        document.head.removeChild(script);
-      }
-    };
-  }, [clientId]);
-
-  const handleGoogleSignIn = async (response: any) => {
     setError('');
     setLoading(true);
     try {
       const res = await authApi.googleLogin(response.credential);
       setAuth(res.data.user, res.data.token);
       router.push('/dashboard');
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Google Sign-In failed');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Google Sign-In failed'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [router, setAuth]);
+
+  const initializeGoogleButton = useCallback(() => {
+    if (!clientId || !window.google?.accounts.id || !googleButtonRef.current) return;
+
+    googleButtonRef.current.replaceChildren();
+    window.google.accounts.id.initialize({
+      client_id: clientId,
+      callback: handleGoogleSignIn,
+      auto_select: false,
+    });
+    window.google.accounts.id.renderButton(googleButtonRef.current, {
+      theme: 'outline',
+      size: 'large',
+      width: 320,
+      text: 'continue_with',
+    });
+  }, [clientId, handleGoogleSignIn]);
+
+  // Load Google Identity Services script
+  useEffect(() => {
+    if (!clientId) return;
+
+    if (window.google?.accounts.id) {
+      initializeGoogleButton();
+      return;
+    }
+
+    const existingScript = document.getElementById(GOOGLE_SCRIPT_ID) as HTMLScriptElement | null;
+    const script = existingScript || document.createElement('script');
+    const buttonElement = googleButtonRef.current;
+    const handleLoad = () => initializeGoogleButton();
+
+    script.addEventListener('load', handleLoad);
+    if (!existingScript) {
+      script.id = GOOGLE_SCRIPT_ID;
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+
+    return () => {
+      script.removeEventListener('load', handleLoad);
+      buttonElement?.replaceChildren();
+    };
+  }, [clientId, initializeGoogleButton]);
 
   const handleMagicLinkSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,8 +134,8 @@ export default function LoginPage() {
     try {
       await authApi.requestMagicLink(email);
       setMagicLinkSent(true);
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Failed to send magic link');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Failed to send magic link'));
     } finally {
       setLoading(false);
     }
@@ -128,7 +178,7 @@ export default function LoginPage() {
           <div className="space-y-3">
             {clientId ? (
               <div className="flex justify-center min-h-[40px]">
-                <div id="google-signin-btn" />
+                <div ref={googleButtonRef} />
               </div>
             ) : (
               <div className="text-xs text-center text-red-500 bg-red-500/10 border border-red-500/20 rounded-xl p-3">

@@ -1,6 +1,10 @@
 // src/lib/api.ts
 import axios from 'axios';
 
+type ApiErrorBody = {
+  error?: string | { message?: string }[];
+};
+
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000',
   withCredentials: true,
@@ -17,7 +21,9 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401 && typeof window !== 'undefined') {
+    const requestUrl = typeof err.config?.url === 'string' ? err.config.url : '';
+    const isAuthRequest = requestUrl.startsWith('/api/auth/');
+    if (err.response?.status === 401 && !isAuthRequest && typeof window !== 'undefined') {
       localStorage.removeItem('ws_token');
       localStorage.removeItem('ws_user');
       window.location.href = '/login';
@@ -27,6 +33,23 @@ api.interceptors.response.use(
 );
 
 export default api;
+
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (!axios.isAxiosError<ApiErrorBody>(error)) return fallback;
+
+  const responseError = error.response?.data?.error;
+  if (typeof responseError === 'string') return responseError;
+
+  if (Array.isArray(responseError)) {
+    const messages = responseError
+      .map((issue) => issue.message)
+      .filter((message): message is string => Boolean(message));
+
+    if (messages.length > 0) return messages.join(' ');
+  }
+
+  return fallback;
+}
 
 // --- Auth ---
 export const authApi = {
@@ -45,8 +68,8 @@ export const authApi = {
 export const tripsApi = {
   list: () => api.get('/api/trips'),
   get: (id: string) => api.get(`/api/trips/${id}`),
-  create: (data: any) => api.post('/api/trips', data),
-  update: (id: string, data: any) => api.put(`/api/trips/${id}`, data),
+  create: (data: unknown) => api.post('/api/trips', data),
+  update: (id: string, data: unknown) => api.put(`/api/trips/${id}`, data),
   delete: (id: string) => api.delete(`/api/trips/${id}`),
   join: (inviteCode: string) => api.post(`/api/trips/join/${inviteCode}`),
   members: (id: string) => api.get(`/api/trips/${id}/members`),
@@ -55,8 +78,8 @@ export const tripsApi = {
 // --- Itinerary ---
 export const itineraryApi = {
   list: (tripId: string) => api.get(`/api/itinerary/trip/${tripId}`),
-  create: (data: any) => api.post('/api/itinerary', data),
-  update: (id: string, data: any) => api.put(`/api/itinerary/${id}`, data),
+  create: (data: unknown) => api.post('/api/itinerary', data),
+  update: (id: string, data: unknown) => api.put(`/api/itinerary/${id}`, data),
   delete: (id: string) => api.delete(`/api/itinerary/${id}`),
   reorder: (items: { id: string; order: number; dayIndex: number }[]) =>
     api.put('/api/itinerary/reorder/bulk', { items }),
@@ -73,7 +96,7 @@ export const chatApi = {
 // --- Voting ---
 export const votingApi = {
   list: (tripId: string) => api.get(`/api/voting/trip/${tripId}`),
-  create: (data: any) => api.post('/api/voting', data),
+  create: (data: unknown) => api.post('/api/voting', data),
   vote: (id: string, value: 1 | -1) => api.post(`/api/voting/${id}/vote`, { value }),
   delete: (id: string) => api.delete(`/api/voting/${id}`),
 };

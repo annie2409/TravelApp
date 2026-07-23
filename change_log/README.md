@@ -16,6 +16,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0006](./0006-cicd-uplift.md) | 2026-05-10 | CI/CD uplift: split test stages, security scans, immutable releases, CI_CD.md | infra / docs |
 | [0007](./0007-architecture-cicd-section.md) | 2026-05-10 | Architecture.md §5.6: envisioned CI/CD pipeline + per-step purpose | docs |
 | [0008](./0008-agent-harness.md) | 2026-07-18 | Agent harness context pack, recent-change refresh, and harness CI | infra / docs |
+| [0009](./0009-google-oauth-login.md) | 2026-07-18 | Google OAuth login | feat |
 
 ---
 
