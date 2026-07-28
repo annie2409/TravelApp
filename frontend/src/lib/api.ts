@@ -26,7 +26,7 @@ api.interceptors.response.use(
     if (err.response?.status === 401 && !isAuthRequest && typeof window !== 'undefined') {
       localStorage.removeItem('ws_token');
       localStorage.removeItem('ws_user');
-      window.location.href = '/wandersync/login';
+      window.location.href = '/login';
     }
     return Promise.reject(err);
   }
