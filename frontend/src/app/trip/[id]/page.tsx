@@ -143,7 +143,7 @@ function TripPageContent() {
           <ItineraryPanel tripId={tripId} userId={user!.id} trip={trip} />
         )}
         {activeTab === 'map' && (
-          <MapComponent items={store.items} tripId={tripId} />
+          <MapComponent items={store.items} tripId={tripId} tripStartDate={trip.startDate} />
         )}
         {activeTab === 'voting' && (
           <VotingPanel tripId={tripId} userId={user!.id} />

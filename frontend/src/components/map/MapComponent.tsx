@@ -3,10 +3,13 @@ import { useEffect, useRef, useState, useMemo } from 'react';
 import { ItineraryItem } from '@/types';
 import { GoogleMap, useJsApiLoader, Marker, InfoWindow } from '@react-google-maps/api';
 import { useTripStore } from '@/lib/stores/tripStore';
+import { format, addDays } from 'date-fns';
+import GooglePlaceModal from './GooglePlaceModal';
 
 interface Props {
   items: ItineraryItem[];
   tripId: string;
+  tripStartDate?: string | null;
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -23,7 +26,7 @@ const mapContainerStyle = {
   height: '100%',
 };
 
-export default function MapComponent({ items }: Props) {
+export default function MapComponent({ items, tripStartDate }: Props) {
   const { isLoaded } = useJsApiLoader({
     id: 'google-map-script',
     googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
@@ -32,6 +35,13 @@ export default function MapComponent({ items }: Props) {
 
   const mapRef = useRef<google.maps.Map | null>(null);
   const [selectedMarker, setSelectedMarker] = useState<ItineraryItem | null>(null);
+  const [selectedPlaceInfo, setSelectedPlaceInfo] = useState<ItineraryItem | null>(null);
+
+  const tripStartDateObj = useMemo(() => {
+    if (!tripStartDate) return null;
+    const datePart = tripStartDate.split('T')[0];
+    return new Date(datePart + 'T00:00:00');
+  }, [tripStartDate]);
 
   const focusedItemId = useTripStore(s => s.focusedItemId);
   const setFocusedItemId = useTripStore(s => s.setFocusedItemId);
@@ -143,28 +153,40 @@ export default function MapComponent({ items }: Props) {
             />
           ))}
 
-          {selectedMarker && (
-            <InfoWindow
-              position={{ lat: selectedMarker.lat!, lng: selectedMarker.lng! }}
-              onCloseClick={() => setSelectedMarker(null)}
-            >
-              <div className="p-2 min-w-[200px] text-[var(--text-primary)]">
-                <h4 className="font-bold text-sm text-[#2c3a37] leading-snug mb-1">{selectedMarker.title}</h4>
-                <p className="text-[10px] text-[var(--text-muted)] leading-tight mb-2">{selectedMarker.location}</p>
-                <p className="text-[10px] text-[var(--text-secondary)] font-semibold mb-3">
-                  ⏰ {selectedMarker.startTime ? `${selectedMarker.startTime}${selectedMarker.endTime ? ` – ${selectedMarker.endTime}` : ''}` : 'All Day'}
-                </p>
-                <a
-                  href={getMapsUrl(selectedMarker)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[10px] font-bold text-white bg-sand-400 hover:bg-sand-300 px-3 py-1.5 rounded-lg transition-all"
-                >
-                  📍 Open in Maps
-                </a>
-              </div>
-            </InfoWindow>
-          )}
+          {selectedMarker && (() => {
+            const itemDate = tripStartDateObj ? addDays(tripStartDateObj, selectedMarker.dayIndex) : null;
+            return (
+              <InfoWindow
+                position={{ lat: selectedMarker.lat!, lng: selectedMarker.lng! }}
+                onCloseClick={() => setSelectedMarker(null)}
+              >
+                <div className="p-2.5 min-w-[210px] text-[var(--text-primary)]">
+                  <h4 className="font-bold text-sm text-[#2c3a37] leading-snug mb-1">{selectedMarker.title}</h4>
+                  <p className="text-[10px] text-[var(--text-muted)] leading-tight mb-2">{selectedMarker.location}</p>
+                  
+                  <div className="space-y-1 mb-2.5">
+                    {itemDate && (
+                      <p className="text-[10px] text-[var(--text-secondary)] font-medium flex items-center gap-1">
+                        <span>📅</span>
+                        <span>Day {selectedMarker.dayIndex + 1} — {format(itemDate, 'eee, MMM d')}</span>
+                      </p>
+                    )}
+                    <p className="text-[10px] text-[var(--text-secondary)] font-medium flex items-center gap-1">
+                      <span>⏰</span>
+                      <span>{selectedMarker.startTime ? `${selectedMarker.startTime}${selectedMarker.endTime ? ` – ${selectedMarker.endTime}` : ''}` : 'All Day'}</span>
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => setSelectedPlaceInfo(selectedMarker)}
+                    className="w-full inline-flex items-center justify-center gap-1 text-[10px] font-bold text-white bg-sand-400 hover:bg-sand-300 px-3 py-2 rounded-lg transition-all shadow-sm"
+                  >
+                    ℹ️ View Place Info
+                  </button>
+                </div>
+              </InfoWindow>
+            );
+          })()}
         </GoogleMap>
 
         {locatedItems.length === 0 && (
@@ -205,6 +227,14 @@ export default function MapComponent({ items }: Props) {
             </button>
           ))}
         </div>
+      )}
+      {selectedPlaceInfo && (
+        <GooglePlaceModal
+          placeId={selectedPlaceInfo.placeId}
+          locationName={selectedPlaceInfo.location}
+          title={selectedPlaceInfo.title}
+          onClose={() => setSelectedPlaceInfo(null)}
+        />
       )}
     </div>
   );
