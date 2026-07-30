@@ -30,8 +30,11 @@ interface PlaceDetails {
   };
 }
 
+const placeDetailsCache = new Map<string, PlaceDetails>();
+
 export default function GooglePlaceModal({ placeId, locationName, title, onClose }: Props) {
   const [details, setDetails] = useState<PlaceDetails | null>(null);
+  const [ratingFilter, setRatingFilter] = useState<'All' | 5 | 4 | 3 | 2 | 1>('All');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -44,6 +47,12 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
 
     const fetchDetails = (id: string) => {
       try {
+        if (placeDetailsCache.has(id)) {
+          setDetails(placeDetailsCache.get(id)!);
+          setLoading(false);
+          return;
+        }
+
         const service = new google.maps.places.PlacesService(document.createElement('div'));
         service.getDetails(
           {
@@ -71,7 +80,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
                 ? place.photos.map((p) => p.getUrl({ maxWidth: 600, maxHeight: 400 }))
                 : [];
 
-              setDetails({
+              const detailsData: PlaceDetails = {
                 name: place.name || title,
                 rating: place.rating,
                 userRatingsTotal: place.user_ratings_total,
@@ -94,7 +103,10 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
                       weekdayText: place.opening_hours.weekday_text,
                     }
                   : undefined,
-              });
+              };
+
+              placeDetailsCache.set(id, detailsData);
+              setDetails(detailsData);
               setLoading(false);
             } else {
               setError('Could not retrieve place details from Google.');
@@ -181,6 +193,13 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
       .map((t) => t.charAt(0).toUpperCase() + t.slice(1))
       .slice(0, 4);
   };
+
+  const filteredReviews = details?.reviews
+    ? details.reviews.filter((r) => {
+        if (ratingFilter === 'All') return true;
+        return r.rating && Math.round(r.rating) === ratingFilter;
+      })
+    : [];
 
   return (
     <Modal title="Google Place Information" onClose={onClose} width="max-w-xl">
@@ -319,38 +338,98 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
 
           {/* Reviews */}
           {details.reviews && details.reviews.length > 0 && (
-            <div className="space-y-3">
-              <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Recent Google Reviews</h4>
-              <div className="space-y-3">
-                {details.reviews.slice(0, 3).map((r, i) => (
-                  <div key={i} className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        {r.profile_photo_url ? (
-                          <img
-                            src={r.profile_photo_url}
-                            alt={r.author_name}
-                            className="w-6 h-6 rounded-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-6 h-6 rounded-full bg-sand-200 flex items-center justify-center text-[10px] font-bold">
-                            {r.author_name.charAt(0)}
+            <div className="space-y-4 pt-4 border-t border-[var(--border)]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Google Reviews</h4>
+                  <div className="flex items-center gap-2 mt-1">
+                    {details.rating ? (
+                      <>
+                        <span className="text-sm font-extrabold text-[#2c3a37]">★ {details.rating}</span>
+                        <span className="text-xs text-[var(--text-muted)]">
+                          ({details.userRatingsTotal?.toLocaleString()} reviews)
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-xs text-[var(--text-muted)]">No Google ratings available</span>
+                    )}
+                  </div>
+                </div>
+
+                {details.url && (
+                  <a
+                    href={details.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-sand-500 border border-sand-400 hover:bg-sand-50 transition-all shadow-sm"
+                  >
+                    📖 Read All Google Reviews
+                  </a>
+                )}
+              </div>
+
+              {/* Filter Chips */}
+              <div className="flex flex-wrap gap-1.5 pb-1">
+                {(['All', 5, 4, 3, 2, 1] as const).map((filter) => (
+                  <button
+                    key={filter}
+                    onClick={() => setRatingFilter(filter)}
+                    className={`px-3.5 py-1 rounded-full text-xs font-bold transition-all border ${
+                      ratingFilter === filter
+                        ? 'bg-sand-500 text-white border-sand-500 shadow-sm'
+                        : 'bg-white text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--border-light)]'
+                    }`}
+                  >
+                    {filter === 'All' ? 'All' : `${filter}★`}
+                  </button>
+                ))}
+              </div>
+
+              {/* Reviews Scroll List */}
+              <div className="max-h-[300px] overflow-y-auto pr-1 space-y-3 scrollbar-thin">
+                {filteredReviews.length > 0 ? (
+                  filteredReviews.map((r, i) => (
+                    <div key={i} className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          {r.profile_photo_url ? (
+                            <img
+                              src={r.profile_photo_url}
+                              alt={r.author_name}
+                              className="w-6 h-6 rounded-full object-cover"
+                              referrerPolicy="no-referrer"
+                            />
+                          ) : (
+                            <div className="w-6 h-6 rounded-full bg-sand-200 flex items-center justify-center text-[10px] font-bold">
+                              {r.author_name.charAt(0)}
+                            </div>
+                          )}
+                          <div>
+                            <p className="text-xs font-bold text-[#2c3a37]">{r.author_name}</p>
+                            <p className="text-[10px] text-[var(--text-muted)]">{r.relative_time_description}</p>
                           </div>
-                        )}
-                        <div>
-                          <p className="text-xs font-bold text-[#2c3a37]">{r.author_name}</p>
-                          <p className="text-[10px] text-[var(--text-muted)]">{r.relative_time_description}</p>
+                        </div>
+                        <div className="flex items-center gap-0.5">
+                          {renderStars(r.rating || 0)}
                         </div>
                       </div>
-                      <div className="flex items-center gap-0.5">
-                        {renderStars(r.rating || 0)}
-                      </div>
+                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed italic">
+                        &ldquo;{r.text}&rdquo;
+                      </p>
                     </div>
-                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed italic">
-                      &ldquo;{r.text}&rdquo;
+                  ))
+                ) : (
+                  <div className="text-center py-8 bg-[var(--bg-card)] border border-[var(--border)] rounded-xl">
+                    <p className="text-xs text-[var(--text-muted)]">
+                      No reviews of this rating are available from the Google Places API.
                     </p>
                   </div>
-                ))}
+                )}
+              </div>
+
+              {/* Google Attribution */}
+              <div className="text-right">
+                <span className="text-[9px] text-[var(--text-muted)] tracking-wider">Reviews from Google</span>
               </div>
             </div>
           )}
