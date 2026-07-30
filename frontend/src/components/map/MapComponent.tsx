@@ -218,6 +218,41 @@ export default function MapComponent({ items, tripStartDate }: Props) {
   );
 }
 
+function calculateDuration(startStr?: string | null, endStr?: string | null): string | null {
+  if (!startStr || !endStr) return null;
+  const parseTime = (str: string) => {
+    const parts = str.split(':');
+    if (parts.length < 2) return null;
+    const hours = parseInt(parts[0], 10);
+    const minutes = parseInt(parts[1], 10);
+    if (isNaN(hours) || isNaN(minutes)) return null;
+    return hours * 60 + minutes;
+  };
+  const startMin = parseTime(startStr);
+  const endMin = parseTime(endStr);
+  if (startMin === null || endMin === null) return null;
+  let diff = endMin - startMin;
+  if (diff < 0) diff += 24 * 60;
+  const hrs = Math.floor(diff / 60);
+  const mins = diff % 60;
+  let result = '';
+  if (hrs > 0) result += `${hrs} hr${hrs > 1 ? 's' : ''}`;
+  if (mins > 0) result += `${result ? ' ' : ''}${mins} min${mins > 1 ? 's' : ''}`;
+  return result || null;
+}
+
+function formatTime12Hour(timeStr?: string | null): string {
+  if (!timeStr) return '';
+  const parts = timeStr.split(':');
+  if (parts.length < 2) return timeStr;
+  let hours = parseInt(parts[0], 10);
+  const minutes = parts[1];
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12;
+  hours = hours ? hours : 12;
+  return `${hours}:${minutes} ${ampm}`;
+}
+
 interface InfoWindowContentProps {
   selectedMarker: ItineraryItem;
   tripStartDateObj: Date | null;
@@ -226,29 +261,87 @@ interface InfoWindowContentProps {
 
 function InfoWindowContent({ selectedMarker, tripStartDateObj, onViewInfo }: InfoWindowContentProps) {
   const itemDate = tripStartDateObj ? addDays(tripStartDateObj, selectedMarker.dayIndex) : null;
+  const duration = calculateDuration(selectedMarker.startTime, selectedMarker.endTime);
+  const formattedStart = selectedMarker.startTime ? formatTime12Hour(selectedMarker.startTime) : null;
+  const formattedEnd = selectedMarker.endTime ? formatTime12Hour(selectedMarker.endTime) : null;
+
+  const getStatusColor = (status?: string | null) => {
+    switch (status?.toLowerCase()) {
+      case 'completed':
+        return 'bg-violet-50 text-violet-700 border-violet-100';
+      case 'booked':
+        return 'bg-emerald-50 text-emerald-700 border-emerald-100';
+      case 'planned':
+      default:
+        return 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+  };
+
   return (
-    <div className="p-2.5 min-w-[210px] text-[var(--text-primary)]">
-      <h4 className="font-bold text-sm text-[#2c3a37] leading-snug mb-1">{selectedMarker.title}</h4>
-      <p className="text-[10px] text-[var(--text-muted)] leading-tight mb-2">{selectedMarker.location}</p>
-      
-      <div className="space-y-1 mb-2.5">
-        {itemDate && (
-          <p className="text-[10px] text-[var(--text-secondary)] font-medium flex items-center gap-1">
-            <span>📅</span>
-            <span>Day {selectedMarker.dayIndex + 1} — {format(itemDate, 'eee, MMM d')}</span>
-          </p>
-        )}
-        <p className="text-[10px] text-[var(--text-secondary)] font-medium flex items-center gap-1">
-          <span>⏰</span>
-          <span>{selectedMarker.startTime ? `${selectedMarker.startTime}${selectedMarker.endTime ? ` – ${selectedMarker.endTime}` : ''}` : 'All Day'}</span>
-        </p>
+    <div className="p-3 min-w-[240px] max-w-[280px] text-[var(--text-primary)] space-y-3">
+      {/* Category & Status Row */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[9px] font-bold uppercase tracking-wider text-sand-500 bg-sand-50 border border-sand-200 px-2 py-0.5 rounded-full">
+          🏷️ {selectedMarker.category || 'Attraction'}
+        </span>
+        <span className={`text-[9px] font-bold uppercase tracking-wider border px-2 py-0.5 rounded-full ${getStatusColor(selectedMarker.status)}`}>
+          {selectedMarker.status || 'Planned'}
+        </span>
       </div>
 
+      {/* Title & Location */}
+      <div className="space-y-0.5">
+        <h4 className="font-extrabold text-sm text-[#2c3a37] leading-snug">{selectedMarker.title}</h4>
+        {selectedMarker.location && (
+          <p className="text-[10px] text-[var(--text-muted)] leading-tight">{selectedMarker.location}</p>
+        )}
+      </div>
+
+      {/* Date, Time, Duration Details */}
+      <div className="bg-[var(--bg-card)] bg-slate-50/50 border border-[var(--border)]/50 rounded-xl p-2.5 space-y-1.5 text-[10px] text-[var(--text-secondary)] font-medium">
+        {itemDate && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs">📅</span>
+            <span>Day {selectedMarker.dayIndex + 1} — {format(itemDate, 'eee, MMM d')}</span>
+          </div>
+        )}
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs">⏰</span>
+          <span>
+            {formattedStart ? (
+              `${formattedStart}${formattedEnd ? ` – ${formattedEnd}` : ''}`
+            ) : (
+              'All Day'
+            )}
+          </span>
+        </div>
+        {duration && (
+          <div className="flex items-center gap-1.5 text-sand-500">
+            <span className="text-xs">⏱️</span>
+            <span>Est. Duration: {duration}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Notes Block */}
+      {selectedMarker.notes && (
+        <div className="text-[10px] text-[var(--text-secondary)] leading-relaxed italic bg-amber-50/40 border-l-2 border-amber-300 pl-2 py-0.5">
+          &ldquo;{selectedMarker.notes}&rdquo;
+        </div>
+      )}
+
+      {/* Participants (Future support) */}
+      <div className="text-[9px] text-[var(--text-muted)] font-bold flex items-center gap-1">
+        <span>👥</span>
+        <span>Participants: (Coming Soon)</span>
+      </div>
+
+      {/* Action Button */}
       <button
         onClick={() => onViewInfo(selectedMarker)}
         className="w-full inline-flex items-center justify-center gap-1 text-[10px] font-bold text-white bg-sand-400 hover:bg-sand-300 px-3 py-2 rounded-lg transition-all shadow-sm"
       >
-        ℹ️ View Place Info
+        ℹ️ View Place Information
       </button>
     </div>
   );

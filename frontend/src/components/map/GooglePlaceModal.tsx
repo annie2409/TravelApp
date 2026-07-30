@@ -13,6 +13,10 @@ interface PlaceDetails {
   name: string;
   rating?: number;
   userRatingsTotal?: number;
+  priceLevel?: number;
+  types?: string[];
+  lat?: number;
+  lng?: number;
   formattedAddress?: string;
   formattedPhoneNumber?: string;
   website?: string;
@@ -48,6 +52,9 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
               'name',
               'rating',
               'user_ratings_total',
+              'price_level',
+              'types',
+              'geometry',
               'formatted_address',
               'formatted_phone_number',
               'website',
@@ -68,6 +75,10 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
                 name: place.name || title,
                 rating: place.rating,
                 userRatingsTotal: place.user_ratings_total,
+                priceLevel: place.price_level,
+                types: place.types,
+                lat: place.geometry?.location?.lat(),
+                lng: place.geometry?.location?.lng(),
                 formattedAddress: place.formatted_address,
                 formattedPhoneNumber: place.formatted_phone_number,
                 website: place.website,
@@ -152,6 +163,25 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
     );
   };
 
+  const renderPriceLevel = (level?: number) => {
+    if (level === undefined || level === null) return null;
+    return (
+      <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md" title={`Price level: ${level}`}>
+        {'$'.repeat(level)}
+      </span>
+    );
+  };
+
+  const getFriendlyCategories = (types?: string[]) => {
+    if (!types) return [];
+    const ignoreList = ['point_of_interest', 'establishment', 'location', 'geocode'];
+    return types
+      .filter((t) => !ignoreList.includes(t))
+      .map((t) => t.replace(/_/g, ' '))
+      .map((t) => t.charAt(0).toUpperCase() + t.slice(1))
+      .slice(0, 4);
+  };
+
   return (
     <Modal title="Google Place Information" onClose={onClose} width="max-w-xl">
       {loading ? (
@@ -202,44 +232,37 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
             </div>
           )}
 
-          {/* Ratings & Quick Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-4 py-3 border-t border-b border-[var(--border)]">
-            <div className="flex items-center gap-2">
-              {details.rating ? (
-                <>
-                  <span className="text-lg font-extrabold text-[#2c3a37]">{details.rating}</span>
-                  {renderStars(details.rating)}
-                  <span className="text-xs text-[var(--text-muted)]">
-                    ({details.userRatingsTotal?.toLocaleString()} reviews)
-                  </span>
-                </>
-              ) : (
-                <span className="text-xs text-[var(--text-muted)]">No Google ratings available</span>
-              )}
+          {/* Ratings & Categories */}
+          <div className="space-y-3 py-3.5 border-t border-b border-[var(--border)]">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                {details.rating ? (
+                  <>
+                    <span className="text-lg font-extrabold text-[#2c3a37]">{details.rating}</span>
+                    {renderStars(details.rating)}
+                    <span className="text-xs text-[var(--text-muted)]">
+                      ({details.userRatingsTotal?.toLocaleString()} reviews)
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-xs text-[var(--text-muted)]">No Google ratings available</span>
+                )}
+              </div>
+              {renderPriceLevel(details.priceLevel)}
             </div>
 
-            <div className="flex gap-2">
-              {details.url && (
-                <a
-                  href={details.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-sand-400 hover:bg-sand-300 transition-all flex items-center gap-1 shadow-sm"
-                >
-                  🗺️ Directions
-                </a>
-              )}
-              {details.website && (
-                <a
-                  href={details.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-sand-500 border border-sand-400 hover:bg-sand-50 transition-all flex items-center gap-1"
-                >
-                  🌐 Website
-                </a>
-              )}
-            </div>
+            {details.types && getFriendlyCategories(details.types).length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {getFriendlyCategories(details.types).map((cat, i) => (
+                  <span
+                    key={i}
+                    className="text-[10px] font-bold text-[#4d6b64] bg-[#f0f4f3] border border-[#e2eae8] px-2.5 py-0.5 rounded-full"
+                  >
+                    🏷️ {cat}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Editorial Summary / About */}
@@ -275,6 +298,14 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
               )}
             </div>
           )}
+
+          {/* Popular Times */}
+          <div className="space-y-1.5">
+            <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Popular Times</h4>
+            <p className="text-xs text-[var(--text-secondary)] italic leading-relaxed">
+              ⏱️ Only available live inside the official Google Maps app or website. Use the navigation buttons below to view live busy times.
+            </p>
+          </div>
 
           {/* Contact Details */}
           {details.formattedPhoneNumber && (
@@ -324,9 +355,54 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
             </div>
           )}
 
+          {/* Action Buttons */}
+          <div className="pt-4 border-t border-[var(--border)] space-y-2">
+            <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-2">Actions</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {details.url && (
+                <a
+                  href={details.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-sand-500 hover:bg-sand-400 shadow-sm transition-all text-center"
+                >
+                  📍 Open in Google Maps
+                </a>
+              )}
+              {details.lat && details.lng && (
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${details.lat},${details.lng}&destination_place_id=${placeId || ''}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-sand-500 hover:bg-sand-400 shadow-sm transition-all text-center"
+                >
+                  🧭 Start Navigation
+                </a>
+              )}
+              {details.website && (
+                <a
+                  href={details.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-sand-500 border border-sand-400 hover:bg-sand-50 transition-all text-center"
+                >
+                  🌐 Visit Website
+                </a>
+              )}
+              {details.formattedPhoneNumber && (
+                <a
+                  href={`tel:${details.formattedPhoneNumber}`}
+                  className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-sand-500 border border-sand-400 hover:bg-sand-50 transition-all text-center"
+                >
+                  📞 Call Business
+                </a>
+              )}
+            </div>
+          </div>
+
           {/* Close button */}
           <div className="flex justify-end pt-3 border-t border-[var(--border)]">
-            <button onClick={onClose} className="btn-primary px-6">Close</button>
+            <button onClick={onClose} className="btn-secondary px-6">Close</button>
           </div>
         </div>
       ) : null}
