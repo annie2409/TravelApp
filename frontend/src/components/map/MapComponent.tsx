@@ -153,40 +153,18 @@ export default function MapComponent({ items, tripStartDate }: Props) {
             />
           ))}
 
-          {selectedMarker && (() => {
-            const itemDate = tripStartDateObj ? addDays(tripStartDateObj, selectedMarker.dayIndex) : null;
-            return (
-              <InfoWindow
-                position={{ lat: selectedMarker.lat!, lng: selectedMarker.lng! }}
-                onCloseClick={() => setSelectedMarker(null)}
-              >
-                <div className="p-2.5 min-w-[210px] text-[var(--text-primary)]">
-                  <h4 className="font-bold text-sm text-[#2c3a37] leading-snug mb-1">{selectedMarker.title}</h4>
-                  <p className="text-[10px] text-[var(--text-muted)] leading-tight mb-2">{selectedMarker.location}</p>
-                  
-                  <div className="space-y-1 mb-2.5">
-                    {itemDate && (
-                      <p className="text-[10px] text-[var(--text-secondary)] font-medium flex items-center gap-1">
-                        <span>📅</span>
-                        <span>Day {selectedMarker.dayIndex + 1} — {format(itemDate, 'eee, MMM d')}</span>
-                      </p>
-                    )}
-                    <p className="text-[10px] text-[var(--text-secondary)] font-medium flex items-center gap-1">
-                      <span>⏰</span>
-                      <span>{selectedMarker.startTime ? `${selectedMarker.startTime}${selectedMarker.endTime ? ` – ${selectedMarker.endTime}` : ''}` : 'All Day'}</span>
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() => setSelectedPlaceInfo(selectedMarker)}
-                    className="w-full inline-flex items-center justify-center gap-1 text-[10px] font-bold text-white bg-sand-400 hover:bg-sand-300 px-3 py-2 rounded-lg transition-all shadow-sm"
-                  >
-                    ℹ️ View Place Info
-                  </button>
-                </div>
-              </InfoWindow>
-            );
-          })()}
+          {selectedMarker && (
+            <InfoWindow
+              position={{ lat: selectedMarker.lat!, lng: selectedMarker.lng! }}
+              onCloseClick={() => setSelectedMarker(null)}
+            >
+              <InfoWindowContent
+                selectedMarker={selectedMarker}
+                tripStartDateObj={tripStartDateObj}
+                onViewInfo={setSelectedPlaceInfo}
+              />
+            </InfoWindow>
+          )}
         </GoogleMap>
 
         {locatedItems.length === 0 && (
@@ -236,6 +214,42 @@ export default function MapComponent({ items, tripStartDate }: Props) {
           onClose={() => setSelectedPlaceInfo(null)}
         />
       )}
+    </div>
+  );
+}
+
+interface InfoWindowContentProps {
+  selectedMarker: ItineraryItem;
+  tripStartDateObj: Date | null;
+  onViewInfo: (item: ItineraryItem) => void;
+}
+
+function InfoWindowContent({ selectedMarker, tripStartDateObj, onViewInfo }: InfoWindowContentProps) {
+  const itemDate = tripStartDateObj ? addDays(tripStartDateObj, selectedMarker.dayIndex) : null;
+  return (
+    <div className="p-2.5 min-w-[210px] text-[var(--text-primary)]">
+      <h4 className="font-bold text-sm text-[#2c3a37] leading-snug mb-1">{selectedMarker.title}</h4>
+      <p className="text-[10px] text-[var(--text-muted)] leading-tight mb-2">{selectedMarker.location}</p>
+      
+      <div className="space-y-1 mb-2.5">
+        {itemDate && (
+          <p className="text-[10px] text-[var(--text-secondary)] font-medium flex items-center gap-1">
+            <span>📅</span>
+            <span>Day {selectedMarker.dayIndex + 1} — {format(itemDate, 'eee, MMM d')}</span>
+          </p>
+        )}
+        <p className="text-[10px] text-[var(--text-secondary)] font-medium flex items-center gap-1">
+          <span>⏰</span>
+          <span>{selectedMarker.startTime ? `${selectedMarker.startTime}${selectedMarker.endTime ? ` – ${selectedMarker.endTime}` : ''}` : 'All Day'}</span>
+        </p>
+      </div>
+
+      <button
+        onClick={() => onViewInfo(selectedMarker)}
+        className="w-full inline-flex items-center justify-center gap-1 text-[10px] font-bold text-white bg-sand-400 hover:bg-sand-300 px-3 py-2 rounded-lg transition-all shadow-sm"
+      >
+        ℹ️ View Place Info
+      </button>
     </div>
   );
 }
