@@ -312,16 +312,6 @@ function OpeningHoursSection({
     if (isNaN(parsedDate.getTime())) return null;
     const dayOfWeek = parsedDate.getDay();
 
-    // Find periods for this day of week
-    const periodsToday = hours.periods.filter(p => p.open.day === dayOfWeek);
-
-    if (periodsToday.length === 0) {
-      return {
-        status: 'error',
-        message: '❌ This location is closed on the selected day.',
-      };
-    }
-
     const timeToMinutes = (t: string) => {
       const clean = t.replace(':', '');
       const hrs = parseInt(clean.substring(0, 2), 10);
@@ -329,9 +319,30 @@ function OpeningHoursSection({
       return hrs * 60 + mins;
     };
 
-    const userStart = timeToMinutes(startTime);
-    const userEnd = endTime ? timeToMinutes(endTime) : userStart + 60;
+    const userStartMin = timeToMinutes(startTime);
+    let userEndMin = endTime ? timeToMinutes(endTime) : userStartMin + 60;
+    
+    // If userEndMin is before userStartMin, it means it ends the next day
+    if (userEndMin < userStartMin) {
+      userEndMin += 1440;
+    }
 
+    // Helper to format minutes from midnight of selected day to 12h time string
+    const formatMinutesTo12Hour = (totalMins: number) => {
+      // Normalize to positive minutes within a day
+      const minsInDay = ((totalMins % 1440) + 1440) % 1440;
+      let hrs = Math.floor(minsInDay / 60);
+      const mins = String(minsInDay % 60).padStart(2, '0');
+      const ampm = hrs >= 12 ? 'PM' : 'AM';
+      hrs = hrs % 12;
+      hrs = hrs ? hrs : 12;
+      return `${hrs}:${mins} ${ampm}`;
+    };
+
+    // Project all periods into relative minutes from midnight of the selected day
+    const projectedPeriods: { open: number; close: number }[] = [];
+
+    // Check if it's 24 hours open (single period with no close or open=close)
     const is24Hours = hours.periods.length === 1 && 
       hours.periods[0].open.day === 0 && 
       hours.periods[0].open.time === '0000' && 
@@ -344,45 +355,88 @@ function OpeningHoursSection({
       };
     }
 
-    const formatTimeStr = (t: string) => {
-      let hrs = parseInt(t.substring(0, 2), 10);
-      const mins = t.substring(2, 4);
-      const ampm = hrs >= 12 ? 'PM' : 'AM';
-      hrs = hrs % 12;
-      hrs = hrs ? hrs : 12;
-      return `${hrs}:${mins} ${ampm}`;
-    };
+    for (const period of hours.periods) {
+      const openDay = period.open.day;
+      const openTime = timeToMinutes(period.open.time);
+      const closeDay = period.close ? period.close.day : openDay;
+      const closeTime = period.close ? timeToMinutes(period.close.time) : openTime + 1440;
 
-    for (const period of periodsToday) {
-      const openMin = timeToMinutes(period.open.time);
-      const closeMin = period.close ? timeToMinutes(period.close.time) : 23 * 60 + 59;
+      // Compute duration of period
+      let duration = 0;
+      if (closeDay >= openDay) {
+        duration = (closeDay - openDay) * 1440 + closeTime - openTime;
+      } else {
+        duration = (closeDay + 7 - openDay) * 1440 + closeTime - openTime;
+      }
 
-      if (userStart >= openMin && userEnd <= closeMin) {
+      // Base relative open time from midnight of the selected day
+      const relOpenBase = (openDay - dayOfWeek) * 1440 + openTime;
+
+      // Project for previous week, current week, and next week to cover repeats
+      for (const offset of [-7, 0, 7]) {
+        const openProj = relOpenBase + offset * 1440;
+        const closeProj = openProj + duration;
+        projectedPeriods.push({ open: openProj, close: closeProj });
+      }
+    }
+
+    // 1. Check if the venue is open at all on the selected date (i.e. overlaps [0, 1440])
+    const overlapsSelectedDay = projectedPeriods.some(
+      (p) => p.open < 1440 && p.close > 0
+    );
+
+    if (!overlapsSelectedDay) {
+      return {
+        status: 'error',
+        message: '❌ This location is closed on the selected day.',
+      };
+    }
+
+    // 2. Check if user's range fits inside any projected period
+    const matchingPeriod = projectedPeriods.find(
+      (p) => userStartMin >= p.open && userEndMin <= p.close
+    );
+
+    if (matchingPeriod) {
+      return {
+        status: 'success',
+        message: '🟢 Your planned visit is within the opening hours.',
+      };
+    }
+
+    // 3. Otherwise, find the best warning message
+    // Find a period that starts on this day (overlap > 0)
+    const activePeriodsToday = projectedPeriods.filter(
+      (p) => p.open < 1440 && p.close > 0
+    );
+
+    // Sort by opening time
+    activePeriodsToday.sort((a, b) => a.open - b.open);
+
+    if (activePeriodsToday.length > 0) {
+      // If user starts before the first active period today opens
+      const firstPeriod = activePeriodsToday[0];
+      if (userStartMin < firstPeriod.open) {
         return {
-          status: 'success',
-          message: '🟢 Your planned visit is within the opening hours.',
+          status: 'warning',
+          message: `⚠️ This activity starts before the venue opens. Opening Time: ${formatMinutesTo12Hour(firstPeriod.open)}`,
+        };
+      }
+
+      // Find the period that contains the start time, but user ends after it closes
+      const containingStart = activePeriodsToday.find(
+        (p) => userStartMin >= p.open && userStartMin < p.close
+      );
+
+      if (containingStart) {
+        return {
+          status: 'warning',
+          message: `⚠️ This activity finishes after the venue closes. Closing Time: ${formatMinutesTo12Hour(containingStart.close)}`,
         };
       }
     }
 
-    const mainPeriod = periodsToday[0];
-    const openMin = timeToMinutes(mainPeriod.open.time);
-    const closeMin = mainPeriod.close ? timeToMinutes(mainPeriod.close.time) : 23 * 60 + 59;
-
-    if (userStart < openMin) {
-      return {
-        status: 'warning',
-        message: `⚠️ This activity starts before the venue opens. Opening Time: ${formatTimeStr(mainPeriod.open.time)}`,
-      };
-    }
-
-    if (userEnd > closeMin) {
-      return {
-        status: 'warning',
-        message: `⚠️ This activity finishes after the venue closes. Closing Time: ${mainPeriod.close ? formatTimeStr(mainPeriod.close.time) : '23:59'}`,
-      };
-    }
-
+    // General fallback warning
     return {
       status: 'warning',
       message: '⚠️ This activity is outside the venue\'s opening hours.',
