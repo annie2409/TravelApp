@@ -51,6 +51,7 @@ export interface ItineraryItem {
   category?: string | null;
   budget?: number | null;
   status?: string | null;
+  transportMode?: string | null;
   createdAt: string;
   updatedAt: string;
   createdBy: User;
