@@ -36,6 +36,7 @@ function TripPageContent() {
       setActiveTab(tab);
     }
   }, [searchParams, setActiveTab]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Connect socket and bind real-time events
@@ -47,26 +48,53 @@ function TripPageContent() {
   }, [user, isLoading]);
 
   useEffect(() => {
-    if (user && tripId) loadAll();
+    if (user?.id && tripId) loadAll();
     return () => store.reset();
-  }, [user, tripId]);
+  }, [user?.id, tripId]);
 
   const loadAll = async () => {
+    setLoadError(null);
     try {
-      const [tripRes, itemsRes, msgsRes, suggestionsRes, notifsRes] = await Promise.all([
-        tripsApi.get(tripId),
-        itineraryApi.list(tripId),
-        chatApi.messages(tripId),
-        votingApi.list(tripId),
-        notificationsApi.list(),
-      ]);
+      // First, fetch the trip record; if this fails, we want to fail fast and redirect
+      const tripRes = await tripsApi.get(tripId);
       setTrip(tripRes.data);
+
+      let fetchFailed = false;
+
+      // Fetch the rest of the data in parallel with catch-handlers to avoid complete failure
+      const [itemsRes, msgsRes, suggestionsRes, notifsRes] = await Promise.all([
+        itineraryApi.list(tripId).catch(err => {
+          console.error('[Frontend Flow Log] Failed to load itinerary items:', err);
+          fetchFailed = true;
+          return { data: store.items }; // Fallback to current items in store
+        }),
+        chatApi.messages(tripId).catch(err => {
+          console.error('[Frontend Flow Log] Failed to load chat messages:', err);
+          fetchFailed = true;
+          return { data: store.messages };
+        }),
+        votingApi.list(tripId).catch(err => {
+          console.error('[Frontend Flow Log] Failed to load suggestions:', err);
+          fetchFailed = true;
+          return { data: store.suggestions };
+        }),
+        notificationsApi.list().catch(err => {
+          console.error('[Frontend Flow Log] Failed to load notifications:', err);
+          fetchFailed = true;
+          return { data: store.notifications };
+        }),
+      ]);
+
+      if (fetchFailed) {
+        setLoadError('Some details failed to load. The displayed information may be outdated.');
+      }
+
       store.setItems(itemsRes.data);
       store.setMessages(msgsRes.data);
       store.setSuggestions(suggestionsRes.data);
       store.setNotifications(notifsRes.data);
     } catch (e) {
-      console.error('Failed to load trip data, redirecting to dashboard:', e);
+      console.error('[Frontend Flow Log] Failed to load trip data, redirecting to dashboard:', e);
       router.push('/dashboard');
     } finally {
       setLoading(false);
@@ -108,6 +136,19 @@ function TripPageContent() {
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] flex flex-col">
       <TripHeader trip={trip} onBack={() => router.push('/dashboard')} />
+      {loadError && (
+        <div className="bg-amber-500/10 border-b border-amber-500/25 px-4 py-2 flex items-center justify-between text-xs text-amber-300">
+          <div className="flex items-center gap-2">
+            <span>⚠️ {loadError}</span>
+          </div>
+          <button 
+            onClick={loadAll}
+            className="text-amber-400 hover:text-amber-300 font-bold underline transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      )}
       <PresenceBar users={store.onlineUsers} currentUserId={user!.id} />
 
       {/* Tab bar */}
