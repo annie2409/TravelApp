@@ -326,12 +326,14 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                             )}
 
                             {/* Creator tag */}
-                            <div className="flex items-center gap-1.5 mt-2.5">
-                              <div className="w-3.5 h-3.5 rounded-full bg-sand-700 flex items-center justify-center text-[8px] text-sand-200 font-bold">
-                                {item.createdBy.name[0].toUpperCase()}
+                            {item.createdBy && (
+                              <div className="flex items-center gap-1.5 mt-2.5">
+                                <div className="w-3.5 h-3.5 rounded-full bg-sand-700 flex items-center justify-center text-[8px] text-sand-200 font-bold">
+                                  {item.createdBy.name ? item.createdBy.name[0].toUpperCase() : '?'}
+                                </div>
+                                <span className="text-[10px] text-[var(--text-muted)]">Added by {item.createdBy.name || 'Unknown'}</span>
                               </div>
-                              <span className="text-[10px] text-[var(--text-muted)]">Added by {item.createdBy.name}</span>
-                            </div>
+                            )}
                           </div>
 
                           {/* Hover action menu */}
