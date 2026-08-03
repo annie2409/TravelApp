@@ -86,10 +86,13 @@ function fetchDrivingFallback(
   destination: LocationPoint
 ): Promise<{ driveMins: number | null; distanceText: string | null }> {
   return new Promise((resolve) => {
+    const originLatLng = new google.maps.LatLng(origin.lat, origin.lng);
+    const destinationLatLng = new google.maps.LatLng(destination.lat, destination.lng);
+
     directionsService.route(
       {
-        origin: { lat: origin.lat, lng: origin.lng },
-        destination: { lat: destination.lat, lng: destination.lng },
+        origin: originLatLng,
+        destination: destinationLatLng,
         travelMode: google.maps.TravelMode.DRIVING,
       },
       (res, status) => {
@@ -111,12 +114,13 @@ function fetchDrivingFallback(
 }
 
 /**
- * Main travel route calculation service with intelligent fallback for public transport.
+ * Main travel route calculation service with transitOptions and structured debugging logs.
  */
 export async function calculateTravelRoute(
   origin: LocationPoint,
   destination: LocationPoint,
-  mode: string = 'Public Transport'
+  mode: string = 'Public Transport',
+  departureTime?: Date | null
 ): Promise<RouteEstimate> {
   const modeMap: Record<string, { googleMode: string; param: string }> = {
     'Walking': { googleMode: 'WALKING', param: 'walking' },
@@ -130,6 +134,7 @@ export async function calculateTravelRoute(
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lng}&destination=${destination.lat},${destination.lng}&travelmode=${selected.param}`;
 
   if (typeof window === 'undefined' || !window.google || !window.google.maps) {
+    console.warn('[TransitRouteService] Google Maps JavaScript SDK is not loaded.');
     return {
       transportMode: mode,
       googleMode: selected.googleMode,
@@ -147,112 +152,127 @@ export async function calculateTravelRoute(
   const directionsService = new google.maps.DirectionsService();
   const googleMode = (google.maps.TravelMode as any)[selected.googleMode] || google.maps.TravelMode.TRANSIT;
 
-  return new Promise<RouteEstimate>((resolve) => {
-    directionsService.route(
-      {
-        origin: { lat: origin.lat, lng: origin.lng },
-        destination: { lat: destination.lat, lng: destination.lng },
-        travelMode: googleMode,
-        provideRouteAlternatives: mode === 'Public Transport',
-      },
-      async (result, status) => {
-        if (status === 'OK' && result?.routes && result.routes.length > 0) {
-          // Find the fastest route by duration
-          let fastestRoute = result.routes[0];
-          let minDurationValue = fastestRoute.legs[0]?.duration?.value ?? Infinity;
+  // Ensure departureTime is a valid future Date object to prevent past-timestamp rejection
+  const transitDeparture = departureTime && !isNaN(departureTime.getTime()) && departureTime.getTime() > Date.now() - 3600000
+    ? departureTime
+    : new Date(Date.now() + 60000); // Default to 1 minute in future for active schedule queries
 
-          for (let i = 1; i < result.routes.length; i++) {
-            const legDuration = result.routes[i].legs[0]?.duration?.value ?? Infinity;
-            if (legDuration < minDurationValue) {
-              minDurationValue = legDuration;
-              fastestRoute = result.routes[i];
-            }
+  const originLatLng = new google.maps.LatLng(origin.lat, origin.lng);
+  const destinationLatLng = new google.maps.LatLng(destination.lat, destination.lng);
+
+  const request: google.maps.DirectionsRequest = {
+    origin: originLatLng,
+    destination: destinationLatLng,
+    travelMode: googleMode,
+  };
+
+  if (mode === 'Public Transport') {
+    request.transitOptions = {
+      departureTime: transitDeparture,
+    };
+    request.provideRouteAlternatives = true;
+  }
+
+  // Structured Logging for Debugging API Requests
+  console.log('[TransitRouteService] Sending Google Directions Request:', {
+    mode,
+    googleMode: selected.googleMode,
+    originCoords: { lat: origin.lat, lng: origin.lng },
+    destinationCoords: { lat: destination.lat, lng: destination.lng },
+    departureTime: transitDeparture.toISOString(),
+    provideRouteAlternatives: mode === 'Public Transport',
+  });
+
+  return new Promise<RouteEstimate>((resolve) => {
+    directionsService.route(request, async (result, status) => {
+      console.log('[TransitRouteService] Google Directions API Response:', {
+        status,
+        routesFound: result?.routes?.length || 0,
+        result,
+      });
+
+      if (status === 'OK' && result?.routes && result.routes.length > 0) {
+        // Find the fastest route by duration
+        let fastestRoute = result.routes[0];
+        let minDurationValue = fastestRoute.legs[0]?.duration?.value ?? Infinity;
+
+        for (let i = 1; i < result.routes.length; i++) {
+          const legDuration = result.routes[i].legs[0]?.duration?.value ?? Infinity;
+          if (legDuration < minDurationValue) {
+            minDurationValue = legDuration;
+            fastestRoute = result.routes[i];
+          }
+        }
+
+        const leg = fastestRoute.legs[0];
+        const rawDurationText = leg.duration?.text || '';
+        const durationFormatted = formatDurationText(rawDurationText);
+        const durationMins = leg.duration?.value ? Math.round(leg.duration.value / 60) : parseDurationMinutes(rawDurationText);
+        const distanceText = leg.distance?.text || null;
+
+        let summary: string | null = null;
+
+        if (mode === 'Public Transport') {
+          const vehicleTypes: string[] = [];
+
+          if (leg.steps) {
+            leg.steps.forEach((step) => {
+              const stepMode = step.travel_mode;
+              const transitDetails = (step as any).transit_details || (step as any).transit;
+
+              if (String(stepMode).toUpperCase() === 'TRANSIT' || transitDetails) {
+                const line = transitDetails?.line;
+                const vehicle = line?.vehicle;
+                const typeName = parseVehicleType(vehicle?.type, vehicle?.name || line?.vehicle_type);
+
+                if (typeName && (vehicleTypes.length === 0 || vehicleTypes[vehicleTypes.length - 1] !== typeName)) {
+                  vehicleTypes.push(typeName);
+                }
+              }
+            });
           }
 
-          const leg = fastestRoute.legs[0];
-          const rawDurationText = leg.duration?.text || '';
-          const durationFormatted = formatDurationText(rawDurationText);
-          const durationMins = leg.duration?.value ? Math.round(leg.duration.value / 60) : parseDurationMinutes(rawDurationText);
-          const distanceText = leg.distance?.text || null;
-
-          let summary: string | null = null;
-
-          if (mode === 'Public Transport') {
-            const vehicleTypes: string[] = [];
-
-            if (leg.steps) {
-              leg.steps.forEach((step) => {
-                const stepMode = step.travel_mode;
-                const transitDetails = (step as any).transit_details || (step as any).transit;
-
-                if (String(stepMode).toUpperCase() === 'TRANSIT' || transitDetails) {
-                  const line = transitDetails?.line;
-                  const vehicle = line?.vehicle;
-                  const typeName = parseVehicleType(vehicle?.type, vehicle?.name || line?.vehicle_type);
-
-                  if (typeName && (vehicleTypes.length === 0 || vehicleTypes[vehicleTypes.length - 1] !== typeName)) {
-                    vehicleTypes.push(typeName);
-                  }
-                }
-              });
-            }
-
-            if (vehicleTypes.length > 0) {
-              summary = vehicleTypes.join(' + ');
-            } else {
-              summary = 'Fastest available route';
-            }
+          if (vehicleTypes.length > 0) {
+            summary = vehicleTypes.join(' + ');
           } else {
             summary = 'Fastest available route';
           }
+        } else {
+          summary = 'Fastest available route';
+        }
+
+        resolve({
+          transportMode: mode,
+          googleMode: selected.googleMode,
+          duration: durationFormatted,
+          durationMinutes: durationMins,
+          distance: distanceText,
+          summary,
+          isFallbackEstimate: false,
+          unavailable: false,
+          googleMapsUrl,
+        });
+      } else if (mode === 'Public Transport') {
+        console.warn(`[TransitRouteService] Direct transit query returned ${status}. Triggering driving fallback estimation...`);
+        const { driveMins, distanceText } = await fetchDrivingFallback(directionsService, origin, destination);
+
+        if (driveMins !== null && driveMins > 0) {
+          const estMins = Math.max(5, Math.round(driveMins * 1.45 + 5));
+          const durationFormatted = `≈ ${estMins} min`;
 
           resolve({
             transportMode: mode,
             googleMode: selected.googleMode,
             duration: durationFormatted,
-            durationMinutes: durationMins,
+            durationMinutes: estMins,
             distance: distanceText,
-            summary,
-            isFallbackEstimate: false,
+            summary: 'Estimated',
+            isFallbackEstimate: true,
             unavailable: false,
             googleMapsUrl,
           });
-        } else if (mode === 'Public Transport') {
-          // Intelligent Fallback for Public Transport when direct transit routes return no result
-          const { driveMins, distanceText } = await fetchDrivingFallback(directionsService, origin, destination);
-
-          if (driveMins !== null && driveMins > 0) {
-            // Formula: driveMins * 1.45 + 5 mins buffer for transfers/wait
-            const estMins = Math.max(5, Math.round(driveMins * 1.45 + 5));
-            const durationFormatted = `≈ ${estMins} min`;
-
-            resolve({
-              transportMode: mode,
-              googleMode: selected.googleMode,
-              duration: durationFormatted,
-              durationMinutes: estMins,
-              distance: distanceText,
-              summary: 'Estimated',
-              isFallbackEstimate: true,
-              unavailable: false,
-              googleMapsUrl,
-            });
-          } else {
-            resolve({
-              transportMode: mode,
-              googleMode: selected.googleMode,
-              duration: null,
-              durationMinutes: null,
-              distance: null,
-              summary: null,
-              isFallbackEstimate: false,
-              unavailable: true,
-              fallbackMessage: 'Route estimate is unavailable for these locations.',
-              googleMapsUrl,
-            });
-          }
         } else {
-          // Non-transit mode unavailable
+          console.error(`[TransitRouteService] Driving fallback also failed for route`, { origin, destination });
           resolve({
             transportMode: mode,
             googleMode: selected.googleMode,
@@ -266,7 +286,21 @@ export async function calculateTravelRoute(
             googleMapsUrl,
           });
         }
+      } else {
+        console.error(`[TransitRouteService] Mode ${mode} request returned ${status}`, { origin, destination });
+        resolve({
+          transportMode: mode,
+          googleMode: selected.googleMode,
+          duration: null,
+          durationMinutes: null,
+          distance: null,
+          summary: null,
+          isFallbackEstimate: false,
+          unavailable: true,
+          fallbackMessage: 'Route estimate is unavailable for these locations.',
+          googleMapsUrl,
+        });
       }
-    );
+    });
   });
 }

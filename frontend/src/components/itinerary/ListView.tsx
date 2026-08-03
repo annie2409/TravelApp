@@ -421,10 +421,26 @@ function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
         await googleMapsLoader.load();
         if (!active) return;
         
+        let departureDate: Date | undefined;
+        if (currentActivity.date) {
+          const baseDate = new Date(currentActivity.date);
+          const timeStr = currentActivity.endTime || currentActivity.startTime;
+          if (timeStr) {
+            const [h, m] = timeStr.split(':').map(Number);
+            if (!isNaN(h) && !isNaN(m)) {
+              baseDate.setHours(h, m, 0, 0);
+            }
+          } else {
+            baseDate.setHours(10, 0, 0, 0);
+          }
+          departureDate = baseDate;
+        }
+
         const estimate = await calculateTravelRoute(
           { lat: currentActivity.lat!, lng: currentActivity.lng! },
           { lat: nextActivity.lat!, lng: nextActivity.lng! },
-          selectedMode
+          selectedMode,
+          departureDate
         );
 
         if (active) {
@@ -462,7 +478,10 @@ function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
     nextActivity.lat, 
     nextActivity.lng, 
     selectedMode, 
-    hasLocations
+    hasLocations,
+    currentActivity.date,
+    currentActivity.endTime,
+    currentActivity.startTime
   ]);
 
   // Schedule Validation
