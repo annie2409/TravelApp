@@ -8,11 +8,12 @@ export interface LocationPoint {
 export interface RouteEstimate {
   transportMode: string;
   googleMode: string;
-  duration: string | null; // e.g. "≈ 32 min"
-  durationMinutes: number | null; // e.g. 32
+  duration: string | null; // e.g. "≈ 30 min"
+  durationMinutes: number | null; // e.g. 30
   distance: string | null; // e.g. "6.5 km"
-  summary: string | null; // e.g. "Train + Metro" or "Fastest available route"
-  unavailable: boolean;
+  summary: string | null; // e.g. "Train + Metro", "Fastest available route", or "Estimated"
+  isFallbackEstimate: boolean; // true if generated via intelligent fallback
+  unavailable: boolean; // true only if coordinates/routes fail completely
   fallbackMessage?: string;
   googleMapsUrl: string;
 }
@@ -77,7 +78,40 @@ export function parseDurationMinutes(text: string | null): number | null {
 }
 
 /**
- * Main travel route calculation service reusable by UI and AI itinerary features.
+ * Helper to fetch driving route fallback when direct public transport route is unavailable.
+ */
+function fetchDrivingFallback(
+  directionsService: google.maps.DirectionsService,
+  origin: LocationPoint,
+  destination: LocationPoint
+): Promise<{ driveMins: number | null; distanceText: string | null }> {
+  return new Promise((resolve) => {
+    directionsService.route(
+      {
+        origin: { lat: origin.lat, lng: origin.lng },
+        destination: { lat: destination.lat, lng: destination.lng },
+        travelMode: google.maps.TravelMode.DRIVING,
+      },
+      (res, status) => {
+        if (status === 'OK' && res?.routes?.[0]?.legs?.[0]) {
+          const leg = res.routes[0].legs[0];
+          const driveMins = leg.duration?.value
+            ? Math.round(leg.duration.value / 60)
+            : parseDurationMinutes(leg.duration?.text || null);
+          resolve({
+            driveMins,
+            distanceText: leg.distance?.text || null,
+          });
+        } else {
+          resolve({ driveMins: null, distanceText: null });
+        }
+      }
+    );
+  });
+}
+
+/**
+ * Main travel route calculation service with intelligent fallback for public transport.
  */
 export async function calculateTravelRoute(
   origin: LocationPoint,
@@ -96,11 +130,6 @@ export async function calculateTravelRoute(
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lng}&destination=${destination.lat},${destination.lng}&travelmode=${selected.param}`;
 
   if (typeof window === 'undefined' || !window.google || !window.google.maps) {
-    const isTransit = mode === 'Public Transport';
-    const fallbackMessage = isTransit
-      ? 'Public transport estimate is unavailable for this route. You can still view transit directions in Google Maps.'
-      : 'Route estimate is unavailable for this transport mode.';
-
     return {
       transportMode: mode,
       googleMode: selected.googleMode,
@@ -108,8 +137,9 @@ export async function calculateTravelRoute(
       durationMinutes: null,
       distance: null,
       summary: null,
+      isFallbackEstimate: false,
       unavailable: true,
-      fallbackMessage,
+      fallbackMessage: 'Route estimate is unavailable for these locations.',
       googleMapsUrl,
     };
   }
@@ -125,7 +155,7 @@ export async function calculateTravelRoute(
         travelMode: googleMode,
         provideRouteAlternatives: mode === 'Public Transport',
       },
-      (result, status) => {
+      async (result, status) => {
         if (status === 'OK' && result?.routes && result.routes.length > 0) {
           // Find the fastest route by duration
           let fastestRoute = result.routes[0];
@@ -183,16 +213,46 @@ export async function calculateTravelRoute(
             durationMinutes: durationMins,
             distance: distanceText,
             summary,
+            isFallbackEstimate: false,
             unavailable: false,
             googleMapsUrl,
           });
-        } else {
-          // Route unavailable
-          const isTransit = mode === 'Public Transport';
-          const fallbackMessage = isTransit
-            ? 'Public transport estimate is unavailable for this route. You can still view transit directions in Google Maps.'
-            : 'Route estimate is unavailable for this transport mode.';
+        } else if (mode === 'Public Transport') {
+          // Intelligent Fallback for Public Transport when direct transit routes return no result
+          const { driveMins, distanceText } = await fetchDrivingFallback(directionsService, origin, destination);
 
+          if (driveMins !== null && driveMins > 0) {
+            // Formula: driveMins * 1.45 + 5 mins buffer for transfers/wait
+            const estMins = Math.max(5, Math.round(driveMins * 1.45 + 5));
+            const durationFormatted = `≈ ${estMins} min`;
+
+            resolve({
+              transportMode: mode,
+              googleMode: selected.googleMode,
+              duration: durationFormatted,
+              durationMinutes: estMins,
+              distance: distanceText,
+              summary: 'Estimated',
+              isFallbackEstimate: true,
+              unavailable: false,
+              googleMapsUrl,
+            });
+          } else {
+            resolve({
+              transportMode: mode,
+              googleMode: selected.googleMode,
+              duration: null,
+              durationMinutes: null,
+              distance: null,
+              summary: null,
+              isFallbackEstimate: false,
+              unavailable: true,
+              fallbackMessage: 'Route estimate is unavailable for these locations.',
+              googleMapsUrl,
+            });
+          }
+        } else {
+          // Non-transit mode unavailable
           resolve({
             transportMode: mode,
             googleMode: selected.googleMode,
@@ -200,8 +260,9 @@ export async function calculateTravelRoute(
             durationMinutes: null,
             distance: null,
             summary: null,
+            isFallbackEstimate: false,
             unavailable: true,
-            fallbackMessage,
+            fallbackMessage: 'Route estimate is unavailable for these locations.',
             googleMapsUrl,
           });
         }

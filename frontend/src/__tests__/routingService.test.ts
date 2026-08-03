@@ -28,7 +28,7 @@ describe('routingService', () => {
 
       expect(result.transportMode).toBe('Public Transport');
       expect(result.unavailable).toBe(true);
-      expect(result.fallbackMessage).toContain('Public transport estimate is unavailable');
+      expect(result.fallbackMessage).toContain('Route estimate is unavailable');
       expect(result.googleMapsUrl).toContain('travelmode=transit');
       expect(result.googleMapsUrl).toContain('origin=35.6762,139.6503');
     });

@@ -441,6 +441,7 @@ function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
             durationMinutes: null,
             distance: null,
             summary: null,
+            isFallbackEstimate: false,
             unavailable: true,
             fallbackMessage: 'Public transport estimate is unavailable for this route. You can still view transit directions in Google Maps.',
             googleMapsUrl: `https://www.google.com/maps/dir/?api=1&origin=${currentActivity.lat},${currentActivity.lng}&destination=${nextActivity.lat},${nextActivity.lng}&travelmode=${modeParam}`,
@@ -567,7 +568,7 @@ function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
         ) : routeEstimate?.unavailable ? (
           <div className="flex items-center gap-2 text-xs flex-wrap">
             <span className="text-[var(--text-muted)] text-[11px]">
-              Public transport estimate is unavailable for this route. You can still view transit directions in Google Maps.
+              {routeEstimate.fallbackMessage || 'Route estimate is unavailable for these locations.'}
             </span>
             <a
               href={routeEstimate.googleMapsUrl}
@@ -588,7 +589,11 @@ function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
               )}
 
               {routeEstimate.summary && (
-                <span className="px-2 py-0.5 bg-sand-100/70 text-sand-800 font-semibold text-[11px] rounded-md border border-sand-200">
+                <span className={`px-2 py-0.5 font-semibold text-[11px] rounded-md border ${
+                  routeEstimate.isFallbackEstimate
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-sand-100/70 text-sand-800 border-sand-200'
+                }`}>
                   {routeEstimate.summary}
                 </span>
               )}
