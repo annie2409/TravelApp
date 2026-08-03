@@ -54,7 +54,10 @@ app.get('/health', (_, res) => res.json({ status: 'ok' }));
 
 app.use(errorHandler);
 
+import { connectDbWithRetry } from './lib/prisma';
+
 const PORT = process.env.PORT || 4000;
-httpServer.listen(PORT, () => {
+httpServer.listen(PORT, async () => {
   console.log(`🚀 WanderSync backend running on port ${PORT}`);
+  await connectDbWithRetry();
 });

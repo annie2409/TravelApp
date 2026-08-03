@@ -8,3 +8,18 @@ export const prisma = globalForPrisma.prisma || new PrismaClient({
 });
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
+
+export async function connectDbWithRetry(retries = 5, delay = 2000): Promise<boolean> {
+  for (let i = 0; i < retries; i++) {
+    try {
+      await prisma.$connect();
+      console.log('✅ Database connected successfully');
+      return true;
+    } catch (err) {
+      console.warn(`⚠️ Database connection attempt ${i + 1}/${retries} failed. Retrying in ${delay / 1000}s...`);
+      await new Promise((res) => setTimeout(res, delay));
+    }
+  }
+  console.error('❌ Database connection failed after maximum retries');
+  return false;
+}
