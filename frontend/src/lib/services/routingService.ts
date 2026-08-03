@@ -155,7 +155,7 @@ export async function calculateTravelRoute(
                 const stepMode = step.travel_mode;
                 const transitDetails = (step as any).transit_details || (step as any).transit;
 
-                if (stepMode === 'TRANSIT' || stepMode === google.maps.TravelMode.TRANSIT || transitDetails) {
+                if (String(stepMode).toUpperCase() === 'TRANSIT' || transitDetails) {
                   const line = transitDetails?.line;
                   const vehicle = line?.vehicle;
                   const typeName = parseVehicleType(vehicle?.type, vehicle?.name || line?.vehicle_type);
