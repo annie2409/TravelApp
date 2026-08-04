@@ -1,0 +1,45 @@
+# Google Cloud Build CI/CD Pipeline for WanderSync Backend Deployment
+steps:
+  # Step 1: Build Docker Container Image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'australia-southeast1-docker.pkg.dev/$PROJECT_ID/wandersync/backend:$COMMIT_SHA'
+      - '-t'
+      - 'australia-southeast1-docker.pkg.dev/$PROJECT_ID/wandersync/backend:latest'
+      - '-f'
+      - 'backend/Dockerfile'
+      - 'backend'
+
+  # Step 2: Push Container Image to Google Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'australia-southeast1-docker.pkg.dev/$PROJECT_ID/wandersync/backend:$COMMIT_SHA'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'australia-southeast1-docker.pkg.dev/$PROJECT_ID/wandersync/backend:latest'
+
+  # Step 3: Deploy Service to Google Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'wandersync-backend'
+      - '--image'
+      - 'australia-southeast1-docker.pkg.dev/$PROJECT_ID/wandersync/backend:$COMMIT_SHA'
+      - '--region'
+      - 'australia-southeast1'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--port'
+      - '8080'
+
+images:
+  - 'australia-southeast1-docker.pkg.dev/$PROJECT_ID/wandersync/backend:$COMMIT_SHA'
+  - 'australia-southeast1-docker.pkg.dev/$PROJECT_ID/wandersync/backend:latest'

@@ -14,6 +14,7 @@ import { authMiddleware } from './middleware/auth';
 import placesRoutes from './routes/places';
 import placeNotesRoutes from './routes/placeNotes';
 import { getFrontendOrigins, isAllowedOrigin } from './lib/env';
+import { prisma, connectDbWithRetry } from './lib/prisma';
 
 const app = express();
 const httpServer = createServer(app);
@@ -49,12 +50,27 @@ app.use('/api/notifications', authMiddleware, notificationRoutes);
 app.use('/api/places', authMiddleware, placesRoutes);
 app.use('/api/places', authMiddleware, placeNotesRoutes);
 
-// Health check
-app.get('/health', (_, res) => res.json({ status: 'ok' }));
+// Enhanced Health check for Cloud Run & monitoring
+app.get('/health', async (_, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({
+      status: 'ok',
+      database: 'connected',
+      version: '1.0.0',
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    res.status(503).json({
+      status: 'degraded',
+      database: 'disconnected',
+      version: '1.0.0',
+      timestamp: new Date().toISOString(),
+    });
+  }
+});
 
 app.use(errorHandler);
-
-import { connectDbWithRetry } from './lib/prisma';
 
 const PORT = process.env.PORT || 4000;
 httpServer.listen(PORT, async () => {

@@ -1,13 +1,35 @@
-FROM node:20-alpine
+# Multi-stage Dockerfile for Google Cloud Run deployment
+
+# Stage 1: Build
+FROM node:20-alpine AS builder
 
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
-COPY . .
+COPY prisma ./prisma/
 RUN npx prisma generate
 
-EXPOSE 4000
+COPY . .
+RUN npm run build
 
-CMD ["npm", "run", "dev"]
+# Stage 2: Production Runner
+FROM node:20-alpine AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=8080
+
+COPY package*.json ./
+RUN npm ci --only=production
+
+COPY prisma ./prisma/
+RUN npx prisma generate
+
+COPY --from=builder /app/dist ./dist
+
+EXPOSE 8080
+
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/index.js"]
