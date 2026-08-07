@@ -72,8 +72,14 @@ app.get('/health', async (_, res) => {
 
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 4000;
-httpServer.listen(PORT, async () => {
-  console.log(`🚀 WanderSync backend running on port ${PORT}`);
-  await connectDbWithRetry();
+const PORT = Number(process.env.PORT) || 8080;
+const HOST = '0.0.0.0';
+
+httpServer.listen(PORT, HOST, async () => {
+  console.log(`🚀 WanderSync backend running on http://${HOST}:${PORT}`);
+  try {
+    await connectDbWithRetry();
+  } catch (err) {
+    console.error('Database connection initial retry failed:', err);
+  }
 });
