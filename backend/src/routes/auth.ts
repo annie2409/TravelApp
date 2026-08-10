@@ -47,7 +47,8 @@ async function getVerifiedGooglePayload(googleClient: OAuth2Client, idToken: str
   try {
     const ticket = await googleClient.verifyIdToken({ idToken, audience });
     return ticket.getPayload();
-  } catch {
+  } catch (err: unknown) {
+    console.error('[GoogleAuth] Token verification failed:', err instanceof Error ? err.message : err);
     throw new GoogleAuthError('Invalid Google token');
   }
 }
