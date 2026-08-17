@@ -52,21 +52,31 @@ api.interceptors.response.use(
 export default api;
 
 export function getApiErrorMessage(error: unknown, fallback: string): string {
-  if (!axios.isAxiosError<ApiErrorBody>(error)) return fallback;
+  if (!axios.isAxiosError<ApiErrorBody>(error)) {
+    return error instanceof Error ? error.message : fallback;
+  }
 
   if (error.code === 'ERR_NETWORK' || !error.response) {
     return `Unable to reach backend server at ${resolveBaseUrl()}. Please verify backend status and Vercel NEXT_PUBLIC_API_URL settings.`;
   }
 
-  const responseError = error.response?.data?.error;
-  if (typeof responseError === 'string') return responseError;
+  const responseData = error.response?.data as any;
+  const responseError = responseData?.error || responseData?.message;
+
+  if (typeof responseError === 'string' && responseError.trim().length > 0) {
+    return responseError;
+  }
 
   if (Array.isArray(responseError)) {
     const messages = responseError
-      .map((issue) => issue.message)
+      .map((issue) => issue?.message || String(issue))
       .filter((message): message is string => Boolean(message));
 
     if (messages.length > 0) return messages.join(' ');
+  }
+
+  if (error.response?.status) {
+    return `${fallback} (Server returned HTTP ${error.response.status}: ${error.response.statusText || 'Error'})`;
   }
 
   return fallback;
