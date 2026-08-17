@@ -37,6 +37,10 @@ export default api;
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (!axios.isAxiosError<ApiErrorBody>(error)) return fallback;
 
+  if (error.code === 'ERR_NETWORK' || !error.response) {
+    return 'Unable to reach backend server. Please verify backend URL and CORS settings.';
+  }
+
   const responseError = error.response?.data?.error;
   if (typeof responseError === 'string') return responseError;
 
