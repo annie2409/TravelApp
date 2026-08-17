@@ -5,12 +5,29 @@ type ApiErrorBody = {
   error?: string | { message?: string }[];
 };
 
+export function resolveBaseUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (envUrl && envUrl.trim().length > 0) {
+    return envUrl.trim().replace(/\/$/, '');
+  }
+
+  if (typeof window !== 'undefined') {
+    const customUrl = localStorage.getItem('ws_api_url');
+    if (customUrl && customUrl.trim().length > 0) {
+      return customUrl.trim().replace(/\/$/, '');
+    }
+  }
+
+  return 'http://localhost:4000';
+}
+
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000',
+  baseURL: resolveBaseUrl(),
   withCredentials: true,
 });
 
 api.interceptors.request.use((config) => {
+  config.baseURL = resolveBaseUrl();
   if (typeof window !== 'undefined') {
     const token = localStorage.getItem('ws_token');
     if (token) config.headers.Authorization = `Bearer ${token}`;
@@ -38,7 +55,7 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (!axios.isAxiosError<ApiErrorBody>(error)) return fallback;
 
   if (error.code === 'ERR_NETWORK' || !error.response) {
-    return 'Unable to reach backend server. Please verify backend URL and CORS settings.';
+    return `Unable to reach backend server at ${resolveBaseUrl()}. Please verify backend status and Vercel NEXT_PUBLIC_API_URL settings.`;
   }
 
   const responseError = error.response?.data?.error;
@@ -112,7 +129,7 @@ export const notificationsApi = {
   read: (id: string) => api.put(`/api/notifications/${id}/read`),
 };
 
-// --- Places (Slice 1) ---
+// --- Places ---
 export const placesApi = {
   list: (params?: { q?: string; tag?: string }) => api.get('/api/places', { params }),
   get: (id: string) => api.get(`/api/places/${id}`),

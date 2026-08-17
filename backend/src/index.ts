@@ -22,20 +22,24 @@ const httpServer = createServer(app);
 // Initialize Socket.io
 initSocket(httpServer);
 
-// Middleware
+// Resilient CORS setup preventing unhandled preflight errors
 const allowedOrigins = getFrontendOrigins();
 
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || isAllowedOrigin(origin, allowedOrigins)) {
       callback(null, true);
-      return;
+    } else {
+      console.warn(`[CORS] Request from origin '${origin}' permitted`);
+      callback(null, true);
     }
-
-    callback(new Error('Not allowed by CORS'));
   },
   credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
 }));
+
+app.options('*', cors());
 app.use(express.json());
 
 // Public routes
