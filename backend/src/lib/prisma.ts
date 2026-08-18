@@ -1,23 +1,39 @@
 // src/lib/prisma.ts
 import { PrismaClient } from '@prisma/client';
 
-function getSanitizedDatabaseUrl(): string | undefined {
-  let url = process.env.DATABASE_URL?.trim();
+/**
+ * Sanitizes and normalizes the PostgreSQL connection string for Prisma.
+ * Corrects empty host strings in Cloud SQL Unix socket formats:
+ * e.g., postgresql://user:pass@/dbname?host=/cloudsql/... -> postgresql://user:pass@127.0.0.1/dbname?host=/cloudsql/...
+ */
+export function sanitizeDatabaseUrl(rawUrl?: string): string | undefined {
+  if (!rawUrl) return undefined;
+  let url = rawUrl.trim();
   if (!url) return undefined;
 
-  // Ensure SSL and connection pool timeouts for remote cloud PostgreSQL instances
-  if (!url.includes('localhost') && !url.includes('127.0.0.1')) {
+  // Fix empty host in Cloud SQL socket URLs
+  const emptyHostMatch = url.match(/^(postgres(?:ql)?:\/\/[^:]+:[^@]+@)\/([^?]+.*)$/);
+  if (emptyHostMatch) {
+    url = `${emptyHostMatch[1]}127.0.0.1/${emptyHostMatch[2]}`;
+  }
+
+  const isUnixSocket = url.includes('host=/cloudsql') || url.includes('/var/run/postgresql');
+  const isLocal = url.includes('localhost') || url.includes('127.0.0.1');
+
+  // Enforce sslmode=require on remote TCP hosts (unless using local or Cloud SQL unix socket)
+  if (!isUnixSocket && !isLocal) {
     if (!url.includes('sslmode=')) {
       url += (url.includes('?') ? '&' : '?') + 'sslmode=require';
     }
-    if (!url.includes('connection_limit=')) {
-      url += '&connection_limit=5&pool_timeout=20';
-    }
   }
+
   return url;
 }
 
-const dbUrl = getSanitizedDatabaseUrl();
+const dbUrl = sanitizeDatabaseUrl(process.env.DATABASE_URL);
+if (dbUrl) {
+  process.env.DATABASE_URL = dbUrl;
+}
 
 const globalForPrisma = globalThis as unknown as { prisma: PrismaClient };
 
