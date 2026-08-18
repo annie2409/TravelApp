@@ -417,19 +417,36 @@ Status legend: ✅ implemented · 🟡 partial · ⏳ planned (see [`CI_CD.md` �
 ## 7. Deployment Topology
 
 ```
-┌────────────┐        ┌──────────────┐        ┌──────────────┐
-│  Browser   │ ◄────► │  Next.js SSR │ ◄────► │   Express    │ ◄──► PostgreSQL
-│  (clients) │  HTTP  │   (frontend) │  HTTP  │  + Socket.io │       (Prisma)
-└────────────┘        └──────────────┘   WS   └──────────────┘
-       ▲                                              │
-       └───────── Socket.io (sticky session) ─────────┘
+┌────────────┐       ┌───────────────────┐       ┌─────────────────────┐       ┌──────────────────┐
+│  Browser   │◄─────►│  Vercel (Next.js)  │◄─────►│ Cloud Run (Express) │◄─────►│ Cloud SQL (PG16) │
+│            │ HTTPS │  Frontend (SSR)    │ HTTPS │ + Socket.io backend │  VPC  │  Private IP      │
+└────────────┘       └───────────────────┘       └─────────────────────┘       └──────────────────┘
+                                                          │
+                                   Cloud Build ◄──── GitHub (push to main)
+                                   Secret Manager ── DATABASE_URL, JWT_SECRET, GOOGLE_CLIENT_ID
+                                   Artifact Registry ── Docker images (commit SHA tags)
 ```
 
-- **Sticky sessions** are required if you horizontally scale the Socket.io tier
-  *without* the Redis adapter. Add `@socket.io/redis-adapter` for true horizontal scale.
-- The Next.js layer can be deployed on any Node host (Vercel, Fly, ECS, K8s).
-- The Express layer needs persistent connections — pick a runtime that supports
-  long-lived WS (avoid serverless for the websocket tier).
+### Production Stack
+
+| Layer | Platform | Notes |
+|---|---|---|
+| Frontend | Vercel | Auto-deploy from GitHub, SSR/SSG, preview deployments per PR |
+| Backend | Google Cloud Run (australia-southeast1) | Custom domain, Secret Manager env injection, VPC connector to Cloud SQL |
+| Database | Google Cloud SQL | PostgreSQL 16, private IP only, daily automated backups |
+| CI/CD | Cloud Build + GitHub Actions | Cloud Build triggers on push to `main`; GitHub Actions uses OIDC (no long-lived keys) |
+| Secrets | GCP Secret Manager | `DATABASE_URL`, `JWT_SECRET`, `GOOGLE_CLIENT_ID` mounted at runtime |
+| Container Registry | GCP Artifact Registry | Docker images tagged by commit SHA |
+| IaC | Terraform (in `infra/`) | All cloud resources codified; state in GCS backend |
+
+- **Socket.io sticky sessions**: Cloud Run currently runs with `max-instances=1`,
+  which avoids the need for a Redis adapter. For horizontal scaling, add
+  `@socket.io/redis-adapter` and increase max instances.
+- **Vercel** auto-deploys the frontend on every push; each PR gets a preview
+  deployment. Set `NEXT_PUBLIC_API_URL` to the Cloud Run custom domain.
+- **Custom domain**: Cloud Run domain mapping provides managed SSL with
+  automatic certificate provisioning and renewal.
+- **Estimated idle cost**: ~$12–15/month (Cloud SQL is the primary cost driver).
 
 ---
 

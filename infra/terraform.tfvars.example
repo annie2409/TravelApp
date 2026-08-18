@@ -1,0 +1,18 @@
+# Google Cloud Project ID
+project_id = "your-gcp-project-id"
+
+# Region for deployment (default: australia-southeast1)
+region = "australia-southeast1"
+
+# Environment name (e.g., production, staging)
+environment = "production"
+
+# Cloud SQL instance tier
+db_tier = "db-f1-micro"
+
+# Custom domain for the backend API (Optional)
+# Leave empty ("") if you just want to use the default Cloud Run .run.app URL
+backend_custom_domain = ""
+
+# Frontend URL for CORS configuration (Vercel deployment URL)
+frontend_url = "https://wandersync.vercel.app"

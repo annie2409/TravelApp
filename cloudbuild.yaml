@@ -1,13 +1,18 @@
 # Google Cloud Build CI/CD Pipeline for WanderSync Backend Deployment
+substitutions:
+  _REGION: 'australia-southeast1'
+  _FRONTEND_URL: ''
+  _CLOUD_SQL_CONNECTION: ''
+
 steps:
   # Step 1: Build Docker Container Image
   - name: 'gcr.io/cloud-builders/docker'
     args:
       - 'build'
       - '-t'
-      - 'australia-southeast1-docker.pkg.dev/$PROJECT_ID/wandersync/backend:$COMMIT_SHA'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/wandersync/backend:$COMMIT_SHA'
       - '-t'
-      - 'australia-southeast1-docker.pkg.dev/$PROJECT_ID/wandersync/backend:latest'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/wandersync/backend:latest'
       - '-f'
       - 'backend/Dockerfile'
       - 'backend'
@@ -16,12 +21,12 @@ steps:
   - name: 'gcr.io/cloud-builders/docker'
     args:
       - 'push'
-      - 'australia-southeast1-docker.pkg.dev/$PROJECT_ID/wandersync/backend:$COMMIT_SHA'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/wandersync/backend:$COMMIT_SHA'
 
   - name: 'gcr.io/cloud-builders/docker'
     args:
       - 'push'
-      - 'australia-southeast1-docker.pkg.dev/$PROJECT_ID/wandersync/backend:latest'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/wandersync/backend:latest'
 
   # Step 3: Deploy Service to Google Cloud Run
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
@@ -31,15 +36,42 @@ steps:
       - 'deploy'
       - 'wandersync-backend'
       - '--image'
-      - 'australia-southeast1-docker.pkg.dev/$PROJECT_ID/wandersync/backend:$COMMIT_SHA'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/wandersync/backend:$COMMIT_SHA'
       - '--region'
-      - 'australia-southeast1'
+      - '${_REGION}'
       - '--platform'
       - 'managed'
+      - '--set-secrets'
+      - 'DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest,GOOGLE_CLIENT_ID=google-client-id:latest'
+      - '--set-env-vars'
+      - 'PORT=8080,NODE_ENV=production,FRONTEND_URL=${_FRONTEND_URL},FRONTEND_URLS=${_FRONTEND_URL}'
+      - '--add-cloudsql-instances'
+      - '${_CLOUD_SQL_CONNECTION}'
+      - '--vpc-connector'
+      - 'wandersync-connector'
+      - '--max-instances'
+      - '1'
+      - '--memory'
+      - '512Mi'
+      - '--session-affinity'
       - '--allow-unauthenticated'
       - '--port'
       - '8080'
 
+  # Step 4: Post-deploy health check using curl with retries
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        SERVICE_URL=$(gcloud run services describe wandersync-backend --region=${_REGION} --format='value(status.url)')
+        echo "Checking health at $SERVICE_URL/health"
+        curl -fsS --retry 5 --retry-delay 5 "$SERVICE_URL/health"
+
 images:
-  - 'australia-southeast1-docker.pkg.dev/$PROJECT_ID/wandersync/backend:$COMMIT_SHA'
-  - 'australia-southeast1-docker.pkg.dev/$PROJECT_ID/wandersync/backend:latest'
+  - '${_REGION}-docker.pkg.dev/$PROJECT_ID/wandersync/backend:$COMMIT_SHA'
+  - '${_REGION}-docker.pkg.dev/$PROJECT_ID/wandersync/backend:latest'
+
+timeout: '1200s'
+options:
+  logging: CLOUD_LOGGING_ONLY
