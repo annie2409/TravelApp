@@ -65,9 +65,11 @@ app.get('/health', async (_, res) => {
       timestamp: new Date().toISOString(),
     });
   } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
     res.status(503).json({
       status: 'degraded',
       database: 'disconnected',
+      error: errorMsg,
       version: '1.0.0',
       timestamp: new Date().toISOString(),
     });
