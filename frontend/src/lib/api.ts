@@ -62,9 +62,12 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
 
   const responseData = error.response?.data as any;
   const responseError = responseData?.error || responseData?.message;
+  const responseDetails = responseData?.details;
 
   if (typeof responseError === 'string' && responseError.trim().length > 0) {
-    return responseError;
+    return responseDetails && typeof responseDetails === 'string' && responseDetails !== responseError
+      ? `${responseError} (${responseDetails})`
+      : responseError;
   }
 
   if (Array.isArray(responseError)) {
