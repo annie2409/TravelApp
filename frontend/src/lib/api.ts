@@ -5,12 +5,29 @@ type ApiErrorBody = {
   error?: string | { message?: string }[];
 };
 
+export function resolveBaseUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (envUrl && envUrl.trim().length > 0) {
+    return envUrl.trim().replace(/\/$/, '');
+  }
+
+  if (typeof window !== 'undefined') {
+    const customUrl = localStorage.getItem('ws_api_url');
+    if (customUrl && customUrl.trim().length > 0) {
+      return customUrl.trim().replace(/\/$/, '');
+    }
+  }
+
+  return 'http://localhost:4000';
+}
+
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000',
+  baseURL: resolveBaseUrl(),
   withCredentials: true,
 });
 
 api.interceptors.request.use((config) => {
+  config.baseURL = resolveBaseUrl();
   if (typeof window !== 'undefined') {
     const token = localStorage.getItem('ws_token');
     if (token) config.headers.Authorization = `Bearer ${token}`;
@@ -35,17 +52,34 @@ api.interceptors.response.use(
 export default api;
 
 export function getApiErrorMessage(error: unknown, fallback: string): string {
-  if (!axios.isAxiosError<ApiErrorBody>(error)) return fallback;
+  if (!axios.isAxiosError<ApiErrorBody>(error)) {
+    return error instanceof Error ? error.message : fallback;
+  }
 
-  const responseError = error.response?.data?.error;
-  if (typeof responseError === 'string') return responseError;
+  if (error.code === 'ERR_NETWORK' || !error.response) {
+    return `Unable to reach backend server at ${resolveBaseUrl()}. Please verify backend status and Vercel NEXT_PUBLIC_API_URL settings.`;
+  }
+
+  const responseData = error.response?.data as any;
+  const responseError = responseData?.error || responseData?.message;
+  const responseDetails = responseData?.details;
+
+  if (typeof responseError === 'string' && responseError.trim().length > 0) {
+    return responseDetails && typeof responseDetails === 'string' && responseDetails !== responseError
+      ? `${responseError} (${responseDetails})`
+      : responseError;
+  }
 
   if (Array.isArray(responseError)) {
     const messages = responseError
-      .map((issue) => issue.message)
+      .map((issue) => issue?.message || String(issue))
       .filter((message): message is string => Boolean(message));
 
     if (messages.length > 0) return messages.join(' ');
+  }
+
+  if (error.response?.status) {
+    return `${fallback} (Server returned HTTP ${error.response.status}: ${error.response.statusText || 'Error'})`;
   }
 
   return fallback;
@@ -108,7 +142,7 @@ export const notificationsApi = {
   read: (id: string) => api.put(`/api/notifications/${id}/read`),
 };
 
-// --- Places (Slice 1) ---
+// --- Places ---
 export const placesApi = {
   list: (params?: { q?: string; tag?: string }) => api.get('/api/places', { params }),
   get: (id: string) => api.get(`/api/places/${id}`),

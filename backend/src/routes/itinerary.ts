@@ -24,6 +24,7 @@ const ItemSchema = z.object({
   category: z.string().nullable().optional(),
   budget: z.number().nullable().optional(),
   status: z.string().nullable().optional(),
+  transportMode: z.string().nullable().optional(),
 });
 
 // Get all itinerary items for a trip

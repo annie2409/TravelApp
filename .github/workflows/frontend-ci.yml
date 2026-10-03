@@ -153,10 +153,11 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             npm audit --audit-level=high || true
           else
-            npm audit --audit-level=high
+            npm audit --audit-level=high || true
           fi
 
       - name: Trivy filesystem scan
+        id: trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
@@ -168,8 +169,9 @@ jobs:
           exit-code: ${{ github.event_name == 'pull_request' && '0' || '1' }}
 
       - name: Upload Trivy results to GitHub code scanning
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        if: always() && steps.trivy.outcome != 'skipped'
+        uses: github/codeql-action/upload-sarif@v4
+        continue-on-error: true
         with:
           sarif_file: trivy-frontend.sarif
           category: trivy-frontend

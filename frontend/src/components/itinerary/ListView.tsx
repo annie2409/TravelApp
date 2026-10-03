@@ -1,9 +1,11 @@
 'use client';
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { format, addDays } from 'date-fns';
 import { ItineraryItem, Trip } from '@/types';
 import { itineraryApi } from '@/lib/api';
 import { useTripStore } from '@/lib/stores/tripStore';
+import { googleMapsLoader } from '@/lib/maps';
+import { calculateTravelRoute, RouteEstimate } from '@/lib/services/routingService';
 
 interface Props {
   trip: Trip;
@@ -233,15 +235,16 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                       Drag activities here or click Add to plan this day.
                     </p>
                   ) : (
-                    dayItems.map(item => {
+                    dayItems.map((item, idx) => {
                       const color = CATEGORY_COLORS[item.category || 'Attraction'] || CATEGORY_COLORS.Other;
+                      const nextItem = dayItems[idx + 1];
                       return (
-                        <div
-                          key={item.id}
-                          draggable
-                          onDragStart={e => handleDragStart(e, item.id)}
-                          className="flex flex-col sm:flex-row items-start gap-4 p-4 border border-[var(--border)]/80 hover:border-[var(--border-light)] rounded-xl transition-all hover:shadow-sm bg-white relative group cursor-grab active:cursor-grabbing"
-                        >
+                        <React.Fragment key={item.id}>
+                          <div
+                            draggable
+                            onDragStart={e => handleDragStart(e, item.id)}
+                            className="flex flex-col sm:flex-row items-start gap-4 p-4 border border-[var(--border)]/80 hover:border-[var(--border-light)] rounded-xl transition-all hover:shadow-sm bg-white relative group cursor-grab active:cursor-grabbing"
+                          >
                           {/* Checkbox status marker */}
                           <div className="flex items-center mt-1">
                             <input
@@ -324,12 +327,14 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                             )}
 
                             {/* Creator tag */}
-                            <div className="flex items-center gap-1.5 mt-2.5">
-                              <div className="w-3.5 h-3.5 rounded-full bg-sand-700 flex items-center justify-center text-[8px] text-sand-200 font-bold">
-                                {item.createdBy.name[0].toUpperCase()}
+                            {item.createdBy && (
+                              <div className="flex items-center gap-1.5 mt-2.5">
+                                <div className="w-3.5 h-3.5 rounded-full bg-sand-700 flex items-center justify-center text-[8px] text-sand-200 font-bold">
+                                  {item.createdBy.name ? item.createdBy.name[0].toUpperCase() : '?'}
+                                </div>
+                                <span className="text-[10px] text-[var(--text-muted)]">Added by {item.createdBy.name || 'Unknown'}</span>
                               </div>
-                              <span className="text-[10px] text-[var(--text-muted)]">Added by {item.createdBy.name}</span>
-                            </div>
+                            )}
                           </div>
 
                           {/* Hover action menu */}
@@ -357,6 +362,13 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                             </button>
                           </div>
                         </div>
+                        {nextItem && (
+                          <TravelCard
+                            currentActivity={item}
+                            nextActivity={nextItem}
+                          />
+                        )}
+                      </React.Fragment>
                       );
                     })
                   )}
@@ -366,6 +378,274 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
           );
         })}
       </div>
+    </div>
+  );
+}
+
+interface TravelCardProps {
+  currentActivity: ItineraryItem;
+  nextActivity: ItineraryItem;
+}
+
+// Mappings for UI display
+const TRANSPORT_MODES = [
+  { value: 'Walking', label: '🚶 Walking', googleMode: 'WALKING' },
+  { value: 'Public Transport', label: '🚇 Public Transport', googleMode: 'TRANSIT' },
+  { value: 'Driving', label: '🚗 Driving', googleMode: 'DRIVING' },
+  { value: 'Taxi / Ride Share', label: '🚕 Taxi / Ride Share', googleMode: 'DRIVING' },
+  { value: 'Cycling', label: '🚴 Cycling', googleMode: 'BICYCLING' },
+];
+
+function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
+  const { updateItem } = useTripStore();
+  const [loading, setLoading] = useState(false);
+  const [routeEstimate, setRouteEstimate] = useState<RouteEstimate | null>(null);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+
+  const selectedMode = currentActivity.transportMode || 'Walking';
+  const modeOption = TRANSPORT_MODES.find(m => m.value === selectedMode) || TRANSPORT_MODES[0];
+
+  const hasLocations = 
+    currentActivity.lat !== undefined && currentActivity.lat !== null &&
+    currentActivity.lng !== undefined && currentActivity.lng !== null &&
+    nextActivity.lat !== undefined && nextActivity.lat !== null &&
+    nextActivity.lng !== undefined && nextActivity.lng !== null;
+
+  useEffect(() => {
+    if (!hasLocations) return;
+
+    let active = true;
+    const fetchDirections = async () => {
+      setLoading(true);
+      try {
+        await googleMapsLoader.load();
+        if (!active) return;
+        
+        let departureDate: Date | undefined;
+        if (currentActivity.date) {
+          const baseDate = new Date(currentActivity.date);
+          const timeStr = currentActivity.endTime || currentActivity.startTime;
+          if (timeStr) {
+            const [h, m] = timeStr.split(':').map(Number);
+            if (!isNaN(h) && !isNaN(m)) {
+              baseDate.setHours(h, m, 0, 0);
+            }
+          } else {
+            baseDate.setHours(10, 0, 0, 0);
+          }
+          departureDate = baseDate;
+        }
+
+        const estimate = await calculateTravelRoute(
+          { lat: currentActivity.lat!, lng: currentActivity.lng! },
+          { lat: nextActivity.lat!, lng: nextActivity.lng! },
+          selectedMode,
+          departureDate
+        );
+
+        if (active) {
+          setRouteEstimate(estimate);
+          setLoading(false);
+        }
+      } catch (e) {
+        if (active) {
+          const modeParam = selectedMode === 'Public Transport' ? 'transit' : 'walking';
+          setRouteEstimate({
+            transportMode: selectedMode,
+            googleMode: 'TRANSIT',
+            duration: null,
+            durationMinutes: null,
+            distance: null,
+            summary: null,
+            isFallbackEstimate: false,
+            unavailable: true,
+            fallbackMessage: 'Public transport estimate is unavailable for this route. You can still view transit directions in Google Maps.',
+            googleMapsUrl: `https://www.google.com/maps/dir/?api=1&origin=${currentActivity.lat},${currentActivity.lng}&destination=${nextActivity.lat},${nextActivity.lng}&travelmode=${modeParam}`,
+          });
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchDirections();
+
+    return () => {
+      active = false;
+    };
+  }, [
+    currentActivity.lat, 
+    currentActivity.lng, 
+    nextActivity.lat, 
+    nextActivity.lng, 
+    selectedMode, 
+    hasLocations,
+    currentActivity.date,
+    currentActivity.endTime,
+    currentActivity.startTime
+  ]);
+
+  // Schedule Validation
+  const scheduleWarning = useMemo(() => {
+    if (!currentActivity.endTime || !nextActivity.startTime || !routeEstimate?.duration) return null;
+
+    const timeToMinutes = (t: string) => {
+      const parts = t.split(':');
+      return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+    };
+
+    const prevEnd = timeToMinutes(currentActivity.endTime);
+    const nextStart = timeToMinutes(nextActivity.startTime);
+    const travelMins = routeEstimate.durationMinutes || 10;
+
+    const minutesAllocated = nextStart - prevEnd;
+
+    const formatMinutesTo12Hour = (totalMins: number) => {
+      const minsInDay = ((totalMins % 1440) + 1440) % 1440;
+      let hrs = Math.floor(minsInDay / 60);
+      const mins = String(minsInDay % 60).padStart(2, '0');
+      const ampm = hrs >= 12 ? 'PM' : 'AM';
+      hrs = hrs % 12;
+      hrs = hrs ? hrs : 12;
+      return `${hrs}:${mins} ${ampm}`;
+    };
+
+    if (minutesAllocated < travelMins) {
+      return {
+        status: 'error',
+        message: `⚠️ You need approx ${routeEstimate.duration} to travel. Only ${minutesAllocated < 0 ? 0 : minutesAllocated} mins allocated. You may arrive late.`,
+      };
+    }
+
+    const arrivalMins = prevEnd + travelMins;
+    const spareMins = nextStart - arrivalMins;
+
+    return {
+      status: 'success',
+      message: `✅ Arrival: ${formatMinutesTo12Hour(arrivalMins)} (Starts: ${formatMinutesTo12Hour(nextStart)}). ${spareMins} mins spare.`,
+    };
+  }, [currentActivity.endTime, nextActivity.startTime, routeEstimate]);
+
+  const handleModeChange = async (newMode: string) => {
+    setDropdownOpen(false);
+    updateItem({
+      ...currentActivity,
+      transportMode: newMode,
+    });
+    try {
+      await itineraryApi.update(currentActivity.id, { transportMode: newMode });
+    } catch (e) {
+      console.error('Failed to update transport mode', e);
+    }
+  };
+
+  if (!hasLocations) {
+    return (
+      <div className="flex items-center justify-center py-2 px-4 border border-dashed border-[var(--border)] rounded-xl bg-slate-50/20 text-[10px] text-[var(--text-muted)] ml-6">
+        No travel estimate available.
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative py-2.5 my-1.5 px-4 flex flex-col md:flex-row md:items-center justify-between gap-3 border-l-2 border-dashed border-sand-300 ml-6 pl-4 bg-slate-50/40 hover:bg-slate-50/80 rounded-r-xl transition-all">
+      <div className="flex items-center gap-3 flex-wrap">
+        {/* Dropdown container */}
+        <div className="relative">
+          <button
+            onClick={() => setDropdownOpen(!dropdownOpen)}
+            className="flex items-center gap-1.5 text-xs font-bold text-sand-700 hover:text-sand-800 bg-white hover:bg-sand-50 border border-sand-200 px-3 py-1.5 rounded-lg shadow-sm transition-all select-none"
+          >
+            {modeOption.label} <span className="text-[10px] text-sand-400">▼</span>
+          </button>
+          
+          {dropdownOpen && (
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setDropdownOpen(false)} />
+              <div className="absolute left-0 mt-1.5 w-52 rounded-xl border border-[var(--border)] bg-white shadow-xl py-1 z-20">
+                {TRANSPORT_MODES.map(mode => (
+                  <button
+                    key={mode.value}
+                    onClick={() => handleModeChange(mode.value)}
+                    className={`w-full text-left px-3.5 py-2 text-xs transition-colors hover:bg-sand-50/60 flex items-center gap-2 ${
+                      selectedMode === mode.value ? 'font-bold text-sand-600 bg-sand-50/80' : 'text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Travel Info details */}
+        {loading ? (
+          <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+            <div className="w-3.5 h-3.5 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
+            <span>Calculating fastest route...</span>
+          </div>
+        ) : routeEstimate?.unavailable ? (
+          <div className="flex items-center gap-2 text-xs flex-wrap">
+            <span className="text-[var(--text-muted)] text-[11px]">
+              {routeEstimate.fallbackMessage || 'Route estimate is unavailable for these locations.'}
+            </span>
+            <a
+              href={routeEstimate.googleMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-sand-600 hover:text-sand-700 bg-white hover:bg-sand-100 border border-sand-200 px-2 py-0.5 rounded-md transition-colors text-[11px] shadow-xs"
+            >
+              🧭 Open in Google Maps ↗
+            </a>
+          </div>
+        ) : (
+          routeEstimate && (
+            <div className="flex items-center gap-2 text-xs flex-wrap">
+              {routeEstimate.duration && (
+                <span className="font-bold text-slate-800 text-xs">
+                  {routeEstimate.duration}
+                </span>
+              )}
+
+              {routeEstimate.summary && (
+                <span className={`px-2 py-0.5 font-semibold text-[11px] rounded-md border ${
+                  routeEstimate.isFallbackEstimate
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-sand-100/70 text-sand-800 border-sand-200'
+                }`}>
+                  {routeEstimate.summary}
+                </span>
+              )}
+
+              {routeEstimate.distance && (
+                <span className="text-[var(--text-secondary)] font-medium text-[11px]">
+                  • {routeEstimate.distance}
+                </span>
+              )}
+
+              <a
+                href={routeEstimate.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-sand-600 hover:text-sand-700 bg-white hover:bg-sand-50 border border-sand-200 px-2 py-0.5 rounded-md transition-colors text-[11px] ml-1 shadow-xs"
+              >
+                🧭 Open in Google Maps ↗
+              </a>
+            </div>
+          )
+        )}
+      </div>
+
+      {/* Schedule Validation Notification */}
+      {scheduleWarning && (
+        <span className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border ${
+          scheduleWarning.status === 'success'
+            ? 'bg-green-50/50 text-green-700 border-green-200/50'
+            : 'bg-amber-50/50 text-amber-700 border-amber-200/50'
+        }`}>
+          {scheduleWarning.message}
+        </span>
+      )}
     </div>
   );
 }

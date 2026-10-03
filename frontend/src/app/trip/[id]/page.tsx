@@ -36,7 +36,14 @@ function TripPageContent() {
       setActiveTab(tab);
     }
   }, [searchParams, setActiveTab]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Diagnostics states
+  const [apiStatus, setApiStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [lastSuccessTime, setLastSuccessTime] = useState<string | null>(null);
+  const [lastErrorMsg, setLastErrorMsg] = useState<string | null>(null);
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
 
   // Connect socket and bind real-time events
   useTripSocket(tripId);
@@ -47,26 +54,68 @@ function TripPageContent() {
   }, [user, isLoading]);
 
   useEffect(() => {
-    if (user && tripId) loadAll();
+    if (user?.id && tripId) loadAll();
     return () => store.reset();
-  }, [user, tripId]);
+  }, [user?.id, tripId]);
 
   const loadAll = async () => {
+    setLoadError(null);
+    setApiStatus('loading');
     try {
-      const [tripRes, itemsRes, msgsRes, suggestionsRes, notifsRes] = await Promise.all([
-        tripsApi.get(tripId),
-        itineraryApi.list(tripId),
-        chatApi.messages(tripId),
-        votingApi.list(tripId),
-        notificationsApi.list(),
-      ]);
+      // First, fetch the trip record; if this fails, we want to fail fast and redirect
+      const tripRes = await tripsApi.get(tripId);
       setTrip(tripRes.data);
+
+      let fetchFailed = false;
+      let errorMsgs: string[] = [];
+
+      // Fetch the rest of the data in parallel with catch-handlers to avoid complete failure
+      const [itemsRes, msgsRes, suggestionsRes, notifsRes] = await Promise.all([
+        itineraryApi.list(tripId).catch(err => {
+          console.error('[Frontend Flow Log] Failed to load itinerary items:', err);
+          fetchFailed = true;
+          errorMsgs.push('Itinerary items failed to load');
+          return { data: store.items }; // Fallback to current items in store
+        }),
+        chatApi.messages(tripId).catch(err => {
+          console.error('[Frontend Flow Log] Failed to load chat messages:', err);
+          fetchFailed = true;
+          errorMsgs.push('Chat messages failed to load');
+          return { data: store.messages };
+        }),
+        votingApi.list(tripId).catch(err => {
+          console.error('[Frontend Flow Log] Failed to load suggestions:', err);
+          fetchFailed = true;
+          errorMsgs.push('Suggestions failed to load');
+          return { data: store.suggestions };
+        }),
+        notificationsApi.list().catch(err => {
+          console.error('[Frontend Flow Log] Failed to load notifications:', err);
+          fetchFailed = true;
+          errorMsgs.push('Notifications failed to load');
+          return { data: store.notifications };
+        }),
+      ]);
+
+      if (fetchFailed) {
+        const warnText = 'Some details failed to load. The displayed information may be outdated.';
+        setLoadError(warnText);
+        setLastErrorMsg(errorMsgs.join(', '));
+      } else {
+        setLastErrorMsg(null);
+      }
+
       store.setItems(itemsRes.data);
       store.setMessages(msgsRes.data);
       store.setSuggestions(suggestionsRes.data);
       store.setNotifications(notifsRes.data);
-    } catch (e) {
-      console.error('Failed to load trip data, redirecting to dashboard:', e);
+
+      setApiStatus('success');
+      setLastSuccessTime(new Date().toLocaleTimeString());
+    } catch (e: any) {
+      console.error('[Frontend Flow Log] Failed to load trip data, redirecting to dashboard:', e);
+      setApiStatus('error');
+      setLastErrorMsg(e?.message || 'Failed to load trip');
       router.push('/dashboard');
     } finally {
       setLoading(false);
@@ -108,6 +157,19 @@ function TripPageContent() {
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] flex flex-col">
       <TripHeader trip={trip} onBack={() => router.push('/dashboard')} />
+      {loadError && (
+        <div className="bg-amber-500/10 border-b border-amber-500/25 px-4 py-2 flex items-center justify-between text-xs text-amber-300">
+          <div className="flex items-center gap-2">
+            <span>⚠️ {loadError}</span>
+          </div>
+          <button 
+            onClick={loadAll}
+            className="text-amber-400 hover:text-amber-300 font-bold underline transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      )}
       <PresenceBar users={store.onlineUsers} currentUserId={user!.id} />
 
       {/* Tab bar */}
@@ -143,7 +205,7 @@ function TripPageContent() {
           <ItineraryPanel tripId={tripId} userId={user!.id} trip={trip} />
         )}
         {activeTab === 'map' && (
-          <MapComponent items={store.items} tripId={tripId} />
+          <MapComponent items={store.items} tripId={tripId} tripStartDate={trip.startDate} />
         )}
         {activeTab === 'voting' && (
           <VotingPanel tripId={tripId} userId={user!.id} />
@@ -152,6 +214,43 @@ function TripPageContent() {
           <ChatPanel tripId={tripId} userId={user!.id} userName={user!.name} />
         )}
       </div>
+
+      {/* Development Diagnostics Panel */}
+      {process.env.NODE_ENV === 'development' && (
+        <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-xl border border-gray-700 bg-gray-900/95 p-3 text-[10px] text-gray-300 shadow-2xl backdrop-blur-md">
+          <div className="flex items-center justify-between border-b border-gray-800 pb-1.5 mb-1.5 font-bold text-gray-100">
+            <span>⚙️ DEV DIAGNOSTICS</span>
+            <button 
+              onClick={() => setShowDiagnostics(!showDiagnostics)} 
+              className="text-gray-400 hover:text-white underline font-semibold ml-4"
+            >
+              {showDiagnostics ? 'Hide' : 'Show'}
+            </button>
+          </div>
+          {showDiagnostics && (
+            <div className="space-y-1 font-mono">
+              <div><span className="text-gray-500">User ID:</span> <span className="text-amber-400 select-all">{user?.id || 'null'}</span></div>
+              <div><span className="text-gray-500">Trip ID:</span> <span className="text-amber-400 select-all">{tripId || 'null'}</span></div>
+              <div><span className="text-gray-500">Days Loaded:</span> <span className="text-green-400">{new Set(store.items.map(i => i.dayIndex)).size}</span></div>
+              <div><span className="text-gray-500">Activities Loaded:</span> <span className="text-green-400">{store.items.length}</span></div>
+              <div>
+                <span className="text-gray-500">API Status:</span>{' '}
+                <span className={`font-bold uppercase ${
+                  apiStatus === 'success' ? 'text-green-400' :
+                  apiStatus === 'loading' ? 'text-blue-400 animate-pulse' :
+                  apiStatus === 'error' ? 'text-red-400' : 'text-gray-400'
+                }`}>{apiStatus}</span>
+              </div>
+              <div><span className="text-gray-500">Last Success:</span> <span className="text-green-400">{lastSuccessTime || 'None'}</span></div>
+              {lastErrorMsg && (
+                <div className="border-t border-gray-800 mt-1.5 pt-1.5 text-red-400 text-[9px] whitespace-pre-wrap leading-tight">
+                  <span className="text-gray-500 font-bold font-sans">ERROR:</span> {lastErrorMsg}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

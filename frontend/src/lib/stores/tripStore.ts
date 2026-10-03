@@ -128,7 +128,7 @@ export const useTripStore = create<TripState>((set) => ({
   setActiveTab: (tab) => set({ activeTab: tab }),
   setFocusedItemId: (id) => set({ focusedItemId: id }),
 
-  reset: () =>
+  reset: () => {
     set({
       items: [],
       messages: [],
@@ -137,5 +137,6 @@ export const useTripStore = create<TripState>((set) => ({
       typingUsers: [],
       activeTab: 'itinerary',
       focusedItemId: null,
-    }),
+    });
+  },
 }));

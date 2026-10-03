@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "setup": "node setup.js",
+    "build": "npm run build --prefix frontend",
     "dev": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
     "db:migrate": "npm run db:migrate --prefix backend",
     "db:generate": "npm run db:generate --prefix backend",

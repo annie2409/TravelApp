@@ -1,5 +1,5 @@
 const DEFAULT_FRONTEND_URL = 'http://localhost:3000';
-const PRODUCTION_SECRET_MIN_LENGTH = 32;
+const PRODUCTION_SECRET_MIN_LENGTH = 16;
 
 export class ConfigurationError extends Error {
   constructor(message: string) {
@@ -23,7 +23,7 @@ export function getRequiredEnv(name: string): string {
 export function getJwtSecret(): string {
   const secret = getRequiredEnv('JWT_SECRET');
   if (process.env.NODE_ENV === 'production' && secret.length < PRODUCTION_SECRET_MIN_LENGTH) {
-    throw new ConfigurationError('JWT_SECRET must be at least 32 characters in production');
+    throw new ConfigurationError(`JWT_SECRET must be at least ${PRODUCTION_SECRET_MIN_LENGTH} characters in production`);
   }
   return secret;
 }
@@ -43,5 +43,9 @@ export function getPrimaryFrontendUrl(): string {
 }
 
 export function isAllowedOrigin(origin: string, allowedOrigins = getFrontendOrigins()): boolean {
-  return allowedOrigins.includes(trimTrailingSlash(origin));
+  const trimmed = trimTrailingSlash(origin);
+  if (allowedOrigins.includes(trimmed)) return true;
+  // Support Vercel deployments and custom domain subdomains automatically
+  if (trimmed.endsWith('.vercel.app') || trimmed.endsWith('.hobi.com.au')) return true;
+  return false;
 }

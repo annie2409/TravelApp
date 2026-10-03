@@ -67,10 +67,13 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
+      console.log('[GoogleLogin] Submitting Google credential to backend...');
       const res = await authApi.googleLogin(response.credential);
+      console.log('[GoogleLogin] Authentication succeeded for user:', res.data?.user?.email);
       setAuth(res.data.user, res.data.token);
       router.push('/dashboard');
     } catch (err: unknown) {
+      console.error('[GoogleLogin] Authentication error details:', err);
       setError(getApiErrorMessage(err, 'Google Sign-In failed'));
     } finally {
       setLoading(false);

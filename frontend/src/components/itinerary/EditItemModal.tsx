@@ -1,6 +1,6 @@
 'use client';
 // src/components/itinerary/EditItemModal.tsx
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { itineraryApi } from '@/lib/api';
 import PlaceSearch from '@/components/map/PlaceSearch';
 import { ItineraryItem, PlaceResult } from '@/types';
@@ -78,6 +78,17 @@ export default function EditItemModal({ item, onClose }: Props) {
             onChange={v => setForm(f => ({ ...f, location: v }))}
           />
         </div>
+
+        {form.placeId && (
+          <OpeningHoursSection
+            placeId={form.placeId}
+            locationName={form.location}
+            title={form.title}
+            date={form.date}
+            startTime={form.startTime}
+            endTime={form.endTime}
+          />
+        )}
 
         <div className="grid grid-cols-3 gap-3">
           <div>
@@ -158,5 +169,358 @@ export default function EditItemModal({ item, onClose }: Props) {
         </div>
       </form>
     </Modal>
+  );
+}
+
+interface OpeningHoursSectionProps {
+  placeId: string;
+  locationName: string;
+  title: string;
+  date?: string;
+  startTime?: string;
+  endTime?: string;
+}
+
+const hoursDetailsCache = new Map<string, {
+  isOpen?: boolean;
+  weekdayText?: string[];
+  periods?: google.maps.places.PlaceOpeningHoursPeriod[];
+}>();
+
+function OpeningHoursSection({
+  placeId,
+  locationName,
+  title,
+  date,
+  startTime,
+  endTime,
+}: OpeningHoursSectionProps) {
+  const [hours, setHours] = useState<{
+    isOpen?: boolean;
+    weekdayText?: string[];
+    periods?: google.maps.places.PlaceOpeningHoursPeriod[];
+  } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.google) return;
+
+    const fetchDetails = (id: string) => {
+      if (hoursDetailsCache.has(id)) {
+        setHours(hoursDetailsCache.get(id)!);
+        return;
+      }
+
+      setLoading(true);
+      setError('');
+      try {
+        const service = new google.maps.places.PlacesService(document.createElement('div'));
+        service.getDetails(
+          {
+            placeId: id,
+            fields: ['opening_hours'],
+          },
+          (place, status) => {
+            if (status === google.maps.places.PlacesServiceStatus.OK && place?.opening_hours) {
+              const hoursData = {
+                isOpen: typeof place.opening_hours.isOpen === 'function' 
+                  ? !!place.opening_hours.isOpen() 
+                  : !!place.opening_hours.open_now,
+                weekdayText: place.opening_hours.weekday_text,
+                periods: place.opening_hours.periods,
+              };
+              hoursDetailsCache.set(id, hoursData);
+              setHours(hoursData);
+            } else {
+              setError('Opening hours are not available for this location.');
+            }
+            setLoading(false);
+          }
+        );
+      } catch (e) {
+        console.error(e);
+        setError('Opening hours are not available for this location.');
+        setLoading(false);
+      }
+    };
+
+    const resolveAndFetch = () => {
+      const query = locationName || title;
+      if (!query) {
+        setError('Opening hours are not available for this location.');
+        return;
+      }
+      setLoading(true);
+      setError('');
+      try {
+        const service = new google.maps.places.PlacesService(document.createElement('div'));
+        service.findPlaceFromQuery(
+          {
+            query,
+            fields: ['place_id'],
+          },
+          (results, status) => {
+            if (status === google.maps.places.PlacesServiceStatus.OK && results?.[0]?.place_id) {
+              fetchDetails(results[0].place_id);
+            } else {
+              setError('Opening hours are not available for this location.');
+              setLoading(false);
+            }
+          }
+        );
+      } catch (e) {
+        console.error(e);
+        setError('Opening hours are not available for this location.');
+        setLoading(false);
+      }
+    };
+
+    if (placeId) {
+      fetchDetails(placeId);
+    } else {
+      resolveAndFetch();
+    }
+  }, [placeId, locationName, title]);
+
+  const getTodayHours = (weekdayText?: string[]) => {
+    if (!weekdayText) return null;
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const todayIndex = new Date().getDay();
+    const todayName = dayNames[todayIndex];
+    const found = weekdayText.find(text => text.toLowerCase().includes(todayName.toLowerCase()));
+    if (found) {
+      const idx = found.indexOf(': ');
+      return idx !== -1 ? found.substring(idx + 2) : found;
+    }
+    const standardIndex = todayIndex === 0 ? 6 : todayIndex - 1;
+    const fallback = weekdayText[standardIndex];
+    if (fallback) {
+      const idx = fallback.indexOf(': ');
+      return idx !== -1 ? fallback.substring(idx + 2) : fallback;
+    }
+    return null;
+  };
+
+  const todayHours = useMemo(() => getTodayHours(hours?.weekdayText), [hours]);
+
+  const validation = useMemo(() => {
+    if (!date || !startTime || !hours?.periods) return null;
+
+    // Parse date to day of week (0 = Sunday, 1 = Monday, etc.)
+    const parsedDate = new Date(date + 'T00:00:00');
+    if (isNaN(parsedDate.getTime())) return null;
+    const dayOfWeek = parsedDate.getDay();
+
+    const timeToMinutes = (t: string) => {
+      const clean = t.replace(':', '');
+      const hrs = parseInt(clean.substring(0, 2), 10);
+      const mins = parseInt(clean.substring(2, 4), 10);
+      return hrs * 60 + mins;
+    };
+
+    const userStartMin = timeToMinutes(startTime);
+    let userEndMin = endTime ? timeToMinutes(endTime) : userStartMin + 60;
+    
+    // If userEndMin is before userStartMin, it means it ends the next day
+    if (userEndMin < userStartMin) {
+      userEndMin += 1440;
+    }
+
+    // Helper to format minutes from midnight of selected day to 12h time string
+    const formatMinutesTo12Hour = (totalMins: number) => {
+      // Normalize to positive minutes within a day
+      const minsInDay = ((totalMins % 1440) + 1440) % 1440;
+      let hrs = Math.floor(minsInDay / 60);
+      const mins = String(minsInDay % 60).padStart(2, '0');
+      const ampm = hrs >= 12 ? 'PM' : 'AM';
+      hrs = hrs % 12;
+      hrs = hrs ? hrs : 12;
+      return `${hrs}:${mins} ${ampm}`;
+    };
+
+    // Project all periods into relative minutes from midnight of the selected day
+    const projectedPeriods: { open: number; close: number }[] = [];
+
+    // Check if it's 24 hours open (single period with no close or open=close)
+    const is24Hours = hours.periods.length === 1 && 
+      hours.periods[0].open.day === 0 && 
+      hours.periods[0].open.time === '0000' && 
+      (!hours.periods[0].close || (hours.periods[0].close.day === 0 && hours.periods[0].close.time === '0000'));
+
+    if (is24Hours) {
+      return {
+        status: 'success',
+        message: '🟢 Your planned visit is within the opening hours.',
+      };
+    }
+
+    for (const period of hours.periods) {
+      const openDay = period.open.day;
+      const openTime = timeToMinutes(period.open.time);
+      const closeDay = period.close ? period.close.day : openDay;
+      const closeTime = period.close ? timeToMinutes(period.close.time) : openTime + 1440;
+
+      // Compute duration of period
+      let duration = 0;
+      if (closeDay >= openDay) {
+        duration = (closeDay - openDay) * 1440 + closeTime - openTime;
+      } else {
+        duration = (closeDay + 7 - openDay) * 1440 + closeTime - openTime;
+      }
+
+      // Base relative open time from midnight of the selected day
+      const relOpenBase = (openDay - dayOfWeek) * 1440 + openTime;
+
+      // Project for previous week, current week, and next week to cover repeats
+      for (const offset of [-7, 0, 7]) {
+        const openProj = relOpenBase + offset * 1440;
+        const closeProj = openProj + duration;
+        projectedPeriods.push({ open: openProj, close: closeProj });
+      }
+    }
+
+    // 1. Check if the venue is open at all on the selected date (i.e. overlaps [0, 1440])
+    const overlapsSelectedDay = projectedPeriods.some(
+      (p) => p.open < 1440 && p.close > 0
+    );
+
+    if (!overlapsSelectedDay) {
+      return {
+        status: 'error',
+        message: '❌ This location is closed on the selected day.',
+      };
+    }
+
+    // 2. Check if user's range fits inside any projected period
+    const matchingPeriod = projectedPeriods.find(
+      (p) => userStartMin >= p.open && userEndMin <= p.close
+    );
+
+    if (matchingPeriod) {
+      return {
+        status: 'success',
+        message: '🟢 Your planned visit is within the opening hours.',
+      };
+    }
+
+    // 3. Otherwise, find the best warning message
+    // Find a period that starts on this day (overlap > 0)
+    const activePeriodsToday = projectedPeriods.filter(
+      (p) => p.open < 1440 && p.close > 0
+    );
+
+    // Sort by opening time
+    activePeriodsToday.sort((a, b) => a.open - b.open);
+
+    if (activePeriodsToday.length > 0) {
+      // If user starts before the first active period today opens
+      const firstPeriod = activePeriodsToday[0];
+      if (userStartMin < firstPeriod.open) {
+        return {
+          status: 'warning',
+          message: `⚠️ This activity starts before the venue opens. Opening Time: ${formatMinutesTo12Hour(firstPeriod.open)}`,
+        };
+      }
+
+      // Find the period that contains the start time, but user ends after it closes
+      const containingStart = activePeriodsToday.find(
+        (p) => userStartMin >= p.open && userStartMin < p.close
+      );
+
+      if (containingStart) {
+        return {
+          status: 'warning',
+          message: `⚠️ This activity finishes after the venue closes. Closing Time: ${formatMinutesTo12Hour(containingStart.close)}`,
+        };
+      }
+    }
+
+    // General fallback warning
+    return {
+      status: 'warning',
+      message: '⚠️ This activity is outside the venue\'s opening hours.',
+    };
+  }, [date, startTime, endTime, hours]);
+
+  if (loading) {
+    return (
+      <div className="p-3 border border-dashed border-[var(--border)] rounded-xl bg-slate-50/50 flex items-center justify-center gap-2">
+        <div className="w-4 h-4 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
+        <span className="text-[10px] text-[var(--text-muted)]">Loading opening hours...</span>
+      </div>
+    );
+  }
+
+  if (error || !hours) {
+    return (
+      <div className="p-3 border border-dashed border-[var(--border)] rounded-xl bg-slate-50/50">
+        <p className="text-[10px] text-[var(--text-muted)] italic">
+          📍 {error || 'Opening hours are not available for this location.'}
+        </p>
+      </div>
+    );
+  }
+
+  const getValidationBg = (status: string) => {
+    switch (status) {
+      case 'success':
+        return 'bg-green-50 text-green-700 border-green-200';
+      case 'error':
+        return 'bg-red-50 text-red-700 border-red-200';
+      case 'warning':
+      default:
+        return 'bg-amber-50 text-amber-700 border-amber-200';
+    }
+  };
+
+  return (
+    <div className="p-3.5 border border-[var(--border)] rounded-2xl bg-slate-50/30 space-y-2.5">
+      {/* Header Status */}
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+          📍 Opening Hours
+        </span>
+        <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+          hours.isOpen 
+            ? 'bg-green-100 text-green-800' 
+            : 'bg-red-100 text-red-800'
+        }`}>
+          {hours.isOpen ? '🟢 Open Now' : '🔴 Closed'}
+        </span>
+      </div>
+
+      {/* Today's Hours */}
+      {todayHours && (
+        <div className="text-[11px] text-[var(--text-secondary)]">
+          <span className="font-semibold">{"Today's Hours: "}</span>
+          <span className="font-bold text-[#2c3a37]">{todayHours}</span>
+        </div>
+      )}
+
+      {/* Weekly Hours Accordion */}
+      {hours.weekdayText && (
+        <details className="group">
+          <summary className="text-[10px] font-bold text-sand-500 cursor-pointer list-none flex items-center gap-1 select-none hover:text-sand-400">
+            <span>📅</span> View Weekly Opening Hours
+          </summary>
+          <div className="mt-2 space-y-1 pl-4 border-l border-[var(--border)] text-[10px] text-[var(--text-secondary)] transition-all">
+            {hours.weekdayText.map((day, i) => (
+              <div key={i} className="flex justify-between py-0.5 max-w-[220px]">
+                <span className="font-medium">{day.split(': ')[0]}</span>
+                <span className="font-semibold text-[#2c3a37]">{day.split(': ')[1]}</span>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+
+      {/* Schedule Validation Warning */}
+      {validation && (
+        <div className={`p-2 rounded-xl border text-[10px] font-bold leading-relaxed ${getValidationBg(validation.status)}`}>
+          {validation.message}
+        </div>
+      )}
+    </div>
   );
 }

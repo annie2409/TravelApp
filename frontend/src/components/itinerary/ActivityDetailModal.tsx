@@ -124,7 +124,7 @@ export default function ActivityDetailModal({
             <span className="w-5 text-center text-base">👤</span>
             <div>
               <p className="font-semibold text-[#2c3a37]">Added By</p>
-              <p className="text-xs text-[var(--text-muted)]">{item.createdBy.name}</p>
+              <p className="text-xs text-[var(--text-muted)]">{item.createdBy?.name || 'Unknown'}</p>
             </div>
           </div>
         </div>

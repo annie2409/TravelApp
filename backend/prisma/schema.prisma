@@ -1,6 +1,7 @@
 // prisma/schema.prisma
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "linux-musl", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -94,6 +95,7 @@ model ItineraryItem {
   category    String?   @default("Attraction")
   budget      Float?    @default(0)
   status      String?   @default("Planned")
+  transportMode String?   @default("Walking")
   order       Int       @default(0)
   dayIndex    Int       @default(0)
   createdAt   DateTime  @default(now())

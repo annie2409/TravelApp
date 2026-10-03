@@ -47,7 +47,9 @@ async function getVerifiedGooglePayload(googleClient: OAuth2Client, idToken: str
   try {
     const ticket = await googleClient.verifyIdToken({ idToken, audience });
     return ticket.getPayload();
-  } catch {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error('[GoogleAuth] Token verification failed:', message);
     throw new GoogleAuthError('Invalid Google token');
   }
 }
@@ -58,16 +60,25 @@ function handleAuthRouteError(err: unknown, res: Response, fallbackMessage: stri
   }
 
   if (err instanceof ConfigurationError) {
-    console.error('Auth configuration error:', err.message);
-    return res.status(503).json({ error: 'Authentication is not configured correctly.' });
+    console.error('[Auth Configuration Error]:', err.message);
+    return res.status(503).json({
+      error: 'Authentication is not configured correctly.',
+      details: err.message,
+    });
   }
 
   if (err instanceof GoogleAuthError) {
+    console.error('[Google Auth Error]:', err.message);
     return res.status(err.statusCode).json({ error: err.message });
   }
 
-  console.error(`${fallbackMessage}:`, err);
-  return res.status(500).json({ error: fallbackMessage });
+  const errorMessage = err instanceof Error ? err.message : String(err);
+  console.error(`[Auth Failure] ${fallbackMessage}:`, err);
+
+  return res.status(500).json({
+    error: fallbackMessage,
+    details: errorMessage,
+  });
 }
 
 // Google OAuth authentication route
@@ -77,9 +88,10 @@ router.post('/google', async (req: Request, res: Response) => {
     const googleClientId = getRequiredEnv('GOOGLE_CLIENT_ID');
     const googleClient = new OAuth2Client(googleClientId);
 
+    console.log('[GoogleAuth] Verifying ID token with client ID:', googleClientId.substring(0, 15) + '...');
     const payload = await getVerifiedGooglePayload(googleClient, idToken, googleClientId);
     if (!payload?.sub || !payload.email) {
-      throw new GoogleAuthError('Invalid Google token payload');
+      throw new GoogleAuthError('Invalid Google token payload: missing email or sub');
     }
 
     if (!payload.email_verified) {
@@ -90,6 +102,8 @@ router.post('/google', async (req: Request, res: Response) => {
     const name = payload.name?.trim() || email.split('@')[0];
     const avatar = payload.picture;
     const googleId = payload.sub;
+
+    console.log(`[GoogleAuth] Token verified for ${email}. Querying database...`);
 
     let user = await prisma.user.findUnique({ where: { googleId } });
     if (user) {
@@ -106,6 +120,7 @@ router.post('/google', async (req: Request, res: Response) => {
         throw new GoogleAuthError('This email is registered on an unsupported legacy account.', 409);
       }
 
+      console.log(`[GoogleAuth] Creating new user record for ${email}...`);
       user = await prisma.user.create({
         data: {
           email,
@@ -118,6 +133,7 @@ router.post('/google', async (req: Request, res: Response) => {
     }
 
     const token = createSessionToken(user);
+    console.log(`[GoogleAuth] Login successful for user ${user.id} (${email})`);
 
     res.json({
       user: publicUser(user),
@@ -145,13 +161,6 @@ router.post('/magic-link/request', async (req: Request, res: Response) => {
     console.log(`✉️  MAGIC LINK REQUESTED FOR: ${email}`);
     console.log(`🔗  LINK: ${magicLink}`);
     console.log(`======================================================\n`);
-
-    console.log(`Email Integration Status:`);
-    console.log(`- BREVO_API_KEY: ${process.env.BREVO_API_KEY ? 'SET' : 'NOT SET'}`);
-    console.log(`- SMTP_HOST: ${process.env.SMTP_HOST || 'NOT SET'}`);
-    console.log(`- SMTP_PORT: ${process.env.SMTP_PORT || 'NOT SET'}`);
-    console.log(`- SMTP_USER: ${process.env.SMTP_USER || 'NOT SET'}`);
-    console.log(`- SMTP_PASS: ${process.env.SMTP_PASS ? 'SET' : 'NOT SET'}`);
 
     if (process.env.BREVO_API_KEY) {
       console.log(`Using Brevo HTTP API to send email to ${email}`);
@@ -186,33 +195,6 @@ router.post('/magic-link/request', async (req: Request, res: Response) => {
         const errorText = await response.text();
         throw new Error(`Brevo API error: ${response.status} - ${errorText}`);
       }
-    } else if (process.env.SMTP_HOST) {
-      const nodemailer = require('nodemailer');
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: parseInt(process.env.SMTP_PORT || '587'),
-        secure: process.env.SMTP_SECURE === 'true',
-        auth: {
-          user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASS,
-        },
-      });
-
-      await transporter.sendMail({
-        from: `"WanderSync" <${process.env.SMTP_FROM || 'no-reply@wandersync.app'}>`,
-        to: email,
-        subject: 'Sign in to WanderSync',
-        html: `
-          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 12px;">
-            <h2 style="color: #2c3a37;">Sign in to WanderSync</h2>
-            <p>Click the button below to sign in to your account. This link will expire in 15 minutes.</p>
-            <div style="margin: 30px 0;">
-              <a href="${magicLink}" style="background-color: #c5aa82; color: #1e1e1e; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">Continue to WanderSync</a>
-            </div>
-            <p style="color: #666; font-size: 12px;">If you didn't request this email, you can safely ignore it.</p>
-          </div>
-        `,
-      });
     }
 
     res.json({
