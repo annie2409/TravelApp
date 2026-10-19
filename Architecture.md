@@ -416,6 +416,28 @@ Status legend: ✅ implemented · 🟡 partial · ⏳ planned (see [`CI_CD.md` �
 
 ## 7. Deployment Topology
 
+### Supabase deployment option (2026-10)
+
+With `NEXT_PUBLIC_BACKEND=supabase`, Vercel hosts the existing Next.js UI and the
+browser uses Supabase Auth, PostgREST, transactional PostgreSQL RPCs, and private
+Realtime channels. Express and Socket.io are not required in this mode. The
+legacy deployment remains selectable while the hosted migration is verified.
+
+The integration lives in `frontend/src/lib/supabase.ts`, `supabaseApi.ts`, and
+`supabaseRealtime.ts`. Auth sessions refresh through the Supabase SDK; legacy
+Express JWTs cannot authorize the database. Verified identities link to app
+profiles using `users.authId`, preserving imported app IDs and relationships.
+Public column grants exclude legacy password hashes. RLS checks trip membership
+and personal ownership on every database access. Atomic, permission-checked RPCs
+handle multi-row mutations. Database triggers publish invalidations to private
+trip/user topics; clients reload authorized rows under RLS and use Presence for
+online members. Notifications are written only by trusted database triggers.
+
+SQL migrations, authorization tests, data-import cautions, and hosted Auth,
+Realtime, and Vercel configuration steps are documented in
+[`supabase/README.md`](./supabase/README.md). Creating a project does not copy the
+old Cloud SQL data; import and production cutover are separate rollout steps.
+
 ```
 ┌────────────┐        ┌──────────────┐        ┌──────────────┐
 │  Browser   │ ◄────► │  Next.js SSR │ ◄────► │   Express    │ ◄──► PostgreSQL

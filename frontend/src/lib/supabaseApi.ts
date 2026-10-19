@@ -1,0 +1,164 @@
+import { getSupabase } from './supabase';
+import { parseGoogleMapsUrl } from './placeParser';
+import type { User, Trip, TripMember, ItineraryItem, Message, Suggestion, Notification, Place, PlaceNote } from '@/types';
+
+const profileColumns = 'id,email,name,avatar';
+const tripColumns = `*,owner:users!trips_ownerId_fkey(${profileColumns}),members:trip_members(*,user:users(${profileColumns})),itineraryItems:itinerary_items(count),messages:messages(count)`;
+const itemColumns = `*,createdBy:users(${profileColumns})`;
+const messageColumns = `*,user:users(${profileColumns})`;
+const suggestionColumns = `*,user:users(${profileColumns}),votes(*,user:users(${profileColumns}))`;
+const placeColumns = '*,tags:place_tags(tag:tags(*)),notes:place_notes(*)';
+
+export async function result<T>(query: PromiseLike<{ data: T | null; error: { message: string; code?: string } | null }>): Promise<{ data: T }> {
+  const { data, error } = await query;
+  if (error) {
+    if (error.code === '42501') throw new Error('You do not have permission to do that.');
+    if (error.code === '23505') throw new Error('This record already exists.');
+    throw new Error(error.message);
+  }
+  return { data: data as T };
+}
+
+async function rpcString(name: string, args: Record<string, unknown>): Promise<string> {
+  const { data } = await result<unknown>(getSupabase().rpc(name, args));
+  if (typeof data !== 'string') throw new Error('Unexpected database response.');
+  return data;
+}
+
+export async function supabaseProfile(): Promise<User> {
+  const { data } = await result<unknown>(getSupabase().rpc('my_profile'));
+  if (!Array.isArray(data) || !data[0]) throw new Error('Unable to load your account. Please sign in again.');
+  const profile = data[0] as Partial<User>;
+  if (typeof profile.id !== 'string' || typeof profile.email !== 'string' || typeof profile.name !== 'string') throw new Error('Invalid account profile.');
+  return { id: profile.id, email: profile.email, name: profile.name, avatar: profile.avatar };
+}
+
+export async function supabaseSession() {
+  const { data, error } = await getSupabase().auth.getSession();
+  if (error) throw error;
+  if (!data.session) throw new Error('Please sign in again.');
+  return { data: { user: await supabaseProfile(), token: data.session.access_token } };
+}
+
+export const supabaseAuthApi = {
+  googleLogin: async (idToken: string) => {
+    const { error } = await getSupabase().auth.signInWithIdToken({ provider: 'google', token: idToken });
+    if (error) throw error;
+    return supabaseSession();
+  },
+  requestMagicLink: async (email: string) => {
+    const { error } = await getSupabase().auth.signInWithOtp({ email, options: { emailRedirectTo: `${window.location.origin}/login/verify` } });
+    if (error) throw error;
+    return { data: { success: true } };
+  },
+  verifyMagicLink: async () => supabaseSession(),
+  me: async () => ({ data: await supabaseProfile() }),
+  updateProfile: async (data: { email: string; name: string; avatar: string | null }) => {
+    const user = await supabaseProfile();
+    if (data.email !== user.email) {
+      const { error } = await getSupabase().auth.updateUser({ email: data.email });
+      if (error) throw error;
+      // Auth confirms the new email before the public profile can change.
+    }
+    return result(getSupabase().from('users').update({ name: data.name, avatar: data.avatar }).eq('id', user.id).select(profileColumns).single<User>());
+  },
+};
+
+type TripRow = Trip & { itineraryItems: { count: number }[]; messages: { count: number }[] };
+function tripRow(row: TripRow): Trip {
+  return { ...row, _count: { itineraryItems: row.itineraryItems?.[0]?.count ?? 0, messages: row.messages?.[0]?.count ?? 0 } };
+}
+export const supabaseTripsApi = {
+  list: async () => {
+    const { data } = await result(getSupabase().from('trips').select(tripColumns).order('updatedAt', { ascending: false }).returns<TripRow[]>());
+    return { data: data.map(tripRow) };
+  },
+  get: async (id: string) => {
+    const { data } = await result(getSupabase().from('trips').select(tripColumns).eq('id', id).single<TripRow>());
+    return { data: tripRow(data) };
+  },
+  create: async (payload: unknown) => {
+    const id = await rpcString('create_trip', { payload });
+    return supabaseTripsApi.get(id);
+  },
+  update: (id: string, data: unknown) => result(getSupabase().from('trips').update(record(data)).eq('id', id).select('*').single<Trip>()),
+  delete: (id: string) => result(getSupabase().from('trips').delete().eq('id', id)),
+  join: async (inviteCode: string) => {
+    const data = await rpcString('join_trip', { invite_code: inviteCode });
+    return { data: { tripId: data } };
+  },
+  members: (id: string) => result(getSupabase().from('trip_members').select(`*,user:users(${profileColumns})`).eq('tripId', id).returns<TripMember[]>()),
+};
+
+function record(data: unknown): Record<string, unknown> {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid form data.');
+  return data as Record<string, unknown>;
+}
+
+function itemData(data: unknown): Record<string, unknown> {
+  const value = { ...record(data) };
+  if (value.date === '') value.date = null;
+  return value;
+}
+
+export const supabaseItineraryApi = {
+  list: (tripId: string) => result(getSupabase().from('itinerary_items').select(itemColumns).eq('tripId', tripId).order('dayIndex').order('order').returns<ItineraryItem[]>()),
+  create: async (data: unknown) => result(getSupabase().from('itinerary_items').insert({ ...itemData(data), createdById: (await supabaseProfile()).id }).select(itemColumns).single<ItineraryItem>()),
+  update: (id: string, data: unknown) => result(getSupabase().from('itinerary_items').update(itemData(data)).eq('id', id).select(itemColumns).single<ItineraryItem>()),
+  delete: (id: string) => result(getSupabase().from('itinerary_items').delete().eq('id', id)),
+  reorder: (items: { id: string; order: number; dayIndex: number }[]) => result(getSupabase().rpc('reorder_itinerary', { items })),
+};
+export const supabaseChatApi = {
+  list: async (tripId: string, params?: { limit?: number; before?: string }) => {
+    let query = getSupabase().from('messages').select(messageColumns).eq('tripId', tripId).order('createdAt', { ascending: false }).limit(Math.max(1, Math.min(params?.limit ?? 50, 200)));
+    if (params?.before) query = query.lt('createdAt', params.before);
+    const { data } = await result(query.returns<Message[]>());
+    return { data: data.reverse() };
+  },
+  send: async (tripId: string, content: string) => result(getSupabase().from('messages').insert({ tripId, content: content.trim(), userId: (await supabaseProfile()).id }).select(messageColumns).single<Message>()),
+};
+export const supabaseVotingApi = {
+  list: (tripId: string) => result(getSupabase().from('suggestions').select(suggestionColumns).eq('tripId', tripId).order('score', { ascending: false }).returns<Suggestion[]>()),
+  create: async (data: unknown) => result(getSupabase().from('suggestions').insert({ ...record(data), userId: (await supabaseProfile()).id }).select(suggestionColumns).single<Suggestion>()),
+  vote: async (id: string, value: 1 | -1) => {
+    await result(getSupabase().rpc('cast_vote', { suggestion_id: id, vote_value: value }));
+    return result(getSupabase().from('suggestions').select(suggestionColumns).eq('id', id).single<Suggestion>());
+  },
+  delete: (id: string) => result(getSupabase().from('suggestions').delete().eq('id', id)),
+};
+export const supabaseNotificationsApi = {
+  list: () => result(getSupabase().from('notifications').select('*').order('createdAt', { ascending: false }).limit(50).returns<Notification[]>()),
+  readAll: () => result(getSupabase().from('notifications').update({ read: true }).eq('read', false)),
+  read: (id: string) => result(getSupabase().from('notifications').update({ read: true }).eq('id', id)),
+};
+
+export const supabasePlacesApi = {
+  list: async (params?: { q?: string; tag?: string }) => {
+    const { data } = await result(getSupabase().from('places').select(placeColumns).order('updatedAt', { ascending: false }).returns<Place[]>());
+    const q = params?.q?.toLowerCase();
+    return { data: data.filter(p => (!q || [p.name, p.address, ...(p.notes ?? []).map(n => n.body)].some(v => v?.toLowerCase().includes(q))) && (!params?.tag || p.tags?.some(t => t.tag.name === params.tag))).map(p => ({ ...p, _count: { notes: p.notes?.length ?? 0 } })) };
+  },
+  get: (id: string) => result(getSupabase().from('places').select(placeColumns).eq('id', id).single<Place>()),
+  create: async (payload: unknown) => {
+    const data = await rpcString('save_place', { payload });
+    return supabasePlacesApi.get(data);
+  },
+  update: async (id: string, payload: unknown) => {
+    const data = await rpcString('save_place', { payload, place_id: id });
+    return supabasePlacesApi.get(data);
+  },
+  importUrl: async (data: { url: string; hint?: unknown }) => {
+    const parsed = parseGoogleMapsUrl(data.url);
+    const hint = data.hint ? record(data.hint) : {};
+    const name = hint.name || parsed.name;
+    if (!name) throw new Error('Please provide a place name with this Google Maps link.');
+    return supabasePlacesApi.create({ name, lat: parsed.lat, lng: parsed.lng, googlePlaceId: parsed.googlePlaceId, ...hint, importSourceUrl: data.url });
+  },
+  delete: (id: string) => result(getSupabase().from('places').delete().eq('id', id)),
+};
+export const supabasePlaceNotesApi = {
+  list: (placeId: string) => result(getSupabase().from('place_notes').select('*').eq('placeId', placeId).order('createdAt', { ascending: false }).returns<PlaceNote[]>()),
+  create: async (placeId: string, data: { body: string; sourceUrl?: string }) => result(getSupabase().from('place_notes').insert({ ...data, placeId, userId: (await supabaseProfile()).id }).select('*').single<PlaceNote>()),
+  update: (id: string, data: { body?: string; sourceUrl?: string }) => result(getSupabase().from('place_notes').update(data).eq('id', id).select('*').single<PlaceNote>()),
+  delete: (id: string) => result(getSupabase().from('place_notes').delete().eq('id', id)),
+};
