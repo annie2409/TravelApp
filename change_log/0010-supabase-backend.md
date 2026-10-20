@@ -29,5 +29,6 @@ then rebuild Vercel. Existing Cloud SQL data requires a separate import; project
 creation alone does not migrate it. Legacy backend mode remains available.
 
 ## Follow-ups
-Finish hosted configuration and verify Google login and two-account collaboration
-before switching production.
+Hosted schema, Google provider, callback URLs, and private Realtime are configured.
+Vercel access was declined; frontend cutover and real Google login/two-account
+collaboration verification remain pending. See the rollout guide for exact status.
