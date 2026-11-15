@@ -18,6 +18,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0008](./0008-agent-harness.md) | 2026-07-18 | Agent harness context pack, recent-change refresh, and harness CI | infra / docs |
 | [0009](./0009-google-oauth-login.md) | 2026-07-18 | Google OAuth login | feat |
 | [0010](./0010-supabase-backend.md) | 2026-10-19 | Supabase backend migration | feat / infra |
+| [0011](./0011-trip-date-validation.md) | 2026-11-15 | Trip date validation | fix |
 
 ---
 
