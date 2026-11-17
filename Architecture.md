@@ -473,3 +473,7 @@ The recent-change digest tracks the latest 20 non-context-only commits from
 agents a compact view of current repository history. Run `npm run agent:context`
 to refresh it and `npm run agent:check` before opening PRs that touch harness
 files.
+
+### Trip collaboration on Supabase
+
+Activity and suggestion comment threads share the `trip_comments` table. Each comment references exactly one parent in the same trip. Trip membership governs reads and inserts, and the authenticated profile provides the author. Dropping the parent removes its thread. Database triggers send notifications to other trip members for changes and comments. Private trip broadcasts refresh open threads; private user broadcasts refresh the notification bell.

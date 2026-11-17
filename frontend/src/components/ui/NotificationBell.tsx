@@ -4,6 +4,9 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
 import { notificationsApi } from '@/lib/api';
+import { getSupabase, usesSupabase } from '@/lib/supabase';
+import { useAuthStore } from '@/lib/stores/authStore';
+import type { Notification } from '@/types';
 import { useTripStore } from '@/lib/stores/tripStore';
 
 const typeIcons: Record<string, string> = {
@@ -11,10 +14,15 @@ const typeIcons: Record<string, string> = {
   ITINERARY_EDITED: '✏️',
   NEW_MESSAGE: '💬',
   MEMBER_JOINED: '👋',
+  TRIP_EDITED: '🗺️',
+  SUGGESTION_CHANGED: '💡',
+  ACTIVITY_COMMENT: '💬',
+  SUGGESTION_COMMENT: '💬',
 };
 
 export default function NotificationBell() {
   const router = useRouter();
+  const userId = useAuthStore(state => state.user?.id);
   const { notifications, setNotifications, markRead, markAllRead } = useTripStore();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -22,16 +30,30 @@ export default function NotificationBell() {
   const unread = notifications.filter(n => !n.read).length;
 
   useEffect(() => {
+    if (!userId) return;
+    let request = 0;
     const fetchNotifications = async () => {
+      const current = ++request;
       try {
         const res = await notificationsApi.list();
-        setNotifications(res.data);
+        if (current === request) setNotifications(res.data);
       } catch (err) {
         console.error('Error fetching notifications:', err);
       }
     };
-    fetchNotifications();
-  }, [setNotifications]);
+    void fetchNotifications();
+    if (!usesSupabase()) return () => { request++; };
+    const client = getSupabase();
+    const channel = client.channel(`user:${userId}`, { config: { private: true } })
+      .on('broadcast', { event: 'refresh' }, () => void fetchNotifications())
+      .subscribe(status => { if (status === 'SUBSCRIBED') void fetchNotifications(); });
+    window.addEventListener('focus', fetchNotifications);
+    return () => {
+      request++;
+      window.removeEventListener('focus', fetchNotifications);
+      void client.removeChannel(channel);
+    };
+  }, [setNotifications, userId]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -51,7 +73,7 @@ export default function NotificationBell() {
     }
   };
 
-  const handleNotificationClick = async (n: any) => {
+  const handleNotificationClick = async (n: Notification) => {
     setOpen(false);
 
     if (!n.read) {
@@ -66,8 +88,10 @@ export default function NotificationBell() {
     if (n.tripId) {
       if (n.type === 'NEW_MESSAGE') {
         router.push(`/trip/${n.tripId}?tab=chat`);
-      } else if (n.type === 'ACTIVITY_ADDED' || n.type === 'ITINERARY_EDITED') {
+      } else if (n.type === 'ACTIVITY_ADDED' || n.type === 'ITINERARY_EDITED' || n.type === 'ACTIVITY_COMMENT') {
         router.push(`/trip/${n.tripId}?tab=itinerary`);
+      } else if (n.type === 'SUGGESTION_CHANGED' || n.type === 'SUGGESTION_COMMENT') {
+        router.push(`/trip/${n.tripId}?tab=voting`);
       } else {
         router.push(`/trip/${n.tripId}`);
       }
@@ -79,6 +103,8 @@ export default function NotificationBell() {
   return (
     <div className="relative" ref={ref}>
       <button
+        aria-label="Notifications"
+        aria-expanded={open}
         onClick={handleOpen}
         className="relative w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-ink-800 transition-all"
       >

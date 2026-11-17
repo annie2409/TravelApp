@@ -38,7 +38,11 @@ export function subscribeSupabaseTrip(tripId: string, user: User, onError: (erro
   };
   const channel = client.channel(`trip:${tripId}`, { config: { private: true, presence: { key: user.id } } });
   tripChannels.set(tripId, channel);
-  channel.on('broadcast', { event: 'refresh' }, () => void refresh())
+  const refreshComments = () => window.dispatchEvent(new CustomEvent('trip-comments-changed', { detail: tripId }));
+  channel.on('broadcast', { event: 'refresh' }, ({ payload }) => {
+    if (payload?.table === 'trip_comments') refreshComments();
+    else void refresh();
+  })
     .on('broadcast', { event: 'typing' }, ({ payload }) => {
       if (typeof payload.userId !== 'string' || typeof payload.name !== 'string' || typeof payload.isTyping !== 'boolean') return;
       const store = useTripStore.getState();
@@ -54,10 +58,9 @@ export function subscribeSupabaseTrip(tripId: string, user: User, onError: (erro
       if (status === 'SUBSCRIBED') {
         void channel.track({ userId: user.id, name: user.name, avatar: user.avatar });
         void refresh();
+        refreshComments();
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') onError(new Error('Live updates are temporarily unavailable.'));
     });
-  const personal = client.channel(`user:${user.id}`, { config: { private: true } })
-    .on('broadcast', { event: 'refresh' }, () => void refresh()).subscribe();
   // Reconcile after tab suspension or a missed event during reconnect.
   const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
   document.addEventListener('visibilitychange', onVisible);
@@ -67,7 +70,7 @@ export function subscribeSupabaseTrip(tripId: string, user: User, onError: (erro
     tripChannels.delete(tripId);
     document.removeEventListener('visibilitychange', onVisible);
     typingTimers.forEach(clearTimeout);
-    void client.removeChannel(channel); void client.removeChannel(personal);
+    void client.removeChannel(channel);
     useTripStore.getState().setOnlineUsers([]);
   };
 }

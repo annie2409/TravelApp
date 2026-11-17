@@ -1,4 +1,5 @@
 'use client';
+import TripComments from '@/components/trip/TripComments';
 // src/components/voting/VotingPanel.tsx
 import { useState } from 'react';
 import { votingApi } from '@/lib/api';
@@ -144,6 +145,8 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
             </button>
           )}
         </div>
+
+        <TripComments kind="suggestion" tripId={s.tripId} targetId={s.id} />
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-4 pt-3 border-t border-[var(--border)]">
           <div className="flex items-center gap-1.5">

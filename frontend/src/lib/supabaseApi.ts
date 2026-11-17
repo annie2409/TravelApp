@@ -1,6 +1,6 @@
 import { getSupabase } from './supabase';
 import { parseGoogleMapsUrl } from './placeParser';
-import type { User, Trip, TripMember, ItineraryItem, Message, Suggestion, Notification, Place, PlaceNote } from '@/types';
+import type { User, Trip, TripMember, ItineraryItem, Message, Suggestion, Notification, TripComment, Place, PlaceNote } from '@/types';
 
 const profileColumns = 'id,email,name,avatar';
 const tripColumns = `*,owner:users!trips_ownerId_fkey(${profileColumns}),members:trip_members(*,user:users(${profileColumns})),itineraryItems:itinerary_items(count),messages:messages(count)`;
@@ -126,6 +126,21 @@ export const supabaseVotingApi = {
   },
   delete: (id: string) => result(getSupabase().from('suggestions').delete().eq('id', id)),
 };
+type CommentKind = 'activity' | 'suggestion';
+
+const commentTarget = (kind: CommentKind) => kind === 'activity' ? 'itemId' : 'suggestionId';
+
+export const supabaseCommentsApi = {
+  list: async (tripId: string, kind: CommentKind, targetId: string) => {
+    const { data } = await result(getSupabase().from('trip_comments')
+      .select('id,content,createdAt,user:users(id,name)').eq('tripId', tripId).eq(commentTarget(kind), targetId)
+      .order('createdAt', { ascending: false }).order('id', { ascending: false }).limit(100).returns<TripComment[]>());
+    return { data: data.reverse() };
+  },
+  create: (tripId: string, kind: CommentKind, targetId: string, content: string) =>
+    result(getSupabase().from('trip_comments').insert({ tripId, [commentTarget(kind)]: targetId, content })),
+};
+
 export const supabaseNotificationsApi = {
   list: () => result(getSupabase().from('notifications').select('*').order('createdAt', { ascending: false }).limit(50).returns<Notification[]>()),
   readAll: () => result(getSupabase().from('notifications').update({ read: true }).eq('read', false)),

@@ -82,11 +82,19 @@ export interface Suggestion {
   votes: { userId: string; value: number; user: User }[];
 }
 
+export interface TripComment {
+  id: string;
+  content: string;
+  createdAt: string;
+  user: Pick<User, 'id' | 'name'> | null;
+}
+
 export interface Notification {
   id: string;
   userId: string;
   tripId?: string | null;
-  type: 'ACTIVITY_ADDED' | 'ITINERARY_EDITED' | 'NEW_MESSAGE' | 'MEMBER_JOINED';
+  type: 'ACTIVITY_ADDED' | 'ITINERARY_EDITED' | 'NEW_MESSAGE' | 'MEMBER_JOINED'
+    | 'TRIP_EDITED' | 'SUGGESTION_CHANGED' | 'ACTIVITY_COMMENT' | 'SUGGESTION_COMMENT';
   message: string;
   read: boolean;
   createdAt: string;
