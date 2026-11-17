@@ -1,5 +1,6 @@
 'use client';
 // src/components/itinerary/EditItemModal.tsx
+import OpeningStatusBadge from '@/components/map/OpeningStatusBadge';
 import { useState, useEffect, useMemo } from 'react';
 import { itineraryApi } from '@/lib/api';
 import PlaceSearch from '@/components/map/PlaceSearch';
@@ -187,7 +188,7 @@ const hoursDetailsCache = new Map<string, {
   periods?: google.maps.places.PlaceOpeningHoursPeriod[];
 }>();
 
-function OpeningHoursSection({
+export function OpeningHoursSection({
   placeId,
   locationName,
   title,
@@ -219,14 +220,12 @@ function OpeningHoursSection({
         service.getDetails(
           {
             placeId: id,
-            fields: ['opening_hours'],
+            fields: ['opening_hours', 'utc_offset_minutes'],
           },
           (place, status) => {
             if (status === google.maps.places.PlacesServiceStatus.OK && place?.opening_hours) {
               const hoursData = {
-                isOpen: typeof place.opening_hours.isOpen === 'function' 
-                  ? !!place.opening_hours.isOpen() 
-                  : !!place.opening_hours.open_now,
+                isOpen: place.opening_hours.isOpen?.(),
                 weekdayText: place.opening_hours.weekday_text,
                 periods: place.opening_hours.periods,
               };
@@ -481,13 +480,7 @@ function OpeningHoursSection({
         <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
           📍 Opening Hours
         </span>
-        <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-          hours.isOpen 
-            ? 'bg-green-100 text-green-800' 
-            : 'bg-red-100 text-red-800'
-        }`}>
-          {hours.isOpen ? '🟢 Open Now' : '🔴 Closed'}
-        </span>
+        <OpeningStatusBadge isOpen={hours.isOpen} />
       </div>
 
       {/* Today's Hours */}
