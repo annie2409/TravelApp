@@ -21,6 +21,8 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0011](./0011-trip-date-validation.md) | 2026-11-15 | Trip date validation | fix |
 | [0012](./0012-opening-status.md) | 2026-11-17 | Correct place opening status | fix |
 
+| [0013](./0013-login-after-sign-out.md) | 2026-11-17 | Fix login crash after sign-out | fix |
+
 ---
 
 ## Rules
