@@ -23,6 +23,9 @@ UPDATE public.itinerary_items SET title='Art Museum' WHERE id='collab-item';
 UPDATE public.trips SET description='Updated details' WHERE id=:'trip';
 DO $$ BEGIN
   IF EXISTS(SELECT 1 FROM public.notifications) THEN RAISE EXCEPTION 'Actor received own notifications'; END IF;
+  IF EXISTS(SELECT 1 FROM public.unread_trip_comments(current_setting('test.trip'))) THEN
+    RAISE EXCEPTION 'Own comments counted as unread';
+  END IF;
   BEGIN
     INSERT INTO public.trip_comments("tripId","itemId","userId",content)
       VALUES(current_setting('test.trip'),'collab-item',current_setting('test.owner'),'Forged author');
@@ -32,6 +35,9 @@ END $$;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
 SELECT * FROM public.my_profile();
 DO $$ BEGIN
+  IF EXISTS(SELECT 1 FROM public.unread_trip_comments(current_setting('test.trip'))) THEN
+    RAISE EXCEPTION 'Non-member saw unread counts';
+  END IF;
   IF EXISTS(SELECT 1 FROM public.trip_comments) OR EXISTS(SELECT 1 FROM public.notifications) THEN
     RAISE EXCEPTION 'Non-member saw private content';
   END IF;
@@ -54,6 +60,17 @@ DO $$ BEGIN
   IF (SELECT count(DISTINCT type) FROM public.notifications) <> 6
     OR (SELECT count(*) FROM public.notifications WHERE type='ITINERARY_EDITED') <> 1 THEN
     RAISE EXCEPTION 'Missing notifications or duplicate no-op notifications';
+  END IF;
+END $$;
+DO $$ DECLARE activity_comment text; BEGIN
+  SELECT id INTO activity_comment FROM public.trip_comments WHERE "itemId" = 'collab-item';
+  IF (SELECT count(*) FROM public.unread_trip_comments(current_setting('test.trip')) WHERE count = 1) <> 2 THEN
+    RAISE EXCEPTION 'Unread counts must distinguish both threads';
+  END IF;
+  PERFORM public.mark_trip_comments_read(activity_comment);
+  IF EXISTS(SELECT 1 FROM public.unread_trip_comments(current_setting('test.trip')) WHERE kind = 'activity')
+    OR NOT EXISTS(SELECT 1 FROM public.unread_trip_comments(current_setting('test.trip')) WHERE kind = 'suggestion') THEN
+    RAISE EXCEPTION 'Read position affected the wrong thread';
   END IF;
 END $$;
 SELECT public.cast_vote(:'suggestion',1);

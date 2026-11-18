@@ -477,3 +477,5 @@ files.
 ### Trip collaboration on Supabase
 
 Activity and suggestion comment threads share the `trip_comments` table. Each comment references exactly one parent in the same trip. Trip membership governs reads and inserts, and the authenticated profile provides the author. Dropping the parent removes its thread. Database triggers send notifications to other trip members for changes and comments. Private trip broadcasts refresh open threads; private user broadcasts refresh the notification bell.
+
+Unread comment badges use a private read position for each member and thread. Membership-checked database functions compute per-thread counts and advance the reader's position to the latest loaded comment without clearing comments that arrived after it.

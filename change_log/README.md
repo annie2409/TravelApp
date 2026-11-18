@@ -23,6 +23,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 
 | [0013](./0013-login-after-sign-out.md) | 2026-11-17 | Fix login crash after sign-out | fix |
 | [0014](./0014-trip-collaboration.md) | 2026-11-17 | Trip activity notifications and comment threads | feat |
+| [0015](./0015-unread-trip-comments.md) | 2026-11-17 | Unread comment badges | feat |
 
 ---
 

@@ -5,16 +5,24 @@ import type { FormEvent } from 'react';
 import { usesSupabase } from '@/lib/supabase';
 import { supabaseCommentsApi } from '@/lib/supabaseApi';
 import type { TripComment } from '@/types';
+import { refreshUnreadComments, useUnreadComments } from './TripCommentUnread';
 
 type Props = { tripId: string; targetId: string; kind: 'activity' | 'suggestion' };
 
 export default function TripComments(props: Props) {
   const [open, setOpen] = useState(false);
+  const unread = useUnreadComments(props.kind, props.targetId);
   if (!usesSupabase()) return null;
   return (
     <div className="mt-3 border-t border-[var(--border)] pt-2">
       <button type="button" className="btn-ghost text-xs" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? 'Hide comments' : 'Comments'}
+        {unread > 0 && (
+          <span className="ml-1.5 inline-flex min-w-5 justify-center rounded-full bg-red-700 px-1 text-[10px] font-bold text-white"
+            aria-label={`${unread} unread ${unread === 1 ? 'comment' : 'comments'}`}>
+            {unread > 99 ? '99+' : unread}
+          </span>
+        )}
       </button>
       {open && <CommentThread key={props.targetId} {...props} />}
     </div>
@@ -53,6 +61,20 @@ function CommentThread({ tripId, targetId, kind }: Props) {
     });
     return () => { cancelled = true; };
   }, [tripId, kind, targetId, revision]);
+
+  const latestId = comments?.[comments.length - 1]?.id;
+  useEffect(() => {
+    if (!latestId) return;
+    const markRead = () => {
+      if (document.visibilityState !== 'visible') return;
+      void supabaseCommentsApi.markRead(latestId)
+        .then(() => refreshUnreadComments(tripId))
+        .catch(error => console.error('Could not mark comments as read', error));
+    };
+    markRead();
+    document.addEventListener('visibilitychange', markRead);
+    return () => document.removeEventListener('visibilitychange', markRead);
+  }, [latestId, tripId]);
 
   async function post(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
