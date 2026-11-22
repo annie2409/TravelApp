@@ -67,3 +67,5 @@ Optional list of next steps.
 ```
 
 (Whole entry must remain **< 300 words**.)
+
+| [0016](./0016-trip-activity-badges.md) | 2026-11-22 | Trip activity badges | feat |

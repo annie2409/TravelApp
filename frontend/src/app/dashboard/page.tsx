@@ -10,6 +10,7 @@ import CreateTripModal from '@/components/ui/CreateTripModal';
 import JoinTripModal from '@/components/ui/JoinTripModal';
 import NotificationBell from '@/components/ui/NotificationBell';
 import Avatar from '@/components/ui/Avatar';
+import TripActivityBadge from '@/components/trip/TripActivityBadge';
 import ProfileModal from '@/components/ui/ProfileModal';
 
 export default function DashboardPage() {
@@ -200,6 +201,7 @@ function TripCard({
             {trip.name}
           </h3>
           <div className="flex items-center gap-1.5 flex-shrink-0">
+            <TripActivityBadge tripId={trip.id} />
             {isOwner && (
               <button
                 onClick={(e) => {

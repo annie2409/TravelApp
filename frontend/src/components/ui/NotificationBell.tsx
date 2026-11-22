@@ -41,6 +41,7 @@ export default function NotificationBell() {
         console.error('Error fetching notifications:', err);
       }
     };
+    setNotifications([]);
     void fetchNotifications();
     if (!usesSupabase()) return () => { request++; };
     const client = getSupabase();
@@ -63,9 +64,8 @@ export default function NotificationBell() {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const handleOpen = async () => {
-    setOpen(v => !v);
-    if (!open && unread > 0) {
+  const handleMarkAllRead = async () => {
+    if (unread > 0) {
       try {
         await notificationsApi.readAll();
         markAllRead();
@@ -105,7 +105,7 @@ export default function NotificationBell() {
       <button
         aria-label="Notifications"
         aria-expanded={open}
-        onClick={handleOpen}
+        onClick={() => setOpen(v => !v)}
         className="relative w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-ink-800 transition-all"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -122,8 +122,10 @@ export default function NotificationBell() {
         <div className="absolute right-0 top-10 w-80 card shadow-xl shadow-black/40 overflow-hidden z-50 animate-slide-up">
           <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
             <span className="text-sm font-semibold text-[var(--text-primary)]">Notifications</span>
-            {notifications.length > 0 && (
-              <span className="text-xs text-[var(--text-muted)]">{notifications.length} total</span>
+            {unread > 0 && (
+              <button onClick={handleMarkAllRead} className="text-xs text-[var(--text-muted)] hover:underline">
+                Mark all read
+              </button>
             )}
           </div>
 
