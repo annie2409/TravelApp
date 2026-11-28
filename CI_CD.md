@@ -41,4 +41,8 @@ A failed release on `main` opens a GitHub issue assigned to **annie2409** and **
 
 Inspect the first failed job in Actions. If a database migration succeeded before the Firebase rollout failed, the database already contains that migration. Add backward-compatible migrations so the previous frontend can still serve traffic during retries. Fix the failing step, rerun the latest release on `main`, and check the revision smoke test. Use the Firebase rollout history to restore a prior frontend when necessary. Repair database behavior with a reviewed forward migration.
 
-CodeQL and the agent-harness checks live in separate workflows. The post-merge harness records design decisions, changes, edge cases and verification in `change_log/`.
+The post-merge agent harness records design decisions, changes, edge cases and verification in `change_log/`.
+
+## Security
+
+The frontend CI job reports npm dependency advisories. A separate CodeQL workflow analyzes JavaScript and TypeScript on pull requests, on pushes to `main` and weekly. Both checks are advisory. Database authorization tests and the sign-in smoke test can fail a staging release.

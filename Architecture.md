@@ -85,6 +85,16 @@ mobile/
 
 ---
 
+## 5.6 Staging CI/CD
+
+GitHub Actions checks the frontend and SQL on pull requests, then releases application changes from `main` to the shared staging environment. The database migration precedes the Firebase rollout. A workflow failure alerts both maintainers. [Release workflow and recovery](./CI_CD.md).
+
+## 6. Trip collaboration on Supabase
+
+Activity and suggestion comment threads share the `trip_comments` table. Each comment references exactly one parent in the same trip. Trip membership governs reads and inserts, and the authenticated profile provides the author. Dropping the parent removes its thread. Database triggers send notifications to other trip members for changes and comments. Private trip broadcasts refresh open threads; private user broadcasts refresh the notification bell.
+
+Unread comment badges use a private read position for each member and thread. Membership-checked database functions compute per-thread counts and advance the reader's position to the latest loaded comment without clearing comments that arrived after it.
+
 ## 8. Agent Harness
 
 WanderSync uses a repo-local agent harness to keep future coding sessions fast,
@@ -108,9 +118,3 @@ When a PR merges into `main`, the writer preserves its authored entry or creates
 a fallback from the reviewed description and changed paths. It updates the index
 and digest against the current main branch, retrying a competing push without
 rewriting history. The PR link identifies the record on a rerun.
-
-### Trip collaboration on Supabase
-
-Activity and suggestion comment threads share the `trip_comments` table. Each comment references exactly one parent in the same trip. Trip membership governs reads and inserts, and the authenticated profile provides the author. Dropping the parent removes its thread. Database triggers send notifications to other trip members for changes and comments. Private trip broadcasts refresh open threads; private user broadcasts refresh the notification bell.
-
-Unread comment badges use a private read position for each member and thread. Membership-checked database functions compute per-thread counts and advance the reader's position to the latest loaded comment without clearing comments that arrived after it.
