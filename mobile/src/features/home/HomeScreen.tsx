@@ -1,6 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { BrandMark } from '@/components/brand/BrandMark';
 import { Screen } from '@/components/Screen';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Text } from '@/components/ui/Text';
 import { theme } from '@/theme/tokens';
 
 const betaMilestones = [
@@ -12,29 +16,37 @@ const betaMilestones = [
 
 export function HomeScreen() {
   return (
-    <Screen>
+    <Screen scroll>
       <View style={styles.hero}>
-        <Text style={styles.eyebrow}>WanderSync mobile beta</Text>
-        <Text style={styles.title}>Plan together, travel lighter.</Text>
-        <Text style={styles.body}>
+        <BrandMark size="lg" />
+        <Text variant="muted" color={theme.colors.textMuted} style={styles.tagline}>
+          Plan trips. Together.
+        </Text>
+        <Text variant="title" style={styles.headline}>
+          Plan together, travel lighter.
+        </Text>
+        <Text variant="body" color={theme.colors.textSecondary}>
           This foundation shell is ready for the beta slices: auth, trips,
           collaboration, realtime updates, maps, and offline trip access.
         </Text>
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>First beta path</Text>
+      <Card style={styles.card}>
+        <Text variant="subheading" style={styles.cardTitle}>
+          First beta path
+        </Text>
         {betaMilestones.map((milestone) => (
           <View key={milestone} style={styles.row}>
             <View style={styles.dot} />
-            <Text style={styles.rowText}>{milestone}</Text>
+            <Text variant="body" color={theme.colors.textSecondary}>
+              {milestone}
+            </Text>
           </View>
         ))}
-      </View>
+      </Card>
 
-      <Pressable accessibilityRole="button" style={styles.button}>
-        <Text style={styles.buttonText}>Mobile scaffold ready</Text>
-      </Pressable>
+      <Button label="Continue to beta" style={styles.button} />
+      <Button label="Join with invite" variant="ghost" style={styles.ghost} />
     </Screen>
   );
 }
@@ -42,34 +54,21 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   hero: {
     gap: theme.spacing.md,
-    marginTop: theme.spacing.xxl,
-    marginBottom: theme.spacing.xl,
+    marginTop: theme.spacing['3xl'],
+    marginBottom: theme.spacing['2xl'],
+    alignItems: 'flex-start',
   },
-  eyebrow: {
-    ...theme.typography.label,
-    color: theme.colors.accentHover,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+  tagline: {
+    marginTop: -theme.spacing.xs,
   },
-  title: {
-    ...theme.typography.title,
-    color: theme.colors.textPrimary,
-  },
-  body: {
-    ...theme.typography.body,
-    color: theme.colors.textSecondary,
+  headline: {
+    marginTop: theme.spacing.sm,
   },
   card: {
     gap: theme.spacing.md,
-    padding: theme.spacing.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radii.xl,
-    backgroundColor: theme.colors.surface,
   },
   cardTitle: {
-    ...theme.typography.heading,
-    color: theme.colors.textPrimary,
+    marginBottom: theme.spacing.xs,
   },
   row: {
     flexDirection: 'row',
@@ -77,25 +76,15 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   dot: {
-    width: 9,
-    height: 9,
-    borderRadius: 9,
+    width: 8,
+    height: 8,
+    borderRadius: theme.radii.full,
     backgroundColor: theme.colors.accent,
-  },
-  rowText: {
-    ...theme.typography.body,
-    color: theme.colors.textSecondary,
   },
   button: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 52,
-    marginTop: theme.spacing.xl,
-    borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.accent,
+    marginTop: theme.spacing['2xl'],
   },
-  buttonText: {
-    ...theme.typography.label,
-    color: theme.colors.surface,
+  ghost: {
+    marginTop: theme.spacing.sm,
   },
 });
