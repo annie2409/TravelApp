@@ -41,9 +41,9 @@ npx eas-cli@latest build --profile preview --platform android
 npx eas-cli@latest build --profile production --platform all
 ```
 
-CI (`.github/workflows/mobile.yml`) runs typecheck + foundation verification on
-`mobile/**` changes. It does **not** invoke `eas build` (credentials live in
-Expo). No Vercel path — web staging stays on Firebase App Hosting per `CI_CD.md`.
+Mobile CI runs typecheck and foundation verification on `mobile/**` changes.
+Start native builds manually with the EAS profiles above. The web app deploys
+separately to Firebase staging. [Mobile CI runs](https://github.com/annie2409/TravelApp/actions/workflows/mobile.yml) · [Web release history and verification](../../CI_CD.md#verify-a-web-release).
 
 ## Brand assets
 
