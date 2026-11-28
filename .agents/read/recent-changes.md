@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0037 — Mobile Notifications Bell / Inbox](../../change_log/0037-mobile-notifications-inbox.md)
+
+- **Summary** Adds mobile notifications bell + inbox parity with web `supabaseNotificationsApi` / `NotificationBell`, including unread badge, mark-read, and deep-links into trip tabs.
+- **Why** P1 leftover after trips / places / maps / collab — travelers need the same activity inbox on device as on the web dashboard and trip header.
+- **Architecture decisions** Undocumented in the PR.
+- **Edge cases** Undocumented in the PR.
+
 ### [0036 — Mobile trip map tab](../../change_log/0036-mobile-trip-map-tab.md)
 
 - **Summary** Wires the native maps shell into the trip workspace Map tab. Pins come from trip itinerary rows; missing coords are filled from the places library when `placeId` is set. `/map/demo` stays available for the stub sequence.
@@ -131,7 +138,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 ### [0018 — Retire unsupported GitHub Dependency Review](../../change_log/0018-retire-dependency-review.md)
 
 - **Summary** GitHub rejected the dependency review action before it could inspect any packages in this private repository. Removing its pull-request workflow eliminates that persistent CI failure.
-
-### [0017 — Update frontend HTTP dependencies](../../change_log/0017-frontend-http-dependencies.md)
-
-- **Summary** The Supabase integration branch introduced frontend lockfile versions of Axios and follow-redirects with newly applicable security advisories. The lockfile now resolves Axios 1.21.1 and follow-redirects 1.16.3 within the existing dependency ranges.

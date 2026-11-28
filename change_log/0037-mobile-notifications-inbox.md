@@ -26,3 +26,19 @@ realtime channel.
 
 ## Follow-ups
 - Trip-card activity badges (web TripActivityBadge) if still desired on mobile
+
+## Architecture decisions
+
+Undocumented in the PR.
+
+## Edge cases
+
+Undocumented in the PR.
+
+## Sources
+
+[mobile/scripts/verify-foundation.mjs](https://github.com/annie2409/TravelApp/blob/8ca5e907b7082bcc52184d65c8cd96fd07f6f081/mobile/scripts/verify-foundation.mjs) · [mobile/src/app/trip/&#91;id&#93;/index.tsx](https://github.com/annie2409/TravelApp/blob/8ca5e907b7082bcc52184d65c8cd96fd07f6f081/mobile/src/app/trip/%5Bid%5D/index.tsx) · [mobile/src/features/notifications/NotificationBell.tsx](https://github.com/annie2409/TravelApp/blob/8ca5e907b7082bcc52184d65c8cd96fd07f6f081/mobile/src/features/notifications/NotificationBell.tsx)
+
+<!-- merged-pr:21 -->
+- **Merged at** 2026-11-28T11:16:15.000Z
+- **Source** [PR #21](https://github.com/annie2409/TravelApp/pull/21) · [merge commit](https://github.com/annie2409/TravelApp/commit/8ca5e907b7082bcc52184d65c8cd96fd07f6f081)
