@@ -13,8 +13,42 @@ class PrefixTests(unittest.TestCase):
         self.assertEqual(b.compare(live, candidates), "v2")
         with self.assertRaisesRegex(b.BaselineError, "grants"):
             b.compare({"functions": "a", "grants": "different"}, candidates)
-        with self.assertRaisesRegex(b.BaselineError, "one exact"):
+        with self.assertRaisesRegex(b.BaselineError, "one matching"):
             b.compare(live, [("v1", live), ("v2", live)])
+
+    def test_reviewed_variant_is_scoped_to_one_prefix_and_only_the_functions_group(self):
+        # Use independently verified fixtures so swapping the production tuple fails this test.
+        version = "20261117090000"
+        canonical = "7791bcff9b1fd6cf3e570c8adaaf622c7f308f85e1a3de4988114bc23ebd9c6b"
+        hosted = "9632ea5beb574f3c5617423150a4391535ad7eb166de2d8819f9b202f38ca9c0"
+        reference = {"functions": canonical, "grants": "same", "policies": "same"}
+        live = {**reference, "functions": hosted}
+        self.assertEqual(b.compare(live, [(version, reference)]), version)
+        for prefix, expected, observed in (
+            (b.VERSIONS[-2], reference, live),
+            (version, live, reference),
+            (version, {**reference, "functions": "a" * 64}, live),
+            (version, reference, {**live, "functions": "b" * 64}),
+            (version, reference, {**live, "policies": "changed"}),
+            (version, reference, {**live, "extra group": "unexpected"}),
+        ):
+            with self.subTest(prefix=prefix, expected=expected, observed=observed), self.assertRaises(b.BaselineError):
+                b.compare(observed, [(prefix, expected)])
+
+    def test_record_and_retry_pass_the_observed_variant_to_the_transaction(self):
+        version, canonical, hosted = b.REVIEWED_FUNCTION_VARIANT
+        reference = {"functions": canonical, "grants": "same"}
+        live = {**reference, "functions": hosted}
+        rows = [{"version": item} for item in b.VERSIONS]
+        with patch.object(b, "run", return_value="unused"), patch.object(b, "snapshot", return_value=live), \
+             patch.object(b, "references", return_value=[(version, reference)]), \
+             patch.object(b, "versions_on", side_effect=[[], b.VERSIONS, b.VERSIONS, b.VERSIONS]), \
+             patch.object(b, "psql", side_effect=[json.dumps(rows), "", json.dumps(rows), ""]), \
+             patch.object(b, "record_sql", wraps=b.record_sql) as guard:
+            for _ in range(2):
+                b.baseline("record", version)
+                guard.assert_called_once_with(live, rows, b.VERSIONS)
+                guard.reset_mock()
 
     def test_record_refuses_changed_approved_version_and_partial_history(self):
         schema = {"functions": "matched"}
@@ -38,6 +72,13 @@ if LOCAL_TESTS:
 class CatalogTests(unittest.TestCase):
     def setUp(self):
         self.reference = b.snapshot(b.LOCAL)
+
+    def test_four_migrations_produce_the_reviewed_canonical_functions_hash(self):
+        versions = b.versions_on(b.LOCAL)
+        self.assertEqual(versions[:len(b.VERSIONS)], b.VERSIONS)
+        if len(versions) > len(b.VERSIONS):
+            self.skipTest("Later migrations may change function definitions.")
+        self.assertEqual(self.reference["functions"], b.REVIEWED_FUNCTION_VARIANT[1])
 
     def test_transactional_drift(self):
         changes = {

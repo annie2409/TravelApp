@@ -22,6 +22,14 @@ MIGRATIONS = (
 VERSIONS = [name.split("_", 1)[0] for name in MIGRATIONS]
 CATALOG = (HERE / "baseline.sql").read_text().strip()
 HISTORY = "supabase_migrations.schema_migrations"
+# The manually installed SQL has formatting differences and one omitted comment. PostgreSQL 17
+# token comparison confirmed all 15 routine bodies, declarations and owners match the migration.
+# The tuple order is migration version, canonical functions hash, hosted functions hash.
+REVIEWED_FUNCTION_VARIANT = (
+    "20261117090000",
+    "7791bcff9b1fd6cf3e570c8adaaf622c7f308f85e1a3de4988114bc23ebd9c6b",
+    "9632ea5beb574f3c5617423150a4391535ad7eb166de2d8819f9b202f38ca9c0",
+)
 
 
 class BaselineError(Exception):
@@ -102,12 +110,13 @@ def compare(live, candidates):
     differences = []
     for version, reference in candidates:
         changed = sorted(k for k in live.keys() | reference.keys() if live.get(k) != reference.get(k))
-        if changed:
-            differences.append(f"{version} ({', '.join(changed)})")
-        else:
+        function_variant = (version, reference.get("functions"), live.get("functions"))
+        if not changed or (changed == ["functions"] and function_variant == REVIEWED_FUNCTION_VARIANT):
             matches.append(version)
+        else:
+            differences.append(f"{version} ({', '.join(changed)})")
     if len(matches) != 1:
-        raise BaselineError("Expected one exact historical prefix. Differing catalog groups: " + "; ".join(differences))
+        raise BaselineError("Expected one matching historical prefix. Differing catalog groups: " + "; ".join(differences))
     return matches[0]
 
 
@@ -154,7 +163,7 @@ def baseline(mode, approved):
         raise BaselineError("Recorded versions disagree with the identified prefix; history was not changed.")
     if mode == "record" and approved != version:
         raise BaselineError("The approved version does not match the current staging schema.")
-    print(f"Verified exact prefix through {version} ({len(prefix)} migrations).", flush=True)
+    print(f"Verified historical prefix through {version} ({len(prefix)} migrations).", flush=True)
     if mode == "verify":
         return
     # VERSIONS contains only fixed, committed numeric identifiers.
@@ -163,6 +172,7 @@ def baseline(mode, approved):
         label="Read canonical CLI history rows"))
     if [r["version"] for r in rows] != prefix:
         raise BaselineError("Local history no longer matches the approved prefix.")
+    # Recheck the exact observed catalog, including its original functions hash, inside the transaction.
     psql(url, record_sql(live, rows, prefix), label="Guarded history recording", read_only=False)
     if versions_on(url) != prefix:
         raise BaselineError("Recorded migration history could not be verified.")

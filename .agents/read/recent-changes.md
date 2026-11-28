@@ -32,6 +32,13 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** The numbered journal is the source of truth. The writer preserves authored entries or creates a record from the merged PR and its changed paths. The briefing reads the 20 most recent entries. Its contents depend on the journal, so committing the b…
 - **Edge cases** Rerunning the same merge reuses its existing record. If another PR lands during publication, the writer retries from the new main tip. Missing rationale is marked as undocumented.
 
+### [0024 — Recognize the verified SQL Editor migration baseline](../../change_log/0024-verify-staging-function-baseline.md)
+
+- **Summary** The shared staging database was populated in the Supabase SQL Editor. Its stored routine text differed from the scripts used to build the CI reference database, so the first automated release stopped during read-only verification.
+- **Why** The team needs CLI migration history to preserve existing trips and continue deploying from `main`. Replaying old migrations would put that data at risk.
+- **Architecture decisions** Compare the complete function catalog with a pair of reviewed SHA-256 fingerprints for historical prefix `20261117090000`. The live database and migration reference have the same 15 routine owners, definition wrappers and executable tokens. Differ…
+- **Edge cases** Any other change to a routine or another catalog group blocks reconciliation. The recording transaction rechecks the exact observed schema before inserting historical versions. A retry verifies the existing history.
+
 ### [0019 — Use advisory npm audit for frontend dependencies](../../change_log/0019-frontend-dependency-audit.md)
 
 - **Summary** Frontend CI runs `npm audit --audit-level=high` on pull requests and pushes to main. Findings appear in the job log and allow the workflow to continue. The frontend Trivy filesystem scan and its SARIF upload have been removed.
@@ -100,8 +107,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Collapsed the previous two-file split (`AGENTS.md` short directory + `Agent.md` long dev guide) into a single canonical **`AGENTS.md`** at the repo root. Deleted `Agent.md`. The new `AGENTS.md` contains the full developer/agent contract (project o…
 - **Why** Two files with overlapping intent caused confusion: contributors and agents had to read both to know which was authoritative. The de-facto convention for AI coding tools (Cursor, Claude Code, Aider, Rovo Dev) is `AGENTS.md`. Consolidating to that…
-
-### [0004 — AGENTS.md + comprehensive root .gitignore](../../change_log/0004-agents-md-and-gitignore.md)
-
-- **Summary** Added `AGENTS.md` at the repo root as a short, links-only entry point for AI coding tools (Cursor, Claude Code, Aider, Rovo Dev, etc.) and created the repo's first root `.gitignore`. The gitignore is monorepo-aware and covers Node.js, Next.js, Rea…
-- **Why** Until now the repo had no `.gitignore`, so `node_modules/`, build artefacts, `.next/`, coverage reports, planning folders, and OS junk were all committable. AI tooling also had no canonical entry point — `AGENTS.md` is becoming the de-facto conven…

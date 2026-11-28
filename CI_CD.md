@@ -31,6 +31,8 @@ In Firebase, grant the staging backend access to its two existing Secret Manager
 
 The original tables and policies were installed manually on this Supabase project. The first release must reconcile the historical SQL with the deployed schema. Verification compares catalog definitions with local snapshots for successive historical migrations. Recording a matching prefix writes migration **history** only. A mismatch requires investigation before any release applies later migrations. The workflow never resets, seeds or runs test fixtures on the hosted database.
 
+The original SQL Editor installation through `20261117090000` used different whitespace in 13 routine bodies and omitted one comment. All 15 routine owners, signatures, definition wrappers and executable tokens were checked against the migrations. For this prefix the verifier recognizes the two reviewed SHA-256 fingerprints of the complete function catalog. All other catalog groups must match exactly. Recording checks the observed live fingerprint again inside the transaction.
+
 1. Open **Actions → Staging CI/CD → Run workflow** on `main`. Choose `verify` for `migration_baseline`.
 2. If verification reports a matching prefix, dispatch again with `record-and-deploy` and enter the reported end version as `baseline_version`. This checks the live schema again before recording anything.
 3. Future releases use `none`, the default. If verification reports drift, inspect the database definitions and migration history before retrying.
