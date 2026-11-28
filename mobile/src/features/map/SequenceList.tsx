@@ -1,0 +1,99 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { colorForCategory } from '@/lib/maps';
+import type { MapPin } from '@/lib/maps';
+import { Text } from '@/components/ui/Text';
+import { theme } from '@/theme/tokens';
+
+type SequenceListProps = {
+  pins: MapPin[];
+  selectedId: string | null;
+  onSelect: (pin: MapPin) => void;
+};
+
+export function SequenceList({ pins, selectedId, onSelect }: SequenceListProps) {
+  if (pins.length === 0) return null;
+
+  return (
+    <View style={styles.list} accessibilityRole="list">
+      <Text variant="label" color={theme.colors.textMuted} style={styles.heading}>
+        Sequence
+      </Text>
+      {pins.map((pin, index) => {
+        const selected = pin.id === selectedId;
+        return (
+          <Pressable
+            key={pin.id}
+            accessibilityRole="button"
+            accessibilityLabel={`Focus map on ${pin.title}, stop ${index + 1}`}
+            onPress={() => onSelect(pin)}
+            style={[styles.row, selected ? styles.rowSelected : null]}
+          >
+            <View
+              style={[
+                styles.badge,
+                { backgroundColor: colorForCategory(pin.category) },
+              ]}
+            >
+              <Text variant="caption" color={theme.colors.onAccent} style={styles.badgeText}>
+                {index + 1}
+              </Text>
+            </View>
+            <View style={styles.copy}>
+              <Text variant="bodySmall" numberOfLines={1} style={styles.title}>
+                {pin.title}
+              </Text>
+              <Text variant="caption" color={theme.colors.textMuted} numberOfLines={1}>
+                Day {pin.dayIndex + 1}
+                {pin.location ? ` · ${pin.location}` : ''}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: {
+    gap: theme.spacing.sm,
+  },
+  heading: {
+    marginBottom: theme.spacing.xs,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+  },
+  rowSelected: {
+    borderColor: theme.colors.sand[500],
+    backgroundColor: theme.colors.accentDim,
+  },
+  badge: {
+    width: 28,
+    height: 28,
+    borderRadius: theme.radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: {
+    fontFamily: theme.fontFamilies.bodyBold,
+    fontSize: 12,
+    lineHeight: 14,
+  },
+  copy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  title: {
+    fontFamily: theme.fontFamilies.bodyBold,
+  },
+});

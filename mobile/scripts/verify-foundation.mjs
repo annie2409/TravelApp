@@ -153,5 +153,21 @@ assert(
   fs.existsSync(path.join(root, 'src/app/places/[id].tsx')),
   'Expo Router /places/[id] route is required.'
 );
+assert(
+  packageJson.dependencies?.['react-native-maps'],
+  'react-native-maps must be installed for the native map shell.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/features/map/TripMapScreen.tsx')),
+  'Map TripMapScreen is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/lib/maps/index.ts')),
+  'lib/maps bridge is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/app/map/[tripId].tsx')),
+  'Expo Router /map/[tripId] route is required.'
+);
 
 console.log('Mobile foundation contract verified.');
