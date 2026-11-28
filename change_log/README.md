@@ -42,6 +42,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0032](./0032-chore-retire-redundant-vercel-frontend-deployment-config.md) | 2026-11-28 | chore: retire redundant Vercel frontend deployment config | chore |
 | [0033](./0033-mobile-collab-chat.md) | 2026-11-28 | Mobile Collab Chat / Voting / Comments | feat |
 | [0034](./0034-mobile-places-nav.md) | 2026-11-28 | Mobile Places Nav | feat |
+| [0035](./0035-document-staging-deployments-and-verified-release-links.md) | 2026-11-28 | Document staging deployments and verified release links | change |
 
 ---
 
