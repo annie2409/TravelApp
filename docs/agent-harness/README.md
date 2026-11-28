@@ -17,13 +17,14 @@ This directory is the system of record for making WanderSync legible to coding a
 | Path | Purpose | Owner |
 |---|---|---|
 | `.agents/read/` | Small agent-facing context pack for every session. | Agents and maintainers |
-| `.agents/read/recent-changes.md` | Generated summary of the latest 20 tracked changes. | `npm run agent:context` |
+| `.agents/read/recent-changes.md` | Generated summary of the 20 newest numbered changelog entries. | `npm run agent:context` |
 | `.agents/read/roles/` | Role briefs for builder, reviewer, and researcher agents. | Agents and maintainers |
 | `docs/agent-harness/principles.md` | Durable operating principles for agent work. | Maintainers |
 | `docs/agent-harness/automation-playbooks.md` | How to run refresh, review, and doc-gardening loops. | Maintainers |
 | `docs/agent-harness/quality-score.md` | Lightweight quality ledger by repo area. | Maintainers |
 | `docs/agent-harness/technical-debt.md` | Small cleanup queue for recurring harness gardening. | Maintainers |
 | `docs/agent-harness/research-notes.md` | Sources and rationale behind this setup. | Maintainers |
+| `scripts/record-merged-pr.mjs`, `scripts/publish-agent-context.sh` | Record a merged PR and publish its entry, index and digest together. | Post-merge workflow |
 | `scripts/update-agent-context.mjs` | Refreshes `.agents/read/recent-changes.md`. | Tooling |
 | `scripts/check-agent-harness.mjs` | Verifies required harness files and freshness. | Tooling |
 
@@ -34,7 +35,7 @@ npm run agent:context
 npm run agent:check
 ```
 
-`agent:context` tracks `origin/main` by default so feature branches can keep their local context stable while PR work is in flight. Use `AGENT_CONTEXT_REF=<ref>` or `--ref <ref>` when reviewing another branch.
+`agent:context` reads numbered entries from the working tree, including an entry being prepared locally. To generate from a committed snapshot, use `npm run agent:context -- --ref origin/main` or set `AGENT_CONTEXT_REF`. The digest depends on the journal contents. Committing the generated file does not make it stale.
 
 ## Maintenance Rules
 
@@ -47,5 +48,5 @@ npm run agent:check
 ## Automation Surfaces
 
 - Local: `npm run agent:context` and `npm run agent:check`.
-- CI: `.github/workflows/agent-harness.yml` runs the harness check when agent docs or scripts change.
-- Recurring agent: use the prompt in `automation-playbooks.md` for periodic doc-gardening or recent-change refresh PRs.
+- CI: `.github/workflows/agent-harness.yml` tests the recorder and checks generated context on all PRs to `main` and on selected main pushes.
+- After a PR merges into `main`, the merge workflow records it in the journal and refreshes the digest. See the [automation playbook](./automation-playbooks.md).

@@ -2,15 +2,7 @@ name: Agent Harness
 
 on:
   pull_request:
-    paths:
-      - 'AGENTS.md'
-      - '.agents/**'
-      - 'docs/agent-harness/**'
-      - 'scripts/**'
-      - 'package.json'
-      - 'change_log/**'
-      - '.github/pull_request_template.md'
-      - '.github/workflows/agent-harness.yml'
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -22,36 +14,61 @@ on:
       - 'change_log/**'
       - '.github/pull_request_template.md'
       - '.github/workflows/agent-harness.yml'
+  pull_request_target:
+    branches: [main]
+    types: [closed]
 
 permissions:
   contents: read
 
-concurrency:
-  group: agent-harness-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   check:
+    if: github.event_name != 'pull_request_target'
     name: Check agent context
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 80
-
-      - name: Fetch default branch context
-        run: git fetch origin main --depth=80
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
+      - name: Test changelog automation
+        run: node --test scripts/*.test.mjs
+      # The publisher updates the tracked snapshot after a merge. A read-only
+      # push check can start before its corresponding publisher has finished.
+      - name: Generate and validate agent context
+        run: |
+          node scripts/update-agent-context.mjs
+          node scripts/check-agent-harness.mjs
 
-      - name: Install root dependencies
-        run: npm ci
-
-      - name: Check agent harness
-        run: npm run agent:check
+  publish:
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == true
+    name: Record merged PR on main
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Check out the trusted base branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Read the merged PR's changed files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" |
+            jq '[.[][] | {filename, status, previous_filename}]' > "$RUNNER_TEMP/merged-pr-files.json"
+      - name: Publish changelog and context together
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bash scripts/publish-agent-context.sh "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/merged-pr-files.json"

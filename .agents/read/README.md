@@ -27,7 +27,7 @@ This is the fast context pack for WanderSync agents. Read this directory after `
 
 - Keep this directory short and practical.
 - Update `.agents/read/project-map.md` when topology, commands, or ownership changes.
-- Do not hand-edit `.agents/read/recent-changes.md`; run `npm run agent:context`.
+- The recent-change digest summarizes the 20 newest numbered changelog entries. Regenerate it from the working tree with `npm run agent:context`. To read another Git snapshot, pass `-- --ref <ref>` or set `AGENT_CONTEXT_REF`.
 - Run `npm run agent:check` after changing any file in this directory.
 
 ## Principle Source

@@ -4,24 +4,22 @@ Context: docs/agent-harness/automation-playbooks.md
 
 Use these playbooks when setting up recurring or agent-driven work around repository context.
 
-## Recent Change Refresh
+## Record a merged PR
 
-Purpose: keep `.agents/read/recent-changes.md` aligned with the latest 20 non-context-only commits on the tracked ref.
+PR authors record the purpose, architecture decisions, edge cases and verification results in the PR description. For a meaningful change, include and link a numbered changelog entry during review. Once the PR merges into `main`, the workflow preserves authored entries. If it needs to create an entry, it uses the reviewed description and changed paths and identifies missing evidence.
 
-Commands:
+The write happens after merge. A retry for the same PR reuses its record. If another merge advances `main` before the push, the writer retries against the latest tip without force-pushing. After a failed write, inspect the workflow log and rerun the failed merge workflow. A second PR for the same record is unnecessary.
+
+## Refresh the local digest
+
+Run these commands after editing a numbered entry:
 
 ```bash
 npm run agent:context
 npm run agent:check
 ```
 
-Suggested recurring-agent prompt:
-
-```text
-Refresh WanderSync agent context. Run npm run agent:context and npm run agent:check. If the generated recent-change context differs, create a small branch and PR that contains only the refreshed context and a concise changelog entry if the change is notable. Summarize the newest commits and any harness drift you found.
-```
-
-Default cadence: weekly, or after large merges to `main`.
+The generator reads the 20 newest numbered entries in the working tree. Use `npm run agent:context -- --ref <ref>` or `AGENT_CONTEXT_REF=<ref>` to render entries from a specific Git ref.
 
 ## PR Self-Review Loop
 
@@ -33,7 +31,7 @@ Steps:
 2. Run targeted tests for changed backend or frontend code.
 3. Run `npm run agent:check` when harness files changed.
 4. Review the diff for user-safe errors, auth boundaries, Socket.io authorization, Prisma client usage, and changelog compliance.
-5. Put the changelog entry path in the PR description.
+5. Review the PR description for rationale, architecture decisions, edge cases and verification evidence. Link any authored journal entries.
 
 ## Subagent Research Loop
 

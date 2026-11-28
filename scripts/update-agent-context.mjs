@@ -4,219 +4,112 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outputPath = path.join(rootDir, '.agents', 'read', 'recent-changes.md');
-const outputRelPath = normalizePath(path.relative(rootDir, outputPath));
-const defaultLimit = 20;
+const root = fileURLToPath(new URL('../', import.meta.url));
+const target = '.agents/read/recent-changes.md';
+const journal = 'change_log';
+const filenamePattern = /^\d{4,}-[a-zA-Z0-9_-]+\.md$/;
+const options = parseArgs({ options: {
+  check: { type: 'boolean' }, stdout: { type: 'boolean' }, help: { type: 'boolean' },
+  ref: { type: 'string' }, limit: { type: 'string', default: '20' },
+} }).values;
 
-const args = process.argv.slice(2);
-let mode = 'write';
-let ref = process.env.AGENT_CONTEXT_REF || '';
-let limit = defaultLimit;
+if (options.help) {
+  console.log('Usage: node scripts/update-agent-context.mjs [--check | --stdout] [--ref <git-ref>] [--limit 1..100]');
+  process.exit(0);
+}
 
-for (let index = 0; index < args.length; index += 1) {
-  const arg = args[index];
+function git(...args) {
+  return execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+}
 
-  if (arg === '--check') {
-    mode = 'check';
-  } else if (arg === '--stdout') {
-    mode = 'stdout';
-  } else if (arg === '--ref') {
-    ref = requireValue(args, index, arg);
-    index += 1;
-  } else if (arg === '--limit') {
-    limit = Number.parseInt(requireValue(args, index, arg), 10);
-  } else if (arg === '--help' || arg === '-h') {
-    printHelp();
-    process.exit(0);
-  } else {
-    fail(`Unknown argument: ${arg}`);
+function readEntries(ref) {
+  if (ref) {
+    const tree = git('rev-parse', '--verify', '--end-of-options', ref + '^{tree}').trim();
+    return git('ls-tree', '-z', tree + ':' + journal).split('\0').flatMap(row => {
+      const [metadata, name] = row.split('\t');
+      if (!metadata.startsWith('100') || !filenamePattern.test(name)) return [];
+      return [entry(name, git('cat-file', 'blob', metadata.split(' ')[2]))];
+    });
   }
+  const directory = path.join(root, journal);
+  return fs.readdirSync(directory, { withFileTypes: true })
+    .filter(file => file.isFile() && filenamePattern.test(file.name))
+    .map(file => entry(file.name, fs.readFileSync(path.join(directory, file.name), 'utf8')));
 }
 
-if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-  fail('--limit must be an integer between 1 and 100.');
+// The briefing is an excerpt. Links in the authored record may be relative to change_log/.
+function excerpt(markdown) {
+  const plain = markdown.replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/!?\[([^\]\n]*)\]\([^\n)]*\)/g, '$1')
+    .replace(/^\s*[-*]\s+/gm, '').replace(/\s+/g, ' ').trim();
+  return plain.length > 250 ? plain.slice(0, 247).trimEnd() + '…' : plain;
 }
 
-const sourceRef = resolveSourceRef(ref);
-const markdown = renderRecentChanges(sourceRef, limit);
-
-if (mode === 'stdout') {
-  process.stdout.write(markdown);
-} else if (mode === 'check') {
-  const current = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, 'utf8') : '';
-  if (current !== markdown) {
-    console.error(`${outputRelPath} is stale. Run: npm run agent:context`);
-    process.exit(1);
-  }
-  console.log(`${outputRelPath} is current for ${sourceRef.label}.`);
-} else {
-  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  fs.writeFileSync(outputPath, markdown);
-  console.log(`Updated ${outputRelPath} from ${sourceRef.label}.`);
-}
-
-function renderRecentChanges(sourceRef, requestedLimit) {
-  const resolvedSha = git(['rev-parse', '--short', sourceRef.ref]);
-  const rawLog = git([
-    'log',
-    '--date=short',
-    '--pretty=format:%H%x1f%h%x1f%ad%x1f%an%x1f%s',
-    `-${requestedLimit * 4}`,
-    sourceRef.ref,
-    '--',
-  ]);
-
-  const commits = rawLog
-    .split('\n')
-    .filter(Boolean)
-    .map((line) => {
-      const [hash, shortHash, date, author, subject] = line.split('\x1f');
-      const files = changedFiles(hash);
-      return { hash, shortHash, date, author, subject, files };
-    })
-    .filter((commit) => !isContextOnlyCommit(commit.files))
-    .slice(0, requestedLimit);
-
-  const rows = commits
-    .map((commit) => {
-      return [
-        `[\`${commit.shortHash}\`](${commitUrl(commit.hash)})`,
-        commit.date,
-        escapeTable(commit.author),
-        escapeTable(commit.subject),
-        escapeTable(formatChangelog(commit.files)),
-        escapeTable(formatFiles(commit.files)),
-      ].join(' | ');
-    })
-    .map((row) => `| ${row} |`)
-    .join('\n');
-
-  const body =
-    rows ||
-    '| n/a | n/a | n/a | No matching commits found for this ref. | n/a | n/a |';
-
-  return `# Recent Changes
-
-Context: .agents/read/recent-changes.md
-
-Generated by \`npm run agent:context\`; do not hand-edit.
-
-- Source ref: \`${sourceRef.label}\`
-- Resolved source commit: \`${resolvedSha}\`
-- Scope: latest ${requestedLimit} commits, excluding commits that only refresh this file
-
-| Commit | Date | Author | Summary | Changelog | Files |
-|---|---|---|---|---|---|
-${body}
-
-## Refresh
-
-- Run \`npm run agent:context\` after meaningful code, docs, or workflow changes land on the tracked ref.
-- Run \`npm run agent:check\` before opening a PR that changes agent harness files.
-- Set \`AGENT_CONTEXT_REF=<ref>\` or pass \`--ref <ref>\` to inspect another branch.
-`;
-}
-
-function changedFiles(hash) {
-  const output = git(['diff-tree', '--root', '--no-commit-id', '--name-only', '-r', hash]);
-  return output.split('\n').filter(Boolean).map(normalizePath);
-}
-
-function isContextOnlyCommit(files) {
-  return files.length > 0 && files.every((file) => file === outputRelPath);
-}
-
-function formatFiles(files) {
-  if (files.length === 0) {
-    return 'n/a';
-  }
-
-  const visible = files.slice(0, 5);
-  const suffix = files.length > visible.length ? `, +${files.length - visible.length} more` : '';
-  return `${visible.join(', ')}${suffix}`;
-}
-
-function formatChangelog(files) {
-  const entries = files.filter((file) => /^change_log\/\d{4}-.+\.md$/.test(file));
-  return entries.length > 0 ? entries.join(', ') : 'none';
-}
-
-function resolveSourceRef(requestedRef) {
-  const candidates = requestedRef
-    ? [requestedRef]
-    : ['origin/main', 'main', 'HEAD'];
-
-  for (const candidate of candidates) {
-    if (tryGit(['rev-parse', '--verify', candidate])) {
-      return {
-        ref: candidate,
-        label: candidate,
-      };
+function entry(name, markdown) {
+  const sections = new Map();
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  let section;
+  let fence;
+  for (const line of lines) {
+    const marker = line.match(/^ {0,3}(\x60{3,}|~{3,})/);
+    if (marker) {
+      if (!fence) fence = marker[1];
+      else if (marker[1].startsWith(fence) && !line.slice(marker[0].length).trim()) fence = undefined;
+      continue;
+    }
+    if (fence) continue;
+    const heading = line.match(/^##\s+(.+?)\s*$/);
+    if (heading) {
+      section = heading[1].toLowerCase();
+      if (!sections.has(section)) sections.set(section, []);
+    } else if (/^<!-- merged-pr:\d+ -->$/.test(line) || /^#\s/.test(line)) {
+      section = undefined;
+    } else if (section) {
+      sections.get(section).push(line);
     }
   }
-
-  fail('No usable git ref found. Tried origin/main, main, and HEAD.');
-}
-
-function commitUrl(hash) {
-  const remote = tryGit(['config', '--get', 'remote.origin.url']);
-  if (!remote) {
-    return `../../commit/${hash}`;
+  const merged = markdown.match(/^- \*\*Merged at\*\*\s+(\d{4}-\d{2}-\d{2}T[\d:.]+Z)$/m)?.[1];
+  const date = markdown.match(/^- \*\*Date \(UTC\)\*\*:?\s+(\d{4}-\d{2}-\d{2})/m)?.[1];
+  const title = excerpt(lines.find(line => line.startsWith('# '))?.slice(2) ?? name);
+  const details = [];
+  for (const label of ['Summary', 'Why', 'Architecture decisions', 'Edge cases']) {
+    const text = excerpt((sections.get(label.toLowerCase()) ?? []).join('\n'));
+    if (text) details.push('- **' + label + '** ' + text);
   }
+  const safeTitle = title.replace(/([\\[\]])/g, '\\$1');
+  const link = '../../' + journal + '/' + name;
+  return { name, date: merged ?? date ?? '', body: ['### [' + safeTitle + '](' + link + ')', '', ...details].join('\n').trimEnd() };
+}
 
-  const normalized = remote
-    .replace(/^git@github.com:/, 'https://github.com/')
-    .replace(/\.git$/, '');
-
-  if (normalized.startsWith('https://github.com/')) {
-    return `${normalized}/commit/${hash}`;
+function main() {
+  const limit = Number(options.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error('--limit must be an integer from 1 to 100.');
+  const entries = readEntries(options.ref || process.env.AGENT_CONTEXT_REF);
+  entries.sort((a, b) => b.date.localeCompare(a.date) || b.name.localeCompare(a.name, 'en', { numeric: true }));
+  const blocks = entries.slice(0, limit).map(record => record.body);
+  const markdown = ['# Recent Changes', 'Context: ' + target,
+    'Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.',
+    ...blocks].join('\n\n') + '\n';
+  const output = path.join(root, target);
+  if (options.stdout) {
+    process.stdout.write(markdown);
+  } else if (options.check) {
+    if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== markdown) {
+      throw new Error(target + ' is stale. Run npm run agent:context.');
+    }
+    console.log(target + ' matches the change log.');
+  } else {
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    fs.writeFileSync(output, markdown);
+    console.log('Updated ' + target + ' from the change log.');
   }
-
-  return `../../commit/${hash}`;
 }
 
-function git(gitArgs) {
-  return execFileSync('git', gitArgs, {
-    cwd: rootDir,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).trim();
-}
-
-function tryGit(gitArgs) {
-  try {
-    return git(gitArgs);
-  } catch {
-    return '';
-  }
-}
-
-function normalizePath(value) {
-  return value.replaceAll(path.sep, '/');
-}
-
-function escapeTable(value) {
-  return value.replaceAll('|', '\\|');
-}
-
-function requireValue(values, index, flag) {
-  const value = values[index + 1];
-  if (!value || value.startsWith('--')) {
-    fail(`${flag} requires a value.`);
-  }
-  return value;
-}
-
-function printHelp() {
-  console.log(`Usage: node scripts/update-agent-context.mjs [--check] [--stdout] [--ref <ref>] [--limit <n>]
-
-Writes .agents/read/recent-changes.md from the latest commits on origin/main by default.
-`);
-}
-
-function fail(message) {
-  console.error(message);
-  process.exit(1);
+try {
+  main();
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
 }
