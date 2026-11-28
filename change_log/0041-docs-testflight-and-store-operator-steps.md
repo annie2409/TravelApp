@@ -24,3 +24,19 @@ None. Operator-only documentation.
 ## Follow-ups
 
 Operator: Apple membership (if needed) → ASC app + `.p8` API key → `eas credentials` → iOS submit / TestFlight; then Play path.
+
+## Architecture decisions
+
+None — documentation only. Points at existing &#96;mobile/eas.json&#96; / &#96;mobile/store/README.md&#96;.
+
+## Edge cases
+
+Re-verify steps included if Supabase project or Apple credentials are reset. Secrets stay out of git.
+
+## Sources
+
+[TEST&#95;FLIGHT&#95;AND&#95;STORE&#95;STEPS.md](https://github.com/annie2409/TravelApp/blob/991ad67373d73d0ac537d68302dc33b976cd912c/TEST_FLIGHT_AND_STORE_STEPS.md)
+
+<!-- merged-pr:26 -->
+- **Merged at** 2026-11-28T20:17:55.000Z
+- **Source** [PR #26](https://github.com/annie2409/TravelApp/pull/26) · [merge commit](https://github.com/annie2409/TravelApp/commit/991ad67373d73d0ac537d68302dc33b976cd912c)

@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0041 — docs: TestFlight and store operator steps](../../change_log/0041-docs-testflight-and-store-operator-steps.md)
+
+- **Summary** Adds root `TEST_FLIGHT_AND_STORE_STEPS.md` — thorough operator runbook for Apple TestFlight / App Store and Google Play via EAS. No secrets.
+- **Why** EAS project link, public env, preview verify, and Supabase `wandersync://login/callback` allowlist are done; operators still need a single checked path for ASC API key → `eas credentials`, TestFlight, and Play.
+- **Architecture decisions** None — documentation only. Points at existing &#96;mobile/eas.json&#96; / &#96;mobile/store/README.md&#96;.
+- **Edge cases** Re-verify steps included if Supabase project or Apple credentials are reset. Secrets stay out of git.
+
 ### [0040 — chore(mobile): link EAS projectId and ignore .env](../../change_log/0040-chore-mobile-link-eas-projectid-and-ignore-env.md)
 
 - **Summary** Links the Expo/EAS project for WanderSync mobile and tightens local env gitignore. No secrets in this PR — EAS &#96;EXPO&#95;PUBLIC&#95;&#42;&#96; Supabase values were set on the Expo project via CLI only.
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** The previous Google browser client rejected the staging hostname. A team-owned OAuth client and a stable Supabase callback let the team manage social sign-in for both environments.
 - **Architecture decisions** Google returns users to Supabase. The frontend completes social sign-in on its own origin with PKCE and retrieves the existing verified profile. App IDs and trip memberships remain the source of authorization.
 - **Edge cases** Preserve the previous Google client as an accepted audience for older builds. A denied sign-in must not take a user to the dashboard using an earlier session.
-
-### [0021 — Firebase App Hosting for the Next.js frontend](../../change_log/0021-firebase-app-hosting.md)
-
-- **Summary** Add Firebase App Hosting configuration for the Next.js app. The frontend uses Node.js 22 in CI and the hosting build. The runbook covers branch selection, browser settings, callback registration and rollout verification.
-- **Why** The two-developer team needs a stable staging URL to review changes. Firebase supports a branch-backed deployment that scales down when idle.
-- **Architecture decisions** Use `frontend/` as the application root. App Hosting runs Next.js. Supabase provides auth, PostgreSQL APIs and Realtime. The staging branch and production branch can deploy independently in separate Firebase projects.
-- **Edge cases** Staging uses real trip data when it points to the live Supabase project. Google sign-in, Maps and email redirects require the staging hostname in their respective allowlists. Changing the public Supabase key requires a fresh frontend build.
