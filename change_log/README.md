@@ -34,6 +34,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0024](./0024-verify-staging-function-baseline.md) | 2026-11-28 | Recognize the verified SQL Editor migration baseline | fix |
 | [0025](./0025-mobile-scaffold.md) | 2026-11-28 | Mobile Scaffold | feat / infra |
 | [0026](./0026-feat-mobile-align-expo-theme-ui-with-web-brand.md) | 2026-11-28 | feat(mobile): align Expo theme/UI with web brand | feat |
+| [0027](./0027-mobile-auth-shell.md) | 2026-11-28 | Mobile Auth Shell | feat |
 
 ---
 

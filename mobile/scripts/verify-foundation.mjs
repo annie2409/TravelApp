@@ -64,5 +64,25 @@ assert(
   appConfig.android?.adaptiveIcon?.backgroundColor === '#F0EEEA',
   'Android adaptive icon background should match web --bg-primary.'
 );
+assert(
+  fs.existsSync(path.join(root, 'src/features/auth/LoginScreen.tsx')),
+  'Auth LoginScreen is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/features/auth/authStore.ts')),
+  'Auth store is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/app/login.tsx')),
+  'Expo Router /login route is required.'
+);
+assert(
+  fs.existsSync(path.join(root, '.env.example')),
+  'mobile/.env.example must document Supabase public settings.'
+);
+assert(
+  packageJson.dependencies?.['@supabase/supabase-js'],
+  '@supabase/supabase-js must be installed for the auth shell.'
+);
 
 console.log('Mobile foundation contract verified.');
