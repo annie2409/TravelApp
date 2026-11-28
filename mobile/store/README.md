@@ -1,0 +1,87 @@
+# WanderSync mobile store packaging
+
+Operator checklist for TestFlight / Play internal tracks. Feature screens stay
+out of scope here — this folder owns listing assets and release wiring only.
+
+## Identifiers
+
+| Platform | Field | Value |
+|---|---|---|
+| iOS | `bundleIdentifier` | `com.wandersync.mobile` |
+| Android | `package` | `com.wandersync.mobile` |
+| URL scheme | deep links (auth) | `wandersync://` (owned by auth) |
+| Expo slug | | `wandersync-mobile` |
+
+## One-time Expo / EAS setup
+
+1. From `mobile/`, run `npx eas-cli@latest login` then `npx eas-cli@latest init`
+   (or `eas build:configure`). This writes a real `extra.eas.projectId` into
+   `app.json` — do **not** invent one in git beforehand.
+2. Confirm Apple Developer + Google Play Console apps exist for
+   `com.wandersync.mobile`.
+3. Replace `submit.production` placeholders in `eas.json` (App Store Connect
+   app id; Play service-account JSON path via EAS secrets).
+4. Store public Supabase URL + publishable key as EAS env /
+   `EXPO_PUBLIC_*` for preview/production profiles (never commit secrets).
+5. Supabase Auth URL allowlist must include `wandersync://login/callback`
+   (see `supabase/README.md`).
+
+## Build profiles (`eas.json`)
+
+| Profile | Use |
+|---|---|
+| `development` | Dev client / iOS simulator; Android APK without credentials |
+| `preview` | Internal distribution (TestFlight-adjacent / sideload APK) |
+| `production` | Store binaries; remote auto-increment of build numbers |
+
+```bash
+cd mobile
+npx eas-cli@latest build --profile preview --platform ios
+npx eas-cli@latest build --profile preview --platform android
+npx eas-cli@latest build --profile production --platform all
+```
+
+CI (`.github/workflows/mobile.yml`) runs typecheck + foundation verification on
+`mobile/**` changes. It does **not** invoke `eas build` (credentials live in
+Expo). No Vercel path — web staging stays on Firebase App Hosting per `CI_CD.md`.
+
+## Brand assets
+
+| File | Role |
+|---|---|
+| `../assets/icon.png` | 1024² App Store / Play icon (sage globe on `#F0EEEA`) |
+| `../assets/splash-icon.png` | Splash mark (transparent; splash bg `#F0EEEA`) |
+| `../assets/android-icon-*.png` | Adaptive icon layers |
+| `screenshots/*.png` | Draft listing captures from the Expo shell |
+
+Regenerate icons only in this release stream; do not restyle feature UI here.
+
+## Screenshot capture guide
+
+Capture on a 6.7" iPhone and a Pixel-class Android at portrait 9:16.
+
+Suggested set for beta listing (update as feature streams land):
+
+1. **Home / signed-in shell** — brand + primary CTA (`screenshots/01-home.png`).
+2. **Styled shell** — theme tokens visible (`screenshots/02-styled-shell.png`).
+3. **Login** — Google + magic link (after device capture).
+4. **Trips dashboard** — list / create / join (WS-Trips).
+5. **Trip itinerary** — day timeline (WS-Trips).
+6. **Map** — pins on active trip (WS-Maps).
+
+Keep status bars clean; no debug banners. Prefer light mode to match
+`userInterfaceStyle: light`.
+
+## Privacy / listing copy (draft)
+
+- **Subtitle**: Plan trips together, on the go.
+- **Privacy policy URL**: publish the same policy the web staging app links
+  (operator to confirm final URL before store submit).
+- **Support URL**: staging contact / GitHub issues for beta testers.
+- **Category**: Travel.
+
+## Follow-ups outside this PR
+
+- Link Expo project id + store credentials (operator).
+- Maestro / RTL suites (Arch §4.4).
+- Production submit after feature parity beta.

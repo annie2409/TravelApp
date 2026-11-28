@@ -84,5 +84,22 @@ assert(
   packageJson.dependencies?.['@supabase/supabase-js'],
   '@supabase/supabase-js must be installed for the auth shell.'
 );
+assert(
+  appConfig.ios?.bundleIdentifier === 'com.wandersync.mobile',
+  'iOS bundleIdentifier must be com.wandersync.mobile.'
+);
+assert(
+  appConfig.android?.package === 'com.wandersync.mobile',
+  'Android package must be com.wandersync.mobile.'
+);
+assert(fs.existsSync(path.join(root, 'eas.json')), 'eas.json is required for EAS builds.');
+const easConfig = readJson('eas.json');
+assert(easConfig.build?.preview, 'eas.json must define a preview build profile.');
+assert(easConfig.build?.production, 'eas.json must define a production build profile.');
+assert(fs.existsSync(path.join(root, 'store/README.md')), 'Store packaging README is required.');
+assert(
+  fs.existsSync(path.join(root, 'assets/icon.png')),
+  'Branded app icon asset is required.'
+);
 
 console.log('Mobile foundation contract verified.');
