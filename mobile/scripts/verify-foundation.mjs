@@ -69,12 +69,20 @@ assert(
   'Auth LoginScreen is required.'
 );
 assert(
+  fs.existsSync(path.join(root, 'src/features/auth/ProfileScreen.tsx')),
+  'Auth ProfileScreen is required.'
+);
+assert(
   fs.existsSync(path.join(root, 'src/features/auth/authStore.ts')),
   'Auth store is required.'
 );
 assert(
   fs.existsSync(path.join(root, 'src/app/login.tsx')),
   'Expo Router /login route is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/app/profile.tsx')),
+  'Expo Router /profile route is required.'
 );
 assert(
   fs.existsSync(path.join(root, '.env.example')),
@@ -238,6 +246,19 @@ assert(
   dashboardSrc.includes("router.push('/places')") ||
     dashboardSrc.includes('router.push("/places")'),
   'Dashboard must link to /places.'
+);
+assert(
+  dashboardSrc.includes("router.push('/profile')") ||
+    dashboardSrc.includes('router.push("/profile")'),
+  'Dashboard must link to /profile.'
+);
+const profileSrc = fs.readFileSync(
+  path.join(root, 'src/features/auth/ProfileScreen.tsx'),
+  'utf8'
+);
+assert(
+  profileSrc.includes('clearAuth'),
+  'Profile screen must sign out via auth store clearAuth.'
 );
 
 const tripWorkspaceSrc = fs.readFileSync(
