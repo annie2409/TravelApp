@@ -11,9 +11,17 @@ type TripCardProps = {
   onPress: () => void;
   onDelete?: () => void;
   isOwner?: boolean;
+  /** True when a fresh active-trip offline snapshot exists for this trip. */
+  offlineAvailable?: boolean;
 };
 
-export function TripCard({ trip, onPress, onDelete, isOwner }: TripCardProps) {
+export function TripCard({
+  trip,
+  onPress,
+  onDelete,
+  isOwner,
+  offlineAvailable,
+}: TripCardProps) {
   const dates = formatTripDates(trip.startDate, trip.endDate);
   const itemCount = trip._count?.itineraryItems ?? 0;
   const memberCount = trip.members?.length ?? 0;
@@ -26,9 +34,16 @@ export function TripCard({ trip, onPress, onDelete, isOwner }: TripCardProps) {
       style={({ pressed }) => [pressed && styles.pressed]}
     >
       <Card style={styles.card}>
-        <Text variant="subheading" style={styles.title}>
-          {trip.name}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text variant="subheading" style={styles.title}>
+            {trip.name}
+          </Text>
+          {offlineAvailable ? (
+            <Text variant="caption" color={theme.colors.sand[700]}>
+              Offline ready
+            </Text>
+          ) : null}
+        </View>
         {trip.destination ? (
           <Text variant="caption" color={theme.colors.textSecondary}>
             {trip.destination}
@@ -81,8 +96,15 @@ const styles = StyleSheet.create({
   card: {
     gap: theme.spacing.xs,
   },
-  title: {
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing.sm,
     marginBottom: 2,
+  },
+  title: {
+    flexShrink: 1,
   },
   meta: {
     flexDirection: 'row',

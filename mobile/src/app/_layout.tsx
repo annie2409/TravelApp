@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useAuthStore } from '@/features/auth/authStore';
+import { ActiveTripRefresh } from '@/features/offline';
 import { extractInviteCode } from '@/features/trips/pendingInvite';
 import { useAppFonts } from '@/theme/fonts';
 import { theme } from '@/theme/tokens';
@@ -107,6 +108,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AuthGate>
+          <ActiveTripRefresh />
           <Stack
             screenOptions={{
               headerShown: false,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -16,13 +16,12 @@ import { useAuthStore } from '@/features/auth/authStore';
 import { NotificationBell } from '@/features/notifications';
 import { ItineraryPanel } from '@/features/itinerary/ItineraryPanel';
 import { TripMapPanel } from '@/features/map';
+import { OfflineBanner } from '@/features/offline';
+import { useActiveTripOffline } from '@/features/offline/useActiveTripOffline';
 import { formatTripDates } from '@/features/trips/formatTripDates';
 import { VotingPanel } from '@/features/voting/VotingPanel';
-import { getApiErrorMessage } from '@/lib/api/result';
-import { tripsApi } from '@/lib/api/trips';
 import { useCollabStore } from '@/lib/realtime/collabStore';
-import { useTripRealtime } from '@/lib/realtime/useTripRealtime';
-import type { Trip } from '@/types/trip';
+import { useTripRealtimeEnabled } from '@/lib/realtime/useTripRealtime';
 import { theme } from '@/theme/tokens';
 
 type Tab = 'itinerary' | 'map' | 'voting' | 'chat';
@@ -59,30 +58,11 @@ export function TripWorkspaceScreen({
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const onlineUsers = useCollabStore((s) => s.onlineUsers);
-  const [trip, setTrip] = useState<Trip | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { trip, snapshot, loading, error, source } = useActiveTripOffline(tripId);
   const [tab, setTab] = useState<Tab>(() => normalizeTab(initialTab));
+  const offline = source === 'cache';
 
-  useTripRealtime(tripId);
-
-  const loadTrip = useCallback(async () => {
-    try {
-      const res = await tripsApi.get(tripId);
-      setTrip(res.data);
-      setError('');
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load trip'));
-      setTrip(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [tripId]);
-
-  useEffect(() => {
-    setLoading(true);
-    void loadTrip();
-  }, [loadTrip]);
+  useTripRealtimeEnabled(tripId, !offline);
 
   useEffect(() => {
     setTab(normalizeTab(initialTab));
@@ -166,7 +146,9 @@ export function TripWorkspaceScreen({
           </Text>
         </View>
 
-        {user ? (
+        {offline ? <OfflineBanner syncedAt={snapshot?.syncedAt} /> : null}
+
+        {user && !offline ? (
           <PresenceBar users={onlineUsers} currentUserId={user.id} />
         ) : null}
 
@@ -199,13 +181,29 @@ export function TripWorkspaceScreen({
           ) : tab === 'map' ? (
             <TripMapPanel tripId={tripId} tripStartDate={trip.startDate} />
           ) : tab === 'voting' ? (
-            <VotingPanel tripId={tripId} />
+            offline ? (
+              <OfflineTabHint label="Voting needs a connection" />
+            ) : (
+              <VotingPanel tripId={tripId} />
+            )
+          ) : offline ? (
+            <OfflineTabHint label="Chat needs a connection" />
           ) : (
             <ChatPanel tripId={tripId} />
           )}
         </View>
       </Screen>
     </TripCommentUnread>
+  );
+}
+
+function OfflineTabHint({ label }: { label: string }) {
+  return (
+    <View style={styles.center}>
+      <Text variant="caption" color={theme.colors.textMuted}>
+        {label}
+      </Text>
+    </View>
   );
 }
 
