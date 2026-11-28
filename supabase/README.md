@@ -10,13 +10,16 @@ Enable Google in **Authentication → Sign In / Providers**. Configure the team'
 https://sbechhqaapdxqutrjtqt.supabase.co/auth/v1/callback
 ```
 
-Add the exact frontend callback to **Authentication → URL Configuration → Redirect URLs**:
+Add these exact app callbacks to **Authentication → URL Configuration → Redirect URLs**:
 
 ```text
 https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login/verify
+wandersync://login/callback
 ```
 
-The app requests this callback explicitly. Existing installations may still use the previously configured Site URL. The same page completes email magic links. Supabase's built-in email service restricts recipients and rate-limits sends. Use a configured SMTP provider for general email delivery. Keep nonce and verified-email checks enabled. [Supabase Google configuration](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
+Web and mobile both use the **same Supabase Google provider** (`auth.signInWithOAuth({ provider: 'google' })`). Do not add a separate mobile Google client — Google returns to Supabase’s callback (`…/auth/v1/callback`), then Supabase redirects to the app URL above. Mobile opens that hosted OAuth URL in an auth session and completes PKCE via `exchangeCodeForSession`. Magic links use the same redirect allowlist.
+
+Existing installations may still use the previously configured Site URL. Supabase's built-in email service restricts recipients and rate-limits sends. Use a configured SMTP provider for general email delivery. Keep nonce and verified-email checks enabled. [Supabase Google configuration](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
 
 ## Database and Realtime
 

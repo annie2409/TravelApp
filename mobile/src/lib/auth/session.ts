@@ -116,6 +116,11 @@ export async function completeAuthCallback(url: string) {
   };
 }
 
+/**
+ * Starts Google sign-in through the **same Supabase Google provider** as web
+ * (`Authentication → Providers → Google`). Returns Supabase’s hosted OAuth URL;
+ * the native layer opens it in an auth session — no separate Google client SDK.
+ */
 export async function startGoogleOAuth(): Promise<string> {
   const { data, error } = await getSupabase().auth.signInWithOAuth({
     provider: 'google',

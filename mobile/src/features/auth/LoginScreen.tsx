@@ -96,6 +96,7 @@ export function LoginScreen() {
           loading={loading}
           disabled={!configured || loading}
           style={styles.google}
+          accessibilityHint="Uses the same Supabase Google sign-in as the website"
         />
 
         <View style={styles.divider}>
