@@ -17,6 +17,13 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0007](./0007-architecture-cicd-section.md) | 2026-05-10 | Architecture.md §5.6: envisioned CI/CD pipeline + per-step purpose | docs |
 | [0008](./0008-agent-harness.md) | 2026-07-18 | Agent harness context pack, recent-change refresh, and harness CI | infra / docs |
 | [0009](./0009-google-oauth-login.md) | 2026-07-18 | Google OAuth login | feat |
+| [0010](./0010-supabase-backend.md) | 2026-10-19 | Supabase backend migration | feat / infra |
+| [0011](./0011-trip-date-validation.md) | 2026-11-15 | Trip date validation | fix |
+| [0012](./0012-opening-status.md) | 2026-11-17 | Correct place opening status | fix |
+
+| [0013](./0013-login-after-sign-out.md) | 2026-11-17 | Fix login crash after sign-out | fix |
+| [0014](./0014-trip-collaboration.md) | 2026-11-17 | Trip activity notifications and comment threads | feat |
+| [0015](./0015-unread-trip-comments.md) | 2026-11-17 | Unread comment badges | feat |
 
 ---
 
@@ -60,3 +67,5 @@ Optional list of next steps.
 ```
 
 (Whole entry must remain **< 300 words**.)
+
+| [0016](./0016-trip-activity-badges.md) | 2026-11-22 | Trip activity badges | feat |

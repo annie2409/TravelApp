@@ -2,6 +2,9 @@
 // src/components/chat/ChatPanel.tsx
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { format, isToday, isYesterday } from 'date-fns';
+import { chatApi, getApiErrorMessage } from '@/lib/api';
+import { usesSupabase } from '@/lib/supabase';
+import { sendSupabaseTyping } from '@/lib/supabaseRealtime';
 import { getSocket } from '@/lib/socket';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { Message } from '@/types';
@@ -19,21 +22,37 @@ export default function ChatPanel({ tripId, userId, userName }: Props) {
   const [isTyping, setIsTyping] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
-  const socket = getSocket();
+  const socket = usesSupabase() ? null : getSocket();
+  const [sendError, setSendError] = useState('');
+  const [sending, setSending] = useState(false);
+  const emitTyping = (isTyping: boolean) => {
+    if (usesSupabase()) sendSupabaseTyping(tripId, { userId, name: userName }, isTyping);
+    else socket?.emit('chat:typing', { tripId, isTyping });
+  };
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const sendMessage = () => {
+  const sendMessage = async () => {
     const content = input.trim();
-    if (!content) return;
+    if (!content || sending) return;
     console.log("[ChatPanel] Sending message via socket.emit('chat:send'):", content);
-    socket.emit('chat:send', { tripId, content });
+    setSendError('');
+    if (usesSupabase()) {
+      setSending(true);
+      try {
+        const { data } = await chatApi.send(tripId, content);
+        useTripStore.getState().addMessage(data);
+      } catch (error) {
+        setSendError(getApiErrorMessage(error, 'Unable to send message.'));
+        return;
+      } finally { setSending(false); }
+    } else socket?.emit('chat:send', { tripId, content });
     setInput('');
     // Stop typing indicator
     if (isTyping) {
-      socket.emit('chat:typing', { tripId, isTyping: false });
+      emitTyping(false);
       setIsTyping(false);
     }
   };
@@ -49,13 +68,13 @@ export default function ChatPanel({ tripId, userId, userName }: Props) {
     setInput(e.target.value);
 
     if (!isTyping) {
-      socket.emit('chat:typing', { tripId, isTyping: true });
+      emitTyping(true);
       setIsTyping(true);
     }
 
     clearTimeout(typingTimeoutRef.current);
     typingTimeoutRef.current = setTimeout(() => {
-      socket.emit('chat:typing', { tripId, isTyping: false });
+      emitTyping(false);
       setIsTyping(false);
     }, 2000);
   };
@@ -115,6 +134,7 @@ export default function ChatPanel({ tripId, userId, userName }: Props) {
         <div ref={bottomRef} />
       </div>
 
+      {sendError && <p role="alert" className="text-sm text-red-600">{sendError}</p>}
       {/* Input */}
       <div className="mt-4 card p-3 flex items-end gap-3">
         <textarea
@@ -128,7 +148,7 @@ export default function ChatPanel({ tripId, userId, userName }: Props) {
         />
         <button
           onClick={sendMessage}
-          disabled={!input.trim()}
+          disabled={!input.trim() || sending}
           className="w-8 h-8 rounded-lg bg-sand-400 text-ink-950 flex items-center justify-center hover:bg-sand-300 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">

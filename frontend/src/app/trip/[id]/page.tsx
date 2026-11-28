@@ -1,5 +1,6 @@
 'use client';
 // src/app/trip/[id]/page.tsx
+import TripCommentUnread from '@/components/trip/TripCommentUnread';
 import { useState, useEffect, Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { tripsApi, itineraryApi, chatApi, votingApi, notificationsApi } from '@/lib/api';
@@ -200,20 +201,22 @@ function TripPageContent() {
       </div>
 
       {/* Content */}
-      <div className="flex-1 max-w-7xl mx-auto w-full px-4 py-6">
-        {activeTab === 'itinerary' && (
-          <ItineraryPanel tripId={tripId} userId={user!.id} trip={trip} />
-        )}
-        {activeTab === 'map' && (
-          <MapComponent items={store.items} tripId={tripId} tripStartDate={trip.startDate} />
-        )}
-        {activeTab === 'voting' && (
-          <VotingPanel tripId={tripId} userId={user!.id} />
-        )}
-        {activeTab === 'chat' && (
-          <ChatPanel tripId={tripId} userId={user!.id} userName={user!.name} />
-        )}
-      </div>
+      <TripCommentUnread key={`${user!.id}:${tripId}`} tripId={tripId}>
+        <div className="flex-1 max-w-7xl mx-auto w-full px-4 py-6">
+          {activeTab === 'itinerary' && (
+            <ItineraryPanel tripId={tripId} userId={user!.id} trip={trip} />
+          )}
+          {activeTab === 'map' && (
+            <MapComponent items={store.items} tripId={tripId} tripStartDate={trip.startDate} />
+          )}
+          {activeTab === 'voting' && (
+            <VotingPanel tripId={tripId} userId={user!.id} />
+          )}
+          {activeTab === 'chat' && (
+            <ChatPanel tripId={tripId} userId={user!.id} userName={user!.name} />
+          )}
+        </div>
+      </TripCommentUnread>
 
       {/* Development Diagnostics Panel */}
       {process.env.NODE_ENV === 'development' && (

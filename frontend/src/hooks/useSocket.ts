@@ -1,6 +1,8 @@
 // src/hooks/useSocket.ts
 'use client';
 import { useEffect } from 'react';
+import { usesSupabase } from '@/lib/supabase';
+import { subscribeSupabaseTrip } from '@/lib/supabaseRealtime';
 import { getSocket } from '@/lib/socket';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { useAuthStore } from '@/lib/stores/authStore';
@@ -13,6 +15,12 @@ export function useTripSocket(tripId: string) {
     if (!token) {
       console.log("[Socket Hook] No auth token found yet, skipping socket setup.");
       return;
+    }
+
+    if (usesSupabase()) {
+      const user = useAuthStore.getState().user;
+      if (!user) return;
+      return subscribeSupabaseTrip(tripId, user, error => console.error('Live updates:', error));
     }
 
     console.log("[Socket Hook] Token hydrated, getting socket instance...");
