@@ -8,9 +8,14 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.wandersync.mobile",
+      "infoPlist": {
+        "CFBundleDisplayName": "WanderSync"
+      }
     },
     "android": {
+      "package": "com.wandersync.mobile",
       "adaptiveIcon": {
         "backgroundColor": "#F0EEEA",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -25,7 +30,14 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F0EEEA",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
+        }
+      ],
       "expo-secure-store",
       "expo-web-browser"
     ]

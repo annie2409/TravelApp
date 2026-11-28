@@ -18,12 +18,11 @@ Pages in `frontend/src/app/` implement login, verification, trip creation and jo
 
 ## 4. React Native — Reference Architecture (deep research)
 
-> Current repo status: the first mobile beta scaffold now lives in `mobile/`.
-> It is an **Expo-managed React Native** app using TypeScript, Expo Router,
-> native-safe-area/gesture primitives, and WanderSync theme tokens mirrored from
-> the web app. The scaffold is intentionally thin; Supabase auth, trip data,
-> realtime collaboration, native maps, offline read mode, and EAS release setup
-> are planned as separate implementation slices.
+> Current repo status: the Expo-managed app lives in `mobile/` (TypeScript,
+> Expo Router, theme tokens, auth shell). EAS profiles and Mobile CI live under
+> `mobile/eas.json` and `.github/workflows/mobile.yml`; store packaging notes
+> are in `mobile/store/`. Trip data, maps, realtime collaboration, and offline
+> read remain separate feature slices.
 
 > WanderSync's mobile counterpart should follow this layout. Recommended stack:
 > **Expo (managed) or React Native CLI + TypeScript + React Navigation + Zustand or Redux Toolkit + React Query + Reanimated.**
@@ -76,7 +75,9 @@ mobile/
 7. **Offline-first considerations.** Use React Query persistence (`@tanstack/react-query-persist-client`) + MMKV. Queue mutations and replay on reconnect.
 8. **Crash + analytics.** Sentry for crashes, PostHog/Amplitude for analytics, all wired in `App.tsx` so they catch from the first render.
 9. **Accessibility from day one.** Provide `accessibilityLabel`, support large text, test with VoiceOver/TalkBack.
-10. **CI for mobile.** Use **EAS Build** (Expo) or **Bitrise/GitHub Actions + Fastlane** for OTA + binaries.
+10. **CI for mobile.** GitHub Actions runs typecheck + foundation checks on
+    `mobile/**` (`.github/workflows/mobile.yml`). Native binaries and OTA use
+    **EAS Build** / Update via `mobile/eas.json` (credentials on Expo, not in CI).
 
 ### 4.3 Real-time on Mobile
 

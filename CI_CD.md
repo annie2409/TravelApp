@@ -12,6 +12,7 @@ The repository has one release target. Code merged to `main` can change the exis
 | Push to `main` touching the same paths | Run CI, authenticate to Google Cloud, apply pending migrations, deploy the tracked frontend to Firebase, then smoke-test the release. |
 | Manual run on `main` | Retry the release or use the explicitly selected one-time migration-history operation. |
 | Documentation-only change | The agent harness validates relevant context files. Merging a PR still records it in the changelog. |
+| PR / push touching `mobile/**` | [Mobile CI](https://github.com/annie2409/TravelApp/actions/workflows/mobile.yml) installs `mobile/` deps, typechecks, runs foundation verification, and runs advisory `expo-doctor`. EAS cloud builds stay manual until Expo project credentials are linked (`mobile/store/README.md`). |
 
 Releases are serialized. The frontend smoke test checks the served Git commit, both sign-in methods, the callback page and the redirect from Supabase to Google. Google account selection and consent remain interactive. A successful rollout appears in both the Actions run and the [Firebase App Hosting console](https://console.firebase.google.com/project/travel-app-505913/apphosting).
 
