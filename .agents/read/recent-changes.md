@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0033 — Mobile Collab Chat / Voting / Comments](../../change_log/0033-mobile-collab-chat.md)
+
+- **Summary** Adds mobile trip collaboration: chat + presence, voting/suggestions, comment threads with unread badges, and a dedicated realtime subscription layer mirroring web Supabase APIs.
+- **Why** P1 web-parity after the trips shell — groups need the same live chat, suggestion voting, and activity comments on device.
+- **Architecture decisions** Undocumented in the PR.
+- **Edge cases** Undocumented in the PR.
+
 ### [0032 — chore: retire redundant Vercel frontend deployment config](../../change_log/0032-chore-retire-redundant-vercel-frontend-deployment-config.md)
 
 - **Summary** Disconnect the Vercel project from &#96;annie2409/TravelApp&#96; and remove &#96;frontend/vercel.json&#96;. Vercel confirmed the project has no connected repository. The release runbook now links to the revision served by Firebase.
@@ -119,7 +126,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 ### [0014 — Trip activity notifications and comment threads](../../change_log/0014-trip-collaboration.md)
 
 - **Summary** Trip members receive notifications for activity changes, trip edits, suggestions, votes, and comments, in addition to chat and member joins. Activity and suggestion cards have their own comment threads.
-
-### [0013 — Fix login crash after sign-out](../../change_log/0013-login-after-sign-out.md)
-
-- **Summary** Signing out after visiting a map no longer crashes the login page. Google Maps can leave the shared Google namespace loaded even when the Google sign-in SDK is absent. The login page now waits for the specific sign-in API before using it.
