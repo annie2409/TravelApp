@@ -16,6 +16,7 @@ function assert(condition, message) {
 
 const appConfig = readJson('app.json').expo;
 const packageJson = readJson('package.json');
+const tokens = fs.readFileSync(path.join(root, 'src/theme/tokens.ts'), 'utf8');
 
 assert(appConfig.name === 'WanderSync', 'Expo app name should be WanderSync.');
 assert(
@@ -34,6 +35,34 @@ assert(
 assert(
   fs.existsSync(path.join(root, 'src/theme/tokens.ts')),
   'Theme tokens must exist for mobile screens.'
+);
+assert(
+  tokens.includes("#F0EEEA") && tokens.includes('#97B3AE'),
+  'Theme tokens must mirror web background (#F0EEEA) and accent (#97B3AE).'
+);
+assert(
+  tokens.includes('ClashDisplay') && tokens.includes('Satoshi'),
+  'Theme tokens must register Clash Display + Satoshi font families.'
+);
+assert(
+  fs.existsSync(path.join(root, 'assets/fonts/ClashDisplay-Semibold.ttf')),
+  'Clash Display font asset is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'assets/fonts/Satoshi-Regular.ttf')),
+  'Satoshi font asset is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/components/brand/BrandMark.tsx')),
+  'Shared BrandMark component is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/components/ui/Button.tsx')),
+  'Shared Button component is required.'
+);
+assert(
+  appConfig.android?.adaptiveIcon?.backgroundColor === '#F0EEEA',
+  'Android adaptive icon background should match web --bg-primary.'
 );
 
 console.log('Mobile foundation contract verified.');
