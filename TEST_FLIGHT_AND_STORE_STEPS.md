@@ -14,7 +14,7 @@ Operator runbook for shipping **WanderSync** (`wandersync-mobile`) to Apple Test
 | URL scheme / auth callback | `wandersync://login/callback` |
 | App display name | WanderSync |
 
-Related: [`mobile/store/README.md`](./mobile/store/README.md) · [`mobile/eas.json`](./mobile/eas.json).
+Related: [`mobile/store/README.md`](./mobile/store/README.md) · [`mobile/eas.json`](./mobile/eas.json) · [Google OAuth consent branding](./GOOGLE_OAUTH_CONSENT_BRANDING.md).
 
 ---
 
@@ -87,6 +87,8 @@ git check-ignore -v mobile/.env
 4. **Authentication** → **Providers** → **Google** stays shared with web (no separate mobile OAuth client for the current Expo browser flow).
 
 App constants: `authRedirectUrl` in `mobile/src/lib/supabase.ts` and `app.json` `scheme: "wandersync"` must stay aligned.
+
+If Google’s consent UI shows `*.supabase.co` instead of a product name, that is **Google Cloud OAuth consent screen** branding (not Expo). See [`GOOGLE_OAUTH_CONSENT_BRANDING.md`](./GOOGLE_OAUTH_CONSENT_BRANDING.md). Do not hardcode the temporary name WanderSync until the final product name is decided.
 
 ---
 

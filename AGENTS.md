@@ -2,6 +2,10 @@
 
 Read the [project architecture](./Architecture.md), [.agents/read/README.md](./.agents/read/README.md) and [agent harness](./docs/agent-harness/README.md) before non-trivial changes.
 
+## Do later (operator)
+
+- **Google OAuth consent App name:** Configure the Google Cloud OAuth consent screen per [`GOOGLE_OAUTH_CONSENT_BRANDING.md`](./GOOGLE_OAUTH_CONSENT_BRANDING.md). Do **not** hardcode the temporary product name WanderSync into OAuth branding or related copy until the final name is decided. No app PR fixes the consent label alone.
+
 ## Runtime
 
 The Next.js frontend in `frontend/` deploys to Firebase App Hosting. Supabase provides Auth, PostgreSQL APIs/RPCs and private Realtime channels. Staging is the only web release target. Use Node.js 22 for frontend development. [Local setup](./README.md) · [Verify a web release](./CI_CD.md#verify-a-web-release).
