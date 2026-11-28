@@ -23,3 +23,11 @@ Rerunning the same merge reuses its existing record. If another PR lands during 
 ## Verification
 
 Run `npm run agent:context` followed by `npm run agent:check` to regenerate and verify local context. [Merge and retry behavior](../docs/agent-harness/automation-playbooks.md).
+
+## Sources
+
+[.agents/read/README.md](https://github.com/annie2409/TravelApp/blob/5d398932c4279a1e101c39b41de9e9411ac884bb/.agents/read/README.md) · [.agents/read/project-map.md](https://github.com/annie2409/TravelApp/blob/5d398932c4279a1e101c39b41de9e9411ac884bb/.agents/read/project-map.md) · [.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/5d398932c4279a1e101c39b41de9e9411ac884bb/.agents/read/recent-changes.md)
+
+<!-- merged-pr:5 -->
+- **Merged at** 2026-11-28T04:35:46.000Z
+- **Source** [PR #5](https://github.com/annie2409/TravelApp/pull/5) · [merge commit](https://github.com/annie2409/TravelApp/commit/5d398932c4279a1e101c39b41de9e9411ac884bb)
