@@ -18,6 +18,13 @@ Pages in `frontend/src/app/` implement login, verification, trip creation and jo
 
 ## 4. React Native — Reference Architecture (deep research)
 
+> Current repo status: the first mobile beta scaffold now lives in `mobile/`.
+> It is an **Expo-managed React Native** app using TypeScript, Expo Router,
+> native-safe-area/gesture primitives, and WanderSync theme tokens mirrored from
+> the web app. The scaffold is intentionally thin; Supabase auth, trip data,
+> realtime collaboration, native maps, offline read mode, and EAS release setup
+> are planned as separate implementation slices.
+
 > WanderSync's mobile counterpart should follow this layout. Recommended stack:
 > **Expo (managed) or React Native CLI + TypeScript + React Navigation + Zustand or Redux Toolkit + React Query + Reanimated.**
 

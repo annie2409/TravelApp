@@ -6,6 +6,12 @@
     "setup": "node setup.js",
     "build": "npm run build --prefix frontend",
     "dev": "npm run dev --prefix frontend",
+    "mobile:dev": "npm run dev --prefix mobile",
+    "mobile:ios": "npm run ios --prefix mobile",
+    "mobile:android": "npm run android --prefix mobile",
+    "mobile:typecheck": "npm run typecheck --prefix mobile",
+    "mobile:test": "npm test --prefix mobile",
+    "mobile:doctor": "npm run doctor --prefix mobile",
     "agent:context": "node scripts/update-agent-context.mjs",
     "agent:context:check": "node scripts/update-agent-context.mjs --check",
     "agent:check": "node scripts/check-agent-harness.mjs"
