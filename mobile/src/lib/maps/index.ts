@@ -1,5 +1,11 @@
 export { CATEGORY_COLORS, colorForCategory } from './categoryColors';
 export {
+  candidatesFromItinerary,
+  enrichCandidatesWithPlaces,
+  type ItineraryMapSource,
+  type PlaceCoordSource,
+} from './fromTripData';
+export {
   coordinatesForPins,
   DEFAULT_MAP_CENTER,
   isLocatedCandidate,

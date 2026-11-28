@@ -1,8 +1,8 @@
 import type { MapPinCandidate } from './types';
 
 /**
- * Stub trip id until WS-Trips merges a real trip workspace.
- * Open `/map/demo` to exercise the native map shell.
+ * Stub trip id for the standalone demo route (`/map/demo`).
+ * Real trips feed itinerary/place pins via TripMapPanel.
  */
 export const STUB_TRIP_ID = 'demo';
 

@@ -197,6 +197,30 @@ assert(
   fs.existsSync(path.join(root, 'src/lib/api/comments.ts')),
   'Comments API client is required.'
 );
+assert(
+  fs.existsSync(path.join(root, 'src/features/map/TripMapPanel.tsx')),
+  'Trip workspace Map tab panel is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/lib/maps/fromTripData.ts')),
+  'Itinerary/place → map pin helpers are required.'
+);
+const workspace = fs.readFileSync(
+  path.join(root, 'src/features/trips/TripWorkspaceScreen.tsx'),
+  'utf8'
+);
+assert(
+  workspace.includes("id: 'map', label: 'Map'"),
+  'Trip workspace Map tab must be listed.'
+);
+assert(
+  workspace.includes('TripMapPanel'),
+  'Trip workspace must embed TripMapPanel on the Map tab.'
+);
+assert(
+  !workspace.includes('router.push(`/map/${tripId}`)'),
+  'Map tab must stay in-workspace (not navigate to /map/[tripId]).'
+);
 
 const dashboardSrc = fs.readFileSync(
   path.join(root, 'src/features/trips/DashboardScreen.tsx'),
