@@ -4,7 +4,9 @@ The single staging environment uses the existing project `sbechhqaapdxqutrjtqt` 
 
 ## Social sign-in
 
-Enable Google in **Authentication → Sign In / Providers**. Configure the team's Google Web client ID and matching secret there, keeping the active Web client first if multiple IDs are accepted. Register this **Authorized redirect URI** in Google Cloud:
+Enable Google in **Authentication → Sign In / Providers**. Paste the Google **Web** client ID and client secret into the Supabase dashboard only — **never commit secrets to this repo**. The staging GCP project is `travel-app-505913`. Keep that Web client first if multiple IDs are accepted.
+
+Register this **Authorized redirect URI** in Google Cloud (Supabase’s hosted callback — not the app deep link):
 
 ```text
 https://sbechhqaapdxqutrjtqt.supabase.co/auth/v1/callback
@@ -17,7 +19,7 @@ https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login/v
 wandersync://login/callback
 ```
 
-Web and mobile both use the **same Supabase Google provider** (`auth.signInWithOAuth({ provider: 'google' })`). Do not add a separate mobile Google client — Google returns to Supabase’s callback (`…/auth/v1/callback`), then Supabase redirects to the app URL above. Mobile opens that hosted OAuth URL in an auth session and completes PKCE via `exchangeCodeForSession`. Magic links use the same redirect allowlist.
+**Flow (web + mobile):** app calls `auth.signInWithOAuth({ provider: 'google' })` → Google returns to Supabase (`…/auth/v1/callback`) → Supabase redirects to the allowlisted app URL. Mobile opens the Supabase OAuth URL in an auth session, then completes PKCE on `wandersync://login/callback` via `exchangeCodeForSession`. Do not add a separate mobile Google client SDK. Magic links share the same redirect allowlist.
 
 Existing installations may still use the previously configured Site URL. Supabase's built-in email service restricts recipients and rate-limits sends. Use a configured SMTP provider for general email delivery. Keep nonce and verified-email checks enabled. [Supabase Google configuration](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
 
