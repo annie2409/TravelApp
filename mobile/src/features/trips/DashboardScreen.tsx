@@ -31,7 +31,6 @@ import { theme } from '@/theme/tokens';
 export function DashboardScreen() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  const clearAuth = useAuthStore((s) => s.clearAuth);
 
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
@@ -113,17 +112,14 @@ export function DashboardScreen() {
             </Text>
           </Pressable>
           <NotificationBell />
-          <Text variant="caption" color={theme.colors.textSecondary}>
-            {user?.name ?? 'Traveler'}
-          </Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => {
-              void clearAuth();
-            }}
+            accessibilityLabel="Open profile"
+            onPress={() => router.push('/profile')}
+            hitSlop={8}
           >
             <Text variant="caption" color={theme.colors.sand[300]}>
-              Sign out
+              {user?.name ?? 'Profile'}
             </Text>
           </Pressable>
         </View>
