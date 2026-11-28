@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0027 — Mobile Auth Shell](../../change_log/0027-mobile-auth-shell.md)
+
+- **Summary** Adds the first Supabase auth shell to the Expo app: SecureStore-backed sessions, passwordless email magic link, Google via the **existing Supabase Google provider** (same project as web), and an auth gate that routes between `/login` and home.
+- **Why** On-device collaboration needs the same verified Supabase identity as the web app before trips, realtime, or offline slices can land.
+- **Architecture decisions** Undocumented in the PR.
+- **Edge cases** Undocumented in the PR.
+
 ### [0026 — feat(mobile): align Expo theme/UI with web brand](../../change_log/0026-feat-mobile-align-expo-theme-ui-with-web-brand.md)
 
 - **Summary** Aligns the Expo mobile shell with WanderSync’s existing web visual system (sage/sand/ink tokens, Clash Display + Satoshi, shared brand/UI primitives).
@@ -106,8 +113,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Added a repo-local agent harness so future agents can start from a small context pack, understand role-specific guidance, and refresh the last 20 tracked code changes without hand-editing docs.
 - **Why** The project had a strong `AGENTS.md`, but no deeper agent-readable context tree or mechanical freshness check. The new harness follows research-backed patterns: short entry maps, repository-local knowledge, generated context, and CI checks.
-
-### [0007 — Architecture.md §5.6: envisioned CI/CD pipeline + per-step purpose](../../change_log/0007-architecture-cicd-section.md)
-
-- **Summary** Replaced the short, stale §5.6 stub in `Architecture.md` (which still described the pre-uplift, monolithic pipeline) with a system-level **vision** of the ideal CI/CD pipeline: a 12-step Mermaid diagram and a per-step purpose table covering trigge…
-- **Why** The old §5.6 listed only three workflow files and seven generic best practices — it predated the CI/CD uplift (`change_log/0006`) and made no mention of CodeQL, Dependency Review, Trivy, the integration-test split, the immutable release path, smok…

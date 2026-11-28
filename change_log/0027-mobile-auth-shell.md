@@ -31,3 +31,19 @@ via `mobile/.env`. Google Cloud still only needs the Supabase callback URI.
 - Trips dashboard
 - Invite join flow
 - EAS / mobile CI
+
+## Architecture decisions
+
+Undocumented in the PR.
+
+## Edge cases
+
+Undocumented in the PR.
+
+## Sources
+
+[mobile/.env.example](https://github.com/annie2409/TravelApp/blob/20d7e647b738c883dcc84b2b9d2c71067ae7aae8/mobile/.env.example) · [mobile/app.json](https://github.com/annie2409/TravelApp/blob/20d7e647b738c883dcc84b2b9d2c71067ae7aae8/mobile/app.json) · [mobile/package-lock.json](https://github.com/annie2409/TravelApp/blob/20d7e647b738c883dcc84b2b9d2c71067ae7aae8/mobile/package-lock.json)
+
+<!-- merged-pr:12 -->
+- **Merged at** 2026-11-28T10:18:25.000Z
+- **Source** [PR #12](https://github.com/annie2409/TravelApp/pull/12) · [merge commit](https://github.com/annie2409/TravelApp/commit/20d7e647b738c883dcc84b2b9d2c71067ae7aae8)
