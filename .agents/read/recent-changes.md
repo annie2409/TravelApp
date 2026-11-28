@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0030 — Mobile Places Library](../../change_log/0030-mobile-places-library.md)
+
+- **Summary** Adds the Expo places library with list/search/add, per-place notes, and Google Maps URL import — parity with web `supabasePlacesApi` / `/places`.
+- **Why** P1 mobile parity (TRA-4 / WS-Places): capture places once on-device before trips and itinerary wiring.
+- **Architecture decisions** Undocumented in the PR.
+- **Edge cases** Undocumented in the PR.
+
 ### [0029 — Mobile Trips Dashboard](../../change_log/0029-mobile-trips-dashboard.md)
 
 - **Summary** Adds the mobile trips loop: dashboard (list / create / join), trip workspace shell at `/trip/[id]` with itinerary CRUD + reorder, and invite deep link `wandersync://join/:code` mirroring web `supabaseTripsApi` / itinerary APIs.
@@ -112,8 +119,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** New Trip requires the end date to be strictly after the start date when both are provided, regardless of entry order. Invalid or equal dates show an accessible inline alert and cannot be submitted.
 - **Why** Prevent accidental reversed trip ranges and guide users while entering dates.
-
-### [0010 — Supabase backend migration](../../change_log/0010-supabase-backend.md)
-
-- **Summary** Add a Supabase backend mode that replaces the hosted Express and Socket.io server with Supabase Auth, PostgreSQL APIs/RPCs, and private Realtime channels.
-- **Why** The Cloud Run service is unavailable after its trial ended, and a separate paid server is not desired.
