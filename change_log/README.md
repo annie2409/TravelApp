@@ -47,6 +47,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0037](./0037-mobile-notifications-inbox.md) | 2026-11-28 | Mobile Notifications Bell / Inbox | feat |
 | [0038](./0038-feat-mobile-profile-screen-sign-out.md) | 2026-11-28 | feat(mobile): profile screen + sign-out | feat |
 | [0039](./0039-mobile-offline-active-trip-read.md) | 2026-11-28 | Mobile offline active-trip read | feat |
+| [0040](./0040-chore-mobile-link-eas-projectid-and-ignore-env.md) | 2026-11-28 | chore(mobile): link EAS projectId and ignore .env | chore |
 
 ---
 
