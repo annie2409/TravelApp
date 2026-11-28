@@ -15,6 +15,7 @@ import { Screen } from '@/components/Screen';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useAuthStore } from '@/features/auth/authStore';
+import { NotificationBell } from '@/features/notifications';
 import { CreateTripModal } from '@/features/trips/CreateTripModal';
 import { JoinTripModal } from '@/features/trips/JoinTripModal';
 import {
@@ -111,6 +112,7 @@ export function DashboardScreen() {
               Places
             </Text>
           </Pressable>
+          <NotificationBell />
           <Text variant="caption" color={theme.colors.textSecondary}>
             {user?.name ?? 'Traveler'}
           </Text>

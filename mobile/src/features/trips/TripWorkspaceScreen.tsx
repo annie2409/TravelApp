@@ -13,6 +13,7 @@ import { ChatPanel } from '@/features/chat/ChatPanel';
 import { PresenceBar } from '@/features/chat/PresenceBar';
 import { TripCommentUnread } from '@/features/comments/TripCommentUnread';
 import { useAuthStore } from '@/features/auth/authStore';
+import { NotificationBell } from '@/features/notifications';
 import { ItineraryPanel } from '@/features/itinerary/ItineraryPanel';
 import { TripMapPanel } from '@/features/map';
 import { formatTripDates } from '@/features/trips/formatTripDates';
@@ -33,18 +34,35 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'chat', label: 'Chat' },
 ];
 
+function normalizeTab(value?: string | string[]): Tab {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (
+    raw === 'voting' ||
+    raw === 'chat' ||
+    raw === 'itinerary' ||
+    raw === 'map'
+  ) {
+    return raw;
+  }
+  return 'itinerary';
+}
+
 type TripWorkspaceScreenProps = {
   tripId: string;
+  initialTab?: string | string[];
 };
 
-export function TripWorkspaceScreen({ tripId }: TripWorkspaceScreenProps) {
+export function TripWorkspaceScreen({
+  tripId,
+  initialTab,
+}: TripWorkspaceScreenProps) {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const onlineUsers = useCollabStore((s) => s.onlineUsers);
   const [trip, setTrip] = useState<Trip | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<Tab>('itinerary');
+  const [tab, setTab] = useState<Tab>(() => normalizeTab(initialTab));
 
   useTripRealtime(tripId);
 
@@ -65,6 +83,10 @@ export function TripWorkspaceScreen({ tripId }: TripWorkspaceScreenProps) {
     setLoading(true);
     void loadTrip();
   }, [loadTrip]);
+
+  useEffect(() => {
+    setTab(normalizeTab(initialTab));
+  }, [initialTab]);
 
   if (loading) {
     return (
@@ -112,16 +134,19 @@ export function TripWorkspaceScreen({ tripId }: TripWorkspaceScreenProps) {
                 ← Trips
               </Text>
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Saved places"
-              onPress={() => router.push('/places')}
-              hitSlop={8}
-            >
-              <Text variant="caption" color={theme.colors.sand[300]}>
-                Places
-              </Text>
-            </Pressable>
+            <View style={styles.headerActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Saved places"
+                onPress={() => router.push('/places')}
+                hitSlop={8}
+              >
+                <Text variant="caption" color={theme.colors.sand[300]}>
+                  Places
+                </Text>
+              </Pressable>
+              <NotificationBell />
+            </View>
           </View>
           <Text variant="heading" style={styles.tripName}>
             {trip.name}
@@ -203,6 +228,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
   },
   tripName: {
     marginTop: theme.spacing.sm,

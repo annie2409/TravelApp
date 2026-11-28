@@ -221,6 +221,14 @@ assert(
   !workspace.includes('router.push(`/map/${tripId}`)'),
   'Map tab must stay in-workspace (not navigate to /map/[tripId]).'
 );
+assert(
+  fs.existsSync(path.join(root, 'src/lib/api/notifications.ts')),
+  'Notifications API client is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/features/notifications/NotificationBell.tsx')),
+  'NotificationBell is required.'
+);
 
 const dashboardSrc = fs.readFileSync(
   path.join(root, 'src/features/trips/DashboardScreen.tsx'),
