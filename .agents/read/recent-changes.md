@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0036 — Mobile trip map tab](../../change_log/0036-mobile-trip-map-tab.md)
+
+- **Summary** Wires the native maps shell into the trip workspace Map tab. Pins come from trip itinerary rows; missing coords are filled from the places library when `placeId` is set. `/map/demo` stays available for the stub sequence.
+- **Why** Maps (#17) and trips (#16) landed separately; collab (#18) temporarily routed Map to `/map/[tripId]`. Users need the map inside the trip workspace tab with real itinerary pins.
+- **Architecture decisions** Embedded &#96;TripMapScreen&#96; mode avoids nested &#96;Screen&#96;/SafeArea inside workspace chrome. Pin loading lives in &#96;useTripMapItems&#96; so the workspace tab and standalone route share one path. Explicit empty itinerary → empty map (n…
+- **Edge cases** Itinerary rows without coords and without a resolvable place stay off the map. Individual place lookup failures are skipped so one bad id does not blank the map.
+
 ### [0035 — Document staging deployments and verified release links](../../change_log/0035-document-staging-deployments-and-verified-release-links.md)
 
 - **Summary** Link the README, release runbook, architecture and contributor guides to the active web release. The repository About website now opens Firebase staging. The mobile release guide links back to the web runbook.
@@ -115,11 +122,6 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** The previous digest tracked commit history. Recording a merge or regenerating the digest could change the commit SHA and immediately make a verified digest stale.
 - **Architecture decisions** The numbered journal is the source of truth. The writer preserves authored entries or creates a record from the merged PR and its changed paths. The briefing reads the 20 most recent entries. Its contents depend on the journal, so committing the b…
 - **Edge cases** Rerunning the same merge reuses its existing record. If another PR lands during publication, the writer retries from the new main tip. Missing rationale is marked as undocumented.
-
-### [0036 — Mobile trip map tab](../../change_log/0036-mobile-trip-map-tab.md)
-
-- **Summary** Wires the native maps shell into the trip workspace Map tab. Pins come from trip itinerary rows; missing coords are filled from the places library when `placeId` is set. `/map/demo` stays available for the stub sequence.
-- **Why** Maps (#17) and trips (#16) landed separately; collab (#18) temporarily routed Map to `/map/[tripId]`. Users need the map inside the trip workspace tab with real itinerary pins.
 
 ### [0019 — Use advisory npm audit for frontend dependencies](../../change_log/0019-frontend-dependency-audit.md)
 
