@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0029 — Mobile Trips Dashboard](../../change_log/0029-mobile-trips-dashboard.md)
+
+- **Summary** Adds the mobile trips loop: dashboard (list / create / join), trip workspace shell at `/trip/[id]` with itinerary CRUD + reorder, and invite deep link `wandersync://join/:code` mirroring web `supabaseTripsApi` / itinerary APIs.
+- **Why** P0 after auth — users need the same trip + itinerary surface as web before maps, chat, and places slices can attach.
+- **Architecture decisions** API clients live under &#96;mobile/src/lib/api/&#96; and call the same Supabase tables/RPCs as web (&#96;create&#95;trip&#96;, &#96;join&#95;trip&#96;, &#96;reorder&#95;itinerary&#96;) Reorder uses Up/Down buttons (no new native drag dependency /…
+- **Edge cases** Invalid invite → error state with link back to dashboard Unauthenticated join → stash code, redirect to login, resume on dashboard hydrate Delete trip restricted to owner (server RLS + UI)
+
 ### [0028 — Mobile EAS, CI, and store packaging](../../change_log/0028-mobile-eas-ci-store-packaging.md)
 
 - **Summary** Adds EAS build profiles, iOS/Android application IDs, branded icon/splash assets, store listing scaffolding, and a Mobile CI workflow for the Expo app.
@@ -110,8 +117,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Add a Supabase backend mode that replaces the hosted Express and Socket.io server with Supabase Auth, PostgreSQL APIs/RPCs, and private Realtime channels.
 - **Why** The Cloud Run service is unavailable after its trial ended, and a separate paid server is not desired.
-
-### [0009 — Google OAuth Login](../../change_log/0009-google-oauth-login.md)
-
-- **Summary** Completed Google account login using Google Identity Services. The frontend now renders a stable Google sign-in button, posts the credential to the backend, and keeps using the existing WanderSync JWT/session store.
-- **Why** Users need a low-friction way to sign in with their Google account without creating a password.
