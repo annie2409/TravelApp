@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0024 — Recognize the verified SQL Editor migration baseline](../../change_log/0024-verify-staging-function-baseline.md)
+
+- **Summary** The shared staging database was populated in the Supabase SQL Editor. Its stored routine text differed from the scripts used to build the CI reference database, so the first automated release stopped during read-only verification.
+- **Why** The team needs CLI migration history to preserve existing trips and continue deploying from `main`. Replaying old migrations would put that data at risk.
+- **Architecture decisions** Compare the complete function catalog with a pair of reviewed SHA-256 fingerprints for historical prefix `20261117090000`. The live database and migration reference have the same 15 routine owners, definition wrappers and executable tokens. Differ…
+- **Edge cases** Any other change to a routine or another catalog group blocks reconciliation. The recording transaction rechecks the exact observed schema before inserting historical versions. A retry verifies the existing history.
+
 ### [0023 — Release the Supabase application to one staging environment](../../change_log/0023-single-staging-release.md)
 
 - **Summary** Retire the Express, Socket.io and Prisma application and its container deployment workflows. The web app uses Supabase for authentication, database operations and private Realtime channels. Changes to the application on main go through one Firebas…
@@ -31,13 +38,6 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** The previous digest tracked commit history. Recording a merge or regenerating the digest could change the commit SHA and immediately make a verified digest stale.
 - **Architecture decisions** The numbered journal is the source of truth. The writer preserves authored entries or creates a record from the merged PR and its changed paths. The briefing reads the 20 most recent entries. Its contents depend on the journal, so committing the b…
 - **Edge cases** Rerunning the same merge reuses its existing record. If another PR lands during publication, the writer retries from the new main tip. Missing rationale is marked as undocumented.
-
-### [0024 — Recognize the verified SQL Editor migration baseline](../../change_log/0024-verify-staging-function-baseline.md)
-
-- **Summary** The shared staging database was populated in the Supabase SQL Editor. Its stored routine text differed from the scripts used to build the CI reference database, so the first automated release stopped during read-only verification.
-- **Why** The team needs CLI migration history to preserve existing trips and continue deploying from `main`. Replaying old migrations would put that data at risk.
-- **Architecture decisions** Compare the complete function catalog with a pair of reviewed SHA-256 fingerprints for historical prefix `20261117090000`. The live database and migration reference have the same 15 routine owners, definition wrappers and executable tokens. Differ…
-- **Edge cases** Any other change to a routine or another catalog group blocks reconciliation. The recording transaction rechecks the exact observed schema before inserting historical versions. A retry verifies the existing history.
 
 ### [0019 — Use advisory npm audit for frontend dependencies](../../change_log/0019-frontend-dependency-audit.md)
 

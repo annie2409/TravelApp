@@ -23,3 +23,11 @@ Any other change to a routine or another catalog group blocks reconciliation. Th
 ## Verification
 
 The read-only staging comparison identified functions as the sole difference. PostgreSQL tokenization compared each function body, preserving quoted content. Regression tests cover the reviewed pair, changed hashes, other schema drift and the transaction's exact recheck.
+
+## Sources
+
+[.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/6a6b2d54c485ce6df06f621485fc65953fd5134f/.agents/read/recent-changes.md) · [CI&#95;CD.md](https://github.com/annie2409/TravelApp/blob/6a6b2d54c485ce6df06f621485fc65953fd5134f/CI_CD.md) · [scripts/staging/baseline.py](https://github.com/annie2409/TravelApp/blob/6a6b2d54c485ce6df06f621485fc65953fd5134f/scripts/staging/baseline.py)
+
+<!-- merged-pr:11 -->
+- **Merged at** 2026-11-28T09:37:54.000Z
+- **Source** [PR #11](https://github.com/annie2409/TravelApp/pull/11) · [merge commit](https://github.com/annie2409/TravelApp/commit/6a6b2d54c485ce6df06f621485fc65953fd5134f)
