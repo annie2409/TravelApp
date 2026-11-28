@@ -40,6 +40,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0030](./0030-mobile-places-library.md) | 2026-11-28 | Mobile Places Library | feat |
 | [0031](./0031-mobile-maps-shell.md) | 2026-11-28 | Mobile Maps Shell | feat |
 | [0032](./0032-chore-retire-redundant-vercel-frontend-deployment-config.md) | 2026-11-28 | chore: retire redundant Vercel frontend deployment config | chore |
+| [0033](./0033-mobile-collab-chat.md) | 2026-11-28 | Mobile Collab Chat / Voting / Comments | feat |
 
 ---
 
