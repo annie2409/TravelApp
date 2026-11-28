@@ -31,7 +31,7 @@ wandersync/
 │       └── socket/
 │           └── index.ts      # All real-time events
 │
-└── frontend/                 # Next.js 14 App Router
+└── frontend/                 # Next.js App Router
     └── src/
         ├── app/
         │   ├── login/page.tsx
@@ -92,7 +92,7 @@ wandersync/
 ## Setup: Manual (Recommended for Development)
 
 ### Prerequisites
-- Node.js 20+
+- Node.js 22.x for the frontend and Node.js 20.x for the legacy backend
 - PostgreSQL 14+ running locally
 - A Google Maps API key with **Maps JavaScript API**, **Places API**, and **Directions API** enabled
 
@@ -278,7 +278,7 @@ NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=AIza...
 - [ ] Add rate limiting (`express-rate-limit`)
 - [ ] Set up HTTPS (certificates via Let's Encrypt / Vercel)
 - [ ] Deploy backend to Railway / Render / Fly.io
-- [ ] Deploy frontend to Vercel
+- [ ] Deploy the frontend and verify a direct trip link. See the [Cloudflare runbook](./CI_CD.md#cloudflare-frontend).
 - [ ] Use Redis adapter for Socket.io if running multiple backend instances:
   ```ts
   import { createAdapter } from '@socket.io/redis-adapter';

@@ -10,7 +10,7 @@
 
 **WanderSync** — a real-time collaborative travel-planning app. Stack:
 - Backend: **Node.js + Express + Prisma + PostgreSQL + Socket.io** (TypeScript).
-- Frontend: **Next.js 14 (App Router) + React 18 + Zustand + Tailwind** (TypeScript).
+- Frontend: **Next.js App Router + React + Zustand + Tailwind** (TypeScript).
 - Optional mobile: **React Native** (see `Architecture.md §4` for the reference layout).
 
 ---
@@ -53,7 +53,7 @@ AGENTS.md                      # ⬅ This file (the dev/agent contract)
 ## 3. Local Development
 
 **Prerequisites**
-- **Node.js 20.x** (LTS) and **npm 10+** (matches CI)
+- **Node.js 22.x** for the frontend, Node.js 20.x for the legacy backend, and npm 10+
 - **Docker** + **Docker Compose** (for Postgres and the all-in-one path)
 - A Google Maps **JS API key** (for `frontend/.env`)
 
@@ -158,7 +158,7 @@ Workflows live in `.github/workflows/`:
 | File | Trigger | What it does |
 |---|---|---|
 | `backend-ci.yml` | push/PR touching `backend/**` | install → `prisma generate` → typecheck → test (with Postgres service) → build → docker build |
-| `frontend-ci.yml` | push/PR touching `frontend/**` | install → typecheck → test → `next build` → docker build |
+| `frontend-ci.yml` | push/PR touching `frontend/**` | install → lint/typecheck → test → build Next.js and the Cloudflare Worker → docker build |
 | `agent-harness.yml` | PRs to `main`, relevant pushes and merged PRs | Verify context on PRs and selected main pushes. Record the PR and refresh context after merge. |
 | `deploy.yml` | manual (`workflow_dispatch`) | Build & push images, then deploy to the chosen environment (stub — wire to your platform) |
 

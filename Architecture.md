@@ -1,7 +1,7 @@
 # Architecture
 
 > Authoritative architecture document for **WanderSync** (real-time collaborative travel planning).
-> Stack: **Next.js 14 (App Router) + Node.js/Express + Prisma + PostgreSQL + Socket.io**.
+> Stack: **Next.js App Router + Supabase**, with a legacy Express/Prisma/Socket.io backend.
 >
 > This document covers (1) the actual codebase architecture, (2) deep-research reference
 > architectures for **Node.js backends** and **React Native** apps. The frontend in this
@@ -36,7 +36,7 @@
 │       ├── services/         # Business logic (notifications, ...)
 │       ├── socket/           # Socket.io server + handlers
 │       └── index.ts          # App composition + bootstrap
-├── frontend/                 # Next.js 14 App Router
+├── frontend/                 # Next.js App Router
 │   └── src/
 │       ├── app/              # Routes (App Router): /, /login, /dashboard, /trip/[id], /join/[code]
 │       ├── components/       # Feature-scoped components (chat, itinerary, map, ui, voting)
@@ -420,8 +420,8 @@ Status legend: ✅ implemented · 🟡 partial · ⏳ planned (see [`CI_CD.md` �
 
 ### Supabase deployment option (2026-10)
 
-With `NEXT_PUBLIC_BACKEND=supabase`, Vercel hosts the existing Next.js UI and the
-browser uses Supabase Auth, PostgREST, transactional PostgreSQL RPCs, and private
+With `NEXT_PUBLIC_BACKEND=supabase`, the browser uses Supabase Auth,
+PostgREST, transactional PostgreSQL RPCs, and private
 Realtime channels. Express and Socket.io are not required in this mode. The
 legacy deployment remains selectable while the hosted migration is verified.
 
@@ -439,6 +439,19 @@ SQL migrations, authorization tests, data-import cautions, and hosted Auth,
 Realtime, and Vercel configuration steps are documented in
 [`supabase/README.md`](./supabase/README.md). Creating a project does not copy the
 old Cloud SQL data; import and production cutover are separate rollout steps.
+
+### Cloudflare Workers frontend
+
+The vinext adapter builds the frontend for Cloudflare Workers using
+`frontend/cloudflare.config.ts`. The Worker serves the bundle and static
+assets from one HTTPS origin. A direct trip or invitation link reaches the app
+router even when the trip ID or invite code did not exist at build time. The browser
+connects directly to the Supabase project selected when the frontend is built.
+The first preview targets the same Supabase project as the live app. Both
+frontends read and write the same trips under the same access policies.
+See the [deployment runbook](./CI_CD.md#cloudflare-frontend).
+
+### Express deployment
 
 ```
 ┌────────────┐        ┌──────────────┐        ┌──────────────┐

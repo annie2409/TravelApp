@@ -1,0 +1,4 @@
+/dist/
+.vinext/
+.cloudflare/
+/next-env.d.ts

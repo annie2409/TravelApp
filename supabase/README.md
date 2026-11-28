@@ -26,7 +26,8 @@ The applied SQL is available in the project's SQL Editor at saved query
 
 The frontend can run entirely against Supabase Auth, PostgREST, PostgreSQL RPCs,
 and private Realtime channels. No Express/Socket.io host or Edge Function is
-required in this mode. Vercel continues hosting Next.js.
+required in this mode. The frontend host can be Vercel or Cloudflare Workers.
+See the [Cloudflare deployment runbook](../CI_CD.md#cloudflare-frontend) for preview configuration.
 
 ## Rollout
 

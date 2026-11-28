@@ -21,7 +21,7 @@ export default function ChatPanel({ tripId, userId, userName }: Props) {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const socket = usesSupabase() ? null : getSocket();
   const [sendError, setSendError] = useState('');
   const [sending, setSending] = useState(false);

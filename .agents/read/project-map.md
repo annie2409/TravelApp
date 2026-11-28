@@ -8,9 +8,10 @@ WanderSync is a TypeScript monorepo for collaborative travel planning.
 
 | Area | Stack | Primary paths |
 |---|---|---|
-| Backend | Node.js, Express, Prisma, PostgreSQL, Socket.io | `backend/src/`, `backend/prisma/` |
-| Frontend | Next.js 14 App Router, React 18, Zustand, Tailwind | `frontend/src/` |
-| Realtime | Socket.io rooms and JWT auth | `backend/src/socket/index.ts`, `frontend/src/lib/socket.ts`, `frontend/src/hooks/useSocket.ts` |
+| Legacy backend | Node.js, Express, Prisma, PostgreSQL, Socket.io | `backend/src/`, `backend/prisma/` |
+| Frontend | Next.js App Router, React, Zustand, Tailwind. The frontend deployment target is Cloudflare Workers with Static Assets. | `frontend/src/` |
+| Supabase mode | Browser uses Supabase Auth, PostgREST, PostgreSQL RPCs and private Realtime channels | `supabase/`, `frontend/src/lib/supabase.ts`, `frontend/src/lib/supabaseApi.ts`, `frontend/src/lib/supabaseRealtime.ts` |
+| Legacy realtime | Socket.io rooms and JWT auth | `backend/src/socket/index.ts`, `frontend/src/lib/socket.ts`, `frontend/src/hooks/useSocket.ts` |
 | Docs and process | Markdown plus GitHub Actions | `AGENTS.md`, `Architecture.md`, `PRODUCT_SPEC.md`, `CI_CD.md`, `change_log/` |
 | Agent harness | Repo-local context, principles, checks | `.agents/read/`, `docs/agent-harness/`, `scripts/` |
 

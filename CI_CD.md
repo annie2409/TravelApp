@@ -260,11 +260,47 @@ We pin GitHub Actions to **major version tags** (`@v4`) for ergonomics. This tra
 
 ## 9. Operations Runbook
 
+### Cloudflare frontend
+
+Use `frontend` as the Workers Builds root for this monorepo. The GitHub owner
+of the private repository connects the Cloudflare Workers & Pages GitHub App
+and grants access to this repository. A second developer can push to a branch
+in the same repository to trigger a preview build. The PR's Cloudflare check
+provides the URL to test. The GitHub Actions container release workflow has a
+separate deployment target.
+
+Match the Worker name in `frontend/cloudflare.config.ts`. Leave the Workers
+Builds build command empty. Set the deploy command to `npm run deploy:vinext`
+and the preview command to `npm run preview:cloudflare`, and enable preview
+builds. Both commands build their own target. To create a stable staging
+preview manually, run `npm run preview:cloudflare -- --preview-name staging`
+in `frontend/` from an authenticated Cloudflare CLI session. The CLI returns
+the staging URL and a URL for that specific deployment.
+
+Set `NEXT_PUBLIC_BACKEND=supabase`, `NEXT_PUBLIC_SUPABASE_URL`, and
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` **before the frontend build**. Use
+the publishable or legacy anon key. The owner selected the existing live
+Supabase project for the first preview. Signed-in edits through that URL
+write to live trips and can be visible immediately to their members. For
+isolated previews, select a separate Supabase project and rebuild.
+
+To enable preview email sign-in, add the staging origin and `/login/verify` to
+the Supabase Auth redirect allowlist. For Google sign-in, register the exact
+preview origin with the Google Web Client ID. For Maps, include the preview
+referrer in the API key's website restrictions. See the
+[Supabase setup guide](./supabase/README.md).
+
+Verify a deployment by opening its URL from the PR, signing in, and opening a
+trip directly in a fresh tab. Use two trip members in separate browser sessions
+to confirm an itinerary edit appears in both without refreshing. On a preview
+bound to live Supabase, use a dedicated test trip for this check.
+
 ### "I want to ship a feature"
 1. Open a PR. CodeQL runs automatically. Changes to backend or frontend files also trigger the corresponding service workflow.
 2. Get all required checks green and an approving review.
 3. Squash-merge to `main`.
-4. (No automatic deploy — see next.)
+4. For a connected Worker, check the deployment in Cloudflare Workers Builds.
+   Container releases follow the separate tag-driven process below.
 
 ### "I want to release a version"
 1. Pull latest `main`.
@@ -272,7 +308,7 @@ We pin GitHub Actions to **major version tags** (`@v4`) for ergonomics. This tra
 3. `release.yml` runs, verifies the tag is on `main`, builds and pushes both images to GHCR.
 4. Job output contains the image digest. Copy it for audit.
 
-### "I want to deploy to staging / production"
+### "I want to deploy a container image to staging / production"
 1. *Actions → Deploy → Run workflow*.
 2. Select `environment` and `service`. Production runs require named reviewer approval.
 3. After deploy, the placeholder smoke test runs. If it fails, follow the rollback note.

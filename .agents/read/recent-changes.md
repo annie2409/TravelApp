@@ -11,6 +11,13 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** The numbered journal is the source of truth. The writer preserves authored entries or creates a record from the merged PR and its changed paths. The briefing reads the 20 most recent entries. Its contents depend on the journal, so committing the b…
 - **Edge cases** Rerunning the same merge reuses its existing record. If another PR lands during publication, the writer retries from the new main tip. Missing rationale is marked as undocumented.
 
+### [0021 — Cloudflare Workers frontend deployment](../../change_log/0021-cloudflare-frontend.md)
+
+- **Summary** Add a Cloudflare Workers deployment path for WanderSync. The frontend and its assets share a single HTTPS origin, including direct links to trips and invites.
+- **Why** Vercel rejected preview deployments from the second developer's Git identity. The team needs a shareable deployment for changes from either contributor to the private repository.
+- **Architecture decisions** Deploy the frontend from the monorepo's `frontend` directory. Supabase continues to supply authentication, data and realtime events directly to the browser. Provide the public Supabase configuration when building the client bundle.
+- **Edge cases** The owner selected live Supabase for the first preview. Edits affect live trips. Use a dedicated test trip to verify collaboration. A separate Supabase project and rebuild are required for a preview with isolated data.
+
 ### [0019 — Use advisory npm audit for frontend dependencies](../../change_log/0019-frontend-dependency-audit.md)
 
 - **Summary** Frontend CI runs `npm audit --audit-level=high` on pull requests and pushes to main. Findings appear in the job log and allow the workflow to continue. The frontend Trivy filesystem scan and its SARIF upload have been removed.
@@ -94,8 +101,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Added a comprehensive `PRODUCT_SPEC.md` at the repo root that defines WanderSync's intelligent travel-planning experience: motivation, personas, competitive landscape, functional + non-functional requirements, telemetry, success metrics, and a pha…
 - **Why** The existing repo had architecture docs but no product-level source of truth describing **what** we are building or **why**. Without a PRD, features drift, scope creeps, and engineers re-derive intent from sources that no longer exist. This spec a…
-
-### [0001 — Initial architecture docs, Agent guide, change-log scaffold, testing & CI/CD](../../change_log/0001-initial-architecture-docs.md)
-
-- **Summary** Established the project's documentation and automation backbone: `Architecture.md`, `Agent.md`, the `change_log/` folder with its rules and template, minimal Jest test scaffolding for both backend and frontend, and GitHub Actions CI/CD workflows f…
-- **Why** The codebase had a strong README but no single source of truth for architectural decisions, no contributor/agent guide, no place to record incremental feature history, and no automated checks. Without these, every new contributor (human or AI) re-…
