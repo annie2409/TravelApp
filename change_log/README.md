@@ -45,6 +45,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0035](./0035-document-staging-deployments-and-verified-release-links.md) | 2026-11-28 | Document staging deployments and verified release links | change |
 | [0036](./0036-mobile-trip-map-tab.md) | 2026-11-28 | Mobile trip map tab | feat |
 | [0037](./0037-mobile-notifications-inbox.md) | 2026-11-28 | Mobile Notifications Bell / Inbox | feat |
+| [0038](./0038-feat-mobile-profile-screen-sign-out.md) | 2026-11-28 | feat(mobile): profile screen + sign-out | feat |
 
 ---
 

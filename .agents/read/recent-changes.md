@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0038 — feat(mobile): profile screen + sign-out](../../change_log/0038-feat-mobile-profile-screen-sign-out.md)
+
+- **Summary** Adds a minimal &#96;/profile&#96; screen showing the signed-in user's name, email, and avatar (or initials) from the existing auth store session. Moves sign-out off the dashboard nav into profile, with a confirm dialog that calls &#96;clearAuth&#9…
+- **Why** Undocumented in the PR.
+- **Architecture decisions** Undocumented in the PR.
+- **Edge cases** Undocumented in the PR.
+
 ### [0037 — Mobile Notifications Bell / Inbox](../../change_log/0037-mobile-notifications-inbox.md)
 
 - **Summary** Adds mobile notifications bell + inbox parity with web `supabaseNotificationsApi` / `NotificationBell`, including unread badge, mark-read, and deep-links into trip tabs.
@@ -134,7 +141,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Frontend CI runs `npm audit --audit-level=high` on pull requests and pushes to main. Findings appear in the job log and allow the workflow to continue. The frontend Trivy filesystem scan and its SARIF upload have been removed.
 - **Why** Trivy originally gave reviewers early visibility into vulnerable packages and failed main builds for fixable HIGH or CRITICAL vulnerabilities. After PR #3 merged, its frontend run exited 1 with vulnerability and secret scanning enabled. The indivi…
-
-### [0018 — Retire unsupported GitHub Dependency Review](../../change_log/0018-retire-dependency-review.md)
-
-- **Summary** GitHub rejected the dependency review action before it could inspect any packages in this private repository. Removing its pull-request workflow eliminates that persistent CI failure.
