@@ -169,5 +169,33 @@ assert(
   fs.existsSync(path.join(root, 'src/app/map/[tripId].tsx')),
   'Expo Router /map/[tripId] route is required.'
 );
+assert(
+  fs.existsSync(path.join(root, 'src/features/chat/ChatPanel.tsx')),
+  'Chat panel is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/features/voting/VotingPanel.tsx')),
+  'Voting panel is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/features/comments/TripComments.tsx')),
+  'Trip comments UI is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/lib/realtime/tripRealtime.ts')),
+  'Realtime trip subscription is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/lib/api/chat.ts')),
+  'Chat API client is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/lib/api/voting.ts')),
+  'Voting API client is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/lib/api/comments.ts')),
+  'Comments API client is required.'
+);
 
 console.log('Mobile foundation contract verified.');

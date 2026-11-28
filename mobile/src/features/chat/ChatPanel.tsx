@@ -1,0 +1,329 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+
+import { Text } from '@/components/ui/Text';
+import { useAuthStore } from '@/features/auth/authStore';
+import { chatApi } from '@/lib/api/chat';
+import { getApiErrorMessage } from '@/lib/api/result';
+import { useCollabStore } from '@/lib/realtime/collabStore';
+import { sendTyping } from '@/lib/realtime/tripRealtime';
+import type { Message } from '@/types/collab';
+import { theme } from '@/theme/tokens';
+
+type Props = {
+  tripId: string;
+};
+
+type MessageGroup = {
+  userId: string;
+  userName: string;
+  messages: Message[];
+  date: Date;
+};
+
+function groupMessages(messages: Message[]): MessageGroup[] {
+  const groups: MessageGroup[] = [];
+  let current: MessageGroup | null = null;
+
+  for (const msg of messages) {
+    const msgDate = new Date(msg.createdAt);
+    const sameGroup =
+      current &&
+      current.userId === msg.userId &&
+      msgDate.getTime() -
+        new Date(
+          current.messages[current.messages.length - 1].createdAt
+        ).getTime() <
+        5 * 60 * 1000;
+
+    if (sameGroup && current) {
+      current.messages.push(msg);
+    } else {
+      current = {
+        userId: msg.userId,
+        userName: msg.user?.name ?? 'Traveler',
+        messages: [msg],
+        date: msgDate,
+      };
+      groups.push(current);
+    }
+  }
+  return groups;
+}
+
+function formatMessageTime(date: Date) {
+  const now = new Date();
+  const sameDay =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+  const time = date.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  if (sameDay) return time;
+  return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`;
+}
+
+export function ChatPanel({ tripId }: Props) {
+  const user = useAuthStore((s) => s.user);
+  const messages = useCollabStore((s) => s.messages);
+  const typingUsers = useCollabStore((s) => s.typingUsers);
+  const addMessage = useCollabStore((s) => s.addMessage);
+
+  const [input, setInput] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  );
+  const listRef = useRef<FlatList<MessageGroup>>(null);
+
+  const userId = user?.id ?? '';
+  const userName = user?.name ?? '';
+  const grouped = groupMessages(messages);
+  const otherTyping = typingUsers.filter((t) => t.userId !== userId);
+
+  useEffect(() => {
+    if (grouped.length === 0) return;
+    requestAnimationFrame(() => {
+      listRef.current?.scrollToEnd({ animated: true });
+    });
+  }, [grouped.length, messages.length]);
+
+  const emitTyping = (next: boolean) => {
+    if (!userId) return;
+    sendTyping(tripId, { userId, name: userName }, next);
+  };
+
+  const sendMessage = async () => {
+    const content = input.trim();
+    if (!content || sending || !userId) return;
+    setSendError('');
+    setSending(true);
+    try {
+      const { data } = await chatApi.send(tripId, content);
+      addMessage(data);
+      setInput('');
+      if (isTyping) {
+        emitTyping(false);
+        setIsTyping(false);
+      }
+    } catch (error) {
+      setSendError(getApiErrorMessage(error, 'Unable to send message.'));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const onChangeText = (value: string) => {
+    setInput(value);
+    if (!userId) return;
+    if (!isTyping) {
+      emitTyping(true);
+      setIsTyping(true);
+    }
+    clearTimeout(typingTimeoutRef.current);
+    typingTimeoutRef.current = setTimeout(() => {
+      emitTyping(false);
+      setIsTyping(false);
+    }, 2000);
+  };
+
+  return (
+    <View style={styles.root}>
+      <View style={styles.header}>
+        <Text variant="heading">Chat</Text>
+        <Text variant="caption" color={theme.colors.textMuted}>
+          {messages.length} messages
+        </Text>
+      </View>
+
+      <FlatList
+        ref={listRef}
+        data={grouped}
+        keyExtractor={(item, index) =>
+          `${item.userId}-${item.messages[0]?.id ?? index}`
+        }
+        contentContainerStyle={styles.list}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text variant="bodySmall" color={theme.colors.textMuted}>
+              No messages yet. Start the conversation!
+            </Text>
+          </View>
+        }
+        renderItem={({ item: group }) => {
+          const isOwn = group.userId === userId;
+          return (
+            <View
+              style={[styles.group, isOwn ? styles.groupOwn : styles.groupOther]}
+            >
+              {!isOwn ? (
+                <Text variant="caption" color={theme.colors.textMuted}>
+                  {group.userName}
+                </Text>
+              ) : null}
+              {group.messages.map((msg) => (
+                <View
+                  key={msg.id}
+                  style={[
+                    styles.bubble,
+                    isOwn ? styles.bubbleOwn : styles.bubbleOther,
+                  ]}
+                >
+                  <Text
+                    variant="bodySmall"
+                    color={
+                      isOwn ? theme.colors.ink[950] : theme.colors.textPrimary
+                    }
+                  >
+                    {msg.content}
+                  </Text>
+                </View>
+              ))}
+              <Text variant="caption" color={theme.colors.textMuted}>
+                {formatMessageTime(group.date)}
+              </Text>
+            </View>
+          );
+        }}
+        ListFooterComponent={
+          otherTyping.length > 0 ? (
+            <Text variant="caption" color={theme.colors.textMuted}>
+              {otherTyping[0].name}
+              {otherTyping.length > 1 ? ` +${otherTyping.length - 1}` : ''}{' '}
+              typing…
+            </Text>
+          ) : undefined
+        }
+      />
+
+      {sendError ? (
+        <Text variant="caption" color="#b91c1c" accessibilityRole="alert">
+          {sendError}
+        </Text>
+      ) : null}
+
+      <View style={styles.composer}>
+        <TextInput
+          accessibilityLabel="Message"
+          value={input}
+          onChangeText={onChangeText}
+          placeholder="Type a message..."
+          placeholderTextColor={theme.colors.textMuted}
+          multiline
+          style={styles.input}
+          editable={!sending}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Send message"
+          disabled={!input.trim() || sending}
+          onPress={() => void sendMessage()}
+          style={({ pressed }) => [
+            styles.send,
+            (!input.trim() || sending) && styles.sendDisabled,
+            pressed && styles.sendPressed,
+          ]}
+        >
+          <Text variant="button" color={theme.colors.ink[950]}>
+            Send
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    paddingHorizontal: theme.spacing.lg,
+    paddingBottom: theme.spacing.lg,
+    gap: theme.spacing.sm,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingTop: theme.spacing.lg,
+  },
+  list: {
+    flexGrow: 1,
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm,
+  },
+  empty: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: theme.spacing['4xl'],
+  },
+  group: {
+    gap: theme.spacing.xs,
+    maxWidth: '85%',
+  },
+  groupOwn: {
+    alignSelf: 'flex-end',
+    alignItems: 'flex-end',
+  },
+  groupOther: {
+    alignSelf: 'flex-start',
+    alignItems: 'flex-start',
+  },
+  bubble: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.lg,
+  },
+  bubbleOwn: {
+    backgroundColor: theme.colors.sand[400],
+    borderBottomRightRadius: theme.radii.sm,
+  },
+  bubbleOther: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderBottomLeftRadius: theme.radii.sm,
+  },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: theme.spacing.sm,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radii.lg,
+    padding: theme.spacing.sm,
+  },
+  input: {
+    ...theme.typography.bodySmall,
+    flex: 1,
+    maxHeight: 120,
+    color: theme.colors.textPrimary,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm,
+  },
+  send: {
+    minHeight: 40,
+    paddingHorizontal: theme.spacing.lg,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.sand[400],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sendDisabled: {
+    opacity: 0.4,
+  },
+  sendPressed: {
+    opacity: 0.9,
+  },
+});

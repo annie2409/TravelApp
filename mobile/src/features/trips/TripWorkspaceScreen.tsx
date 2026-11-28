@@ -9,10 +9,17 @@ import { useRouter } from 'expo-router';
 
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/ui/Text';
+import { ChatPanel } from '@/features/chat/ChatPanel';
+import { PresenceBar } from '@/features/chat/PresenceBar';
+import { TripCommentUnread } from '@/features/comments/TripCommentUnread';
+import { useAuthStore } from '@/features/auth/authStore';
 import { ItineraryPanel } from '@/features/itinerary/ItineraryPanel';
 import { formatTripDates } from '@/features/trips/formatTripDates';
+import { VotingPanel } from '@/features/voting/VotingPanel';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { tripsApi } from '@/lib/api/trips';
+import { useCollabStore } from '@/lib/realtime/collabStore';
+import { useTripRealtime } from '@/lib/realtime/useTripRealtime';
 import type { Trip } from '@/types/trip';
 import { theme } from '@/theme/tokens';
 
@@ -21,8 +28,8 @@ type Tab = 'itinerary' | 'map' | 'voting' | 'chat';
 const TABS: { id: Tab; label: string; ready: boolean }[] = [
   { id: 'itinerary', label: 'Itinerary', ready: true },
   { id: 'map', label: 'Map', ready: false },
-  { id: 'voting', label: 'Voting', ready: false },
-  { id: 'chat', label: 'Chat', ready: false },
+  { id: 'voting', label: 'Voting', ready: true },
+  { id: 'chat', label: 'Chat', ready: true },
 ];
 
 type TripWorkspaceScreenProps = {
@@ -31,10 +38,14 @@ type TripWorkspaceScreenProps = {
 
 export function TripWorkspaceScreen({ tripId }: TripWorkspaceScreenProps) {
   const router = useRouter();
+  const user = useAuthStore((s) => s.user);
+  const onlineUsers = useCollabStore((s) => s.onlineUsers);
   const [trip, setTrip] = useState<Trip | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('itinerary');
+
+  useTripRealtime(tripId);
 
   const loadTrip = useCallback(async () => {
     try {
@@ -87,73 +98,83 @@ export function TripWorkspaceScreen({ tripId }: TripWorkspaceScreenProps) {
   const dates = formatTripDates(trip.startDate, trip.endDate);
 
   return (
-    <Screen inset={false}>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.replace('/dashboard')}
-          hitSlop={8}
-        >
-          <Text variant="caption" color={theme.colors.sand[300]}>
-            ← Trips
-          </Text>
-        </Pressable>
-        <Text variant="heading" style={styles.tripName}>
-          {trip.name}
-        </Text>
-        {trip.destination ? (
-          <Text variant="caption" color={theme.colors.textSecondary}>
-            {trip.destination}
-          </Text>
-        ) : null}
-        {dates ? (
-          <Text variant="caption" color={theme.colors.textMuted}>
-            {dates}
-          </Text>
-        ) : null}
-        <Text variant="caption" color={theme.colors.textMuted}>
-          Invite · {trip.inviteCode}
-        </Text>
-      </View>
-
-      <View style={styles.tabs}>
-        {TABS.map((t) => (
+    <TripCommentUnread tripId={tripId}>
+      <Screen inset={false}>
+        <View style={styles.header}>
           <Pressable
-            key={t.id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: tab === t.id }}
-            onPress={() => setTab(t.id)}
-            style={[styles.tab, tab === t.id && styles.tabActive]}
+            accessibilityRole="button"
+            onPress={() => router.replace('/dashboard')}
+            hitSlop={8}
           >
-            <Text
-              variant="caption"
-              color={
-                tab === t.id
-                  ? theme.colors.textPrimary
-                  : theme.colors.textMuted
-              }
-            >
-              {t.label}
+            <Text variant="caption" color={theme.colors.sand[300]}>
+              ← Trips
             </Text>
           </Pressable>
-        ))}
-      </View>
-
-      <View style={styles.body}>
-        {tab === 'itinerary' ? (
-          <ItineraryPanel tripId={tripId} />
-        ) : (
-          <View style={styles.placeholder}>
-            <Text variant="subheading" color={theme.colors.textSecondary}>
-              {TABS.find((t) => t.id === tab)?.label} coming soon
+          <Text variant="heading" style={styles.tripName}>
+            {trip.name}
+          </Text>
+          {trip.destination ? (
+            <Text variant="caption" color={theme.colors.textSecondary}>
+              {trip.destination}
             </Text>
+          ) : null}
+          {dates ? (
             <Text variant="caption" color={theme.colors.textMuted}>
-              Owned by a parallel mobile workstream — itinerary is ready here.
+              {dates}
             </Text>
-          </View>
-        )}
-      </View>
-    </Screen>
+          ) : null}
+          <Text variant="caption" color={theme.colors.textMuted}>
+            Invite · {trip.inviteCode}
+          </Text>
+        </View>
+
+        {user ? (
+          <PresenceBar users={onlineUsers} currentUserId={user.id} />
+        ) : null}
+
+        <View style={styles.tabs}>
+          {TABS.map((t) => (
+            <Pressable
+              key={t.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === t.id }}
+              onPress={() => setTab(t.id)}
+              style={[styles.tab, tab === t.id && styles.tabActive]}
+            >
+              <Text
+                variant="caption"
+                color={
+                  tab === t.id
+                    ? theme.colors.textPrimary
+                    : theme.colors.textMuted
+                }
+              >
+                {t.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <View style={styles.body}>
+          {tab === 'itinerary' ? (
+            <ItineraryPanel tripId={tripId} />
+          ) : tab === 'voting' ? (
+            <VotingPanel tripId={tripId} />
+          ) : tab === 'chat' ? (
+            <ChatPanel tripId={tripId} />
+          ) : (
+            <View style={styles.placeholder}>
+              <Text variant="subheading" color={theme.colors.textSecondary}>
+                {TABS.find((t) => t.id === tab)?.label} coming soon
+              </Text>
+              <Text variant="caption" color={theme.colors.textMuted}>
+                Owned by a parallel mobile workstream.
+              </Text>
+            </View>
+          )}
+        </View>
+      </Screen>
+    </TripCommentUnread>
   );
 }
 
