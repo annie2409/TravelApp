@@ -10,12 +10,29 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useAuthStore } from '@/features/auth/authStore';
+import { extractInviteCode } from '@/features/trips/pendingInvite';
 import { useAppFonts } from '@/theme/fonts';
 import { theme } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Splash may already be hidden in Expo Go / web.
 });
+
+function parseJoinCode(url: string): string | null {
+  try {
+    const parsed = Linking.parse(url);
+    const path = parsed.path ?? '';
+    if (path.includes('join/')) {
+      return extractInviteCode(path.startsWith('/') ? path : `/${path}`);
+    }
+    if (url.includes('join/')) {
+      return extractInviteCode(url);
+    }
+  } catch {
+    // ignore malformed URLs
+  }
+  return null;
+}
 
 function AuthGate({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -31,22 +48,34 @@ function AuthGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const handleUrl = (url: string | null) => {
-      if (!url || !url.includes('login/callback')) return;
-      void finishAuthUrl(url).catch(() => undefined);
+      if (!url) return;
+
+      if (url.includes('login/callback')) {
+        void finishAuthUrl(url).catch(() => undefined);
+        return;
+      }
+
+      const joinCode = parseJoinCode(url);
+      if (joinCode) {
+        router.push(`/join/${encodeURIComponent(joinCode)}`);
+      }
     };
 
     void Linking.getInitialURL().then(handleUrl);
     const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url));
     return () => sub.remove();
-  }, [finishAuthUrl]);
+  }, [finishAuthUrl, router]);
 
   useEffect(() => {
     if (isLoading) return;
-    const onLogin = segments[0] === 'login';
-    if (!user && !onLogin) {
+    const root = segments[0];
+    const onLogin = root === 'login';
+    const onJoin = root === 'join';
+
+    if (!user && !onLogin && !onJoin) {
       router.replace('/login');
     } else if (user && onLogin) {
-      router.replace('/');
+      router.replace('/dashboard');
     }
   }, [isLoading, router, segments, user]);
 

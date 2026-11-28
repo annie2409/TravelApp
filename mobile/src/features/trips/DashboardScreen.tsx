@@ -1,0 +1,273 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+
+import { BrandMark } from '@/components/brand/BrandMark';
+import { Screen } from '@/components/Screen';
+import { Button } from '@/components/ui/Button';
+import { Text } from '@/components/ui/Text';
+import { useAuthStore } from '@/features/auth/authStore';
+import { CreateTripModal } from '@/features/trips/CreateTripModal';
+import { JoinTripModal } from '@/features/trips/JoinTripModal';
+import {
+  clearPendingInvite,
+  readPendingInvite,
+} from '@/features/trips/pendingInvite';
+import { TripCard } from '@/features/trips/TripCard';
+import { getApiErrorMessage } from '@/lib/api/result';
+import { tripsApi } from '@/lib/api/trips';
+import type { Trip } from '@/types/trip';
+import { theme } from '@/theme/tokens';
+
+export function DashboardScreen() {
+  const router = useRouter();
+  const user = useAuthStore((s) => s.user);
+  const clearAuth = useAuthStore((s) => s.clearAuth);
+
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [showCreate, setShowCreate] = useState(false);
+  const [showJoin, setShowJoin] = useState(false);
+  const [error, setError] = useState('');
+
+  const fetchTrips = useCallback(async () => {
+    try {
+      const res = await tripsApi.list();
+      setTrips(res.data);
+      setError('');
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to load trips'));
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchTrips();
+  }, [fetchTrips]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const code = await readPendingInvite();
+      if (!code || cancelled) return;
+      await clearPendingInvite();
+      router.replace(`/join/${encodeURIComponent(code)}`);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  const handleDelete = (trip: Trip) => {
+    Alert.alert(
+      'Delete trip?',
+      'This permanently deletes itinerary items, messages, and suggestions.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              try {
+                await tripsApi.delete(trip.id);
+                setTrips((prev) => prev.filter((t) => t.id !== trip.id));
+              } catch {
+                Alert.alert(
+                  'Could not delete',
+                  'Only the trip owner can delete it.'
+                );
+              }
+            })();
+          },
+        },
+      ]
+    );
+  };
+
+  return (
+    <Screen inset={false}>
+      <View style={styles.nav}>
+        <BrandMark size="sm" />
+        <View style={styles.navActions}>
+          <Text variant="caption" color={theme.colors.textSecondary}>
+            {user?.name ?? 'Traveler'}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              void clearAuth();
+            }}
+          >
+            <Text variant="caption" color={theme.colors.sand[300]}>
+              Sign out
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={theme.colors.accent}
+            onRefresh={() => {
+              setRefreshing(true);
+              void fetchTrips();
+            }}
+          />
+        }
+      >
+        <View style={styles.header}>
+          <View style={styles.headerText}>
+            <Text variant="title">Your Trips</Text>
+            <Text variant="caption" color={theme.colors.textMuted}>
+              {trips.length} {trips.length === 1 ? 'trip' : 'trips'} planned
+            </Text>
+          </View>
+          <View style={styles.headerButtons}>
+            <Button
+              label="Join"
+              variant="ghost"
+              onPress={() => setShowJoin(true)}
+              style={styles.headerBtn}
+            />
+            <Button
+              label="New Trip"
+              onPress={() => setShowCreate(true)}
+              style={styles.headerBtn}
+            />
+          </View>
+        </View>
+
+        {error ? (
+          <Text variant="caption" color="#dc2626" style={styles.error}>
+            {error}
+          </Text>
+        ) : null}
+
+        {loading ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={theme.colors.accent} size="large" />
+          </View>
+        ) : trips.length === 0 ? (
+          <View style={styles.empty}>
+            <Text variant="subheading" color={theme.colors.textSecondary}>
+              No trips yet
+            </Text>
+            <Text
+              variant="caption"
+              color={theme.colors.textMuted}
+              style={styles.emptyHint}
+            >
+              Create your first trip or join one with an invite link
+            </Text>
+            <Button
+              label="Plan your first trip"
+              onPress={() => setShowCreate(true)}
+            />
+          </View>
+        ) : (
+          <View style={styles.list}>
+            {trips.map((trip) => (
+              <TripCard
+                key={trip.id}
+                trip={trip}
+                isOwner={trip.ownerId === user?.id}
+                onPress={() => router.push(`/trip/${trip.id}`)}
+                onDelete={() => handleDelete(trip)}
+              />
+            ))}
+          </View>
+        )}
+      </ScrollView>
+
+      <CreateTripModal
+        visible={showCreate}
+        onClose={() => setShowCreate(false)}
+        onCreate={(trip) => {
+          setShowCreate(false);
+          setTrips((prev) => [trip, ...prev]);
+          router.push(`/trip/${trip.id}`);
+        }}
+      />
+      <JoinTripModal
+        visible={showJoin}
+        onClose={() => setShowJoin(false)}
+        onJoined={(tripId) => {
+          setShowJoin(false);
+          router.push(`/trip/${tripId}`);
+        }}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  nav: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: theme.spacing['2xl'],
+    paddingVertical: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+    backgroundColor: theme.colors.background,
+  },
+  navActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.lg,
+  },
+  content: {
+    paddingHorizontal: theme.spacing['2xl'],
+    paddingVertical: theme.spacing.xl,
+    gap: theme.spacing.lg,
+    flexGrow: 1,
+  },
+  header: {
+    gap: theme.spacing.lg,
+    marginBottom: theme.spacing.sm,
+  },
+  headerText: {
+    gap: theme.spacing.xs,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+  },
+  headerBtn: {
+    flexGrow: 0,
+  },
+  error: {
+    marginBottom: theme.spacing.sm,
+  },
+  center: {
+    paddingVertical: theme.spacing['4xl'],
+    alignItems: 'center',
+  },
+  empty: {
+    alignItems: 'center',
+    paddingVertical: theme.spacing['4xl'],
+    gap: theme.spacing.md,
+  },
+  emptyHint: {
+    textAlign: 'center',
+    marginBottom: theme.spacing.sm,
+  },
+  list: {
+    gap: theme.spacing.md,
+  },
+});
