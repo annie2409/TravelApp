@@ -81,6 +81,11 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** The numbered journal is the source of truth. The writer preserves authored entries or creates a record from the merged PR and its changed paths. The briefing reads the 20 most recent entries. Its contents depend on the journal, so committing the b…
 - **Edge cases** Rerunning the same merge reuses its existing record. If another PR lands during publication, the writer retries from the new main tip. Missing rationale is marked as undocumented.
 
+### [0031 — Mobile Maps Shell](../../change_log/0031-mobile-maps-shell.md)
+
+- **Summary** Adds a read-only native trip map shell: category pins, sequence polyline, and a tappable stop list. Stub trip id `demo` supplies sample Tokyo pins until WS-Trips wires real itinerary rows.
+- **Why** Web already ships an interactive trip map; mobile beta needs the same pins + sequence surface on-device (parity gap P1).
+
 ### [0019 — Use advisory npm audit for frontend dependencies](../../change_log/0019-frontend-dependency-audit.md)
 
 - **Summary** Frontend CI runs `npm audit --audit-level=high` on pull requests and pushes to main. Findings appear in the job log and allow the workflow to continue. The frontend Trivy filesystem scan and its SARIF upload have been removed.
@@ -114,8 +119,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Activity creation, editing, and place details now request the timezone offset required by Google's opening-status calculation. Missing status is displayed as “Current status unavailable” instead of incorrectly showing “Closed”.
 - **Why** Google's isOpen() can return undefined when required data is missing. Boolean coercion previously converted that unknown result into a false closed status.
-
-### [0011 — Trip date validation](../../change_log/0011-trip-date-validation.md)
-
-- **Summary** New Trip requires the end date to be strictly after the start date when both are provided, regardless of entry order. Invalid or equal dates show an accessible inline alert and cannot be submitted.
-- **Why** Prevent accidental reversed trip ranges and guide users while entering dates.

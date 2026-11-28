@@ -38,6 +38,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0028](./0028-mobile-eas-ci-store-packaging.md) | 2026-11-28 | Mobile EAS, CI, and store packaging | infra |
 | [0029](./0029-mobile-trips-dashboard.md) | 2026-11-28 | Mobile Trips Dashboard | feat |
 | [0030](./0030-mobile-places-library.md) | 2026-11-28 | Mobile Places Library | feat |
+| [0031](./0031-mobile-maps-shell.md) | 2026-11-28 | Mobile Maps Shell | feat |
 
 ---
 
