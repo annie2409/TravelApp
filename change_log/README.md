@@ -33,6 +33,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0023](./0023-single-staging-release.md) | 2026-11-28 | Single staging release pipeline and Express retirement | breaking |
 | [0024](./0024-verify-staging-function-baseline.md) | 2026-11-28 | Recognize the verified SQL Editor migration baseline | fix |
 | [0025](./0025-mobile-scaffold.md) | 2026-11-28 | Mobile Scaffold | feat / infra |
+| [0026](./0026-feat-mobile-align-expo-theme-ui-with-web-brand.md) | 2026-11-28 | feat(mobile): align Expo theme/UI with web brand | feat |
 
 ---
 

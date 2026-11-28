@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0026 — feat(mobile): align Expo theme/UI with web brand](../../change_log/0026-feat-mobile-align-expo-theme-ui-with-web-brand.md)
+
+- **Summary** Aligns the Expo mobile shell with WanderSync’s existing web visual system (sage/sand/ink tokens, Clash Display + Satoshi, shared brand/UI primitives).
+- **Why** Undocumented in the PR.
+- **Architecture decisions** Undocumented in the PR.
+- **Edge cases** Undocumented in the PR.
+
 ### [0025 — Mobile Scaffold](../../change_log/0025-mobile-scaffold.md)
 
 - **Summary** Added the first WanderSync mobile package as an Expo-managed React Native app. The scaffold establishes routing, theme tokens, root scripts, and a lightweight foundation verification command.
@@ -104,8 +111,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Replaced the short, stale §5.6 stub in `Architecture.md` (which still described the pre-uplift, monolithic pipeline) with a system-level **vision** of the ideal CI/CD pipeline: a 12-step Mermaid diagram and a per-step purpose table covering trigge…
 - **Why** The old §5.6 listed only three workflow files and seven generic best practices — it predated the CI/CD uplift (`change_log/0006`) and made no mention of CodeQL, Dependency Review, Trivy, the integration-test split, the immutable release path, smok…
-
-### [0006 — CI/CD uplift: split test stages, security scans, immutable releases, CI_CD.md](../../change_log/0006-cicd-uplift.md)
-
-- **Summary** Replaced the monolithic CI jobs with a properly staged pipeline for both stacks, added supply-chain scanning workflows (CodeQL + Dependency Review + Trivy), introduced a tag-driven immutable release workflow, hardened the deploy workflow with smok…
-- **Why** The previous CI ran every check in one job, so a 5-second lint failure took 3 minutes to surface; coverage from unit and integration runs was conflated; and there was no SAST, no PR-time supply-chain check, and no immutable release path. Productio…
