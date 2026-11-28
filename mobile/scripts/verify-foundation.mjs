@@ -129,5 +129,29 @@ assert(
   fs.existsSync(path.join(root, 'src/features/itinerary/ItineraryPanel.tsx')),
   'Itinerary panel is required.'
 );
+assert(
+  fs.existsSync(path.join(root, 'src/lib/api/places.ts')),
+  'Places API client is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/lib/placeParser.ts')),
+  'Google Maps URL place parser is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/features/places/PlacesScreen.tsx')),
+  'Places list screen is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/features/places/PlaceDetailScreen.tsx')),
+  'Place detail screen is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/app/places/index.tsx')),
+  'Expo Router /places route is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/app/places/[id].tsx')),
+  'Expo Router /places/[id] route is required.'
+);
 
 console.log('Mobile foundation contract verified.');

@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 
 import { BrandMark } from '@/components/brand/BrandMark';
 import { Screen } from '@/components/Screen';
@@ -10,12 +11,14 @@ import { theme } from '@/theme/tokens';
 
 const betaMilestones = [
   'Supabase auth shell',
+  'Places library',
   'Trips dashboard',
   'Trip workspace',
   'Realtime + offline read',
 ] as const;
 
 export function HomeScreen() {
+  const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const clearAuth = useAuthStore((s) => s.clearAuth);
 
@@ -32,6 +35,12 @@ export function HomeScreen() {
         </Text>
       </View>
 
+      <Button
+        label="Saved places"
+        onPress={() => router.push('/places')}
+        style={styles.placesCta}
+      />
+
       <Card style={styles.card}>
         <Text variant="subheading" style={styles.cardTitle}>
           First beta path
@@ -41,19 +50,19 @@ export function HomeScreen() {
             <View
               style={[
                 styles.dot,
-                index === 0 ? styles.dotDone : null,
+                index <= 1 ? styles.dotDone : null,
               ]}
             />
             <Text
               variant="body"
               color={
-                index === 0
+                index <= 1
                   ? theme.colors.textPrimary
                   : theme.colors.textSecondary
               }
             >
               {milestone}
-              {index === 0 ? ' ✓' : ''}
+              {index <= 1 ? ' ✓' : ''}
             </Text>
           </View>
         ))}
@@ -80,6 +89,9 @@ const styles = StyleSheet.create({
   },
   headline: {
     marginTop: theme.spacing.sm,
+  },
+  placesCta: {
+    marginBottom: theme.spacing['2xl'],
   },
   card: {
     gap: theme.spacing.md,
