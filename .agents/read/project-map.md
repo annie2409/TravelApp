@@ -8,9 +8,9 @@ WanderSync is a TypeScript monorepo for collaborative travel planning.
 
 | Area | Stack | Primary paths |
 |---|---|---|
-| Backend | Node.js, Express, Prisma, PostgreSQL, Socket.io | `backend/src/`, `backend/prisma/` |
-| Frontend | Next.js 14 App Router, React 18, Zustand, Tailwind | `frontend/src/` |
-| Realtime | Socket.io rooms and JWT auth | `backend/src/socket/index.ts`, `frontend/src/lib/socket.ts`, `frontend/src/hooks/useSocket.ts` |
+| Hosted backend | Supabase Auth, PostgreSQL APIs/RPCs and private Realtime channels | `supabase/`, `frontend/src/lib/supabase*.ts` |
+| Frontend | Next.js App Router, React, Zustand, Tailwind. Firebase App Hosting builds from `frontend/`. | `frontend/src/`, `frontend/apphosting.yaml`, [rollout runbook](../../CI_CD.md#firebase-app-hosting) |
+| Legacy backend | Node.js, Express, Prisma, PostgreSQL and Socket.io rooms | `backend/src/`, `backend/prisma/`, `frontend/src/hooks/useSocket.ts` |
 | Docs and process | Markdown plus GitHub Actions | `AGENTS.md`, `Architecture.md`, `PRODUCT_SPEC.md`, `CI_CD.md`, `change_log/` |
 | Agent harness | Repo-local context, principles, checks | `.agents/read/`, `docs/agent-harness/`, `scripts/` |
 

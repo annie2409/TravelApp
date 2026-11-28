@@ -79,6 +79,9 @@ flowchart LR
 | `.github/workflows/release.yml` | Tag push `v*.*.*` (after verifying the tag is on `main`) | Publish immutable images to GHCR | n/a (tag-only) |
 | `.github/workflows/deploy.yml` | `workflow_dispatch` (manual, environment-protected) | Deploy a chosen image to a chosen environment with smoke test + rollback hook | Manual approval required for `production` |
 
+Firebase App Hosting builds the frontend independently of the container workflows.
+Each configured backend follows its own GitHub branch. See the [frontend rollout runbook](#firebase-app-hosting).
+
 ---
 
 ### Recording merged PRs
@@ -264,7 +267,7 @@ We pin GitHub Actions to **major version tags** (`@v4`) for ergonomics. This tra
 1. Open a PR. CodeQL runs automatically. Changes to backend or frontend files also trigger the corresponding service workflow.
 2. Get all required checks green and an approving review.
 3. Squash-merge to `main`.
-4. (No automatic deploy — see next.)
+4. Check the rollout in App Hosting for any backend connected to that branch.
 
 ### "I want to release a version"
 1. Pull latest `main`.
@@ -272,7 +275,22 @@ We pin GitHub Actions to **major version tags** (`@v4`) for ergonomics. This tra
 3. `release.yml` runs, verifies the tag is on `main`, builds and pushes both images to GHCR.
 4. Job output contains the image digest. Copy it for audit.
 
-### "I want to deploy to staging / production"
+### Firebase App Hosting
+
+Use a dedicated billing-enabled Firebase project for each environment. In App Hosting, connect `annie2409/TravelApp`, select `frontend` as the application root, and select Node.js 22 to match `frontend/package.json`. Choose `staging` for the stable test site and enable automatic rollouts on that branch. When ready to cut over production, connect `main` in the production project and verify its assigned domain before moving custom-domain traffic. The Firebase dashboard shows the assigned URL for each backend. [Firebase environment setup](https://firebase.google.com/docs/app-hosting/multiple-environments).
+
+`frontend/apphosting.yaml` selects Supabase and allows zero to two runtime instances. Create the following Secret Manager entries in the target project. Once the App Hosting backend exists, grant it access to both entries using `firebase apphosting:secrets:grantaccess`. If the first rollout started before the grants were in place, rerun it after granting access. Next.js embeds these public values in the browser bundle during the build. Redeploy after changing them. [App Hosting configuration](https://firebase.google.com/docs/app-hosting/configure).
+
+| Build variable | Value |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | HTTPS project URL for this environment. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Matching browser publishable key or legacy `anon` key. A service-role key grants privileged access and must remain server-side. |
+
+Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in App Hosting for Google sign-in and `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` for maps. Add the staging site's exact origin to the OAuth client's authorized JavaScript origins, permit that origin in the Maps key's website restrictions, and add its `/login/verify` URL to Supabase Auth's allowed redirect URLs. Preserve the production Site URL when sharing a Supabase project. [Supabase configuration](./supabase/README.md).
+
+For each staging rollout, compare the commit SHA in the App Hosting dashboard with the commit pushed to `staging`. Open the assigned HTTPS URL, load `/login`, and check the rendered sign-in form. An email-link flow also needs to return to the same staging origin. Staging uses live trip data when both deployments use the same Supabase credentials. Use a dedicated test trip for write checks. If a rollout fails after taking traffic, restore the previous successful build from the backend's rollout history. [Rollouts and rollback](https://firebase.google.com/docs/app-hosting/rollouts).
+
+### Manual container release
 1. *Actions → Deploy → Run workflow*.
 2. Select `environment` and `service`. Production runs require named reviewer approval.
 3. After deploy, the placeholder smoke test runs. If it fails, follow the rollback note.

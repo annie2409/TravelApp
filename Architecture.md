@@ -1,7 +1,7 @@
 # Architecture
 
 > Authoritative architecture document for **WanderSync** (real-time collaborative travel planning).
-> Stack: **Next.js 14 (App Router) + Node.js/Express + Prisma + PostgreSQL + Socket.io**.
+> The Next.js frontend supports Supabase and the legacy Express, Prisma, PostgreSQL and Socket.io backend.
 >
 > This document covers (1) the actual codebase architecture, (2) deep-research reference
 > architectures for **Node.js backends** and **React Native** apps. The frontend in this
@@ -36,7 +36,7 @@
 │       ├── services/         # Business logic (notifications, ...)
 │       ├── socket/           # Socket.io server + handlers
 │       └── index.ts          # App composition + bootstrap
-├── frontend/                 # Next.js 14 App Router
+├── frontend/                 # Next.js App Router
 │   └── src/
 │       ├── app/              # Routes (App Router): /, /login, /dashboard, /trip/[id], /join/[code]
 │       ├── components/       # Feature-scoped components (chat, itinerary, map, ui, voting)
@@ -418,12 +418,18 @@ Status legend: ✅ implemented · 🟡 partial · ⏳ planned (see [`CI_CD.md` �
 
 ## 7. Deployment Topology
 
-### Supabase deployment option (2026-10)
+### Firebase App Hosting and Supabase
 
-With `NEXT_PUBLIC_BACKEND=supabase`, Vercel hosts the existing Next.js UI and the
-browser uses Supabase Auth, PostgREST, transactional PostgreSQL RPCs, and private
-Realtime channels. Express and Socket.io are not required in this mode. The
-legacy deployment remains selectable while the hosted migration is verified.
+Firebase App Hosting builds the Next.js application from `frontend/` and serves
+it on a backend-specific HTTPS origin. The staging backend tracks `staging`.
+A production backend can follow `main` in a separate Firebase project. Each
+frontend build selects its Supabase project through its build-time settings.
+With the live Supabase project selected, staging writes affect real trip data.
+See the [frontend rollout runbook](./CI_CD.md#firebase-app-hosting).
+
+With `NEXT_PUBLIC_BACKEND=supabase`, the browser uses Supabase Auth, PostgREST,
+transactional PostgreSQL RPCs and private Realtime channels. It does not need a
+separate Express or Socket.io server.
 
 The integration lives in `frontend/src/lib/supabase.ts`, `supabaseApi.ts`, and
 `supabaseRealtime.ts`. Auth sessions refresh through the Supabase SDK; legacy
@@ -439,6 +445,8 @@ SQL migrations, authorization tests, data-import cautions, and hosted Auth,
 Realtime, and Vercel configuration steps are documented in
 [`supabase/README.md`](./supabase/README.md). Creating a project does not copy the
 old Cloud SQL data; import and production cutover are separate rollout steps.
+
+### Legacy Express deployment
 
 ```
 ┌────────────┐        ┌──────────────┐        ┌──────────────┐

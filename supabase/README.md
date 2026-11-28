@@ -26,7 +26,8 @@ The applied SQL is available in the project's SQL Editor at saved query
 
 The frontend can run entirely against Supabase Auth, PostgREST, PostgreSQL RPCs,
 and private Realtime channels. No Express/Socket.io host or Edge Function is
-required in this mode. Vercel continues hosting Next.js.
+required in this mode. For the Firebase frontend's build settings and callback
+registration, see the [App Hosting runbook](../CI_CD.md#firebase-app-hosting).
 
 ## Rollout
 

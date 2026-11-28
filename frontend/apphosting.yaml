@@ -1,0 +1,14 @@
+runConfig:
+  minInstances: 0
+  maxInstances: 2
+
+env:
+  - variable: NEXT_PUBLIC_BACKEND
+    value: supabase
+    availability: [BUILD]
+  - variable: NEXT_PUBLIC_SUPABASE_URL
+    secret: NEXT_PUBLIC_SUPABASE_URL
+    availability: [BUILD]
+  - variable: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    secret: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    availability: [BUILD]

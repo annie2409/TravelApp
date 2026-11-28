@@ -28,6 +28,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0018](./0018-retire-dependency-review.md) | 2026-11-28 | Retire unsupported GitHub Dependency Review | infra |
 | [0019](./0019-frontend-dependency-audit.md) | 2026-11-28 | Use advisory npm audit for frontend dependencies | infra |
 | [0020](./0020-merged-pr-changelog.md) | 2026-11-28 | Record merged PRs and generate context from the journal | infra |
+| [0021](./0021-firebase-app-hosting.md) | 2026-11-28 | Firebase App Hosting for the Next.js frontend | infra |
 
 ---
 

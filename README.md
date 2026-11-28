@@ -1,6 +1,6 @@
 # WanderSync — Collaborative Travel Planning App
 
-A real-time collaborative travel planning web app built with Next.js, Node.js/Express, PostgreSQL, Prisma, and Socket.io.
+A real-time collaborative travel planning web app built with Next.js. The hosted frontend uses Supabase for authentication, database access and realtime updates. The repository also includes the legacy Express and Socket.io server. [Firebase staging and production setup](./CI_CD.md#firebase-app-hosting).
 
 ---
 
@@ -31,7 +31,7 @@ wandersync/
 │       └── socket/
 │           └── index.ts      # All real-time events
 │
-└── frontend/                 # Next.js 14 App Router
+└── frontend/                 # Next.js App Router
     └── src/
         ├── app/
         │   ├── login/page.tsx
@@ -92,7 +92,7 @@ wandersync/
 ## Setup: Manual (Recommended for Development)
 
 ### Prerequisites
-- Node.js 20+
+- Node.js 22.x for the frontend and Node.js 20.x for the legacy backend
 - PostgreSQL 14+ running locally
 - A Google Maps API key with **Maps JavaScript API**, **Places API**, and **Directions API** enabled
 
@@ -268,7 +268,7 @@ NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=AIza...
 
 ---
 
-## Production Checklist
+## Legacy Express deployment checklist
 
 - [ ] Set strong `JWT_SECRET` (32+ random chars)
 - [ ] Set `NODE_ENV=production`
