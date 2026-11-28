@@ -1,0 +1,46 @@
+import type { User } from '@/types/user';
+
+export type ItineraryItem = {
+  id: string;
+  tripId: string;
+  createdById: string;
+  title: string;
+  location?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  placeId?: string | null;
+  date?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  notes?: string | null;
+  order: number;
+  dayIndex: number;
+  category?: string | null;
+  budget?: number | null;
+  status?: string | null;
+  transportMode?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: User;
+};
+
+export type ItineraryItemInput = {
+  tripId?: string;
+  title: string;
+  location?: string;
+  date?: string;
+  startTime?: string;
+  endTime?: string;
+  notes?: string;
+  category?: string;
+  budget?: number;
+  status?: string;
+  dayIndex?: number;
+  order?: number;
+};
+
+export type ReorderEntry = {
+  id: string;
+  order: number;
+  dayIndex: number;
+};

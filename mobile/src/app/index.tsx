@@ -1,3 +1,6 @@
-import { HomeScreen } from '@/features/home/HomeScreen';
+import { Redirect } from 'expo-router';
 
-export default HomeScreen;
+/** Authenticated landing — trips dashboard (web `/dashboard` parity). */
+export default function Index() {
+  return <Redirect href="/dashboard" />;
+}

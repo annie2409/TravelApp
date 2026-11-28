@@ -101,5 +101,33 @@ assert(
   fs.existsSync(path.join(root, 'assets/icon.png')),
   'Branded app icon asset is required.'
 );
+assert(
+  fs.existsSync(path.join(root, 'src/features/trips/DashboardScreen.tsx')),
+  'Trips DashboardScreen is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/lib/api/trips.ts')),
+  'Trips API client is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/lib/api/itinerary.ts')),
+  'Itinerary API client is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/app/dashboard.tsx')),
+  'Expo Router /dashboard route is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/app/trip/[id]/index.tsx')),
+  'Expo Router /trip/[id] route is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/app/join/[code].tsx')),
+  'Expo Router /join/[code] route is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/features/itinerary/ItineraryPanel.tsx')),
+  'Itinerary panel is required.'
+);
 
 console.log('Mobile foundation contract verified.');

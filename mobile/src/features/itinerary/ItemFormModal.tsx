@@ -1,0 +1,291 @@
+import { useEffect, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+
+import { Button } from '@/components/ui/Button';
+import { Text } from '@/components/ui/Text';
+import { TextField } from '@/components/ui/TextField';
+import { getApiErrorMessage } from '@/lib/api/result';
+import { itineraryApi } from '@/lib/api/itinerary';
+import type { ItineraryItem } from '@/types/itinerary';
+import { theme } from '@/theme/tokens';
+
+type ItemFormModalProps = {
+  visible: boolean;
+  tripId: string;
+  dayIndex: number;
+  defaultOrder: number;
+  item?: ItineraryItem | null;
+  onClose: () => void;
+  onSaved: (item: ItineraryItem) => void;
+};
+
+const CATEGORIES = [
+  'Attraction',
+  'Food',
+  'Hotel',
+  'Shopping',
+  'Transport',
+  'Other',
+] as const;
+
+export function ItemFormModal({
+  visible,
+  tripId,
+  dayIndex,
+  defaultOrder,
+  item,
+  onClose,
+  onSaved,
+}: ItemFormModalProps) {
+  const editing = Boolean(item);
+  const [title, setTitle] = useState('');
+  const [location, setLocation] = useState('');
+  const [date, setDate] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [notes, setNotes] = useState('');
+  const [category, setCategory] = useState<string>('Attraction');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!visible) return;
+    setTitle(item?.title ?? '');
+    setLocation(item?.location ?? '');
+    setDate(item?.date ? item.date.slice(0, 10) : '');
+    setStartTime(item?.startTime ?? '');
+    setEndTime(item?.endTime ?? '');
+    setNotes(item?.notes ?? '');
+    setCategory(item?.category ?? 'Attraction');
+    setError('');
+    setLoading(false);
+  }, [visible, item]);
+
+  const handleClose = () => {
+    onClose();
+  };
+
+  const handleSubmit = async () => {
+    if (!title.trim()) {
+      setError('Title is required');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    const payload = {
+      title: title.trim(),
+      location: location.trim() || undefined,
+      date: date || undefined,
+      startTime: startTime || undefined,
+      endTime: endTime || undefined,
+      notes: notes.trim() || undefined,
+      category,
+      status: item?.status ?? 'Planned',
+      budget: item?.budget ?? 0,
+    };
+    try {
+      const res = editing && item
+        ? await itineraryApi.update(item.id, payload)
+        : await itineraryApi.create({
+            tripId,
+            dayIndex,
+            order: defaultOrder,
+            ...payload,
+          });
+      onSaved(res.data);
+      onClose();
+    } catch (err) {
+      setError(
+        getApiErrorMessage(
+          err,
+          editing ? 'Failed to update activity' : 'Failed to add activity'
+        )
+      );
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={handleClose}
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.backdrop}
+      >
+        <Pressable style={styles.dismiss} onPress={handleClose} />
+        <View style={styles.sheet}>
+          <Text variant="subheading" style={styles.title}>
+            {editing ? 'Edit Activity' : 'Add Activity'}
+          </Text>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.form}
+          >
+            <TextField
+              label="Title *"
+              placeholder="e.g. Visit Eiffel Tower"
+              value={title}
+              onChangeText={setTitle}
+              autoFocus
+            />
+            <TextField
+              label="Location"
+              placeholder="Address or place name"
+              value={location}
+              onChangeText={setLocation}
+            />
+            <TextField
+              label="Date (YYYY-MM-DD)"
+              placeholder="2025-07-01"
+              value={date}
+              onChangeText={setDate}
+              autoCapitalize="none"
+            />
+            <View style={styles.row}>
+              <View style={styles.half}>
+                <TextField
+                  label="Start (HH:mm)"
+                  placeholder="09:00"
+                  value={startTime}
+                  onChangeText={setStartTime}
+                  autoCapitalize="none"
+                />
+              </View>
+              <View style={styles.half}>
+                <TextField
+                  label="End (HH:mm)"
+                  placeholder="11:00"
+                  value={endTime}
+                  onChangeText={setEndTime}
+                  autoCapitalize="none"
+                />
+              </View>
+            </View>
+            <Text variant="label" color={theme.colors.textMuted}>
+              Category
+            </Text>
+            <View style={styles.categories}>
+              {CATEGORIES.map((c) => (
+                <Pressable
+                  key={c}
+                  onPress={() => setCategory(c)}
+                  style={[
+                    styles.chip,
+                    category === c && styles.chipActive,
+                  ]}
+                >
+                  <Text
+                    variant="caption"
+                    color={
+                      category === c
+                        ? theme.colors.onAccent
+                        : theme.colors.textSecondary
+                    }
+                  >
+                    {c}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <TextField
+              label="Notes"
+              placeholder="Optional"
+              value={notes}
+              onChangeText={setNotes}
+              multiline
+              style={styles.notes}
+            />
+            {error ? (
+              <Text variant="caption" color="#dc2626">
+                {error}
+              </Text>
+            ) : null}
+            <View style={styles.actions}>
+              <Button label="Cancel" variant="ghost" onPress={handleClose} />
+              <Button
+                label={editing ? 'Save' : 'Add Activity'}
+                loading={loading}
+                onPress={() => {
+                  void handleSubmit();
+                }}
+              />
+            </View>
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(44, 58, 55, 0.35)',
+  },
+  dismiss: {
+    flex: 1,
+  },
+  sheet: {
+    maxHeight: '90%',
+    backgroundColor: theme.colors.surface,
+    borderTopLeftRadius: theme.radii.xl,
+    borderTopRightRadius: theme.radii.xl,
+    paddingHorizontal: theme.spacing['2xl'],
+    paddingTop: theme.spacing['2xl'],
+    paddingBottom: theme.spacing['3xl'],
+  },
+  title: {
+    marginBottom: theme.spacing.lg,
+  },
+  form: {
+    gap: theme.spacing.lg,
+    paddingBottom: theme.spacing.xl,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: theme.spacing.md,
+  },
+  half: {
+    flex: 1,
+  },
+  categories: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.sm,
+  },
+  chip: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.background,
+  },
+  chipActive: {
+    backgroundColor: theme.colors.sand[400],
+    borderColor: theme.colors.sand[400],
+  },
+  notes: {
+    minHeight: 72,
+    textAlignVertical: 'top',
+  },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: theme.spacing.sm,
+  },
+});
