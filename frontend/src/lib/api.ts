@@ -1,5 +1,7 @@
 // src/lib/api.ts
 import axios from 'axios';
+import { usesSupabase } from './supabase';
+import { supabaseAuthApi, supabaseTripsApi, supabaseItineraryApi, supabaseChatApi, supabaseVotingApi, supabaseNotificationsApi, supabasePlacesApi, supabasePlaceNotesApi } from './supabaseApi';
 
 type ApiErrorBody = {
   error?: string | { message?: string }[];
@@ -60,7 +62,7 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
     return `Unable to reach backend server at ${resolveBaseUrl()}. Please verify backend status and Vercel NEXT_PUBLIC_API_URL settings.`;
   }
 
-  const responseData = error.response?.data as any;
+  const responseData = error.response?.data as ApiErrorBody & { message?: string; details?: string };
   const responseError = responseData?.error || responseData?.message;
   const responseDetails = responseData?.details;
 
@@ -86,7 +88,7 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
 }
 
 // --- Auth ---
-export const authApi = {
+export const authApi = usesSupabase() ? supabaseAuthApi : {
   googleLogin: (idToken: string) =>
     api.post('/api/auth/google', { idToken }),
   requestMagicLink: (email: string) =>
@@ -99,7 +101,7 @@ export const authApi = {
 };
 
 // --- Trips ---
-export const tripsApi = {
+export const tripsApi = usesSupabase() ? supabaseTripsApi : {
   list: () => api.get('/api/trips'),
   get: (id: string) => api.get(`/api/trips/${id}`),
   create: (data: unknown) => api.post('/api/trips', data),
@@ -110,7 +112,7 @@ export const tripsApi = {
 };
 
 // --- Itinerary ---
-export const itineraryApi = {
+export const itineraryApi = usesSupabase() ? supabaseItineraryApi : {
   list: (tripId: string) => api.get(`/api/itinerary/trip/${tripId}`),
   create: (data: unknown) => api.post('/api/itinerary', data),
   update: (id: string, data: unknown) => api.put(`/api/itinerary/${id}`, data),
@@ -120,7 +122,7 @@ export const itineraryApi = {
 };
 
 // --- Chat ---
-export const chatApi = {
+export const chatApi = usesSupabase() ? { messages: supabaseChatApi.list, send: supabaseChatApi.send } : {
   messages: (tripId: string, params?: { limit?: number; before?: string }) =>
     api.get(`/api/chat/trip/${tripId}`, { params }),
   send: (tripId: string, content: string) =>
@@ -128,7 +130,7 @@ export const chatApi = {
 };
 
 // --- Voting ---
-export const votingApi = {
+export const votingApi = usesSupabase() ? supabaseVotingApi : {
   list: (tripId: string) => api.get(`/api/voting/trip/${tripId}`),
   create: (data: unknown) => api.post('/api/voting', data),
   vote: (id: string, value: 1 | -1) => api.post(`/api/voting/${id}/vote`, { value }),
@@ -136,14 +138,14 @@ export const votingApi = {
 };
 
 // --- Notifications ---
-export const notificationsApi = {
+export const notificationsApi = usesSupabase() ? supabaseNotificationsApi : {
   list: () => api.get('/api/notifications'),
   readAll: () => api.put('/api/notifications/read-all'),
   read: (id: string) => api.put(`/api/notifications/${id}/read`),
 };
 
 // --- Places ---
-export const placesApi = {
+export const placesApi = usesSupabase() ? supabasePlacesApi : {
   list: (params?: { q?: string; tag?: string }) => api.get('/api/places', { params }),
   get: (id: string) => api.get(`/api/places/${id}`),
   create: (data: unknown) => api.post('/api/places', data),
@@ -152,7 +154,7 @@ export const placesApi = {
   delete: (id: string) => api.delete(`/api/places/${id}`),
 };
 
-export const placeNotesApi = {
+export const placeNotesApi = usesSupabase() ? supabasePlaceNotesApi : {
   list: (placeId: string) => api.get(`/api/places/${placeId}/notes`),
   create: (placeId: string, data: { body: string; sourceUrl?: string }) =>
     api.post(`/api/places/${placeId}/notes`, data),

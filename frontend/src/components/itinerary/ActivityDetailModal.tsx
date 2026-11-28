@@ -1,4 +1,5 @@
 'use client';
+import TripComments from '@/components/trip/TripComments';
 import { ItineraryItem } from '@/types';
 import Modal from '@/components/ui/Modal';
 import { format, addDays } from 'date-fns';
@@ -130,6 +131,8 @@ export default function ActivityDetailModal({
         </div>
 
         {/* Notes */}
+        <TripComments kind="activity" tripId={item.tripId} targetId={item.id} />
+
         {item.notes && (
           <div>
             <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Notes</h4>

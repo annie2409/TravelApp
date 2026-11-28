@@ -2,6 +2,7 @@
 // src/app/login/verify/page.tsx
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { usesSupabase } from '@/lib/supabase';
 import { authApi, getApiErrorMessage } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores/authStore';
 
@@ -14,7 +15,7 @@ function VerifyMagicLinkContent() {
 
   useEffect(() => {
     const token = searchParams.get('token');
-    if (!token) {
+    if (!token && !usesSupabase()) {
       setError('No verification token found. Please try logging in again.');
       setVerifying(false);
       return;
@@ -22,7 +23,7 @@ function VerifyMagicLinkContent() {
 
     const verifyToken = async () => {
       try {
-        const res = await authApi.verifyMagicLink(token);
+        const res = await authApi.verifyMagicLink(token || '');
         setAuth(res.data.user, res.data.token);
         router.push('/dashboard');
       } catch (err: unknown) {

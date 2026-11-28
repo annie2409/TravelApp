@@ -1,6 +1,7 @@
 'use client';
 // src/components/ui/CreateTripModal.tsx
 import { useState } from 'react';
+import { addDays, format, parseISO } from 'date-fns';
 import { tripsApi } from '@/lib/api';
 import { Trip } from '@/types';
 import Modal from './Modal';
@@ -21,9 +22,17 @@ export default function CreateTripModal({ onClose, onCreate }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const dateError = form.startDate && form.endDate && form.endDate <= form.startDate
+    ? 'End date must be after start date. Please choose a later end date or an earlier start date.'
+    : '';
+  const endMin = form.startDate ? format(addDays(parseISO(form.startDate), 1), 'yyyy-MM-dd') : undefined;
+  const startMax = form.endDate ? format(addDays(parseISO(form.endDate), -1), 'yyyy-MM-dd') : undefined;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) return setError('Trip name is required');
+    if (dateError) return;
+    setError('');
     setLoading(true);
     try {
       const res = await tripsApi.create(form);
@@ -62,19 +71,27 @@ export default function CreateTripModal({ onClose, onCreate }: Props) {
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="label">Start Date</label>
+            <label className="label" htmlFor="trip-start-date">Start Date</label>
             <input
               className="input"
               type="date"
+              id="trip-start-date"
+              max={startMax}
+              aria-invalid={Boolean(dateError)}
+              aria-describedby={dateError ? "trip-date-error" : undefined}
               value={form.startDate}
               onChange={e => setForm(f => ({ ...f, startDate: e.target.value }))}
             />
           </div>
           <div>
-            <label className="label">End Date</label>
+            <label className="label" htmlFor="trip-end-date">End Date</label>
             <input
               className="input"
               type="date"
+              id="trip-end-date"
+              min={endMin}
+              aria-invalid={Boolean(dateError)}
+              aria-describedby={dateError ? "trip-date-error" : undefined}
               value={form.endDate}
               onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))}
             />
@@ -92,6 +109,7 @@ export default function CreateTripModal({ onClose, onCreate }: Props) {
           />
         </div>
 
+        {dateError && <p id="trip-date-error" role="alert" className="text-sm text-red-400">{dateError}</p>}
         {error && <p className="text-sm text-red-400">{error}</p>}
 
         <div className="flex gap-2 justify-end pt-1">

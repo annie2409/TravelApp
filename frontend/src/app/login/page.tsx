@@ -17,8 +17,8 @@ type GoogleButtonOptions = {
 };
 
 type GoogleIdentityServices = {
-  accounts: {
-    id: {
+  accounts?: {
+    id?: {
       initialize: (config: {
         client_id: string;
         callback: (response: GoogleCredentialResponse) => void;
@@ -81,15 +81,17 @@ export default function LoginPage() {
   }, [router, setAuth]);
 
   const initializeGoogleButton = useCallback(() => {
-    if (!clientId || !window.google?.accounts.id || !googleButtonRef.current) return;
+    // Google Maps can populate window.google before the sign-in SDK loads.
+    const identity = window.google?.accounts?.id;
+    if (!clientId || !identity || !googleButtonRef.current) return;
 
     googleButtonRef.current.replaceChildren();
-    window.google.accounts.id.initialize({
+    identity.initialize({
       client_id: clientId,
       callback: handleGoogleSignIn,
       auto_select: false,
     });
-    window.google.accounts.id.renderButton(googleButtonRef.current, {
+    identity.renderButton(googleButtonRef.current, {
       theme: 'outline',
       size: 'large',
       width: 320,
@@ -101,7 +103,7 @@ export default function LoginPage() {
   useEffect(() => {
     if (!clientId) return;
 
-    if (window.google?.accounts.id) {
+    if (window.google?.accounts?.id) {
       initializeGoogleButton();
       return;
     }

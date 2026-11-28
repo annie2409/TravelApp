@@ -1,4 +1,5 @@
 'use client';
+import OpeningStatusBadge from '@/components/map/OpeningStatusBadge';
 import { useState, useEffect } from 'react';
 import Modal from '@/components/ui/Modal';
 
@@ -25,7 +26,7 @@ interface PlaceDetails {
   photos?: string[];
   reviews?: google.maps.places.PlaceReview[];
   openingHours?: {
-    isOpen: boolean;
+    isOpen?: boolean;
     weekdayText?: string[];
   };
 }
@@ -72,6 +73,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
               'photos',
               'reviews',
               'opening_hours',
+              'utc_offset_minutes',
             ],
           },
           (place, status) => {
@@ -97,9 +99,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
                 reviews: place.reviews,
                 openingHours: place.opening_hours
                   ? {
-                      isOpen: typeof place.opening_hours.isOpen === 'function' 
-                        ? !!place.opening_hours.isOpen() 
-                        : !!place.opening_hours.open_now,
+                      isOpen: place.opening_hours.isOpen?.(),
                       weekdayText: place.opening_hours.weekday_text,
                     }
                   : undefined,
@@ -297,13 +297,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Opening Hours</h4>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                  details.openingHours.isOpen 
-                    ? 'bg-green-50 text-green-700 border border-green-200' 
-                    : 'bg-red-50 text-red-700 border border-red-200'
-                }`}>
-                  {details.openingHours.isOpen ? 'Open Now' : 'Closed'}
-                </span>
+                <OpeningStatusBadge isOpen={details.openingHours.isOpen} />
               </div>
               {details.openingHours.weekdayText && (
                 <div className="bg-[var(--bg-card)] rounded-xl p-3 border border-[var(--border)] space-y-1 text-xs text-[var(--text-secondary)]">

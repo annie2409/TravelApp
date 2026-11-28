@@ -1,4 +1,5 @@
 'use client';
+import TripComments from '@/components/trip/TripComments';
 import React, { useState, useMemo, useEffect } from 'react';
 import { format, addDays } from 'date-fns';
 import { ItineraryItem, Trip } from '@/types';
@@ -335,6 +336,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                                 <span className="text-[10px] text-[var(--text-muted)]">Added by {item.createdBy.name || 'Unknown'}</span>
                               </div>
                             )}
+                            <TripComments kind="activity" tripId={trip.id} targetId={item.id} />
                           </div>
 
                           {/* Hover action menu */}

@@ -352,7 +352,7 @@ flowchart LR
     DEV([Commit / PR]) --> S1[1. Lint + Typecheck]
     S1 --> S2[2. Unit Tests]
     S1 --> S6[6. SAST<br/>CodeQL]
-    S1 --> S7[7. SCA<br/>Dep-Review · audit · Trivy]
+    S1 --> S7[7. SCA<br/>npm audit · Trivy]
     S2 --> S3[3. Integration Tests<br/>Postgres service]
     S3 --> S4[4. Build]
     S4 --> S5[5. Container Build]
@@ -378,7 +378,7 @@ Status legend: ✅ implemented · 🟡 partial · ⏳ planned (see [`CI_CD.md` �
 | 4 | **Build** | Produce reproducible artifacts (`tsc → dist`, `next build`); fails on syntax/type drift not caught earlier. | After tests | Blocks container build | ✅ | tsc, Next.js |
 | 5 | **Container Build** | Validate the production Dockerfile and warm the GHA layer cache; **no push on PR** to keep PR runs side-effect-free. | After build | Blocks PR merge | ✅ | `docker/build-push-action` |
 | 6 | **SAST** | Find injection / unsafe-deserialization / taint flows in source. SARIF results land in *Security → Code scanning*. | PR + push + weekly cron | Blocks PR | ✅ | CodeQL `security-extended` |
-| 7 | **SCA** | Catch CVEs and disallowed licences in third-party deps; PR-time diff check + lockfile + filesystem scan. | PR + push | PR = warn / `main` = block | ✅ | Dependency Review, `npm audit`, Trivy |
+| 7 | **SCA** | Scan service dependencies and files for known vulnerabilities. | Service PRs and pushes to main | npm audit is advisory. Trivy fails on main for fixable HIGH or CRITICAL findings. | ✅ | `npm audit`, Trivy |
 | 8 | **Release** | Cut an immutable, versioned artifact: tag pushes verify ancestry on `main`, then publish `:semver` + `:sha` images with a captured digest. | Tag `v*.*.*` push | Blocks deploy if missing | ✅ | `release.yml` → GHCR |
 | 9 | **Deploy** | Roll a chosen image into a chosen environment behind required approvals (production needs a named reviewer). | `workflow_dispatch` | Production approval rule | 🟡 (workflow + envs ready, target stub) | `deploy.yml` + GitHub Environments |
 | 10 | **Smoke Test** | Hit a known-good endpoint after deploy to fail fast on a bad release before user traffic notices. | After deploy | Triggers rollback path | 🟡 (placeholder curl) | `curl --retry` (planned: synthetic check) |
@@ -418,6 +418,28 @@ Status legend: ✅ implemented · 🟡 partial · ⏳ planned (see [`CI_CD.md` �
 
 ## 7. Deployment Topology
 
+### Supabase deployment option (2026-10)
+
+With `NEXT_PUBLIC_BACKEND=supabase`, Vercel hosts the existing Next.js UI and the
+browser uses Supabase Auth, PostgREST, transactional PostgreSQL RPCs, and private
+Realtime channels. Express and Socket.io are not required in this mode. The
+legacy deployment remains selectable while the hosted migration is verified.
+
+The integration lives in `frontend/src/lib/supabase.ts`, `supabaseApi.ts`, and
+`supabaseRealtime.ts`. Auth sessions refresh through the Supabase SDK; legacy
+Express JWTs cannot authorize the database. Verified identities link to app
+profiles using `users.authId`, preserving imported app IDs and relationships.
+Public column grants exclude legacy password hashes. RLS checks trip membership
+and personal ownership on every database access. Atomic, permission-checked RPCs
+handle multi-row mutations. Database triggers publish invalidations to private
+trip/user topics; clients reload authorized rows under RLS and use Presence for
+online members. Notifications are written only by trusted database triggers.
+
+SQL migrations, authorization tests, data-import cautions, and hosted Auth,
+Realtime, and Vercel configuration steps are documented in
+[`supabase/README.md`](./supabase/README.md). Creating a project does not copy the
+old Cloud SQL data; import and production cutover are separate rollout steps.
+
 ```
 ┌────────────┐        ┌──────────────┐        ┌──────────────┐
 │  Browser   │ ◄────► │  Next.js SSR │ ◄────► │   Express    │ ◄──► PostgreSQL
@@ -453,3 +475,9 @@ The recent-change digest tracks the latest 20 non-context-only commits from
 agents a compact view of current repository history. Run `npm run agent:context`
 to refresh it and `npm run agent:check` before opening PRs that touch harness
 files.
+
+### Trip collaboration on Supabase
+
+Activity and suggestion comment threads share the `trip_comments` table. Each comment references exactly one parent in the same trip. Trip membership governs reads and inserts, and the authenticated profile provides the author. Dropping the parent removes its thread. Database triggers send notifications to other trip members for changes and comments. Private trip broadcasts refresh open threads; private user broadcasts refresh the notification bell.
+
+Unread comment badges use a private read position for each member and thread. Membership-checked database functions compute per-thread counts and advance the reader's position to the latest loaded comment without clearing comments that arrived after it.
