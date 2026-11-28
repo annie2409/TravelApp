@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0031 — Mobile Maps Shell](../../change_log/0031-mobile-maps-shell.md)
+
+- **Summary** Adds a read-only native trip map shell: category pins, sequence polyline, and a tappable stop list. Stub trip id `demo` supplies sample Tokyo pins until WS-Trips wires real itinerary rows.
+- **Why** Web already ships an interactive trip map; mobile beta needs the same pins + sequence surface on-device (parity gap P1).
+- **Architecture decisions** Chose &#96;react-native-maps&#96; (Expo Go–compatible) over &#96;expo-maps&#96;. Screens import maps only via &#96;lib/maps/nativeMap&#96; (Architecture §4.2). Standalone &#96;/map/&#91;tripId&#93;&#96; — does not touch auth/places/chat/trips feat…
+- **Edge cases** Web platform shows a non-map fallback. Explicit empty itinerary array → empty map; omitted items / &#96;demo&#96; → stub Tokyo sequence. Production Android Google Maps API key is a follow-up (plugin present; key not committed).
+
 ### [0030 — Mobile Places Library](../../change_log/0030-mobile-places-library.md)
 
 - **Summary** Adds the Expo places library with list/search/add, per-place notes, and Google Maps URL import — parity with web `supabasePlacesApi` / `/places`.
@@ -80,11 +87,6 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** The previous digest tracked commit history. Recording a merge or regenerating the digest could change the commit SHA and immediately make a verified digest stale.
 - **Architecture decisions** The numbered journal is the source of truth. The writer preserves authored entries or creates a record from the merged PR and its changed paths. The briefing reads the 20 most recent entries. Its contents depend on the journal, so committing the b…
 - **Edge cases** Rerunning the same merge reuses its existing record. If another PR lands during publication, the writer retries from the new main tip. Missing rationale is marked as undocumented.
-
-### [0031 — Mobile Maps Shell](../../change_log/0031-mobile-maps-shell.md)
-
-- **Summary** Adds a read-only native trip map shell: category pins, sequence polyline, and a tappable stop list. Stub trip id `demo` supplies sample Tokyo pins until WS-Trips wires real itinerary rows.
-- **Why** Web already ships an interactive trip map; mobile beta needs the same pins + sequence surface on-device (parity gap P1).
 
 ### [0019 — Use advisory npm audit for frontend dependencies](../../change_log/0019-frontend-dependency-audit.md)
 

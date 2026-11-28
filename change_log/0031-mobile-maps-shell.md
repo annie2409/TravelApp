@@ -29,3 +29,19 @@ Release) — not committed here.
 - Embed under `/trip/[id]` map tab when Trips merges
 - Live itinerary props instead of stub
 - Segment ETAs / clustering
+
+## Architecture decisions
+
+Chose &#96;react-native-maps&#96; (Expo Go–compatible) over &#96;expo-maps&#96;. Screens import maps only via &#96;lib/maps/nativeMap&#96; (Architecture §4.2). Standalone &#96;/map/&#91;tripId&#93;&#96; — does not touch auth/places/chat/trips feature trees. Rebased onto &#96;main&#96; after &#35;14/&#35;16/&#35;15; kept Release/Trips/Places foundation asserts and appended maps asserts.
+
+## Edge cases
+
+Web platform shows a non-map fallback. Explicit empty itinerary array → empty map; omitted items / &#96;demo&#96; → stub Tokyo sequence. Production Android Google Maps API key is a follow-up (plugin present; key not committed).
+
+## Sources
+
+[.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/e78aae47390c9a29b35f00ef4eabd817a3874f92/.agents/read/recent-changes.md) · [mobile/app.json](https://github.com/annie2409/TravelApp/blob/e78aae47390c9a29b35f00ef4eabd817a3874f92/mobile/app.json) · [mobile/package-lock.json](https://github.com/annie2409/TravelApp/blob/e78aae47390c9a29b35f00ef4eabd817a3874f92/mobile/package-lock.json)
+
+<!-- merged-pr:17 -->
+- **Merged at** 2026-11-28T10:45:33.000Z
+- **Source** [PR #17](https://github.com/annie2409/TravelApp/pull/17) · [merge commit](https://github.com/annie2409/TravelApp/commit/e78aae47390c9a29b35f00ef4eabd817a3874f92)
