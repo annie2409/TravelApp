@@ -41,6 +41,12 @@
       "expo-secure-store",
       "expo-web-browser",
       "react-native-maps"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "5a2a0690-f96b-4424-8db1-085a3a872263"
+      }
+    },
+    "owner": "bennyhwanggggg"
   }
 }
