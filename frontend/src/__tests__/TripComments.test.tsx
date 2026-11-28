@@ -3,7 +3,6 @@ import TripCommentUnread from '@/components/trip/TripCommentUnread';
 import TripComments from '@/components/trip/TripComments';
 import { supabaseCommentsApi } from '@/lib/supabaseApi';
 
-jest.mock('@/lib/supabase', () => ({ usesSupabase: () => true }));
 jest.mock('@/lib/supabaseApi', () => ({ supabaseCommentsApi: { list: jest.fn(), create: jest.fn(), unread: jest.fn(), markRead: jest.fn() } }));
 
 const list = jest.mocked(supabaseCommentsApi.list);

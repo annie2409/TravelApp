@@ -21,5 +21,5 @@ Use this when gathering external or cross-repo evidence.
 
 - Does the pattern reduce context load for agents?
 - Can it be verified with an existing or small new command?
-- Does it fit Node 20, npm, Next.js, Express, Prisma, and GitHub Actions?
+- Does it fit Node 22, npm, Next.js, Supabase and GitHub Actions?
 - Does it avoid adding external services unless the benefit is clear?

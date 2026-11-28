@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
 import { notificationsApi } from '@/lib/api';
-import { getSupabase, usesSupabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 import { useAuthStore } from '@/lib/stores/authStore';
 import type { Notification } from '@/types';
 import { useTripStore } from '@/lib/stores/tripStore';
@@ -43,7 +43,6 @@ export default function NotificationBell() {
     };
     setNotifications([]);
     void fetchNotifications();
-    if (!usesSupabase()) return () => { request++; };
     const client = getSupabase();
     const channel = client.channel(`user:${userId}`, { config: { private: true } })
       .on('broadcast', { event: 'refresh' }, () => void fetchNotifications())

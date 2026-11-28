@@ -1,144 +1,204 @@
-name: Deploy
+name: Staging CI/CD
 
 on:
+  pull_request:
+    branches: [main]
+    paths: &release_paths
+      - 'frontend/**'
+      - 'supabase/**'
+      - 'scripts/staging/**'
+      - '.github/workflows/deploy.yml'
+  push:
+    branches: [main]
+    paths: *release_paths
   workflow_dispatch:
     inputs:
-      environment:
-        description: 'Target environment'
-        required: true
+      migration_baseline:
+        description: One-time reconciliation of migrations previously applied in the SQL editor
         type: choice
-        options:
-          - staging
-          - production
-      service:
-        description: 'Which service to deploy'
-        required: true
-        type: choice
-        options:
-          - backend
-          - frontend
-          - both
+        options: [none, verify, record-and-deploy]
+        default: none
+      baseline_version:
+        description: For record-and-deploy, enter the prefix end version reported by verify
+        type: string
+        required: false
 
-concurrency:
-  group: deploy-${{ inputs.environment }}-${{ inputs.service }}
-  cancel-in-progress: false
-
-# Least-privilege at the workflow level. Jobs that need more
-# (e.g. `id-token: write` for OIDC, `packages: write` for GHCR push)
-# request it explicitly below. See:
-# https://docs.github.com/actions/security-guides/automatic-token-authentication
 permissions:
   contents: read
 
-jobs:
-  setup:
-    name: Setup Matrix
-    runs-on: ubuntu-latest
-    outputs:
-      services: ${{ steps.set-matrix.outputs.services }}
-    steps:
-      - id: set-matrix
-        run: |
-          if [ "${{ inputs.service }}" = "both" ]; then
-            echo 'services=["backend", "frontend"]' >> "$GITHUB_OUTPUT"
-          else
-            echo 'services=["${{ inputs.service }}"]' >> "$GITHUB_OUTPUT"
-          fi
+# Finish a release already in progress. Newer work can replace a queued run.
+concurrency:
+  group: staging-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-  build-and-push:
-    name: Build & push images
-    needs: setup
+jobs:
+  frontend:
+    name: Frontend checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test -- --ci --runInBand
+      - run: npm run build
+      - name: Exercise sign-in in headless Chrome
+        run: npm run test:ui
+      - name: Test the staging release checks
+        working-directory: .
+        run: |
+          node --test scripts/staging/*.test.mjs
+          python3 scripts/staging/baseline_test.py
+      - name: Report dependency advisories
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
+  database:
+    name: Supabase migrations and authorization
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: ${{ inputs.environment }}
-    permissions:
-      contents: read
-      packages: write   # required to push to GHCR
-    strategy:
-      fail-fast: false
-      matrix:
-        service: ${{ fromJson(needs.setup.outputs.services) }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      # TODO: replace with your registry login (GHCR / ECR / GAR / Docker Hub)
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Compute image tag
-        id: tag
-        run: echo "tag=${{ github.sha }}" >> "$GITHUB_OUTPUT"
-
-      - name: Build & push
-        uses: docker/build-push-action@v6
+          fetch-depth: 0
+      - name: Check that existing migrations were preserved
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -n "$BASE_SHA" && ! "$BASE_SHA" =~ ^0+$ ]]; then
+            git diff --quiet --no-renames --diff-filter=DMRT "$BASE_SHA" HEAD -- supabase/migrations/ || {
+              echo 'Add a new migration to change an existing database.' >&2
+              exit 1
+            }
+          fi
+      - uses: supabase/setup-cli@v3
         with:
-          context: ./${{ matrix.service }}
-          file: ./${{ matrix.service }}/Dockerfile
-          push: true
-          tags: |
-            ghcr.io/${{ github.repository }}/${{ matrix.service }}:${{ steps.tag.outputs.tag }}
-            ghcr.io/${{ github.repository }}/${{ matrix.service }}:${{ inputs.environment }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          version: 3.4.0
+      - name: Start local Supabase and apply migrations
+        run: supabase start -x studio,postgres-meta,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,mailpit
+      - name: Check migrations and permissions against the runner database
+        env:
+          LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          for test in supabase/tests/*.sql; do
+            psql --dbname="$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$test"
+          done
+      - name: Exercise migration baseline drift detection locally
+        run: python3 scripts/staging/baseline_test.py --local-db
 
   deploy:
-    name: Deploy to ${{ inputs.environment }}
+    name: Deploy and verify staging
+    needs: [frontend, database]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    needs: build-and-push
-    timeout-minutes: 15
-    environment: ${{ inputs.environment }}
+    timeout-minutes: 35
+    environment:
+      name: staging
+      url: https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app
     permissions:
       contents: read
-      id-token: write   # enable OIDC federation to AWS/GCP/Azure when wired
+      id-token: write
     steps:
       - uses: actions/checkout@v4
-
-      # ── STUB ────────────────────────────────────────────────────────────
-      # Replace this block with your platform's deploy step. Examples:
-      #
-      #   • Fly.io        : superfly/flyctl-actions/setup-flyctl@master
-      #                     run: flyctl deploy --remote-only -a wandersync-${{ inputs.service }}
-      #
-      #   • AWS ECS       : aws-actions/amazon-ecs-deploy-task-definition@v2
-      #
-      #   • Kubernetes    : azure/setup-kubectl@v4 + `kubectl set image …`
-      #
-      #   • Vercel (front): amondnet/vercel-action@v25
-      #
-      # Required secrets are configured per GitHub Environment so that
-      # production deploys can require approvers.
-      # ────────────────────────────────────────────────────────────────────
-      - name: Placeholder deploy
+      - name: Skip superseded release content on retries
+        id: current
+        env:
+          BASELINE_MODE: ${{ inputs.migration_baseline }}
         run: |
-          echo "Deploying ${{ inputs.service }} to ${{ inputs.environment }}"
-          echo "Image: ghcr.io/${{ github.repository }}/${{ inputs.service }}:${{ github.sha }}"
-          echo "TODO: wire to real platform."
-
-      # ── Post-deploy smoke test (placeholder) ────────────────────────────
-      # Hit a known-good endpoint after deploy to fail fast on bad releases.
-      # Wire to the actual public URL once the platform target is chosen.
-      # Example: curl -fsS --retry 5 --retry-delay 5 "https://api.<env>.wandersync.app/health"
-      - name: Smoke test (placeholder)
+          git fetch --no-tags --depth=1 origin refs/heads/main
+          changes=$(git diff --name-only HEAD FETCH_HEAD -- frontend supabase scripts/staging .github/workflows/deploy.yml)
+          if [[ -z "$changes" ]]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            if [[ "$BASELINE_MODE" != verify ]]; then echo "publish=true" >> "$GITHUB_OUTPUT"; fi
+          else
+            echo 'A newer release is on main. This run will leave staging as-is.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.current.outputs.release == 'true'
+        with:
+          node-version: '22'
+      - uses: supabase/setup-cli@v3
+        if: steps.current.outputs.release == 'true'
+        with:
+          version: 3.4.0
+      - name: Prepare Firebase CLI and tracked source
+        if: steps.current.outputs.publish == 'true'
         run: |
-          echo "TODO: replace with: curl -fsS https://api.${{ inputs.environment }}.example.com/health"
-          echo "Smoke test placeholder — succeeds for now."
-
-      # ── Rollback note ───────────────────────────────────────────────────
-      # If smoke test fails, the deploy step above must perform an automatic
-      # rollback (re-deploy the previous image). Most platforms support
-      # this natively (ECS rolling-update with circuit breaker, Fly.io
-      # release strategy, K8s rollout undo). Document the chosen mechanism
-      # here when wiring the real platform.
-      - name: Rollback note
-        if: failure()
+          npm install --global firebase-tools@15.37.0
+          mkdir "$RUNNER_TEMP/wandersync"
+          git archive HEAD:frontend | tar -x -C "$RUNNER_TEMP/wandersync"
+          mkdir -p "$RUNNER_TEMP/wandersync/public"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/wandersync/public/deployed-revision.txt"
+      - name: Authenticate to Google Cloud
+        if: steps.current.outputs.publish == 'true'
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: travel-app-505913
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - name: Check Firebase staging access
+        if: steps.current.outputs.publish == 'true'
+        run: firebase apphosting:backends:get wandersync-staging --project travel-app-505913 --non-interactive
+      - name: Start a local reference database for manual baseline verification
+        if: steps.current.outputs.release == 'true' && (inputs.migration_baseline == 'verify' || inputs.migration_baseline == 'record-and-deploy')
         run: |
-          echo "::warning::Deploy failed. To roll back, re-run this workflow"
-          echo "::warning::with the previous successful image SHA, or invoke"
-          echo "::warning::the platform's native rollback (e.g. 'flyctl releases rollback')."
+          mkdir -p "$RUNNER_TEMP/staging-baseline/supabase"
+          cp supabase/config.toml "$RUNNER_TEMP/staging-baseline/supabase/config.toml"
+          supabase start --workdir "$RUNNER_TEMP/staging-baseline" -x studio,postgres-meta,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,mailpit
+      - name: Compare the live schema with historical migrations (read-only)
+        if: steps.current.outputs.release == 'true' && inputs.migration_baseline == 'verify'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python3 scripts/staging/baseline.py verify
+      - name: Record the verified historical prefix
+        if: steps.current.outputs.publish == 'true' && inputs.migration_baseline == 'record-and-deploy'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          EXPECTED_BASELINE: ${{ inputs.baseline_version }}
+        run: python3 scripts/staging/baseline.py record "$EXPECTED_BASELINE"
+      - name: Apply pending Supabase migrations
+        if: steps.current.outputs.publish == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: bash scripts/staging/push-migrations.sh
+      - name: Deploy Firebase staging
+        if: steps.current.outputs.publish == 'true'
+        working-directory: ${{ runner.temp }}/wandersync
+        run: firebase deploy --only apphosting:wandersync-staging --project travel-app-505913 --non-interactive
+      - name: Verify staged revision, app and Google OAuth
+        if: steps.current.outputs.publish == 'true'
+        run: node scripts/staging/smoke.mjs "$GITHUB_SHA"
+
+  notify:
+    name: Notify maintainers of a failed release
+    needs: [frontend, database, deploy]
+    if: failure() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/github-script@v7
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        with:
+          script: |
+            const { reportFailure } = await import(`file://${process.env.GITHUB_WORKSPACE}/scripts/staging/notify.mjs`);
+            await reportFailure(github, context, JSON.parse(process.env.JOB_RESULTS));

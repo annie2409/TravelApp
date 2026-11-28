@@ -1,11 +1,9 @@
 'use client';
 // src/components/chat/ChatPanel.tsx
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { format, isToday, isYesterday } from 'date-fns';
 import { chatApi, getApiErrorMessage } from '@/lib/api';
-import { usesSupabase } from '@/lib/supabase';
 import { sendSupabaseTyping } from '@/lib/supabaseRealtime';
-import { getSocket } from '@/lib/socket';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { Message } from '@/types';
 import Avatar from '@/components/ui/Avatar';
@@ -21,13 +19,11 @@ export default function ChatPanel({ tripId, userId, userName }: Props) {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
-  const socket = usesSupabase() ? null : getSocket();
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [sendError, setSendError] = useState('');
   const [sending, setSending] = useState(false);
   const emitTyping = (isTyping: boolean) => {
-    if (usesSupabase()) sendSupabaseTyping(tripId, { userId, name: userName }, isTyping);
-    else socket?.emit('chat:typing', { tripId, isTyping });
+    sendSupabaseTyping(tripId, { userId, name: userName }, isTyping);
   };
 
   useEffect(() => {
@@ -37,18 +33,15 @@ export default function ChatPanel({ tripId, userId, userName }: Props) {
   const sendMessage = async () => {
     const content = input.trim();
     if (!content || sending) return;
-    console.log("[ChatPanel] Sending message via socket.emit('chat:send'):", content);
     setSendError('');
-    if (usesSupabase()) {
-      setSending(true);
-      try {
-        const { data } = await chatApi.send(tripId, content);
-        useTripStore.getState().addMessage(data);
-      } catch (error) {
-        setSendError(getApiErrorMessage(error, 'Unable to send message.'));
-        return;
-      } finally { setSending(false); }
-    } else socket?.emit('chat:send', { tripId, content });
+    setSending(true);
+    try {
+      const { data } = await chatApi.send(tripId, content);
+      useTripStore.getState().addMessage(data);
+    } catch (error) {
+      setSendError(getApiErrorMessage(error, 'Unable to send message.'));
+      return;
+    } finally { setSending(false); }
     setInput('');
     // Stop typing indicator
     if (isTyping) {

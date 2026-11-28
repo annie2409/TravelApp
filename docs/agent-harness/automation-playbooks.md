@@ -30,7 +30,7 @@ Steps:
 1. Read `.agents/read/README.md`.
 2. Run targeted tests for changed backend or frontend code.
 3. Run `npm run agent:check` when harness files changed.
-4. Review the diff for user-safe errors, auth boundaries, Socket.io authorization, Prisma client usage, and changelog compliance.
+4. Review the diff for user-safe errors, auth boundaries, private Realtime channel policies, database grants, and changelog compliance.
 5. Review the PR description for rationale, architecture decisions, edge cases and verification evidence. Link any authored journal entries.
 
 ## Subagent Research Loop

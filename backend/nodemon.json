@@ -1,9 +1,0 @@
-{
-  "watch": ["src"],
-  "ext": "ts,json",
-  "ignore": [
-    "src/__tests__/**",
-    "node_modules/**"
-  ],
-  "exec": "ts-node"
-}

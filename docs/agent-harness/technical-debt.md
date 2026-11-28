@@ -1,19 +1,9 @@
-# Technical Debt
+# Technical debt
 
 Context: docs/agent-harness/technical-debt.md
 
-Keep this queue small. Remove items when fixed; do not let it become a second issue tracker.
-
-| Priority | Area | Item | Suggested Next Step |
-|---|---|---|---|
-| P1 | Auth security | `/api/auth/*` lacks rate limiting. | Add `express-rate-limit` middleware and backend tests. |
-| P1 | Auth logging | Magic-link request logs deployment/email provider diagnostics. | Remove or gate diagnostics before production. |
-| P2 | Test coverage | Realtime room authorization lacks focused regression tests. | Add backend Socket.io tests or service-level auth checks. |
-| P2 | Docs freshness | Changelog entries stop at May while July commits changed auth, deploy, and CI behavior. | Backfill notable entries or note the gap in the next maintenance PR. |
-| P3 | Agent harness | No task-specific context command yet. | Add only when `.agents/read/project-map.md` becomes too large. |
-
-## Maintenance
-
-- Review during doc gardening.
-- Promote repeated issues into tests or CI checks.
-- Keep stale or completed items out of this file.
+| Area | Follow-up |
+|---|---|
+| Real accounts | Keep a manual Google consent and two-account collaboration smoke test alongside deterministic CI. |
+| Staging | Monitor monthly usage for the shared Supabase project and Firebase backend. |
+| Agent harness | Add specialized context commands only when the checked-in map becomes hard to navigate. |

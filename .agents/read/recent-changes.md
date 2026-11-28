@@ -11,6 +11,27 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** The numbered journal is the source of truth. The writer preserves authored entries or creates a record from the merged PR and its changed paths. The briefing reads the 20 most recent entries. Its contents depend on the journal, so committing the b…
 - **Edge cases** Rerunning the same merge reuses its existing record. If another PR lands during publication, the writer retries from the new main tip. Missing rationale is marked as undocumented.
 
+### [0023 — Release the Supabase application to one staging environment](../../change_log/0023-single-staging-release.md)
+
+- **Summary** Retire the Express, Socket.io and Prisma application and its container deployment workflows. The web app uses Supabase for authentication, database operations and private Realtime channels. Changes to the application on main go through one Firebas…
+- **Why** The team needs both developers to see deployment failures while keeping one hosted database and one frontend environment.
+- **Architecture decisions** CI runs the SQL migrations and authorization suites on a GitHub runner. Playwright checks the built login flow in Chrome using a simulated email provider. Staging uses a keyless Google service account for App Hosting and a GitHub database secret f…
+- **Edge cases** Existing trips use the shared Supabase project. Manually installed schema needs a verified history baseline before CLI migration. A frontend rollback does not reverse a committed migration. Private channel policies and verified user profiles conti…
+
+### [0022 — Google sign-in through Supabase](../../change_log/0022-supabase-social-sign-in.md)
+
+- **Summary** Firebase builds can offer Google sign-in through Supabase Auth. Email magic links remain available.
+- **Why** The previous Google browser client rejected the staging hostname. A team-owned OAuth client and a stable Supabase callback let the team manage social sign-in for both environments.
+- **Architecture decisions** Google returns users to Supabase. The frontend completes social sign-in on its own origin with PKCE and retrieves the existing verified profile. App IDs and trip memberships remain the source of authorization.
+- **Edge cases** Preserve the previous Google client as an accepted audience for older builds. A denied sign-in must not take a user to the dashboard using an earlier session.
+
+### [0021 — Firebase App Hosting for the Next.js frontend](../../change_log/0021-firebase-app-hosting.md)
+
+- **Summary** Add Firebase App Hosting configuration for the Next.js app. The frontend uses Node.js 22 in CI and the hosting build. The runbook covers branch selection, browser settings, callback registration and rollout verification.
+- **Why** The two-developer team needs a stable staging URL to review changes. Firebase supports a branch-backed deployment that scales down when idle.
+- **Architecture decisions** Use `frontend/` as the application root. App Hosting runs Next.js. Supabase provides auth, PostgreSQL APIs and Realtime. The staging branch and production branch can deploy independently in separate Firebase projects.
+- **Edge cases** Staging uses real trip data when it points to the live Supabase project. Google sign-in, Maps and email redirects require the staging hostname in their respective allowlists. Changing the public Supabase key requires a fresh frontend build.
+
 ### [0019 — Use advisory npm audit for frontend dependencies](../../change_log/0019-frontend-dependency-audit.md)
 
 - **Summary** Frontend CI runs `npm audit --audit-level=high` on pull requests and pushes to main. Findings appear in the job log and allow the workflow to continue. The frontend Trivy filesystem scan and its SARIF upload have been removed.
@@ -84,18 +105,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Added `AGENTS.md` at the repo root as a short, links-only entry point for AI coding tools (Cursor, Claude Code, Aider, Rovo Dev, etc.) and created the repo's first root `.gitignore`. The gitignore is monorepo-aware and covers Node.js, Next.js, Rea…
 - **Why** Until now the repo had no `.gitignore`, so `node_modules/`, build artefacts, `.next/`, coverage reports, planning folders, and OS junk were all committable. AI tooling also had no canonical entry point — `AGENTS.md` is becoming the de-facto conven…
-
-### [0003 — Place Library MVP (Slice 1 of PRODUCT_SPEC.md)](../../change_log/0003-place-library-mvp.md)
-
-- **Summary** Shipped the foundational Place Library so users can capture places once and re-use them across trips. Adds Prisma models (`Place`, `PlaceNote`, `Tag`, `PlaceTag`), REST routes under `/api/places`, a Next.js `/places` page with list / search / add…
-- **Why** PRODUCT_SPEC.md F2 + F7 are prerequisites for every later planning feature: routing (F4), trip wiring (F2.5), and the optimiser all need a durable, annotated `Place` entity. This slice unblocks them.
-
-### [0002 — Add PRODUCT_SPEC.md (intelligent travel planning)](../../change_log/0002-product-spec.md)
-
-- **Summary** Added a comprehensive `PRODUCT_SPEC.md` at the repo root that defines WanderSync's intelligent travel-planning experience: motivation, personas, competitive landscape, functional + non-functional requirements, telemetry, success metrics, and a pha…
-- **Why** The existing repo had architecture docs but no product-level source of truth describing **what** we are building or **why**. Without a PRD, features drift, scope creeps, and engineers re-derive intent from sources that no longer exist. This spec a…
-
-### [0001 — Initial architecture docs, Agent guide, change-log scaffold, testing & CI/CD](../../change_log/0001-initial-architecture-docs.md)
-
-- **Summary** Established the project's documentation and automation backbone: `Architecture.md`, `Agent.md`, the `change_log/` folder with its rules and template, minimal Jest test scaffolding for both backend and frontend, and GitHub Actions CI/CD workflows f…
-- **Why** The codebase had a strong README but no single source of truth for architectural decisions, no contributor/agent guide, no place to record incremental feature history, and no automated checks. Without these, every new contributor (human or AI) re-…

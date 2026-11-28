@@ -2,7 +2,7 @@
 // src/components/places/PlaceDetailDrawer.tsx
 import { useState, useEffect } from 'react';
 import Modal from '@/components/ui/Modal';
-import { placesApi } from '@/lib/api';
+import { getApiErrorMessage, placesApi } from '@/lib/api';
 import { Place } from '@/types';
 import NoteList from './NoteList';
 
@@ -92,8 +92,7 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
       onUpdated(res.data);
       setPlace(res.data);
     } catch (e: unknown) {
-      const axiosErr = e as { response?: { data?: { message?: string } } };
-      setError(axiosErr?.response?.data?.message || 'Failed to save.');
+      setError(getApiErrorMessage(e, 'Failed to save.'));
     } finally {
       setSaving(false);
     }

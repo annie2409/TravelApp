@@ -26,6 +26,7 @@
 # Dependency caches & junk
 **/.npm/
 **/.eslintcache
+__pycache__/
 **/.stylelintcache
 **/.cache/
 **/.parcel-cache/

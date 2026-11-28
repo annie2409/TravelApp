@@ -22,7 +22,7 @@ export function subscribeSupabaseTrip(tripId: string, user: User, onError: (erro
     refreshing = true;
     try {
       const [items, messages, suggestions, notifications] = await Promise.all([
-        supabaseItineraryApi.list(tripId), supabaseChatApi.list(tripId),
+        supabaseItineraryApi.list(tripId), supabaseChatApi.messages(tripId),
         supabaseVotingApi.list(tripId), supabaseNotificationsApi.list(),
       ]);
       if (!disposed) {

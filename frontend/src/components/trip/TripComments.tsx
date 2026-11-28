@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
-import { usesSupabase } from '@/lib/supabase';
 import { supabaseCommentsApi } from '@/lib/supabaseApi';
 import type { TripComment } from '@/types';
 import { refreshUnreadComments, useUnreadComments } from './TripCommentUnread';
@@ -12,7 +11,6 @@ type Props = { tripId: string; targetId: string; kind: 'activity' | 'suggestion'
 export default function TripComments(props: Props) {
   const [open, setOpen] = useState(false);
   const unread = useUnreadComments(props.kind, props.targetId);
-  if (!usesSupabase()) return null;
   return (
     <div className="mt-3 border-t border-[var(--border)] pt-2">
       <button type="button" className="btn-ghost text-xs" aria-expanded={open} onClick={() => setOpen(!open)}>

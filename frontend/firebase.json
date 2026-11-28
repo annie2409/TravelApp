@@ -1,0 +1,7 @@
+{
+  "apphosting": {
+    "backendId": "wandersync-staging",
+    "rootDir": ".",
+    "ignore": ["firebase.json", "node_modules", ".git", ".env*", ".next", ".apphosting"]
+  }
+}

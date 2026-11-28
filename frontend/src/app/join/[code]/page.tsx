@@ -2,7 +2,7 @@
 // src/app/join/[code]/page.tsx
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { tripsApi } from '@/lib/api';
+import { getApiErrorMessage, tripsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores/authStore';
 
 export default function JoinPage() {
@@ -30,9 +30,9 @@ export default function JoinPage() {
     try {
       const res = await tripsApi.join(params.code as string);
       router.push(`/trip/${res.data.tripId}`);
-    } catch (err: any) {
+    } catch (err) {
       setStatus('error');
-      setError(err.response?.data?.error || 'Invalid or expired invite link');
+      setError(getApiErrorMessage(err, 'Invalid or expired invite link'));
     }
   };
 

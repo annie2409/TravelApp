@@ -1,9 +1,8 @@
 // src/lib/stores/authStore.ts
-import { getSupabase, usesSupabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 import { supabaseSession } from '@/lib/supabaseApi';
 import { create } from 'zustand';
 import { User } from '@/types';
-import { connectSocket, disconnectSocket } from '@/lib/socket';
 
 interface AuthState {
   user: User | null;
@@ -12,7 +11,7 @@ interface AuthState {
   setAuth: (user: User, token: string) => void;
   setUser: (user: User) => void;
   clearAuth: () => void;
-  hydrate: () => void;
+  hydrate: () => Promise<void>;
 }
 
 let authRevision = 0;
@@ -25,9 +24,6 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   setAuth: (user, token) => {
     authRevision++;
-    localStorage.setItem('ws_token', token);
-    localStorage.setItem('ws_user', JSON.stringify(user));
-    if (!usesSupabase()) connectSocket(token);
     set({ user, token, isLoading: false });
   },
 
@@ -35,53 +31,31 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   clearAuth: () => {
     authRevision++;
-    localStorage.removeItem('ws_token');
-    localStorage.removeItem('ws_user');
-    if (usesSupabase()) void getSupabase().auth.signOut();
-    else disconnectSocket();
     set({ user: null, token: null, isLoading: false });
+    void getSupabase().auth.signOut();
   },
 
-  hydrate: () => {
-    if (usesSupabase()) {
-      const revision = ++authRevision;
+  hydrate: async () => {
+    const revision = ++authRevision;
+    try {
+      // The SDK owns persisted sessions. Discard previous versions' duplicate credentials.
+      localStorage.removeItem('ws_token');
+      localStorage.removeItem('ws_user');
       if (!authListenerStarted) {
-        authListenerStarted = true;
         getSupabase().auth.onAuthStateChange((event, session) => {
           if (event === 'SIGNED_OUT') {
             authRevision++;
-            localStorage.removeItem('ws_token'); localStorage.removeItem('ws_user');
             set({ user: null, token: null, isLoading: false });
           } else if (event === 'TOKEN_REFRESHED' && session) {
-            localStorage.setItem('ws_token', session.access_token);
             set({ token: session.access_token });
           }
         });
+        authListenerStarted = true;
       }
-      void supabaseSession().then(({ data }) => {
-        if (revision !== authRevision) return;
-        localStorage.setItem('ws_token', data.token);
-        localStorage.setItem('ws_user', JSON.stringify(data.user));
-        set({ user: data.user, token: data.token, isLoading: false });
-      }).catch(() => {
-        if (revision !== authRevision) return;
-        localStorage.removeItem('ws_token'); localStorage.removeItem('ws_user');
-        set({ user: null, token: null, isLoading: false });
-      });
-      return;
-    }
-    try {
-      const token = localStorage.getItem('ws_token');
-      const userRaw = localStorage.getItem('ws_user');
-      if (token && userRaw) {
-        const user = JSON.parse(userRaw) as User;
-        if (!usesSupabase()) connectSocket(token);
-        set({ user, token, isLoading: false });
-      } else {
-        set({ isLoading: false });
-      }
+      const { data } = await supabaseSession();
+      if (revision === authRevision) set({ user: data.user, token: data.token, isLoading: false });
     } catch {
-      set({ isLoading: false });
+      if (revision === authRevision) set({ user: null, token: null, isLoading: false });
     }
   },
 }));
