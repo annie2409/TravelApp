@@ -1,40 +1,43 @@
 'use client';
 // src/app/login/verify/page.tsx
-import { useEffect, useState, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { usesSupabase } from '@/lib/supabase';
 import { authApi, getApiErrorMessage } from '@/lib/api';
+import { completeSupabaseSignIn } from '@/lib/supabaseApi';
 import { useAuthStore } from '@/lib/stores/authStore';
 
-function VerifyMagicLinkContent() {
+async function verifySignIn() {
+  if (usesSupabase()) return completeSupabaseSignIn();
+  const token = new URLSearchParams(window.location.search).get('token');
+  if (!token) throw new Error('No verification token found. Please try logging in again.');
+  return authApi.verifyMagicLink(token);
+}
+
+function VerifySignInContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const { setAuth } = useAuthStore();
+  const setAuth = useAuthStore(state => state.setAuth);
+  const verification = useRef<ReturnType<typeof verifySignIn> | null>(null);
   const [error, setError] = useState('');
   const [verifying, setVerifying] = useState(true);
 
   useEffect(() => {
-    const token = searchParams.get('token');
-    if (!token && !usesSupabase()) {
-      setError('No verification token found. Please try logging in again.');
+    let active = true;
+    // React may replay this effect. Each callback can redeem its code only once.
+    verification.current ??= verifySignIn();
+    // The callback already captured its parameters. Remove credentials from browser history immediately.
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+    verification.current.then(({ data }) => {
+      if (!active) return;
+      setAuth(data.user, data.token);
+      router.replace('/dashboard');
+    }).catch((err: unknown) => {
+      if (!active) return;
+      setError(getApiErrorMessage(err, 'Sign-in failed. Please try again.'));
       setVerifying(false);
-      return;
-    }
-
-    const verifyToken = async () => {
-      try {
-        const res = await authApi.verifyMagicLink(token || '');
-        setAuth(res.data.user, res.data.token);
-        router.push('/dashboard');
-      } catch (err: unknown) {
-        setError(getApiErrorMessage(err, 'Invalid or expired magic link token'));
-      } finally {
-        setVerifying(false);
-      }
-    };
-
-    verifyToken();
-  }, [router, searchParams, setAuth]);
+    });
+    return () => { active = false; };
+  }, [router, setAuth]);
 
   return (
     <div className="card p-8 text-center max-w-sm w-full space-y-6 animate-fade-in">
@@ -51,7 +54,7 @@ function VerifyMagicLinkContent() {
             <div className="w-8 h-8 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-lg font-semibold text-[var(--text-primary)]">Verifying Magic Link</h3>
+            <h3 className="text-lg font-semibold text-[var(--text-primary)]">Verifying sign-in</h3>
             <p className="text-xs text-[var(--text-muted)]">Signing you in to WanderSync...</p>
           </div>
         </div>
@@ -75,7 +78,7 @@ function VerifyMagicLinkContent() {
   );
 }
 
-export default function VerifyMagicLinkPage() {
+export default function VerifySignInPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4">
       {/* Background texture */}
@@ -87,16 +90,7 @@ export default function VerifyMagicLinkPage() {
         />
       </div>
       
-      <Suspense fallback={
-        <div className="card p-8 text-center max-w-sm w-full space-y-4">
-          <div className="flex justify-center">
-            <div className="w-8 h-8 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
-          </div>
-          <p className="text-xs text-[var(--text-muted)]">Loading...</p>
-        </div>
-      }>
-        <VerifyMagicLinkContent />
-      </Suspense>
+      <VerifySignInContent />
     </div>
   );
 }

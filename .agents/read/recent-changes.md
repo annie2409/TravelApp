@@ -11,6 +11,13 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** The numbered journal is the source of truth. The writer preserves authored entries or creates a record from the merged PR and its changed paths. The briefing reads the 20 most recent entries. Its contents depend on the journal, so committing the b…
 - **Edge cases** Rerunning the same merge reuses its existing record. If another PR lands during publication, the writer retries from the new main tip. Missing rationale is marked as undocumented.
 
+### [0022 — Google sign-in through Supabase](../../change_log/0022-supabase-social-sign-in.md)
+
+- **Summary** Firebase builds can offer Google sign-in through Supabase Auth. Email magic links remain available.
+- **Why** The previous Google browser client rejected the staging hostname. A team-owned OAuth client and a stable Supabase callback let the team manage social sign-in for both environments.
+- **Architecture decisions** Google returns users to Supabase. The frontend completes social sign-in on its own origin with PKCE and retrieves the existing verified profile. App IDs and trip memberships remain the source of authorization.
+- **Edge cases** Preserve the previous Google client as an accepted audience for older builds. A denied sign-in must not take a user to the dashboard using an earlier session.
+
 ### [0021 — Firebase App Hosting for the Next.js frontend](../../change_log/0021-firebase-app-hosting.md)
 
 - **Summary** Add Firebase App Hosting configuration for the Next.js app. The frontend uses Node.js 22 in CI and the hosting build. The runbook covers branch selection, browser settings, callback registration and rollout verification.
@@ -96,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Shipped the foundational Place Library so users can capture places once and re-use them across trips. Adds Prisma models (`Place`, `PlaceNote`, `Tag`, `PlaceTag`), REST routes under `/api/places`, a Next.js `/places` page with list / search / add…
 - **Why** PRODUCT_SPEC.md F2 + F7 are prerequisites for every later planning feature: routing (F4), trip wiring (F2.5), and the optimiser all need a durable, annotated `Place` entity. This slice unblocks them.
-
-### [0002 — Add PRODUCT_SPEC.md (intelligent travel planning)](../../change_log/0002-product-spec.md)
-
-- **Summary** Added a comprehensive `PRODUCT_SPEC.md` at the repo root that defines WanderSync's intelligent travel-planning experience: motivation, personas, competitive landscape, functional + non-functional requirements, telemetry, success metrics, and a pha…
-- **Why** The existing repo had architecture docs but no product-level source of truth describing **what** we are building or **why**. Without a PRD, features drift, scope creeps, and engineers re-derive intent from sources that no longer exist. This spec a…

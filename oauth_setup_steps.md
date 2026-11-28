@@ -1,4 +1,6 @@
-# Google OAuth Setup Steps
+# Legacy Express Google OAuth setup
+
+For Firebase-hosted WanderSync, follow the [Supabase social sign-in setup](./supabase/README.md#social-sign-in). The steps below apply to the Express backend.
 
 This repo is wired for Google Identity Services. The browser receives a Google ID token, sends it to `POST /api/auth/google`, and the backend verifies it with `google-auth-library` before issuing the normal WanderSync JWT.
 

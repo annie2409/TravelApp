@@ -286,6 +286,17 @@ mobile/
 
 ### 5.1 Authentication
 
+**Hosted frontend.** With hosted Google sign-in enabled, Google returns
+the user to Supabase, which
+redirects the browser to the same deployment's `/login/verify`. The frontend
+exchanges the authorization code using PKCE, then loads the verified user's
+existing app profile through `my_profile`. Email magic links use the same
+page. Trip access follows the existing Supabase user ID and membership policies.
+The [provider runbook](./supabase/README.md#social-sign-in) covers credentials,
+redirects and the rollout alongside the existing Google client.
+
+**Legacy Express backend**
+
 - JWT-based, signed with `JWT_SECRET`, 7-day expiry.
 - Google login uses Google Identity Services on the frontend. The browser posts
   the Google ID token to `POST /api/auth/google`; the backend verifies audience
@@ -421,7 +432,8 @@ Status legend: ✅ implemented · 🟡 partial · ⏳ planned (see [`CI_CD.md` �
 ### Firebase App Hosting and Supabase
 
 Firebase App Hosting builds the Next.js application from `frontend/` and serves
-it on a backend-specific HTTPS origin. The staging backend tracks `staging`.
+it on a backend-specific HTTPS origin. Staging supports local-source rollouts
+and can track the `staging` branch once connected to GitHub.
 A production backend can follow `main` in a separate Firebase project. Each
 frontend build selects its Supabase project through its build-time settings.
 With the live Supabase project selected, staging writes affect real trip data.

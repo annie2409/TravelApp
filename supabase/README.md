@@ -29,6 +29,22 @@ and private Realtime channels. No Express/Socket.io host or Edge Function is
 required in this mode. For the Firebase frontend's build settings and callback
 registration, see the [App Hosting runbook](../CI_CD.md#firebase-app-hosting).
 
+## Social sign-in
+
+The Firebase frontend uses `NEXT_PUBLIC_SUPABASE_GOOGLE_OAUTH=true`. Google sends users to the Supabase callback:
+
+```text
+https://sbechhqaapdxqutrjtqt.supabase.co/auth/v1/callback
+```
+
+1. In a team-owned Google Cloud project, create a **Web application** OAuth client. Add the Supabase callback to **Authorized redirect URIs**. In Supabase's **Authentication → Sign In / Providers → Google**, enter the new web client ID first and its matching secret. Keep the previous Google client ID in the comma-separated list so existing ID-token builds keep working. Keep nonce checks enabled. Add tester accounts if the Google consent screen is in testing. [Google provider setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
+2. In **Authentication → URL Configuration**, keep the production Site URL and existing redirects. Add the exact destinations below to **Redirect URLs**. Provider secrets belong only in Supabase Auth. [Supabase redirect settings](https://supabase.com/docs/guides/auth/redirect-urls).
+
+   - Staging: `https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login/verify`
+   - Production: `https://wandersync.hobi.com.au/login/verify`
+
+3. On staging, complete Google sign-in in the browser that started it. Verify the dashboard shows the expected existing account and trips, refresh, then sign out. Cancel another attempt and check that it returns a sign-in error. Test an email link as well. An enabled-provider flag alone does not verify usable credentials. Roll back the frontend to its previous build or turn off the flag and rebuild to restore the Google Identity Services button; that button requires a registered JavaScript origin and its original client ID.
+
 ## Rollout
 
 1. Back up any existing database before applying migrations. Run the SQL files in
@@ -37,32 +53,26 @@ registration, see the [App Hosting runbook](../CI_CD.md#firebase-app-hosting).
    schema. The second links verified Supabase identities to existing app profiles,
    preserves app IDs, and adds grants, RLS policies, transactional RPCs, and
    private Realtime invalidations. Do not rerun the second migration manually.
-2. Enable Google under Authentication → Sign In / Providers. Set the same Web
-   Client ID as `NEXT_PUBLIC_GOOGLE_CLIENT_ID`. The app uses Google's ID token
-   with `signInWithIdToken`; no OAuth redirect flow or service-role key is used
-   by the frontend. Keep nonce checking enabled.
-3. Set Auth Site URL to `https://wandersync.hobi.com.au` and allow
-   `https://wandersync.hobi.com.au/login/verify` for email redirects. Configure
-   production SMTP before relying on email links; default Supabase email delivery
-   is restricted and rate limited. The callback consumes Supabase's session
-   instead of an Express magic-link JWT.
+2. Configure the hosted Google provider and exact frontend callbacks as described above.
+3. Configure production SMTP for email magic links. Default Supabase email delivery
+   is restricted and rate limited. The same frontend callback handles email links.
 4. In Realtime settings, disable public channels. App channels use `private: true`
    with membership policies on `realtime.messages`; database triggers send only
    invalidations, and clients reload data under RLS.
-5. Configure Vercel and local development:
+5. Configure the frontend build for its target deployment:
 
    ```dotenv
    NEXT_PUBLIC_BACKEND=supabase
    NEXT_PUBLIC_SUPABASE_URL=https://sbechhqaapdxqutrjtqt.supabase.co
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-or-legacy-anon-key>
-   NEXT_PUBLIC_GOOGLE_CLIENT_ID=<existing-google-web-client-id>
+   NEXT_PUBLIC_SUPABASE_GOOGLE_OAUTH=true
    ```
 
    Rebuild/redeploy Next.js after changing these public build-time variables.
    `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_SOCKET_URL` are ignored for app API and
    realtime operations in Supabase mode. Never put a secret/service-role key in
    a `NEXT_PUBLIC_*` variable.
-6. Test Google login, refresh, logout, create/join a trip using two accounts,
+6. Test each enabled provider, refresh, logout, create/join a trip using two accounts,
    itinerary edits, chat, votes, place import/notes, and live collaboration.
    Verify a third non-member cannot access the trip.
 

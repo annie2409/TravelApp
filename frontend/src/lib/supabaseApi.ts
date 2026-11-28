@@ -1,4 +1,4 @@
-import { getSupabase } from './supabase';
+import { getMagicLinkSender, getSupabase } from './supabase';
 import { parseGoogleMapsUrl } from './placeParser';
 import type { User, Trip, TripMember, ItineraryItem, Message, Suggestion, Notification, TripComment, Place, PlaceNote } from '@/types';
 
@@ -40,6 +40,44 @@ export async function supabaseSession() {
   return { data: { user: await supabaseProfile(), token: data.session.access_token } };
 }
 
+const signInCallbackUrl = () => new URL('/login/verify', window.location.origin).href;
+
+export async function startSupabaseOAuth(): Promise<void> {
+  const { error } = await getSupabase().auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: signInCallbackUrl() },
+  });
+  if (error) throw new Error('Unable to start sign-in. Please try again or use an email magic link.');
+}
+
+export async function completeSupabaseSignIn() {
+  const url = new URL(window.location.href);
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  const params = [url.searchParams, fragment];
+  if (params.some(p => p.get('error') === 'access_denied' || p.get('error_code') === 'access_denied')) {
+    throw new Error('Sign-in was declined. Please try again or use an email magic link.');
+  }
+  const invalidLink = 'Please sign in again. This sign-in link is invalid or expired.';
+  if (params.some(p => p.has('error') || p.has('error_description') || p.has('error_code'))) {
+    throw new Error(invalidLink);
+  }
+  const code = url.searchParams.get('code');
+  const accessToken = fragment.get('access_token');
+  const refreshToken = fragment.get('refresh_token');
+  // Email links carry a session that Supabase verifies; Google returns a one-time PKCE code.
+  let signIn;
+  if (code) {
+    signIn = getSupabase().auth.exchangeCodeForSession(code);
+  } else if (accessToken && refreshToken) {
+    signIn = getSupabase().auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+  } else {
+    throw new Error(invalidLink);
+  }
+  const { data, error } = await signIn;
+  if (error || !data.session) throw new Error(invalidLink);
+  return { data: { user: await supabaseProfile(), token: data.session.access_token } };
+}
+
 export const supabaseAuthApi = {
   googleLogin: async (idToken: string) => {
     const { error } = await getSupabase().auth.signInWithIdToken({ provider: 'google', token: idToken });
@@ -47,16 +85,16 @@ export const supabaseAuthApi = {
     return supabaseSession();
   },
   requestMagicLink: async (email: string) => {
-    const { error } = await getSupabase().auth.signInWithOtp({ email, options: { emailRedirectTo: `${window.location.origin}/login/verify` } });
+    const { error } = await getMagicLinkSender().auth.signInWithOtp({ email, options: { emailRedirectTo: signInCallbackUrl() } });
     if (error) throw error;
     return { data: { success: true } };
   },
-  verifyMagicLink: async () => supabaseSession(),
+  verifyMagicLink: completeSupabaseSignIn,
   me: async () => ({ data: await supabaseProfile() }),
   updateProfile: async (data: { email: string; name: string; avatar: string | null }) => {
     const user = await supabaseProfile();
     if (data.email !== user.email) {
-      const { error } = await getSupabase().auth.updateUser({ email: data.email });
+      const { error } = await getSupabase().auth.updateUser({ email: data.email }, { emailRedirectTo: signInCallbackUrl() });
       if (error) throw error;
       // Auth confirms the new email before the public profile can change.
     }
