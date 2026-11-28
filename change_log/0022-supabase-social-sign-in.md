@@ -23,3 +23,11 @@ Preserve the previous Google client as an accepted audience for older builds. A 
 ## Migration / Rollout
 
 Enter credentials in Supabase, allow each frontend callback, and test existing trips, session refresh and sign-out in staging before enabling production. [Provider configuration](../supabase/README.md#social-sign-in).
+
+## Sources
+
+[.agents/read/README.md](https://github.com/annie2409/TravelApp/blob/ad063f00cbc58fd5a1ddb0f891c9bcba810c3f9c/.agents/read/README.md) · [.agents/read/project-map.md](https://github.com/annie2409/TravelApp/blob/ad063f00cbc58fd5a1ddb0f891c9bcba810c3f9c/.agents/read/project-map.md) · [.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/ad063f00cbc58fd5a1ddb0f891c9bcba810c3f9c/.agents/read/recent-changes.md)
+
+<!-- merged-pr:8 -->
+- **Merged at** 2026-11-28T08:19:03.000Z
+- **Source** [PR #8](https://github.com/annie2409/TravelApp/pull/8) · [merge commit](https://github.com/annie2409/TravelApp/commit/ad063f00cbc58fd5a1ddb0f891c9bcba810c3f9c)

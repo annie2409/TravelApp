@@ -4,13 +4,6 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
-### [0020 — Record merged PRs and generate context from the journal](../../change_log/0020-merged-pr-changelog.md)
-
-- **Summary** Every PR merged into main gets a numbered record. The PR template prompts authors to document the purpose, architecture decisions, edge cases and verification results while reviewers can still check them.
-- **Why** The previous digest tracked commit history. Recording a merge or regenerating the digest could change the commit SHA and immediately make a verified digest stale.
-- **Architecture decisions** The numbered journal is the source of truth. The writer preserves authored entries or creates a record from the merged PR and its changed paths. The briefing reads the 20 most recent entries. Its contents depend on the journal, so committing the b…
-- **Edge cases** Rerunning the same merge reuses its existing record. If another PR lands during publication, the writer retries from the new main tip. Missing rationale is marked as undocumented.
-
 ### [0023 — Release the Supabase application to one staging environment](../../change_log/0023-single-staging-release.md)
 
 - **Summary** Retire the Express, Socket.io and Prisma application and its container deployment workflows. The web app uses Supabase for authentication, database operations and private Realtime channels. Changes to the application on main go through one Firebas…
@@ -31,6 +24,13 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** The two-developer team needs a stable staging URL to review changes. Firebase supports a branch-backed deployment that scales down when idle.
 - **Architecture decisions** Use `frontend/` as the application root. App Hosting runs Next.js. Supabase provides auth, PostgreSQL APIs and Realtime. The staging branch and production branch can deploy independently in separate Firebase projects.
 - **Edge cases** Staging uses real trip data when it points to the live Supabase project. Google sign-in, Maps and email redirects require the staging hostname in their respective allowlists. Changing the public Supabase key requires a fresh frontend build.
+
+### [0020 — Record merged PRs and generate context from the journal](../../change_log/0020-merged-pr-changelog.md)
+
+- **Summary** Every PR merged into main gets a numbered record. The PR template prompts authors to document the purpose, architecture decisions, edge cases and verification results while reviewers can still check them.
+- **Why** The previous digest tracked commit history. Recording a merge or regenerating the digest could change the commit SHA and immediately make a verified digest stale.
+- **Architecture decisions** The numbered journal is the source of truth. The writer preserves authored entries or creates a record from the merged PR and its changed paths. The briefing reads the 20 most recent entries. Its contents depend on the journal, so committing the b…
+- **Edge cases** Rerunning the same merge reuses its existing record. If another PR lands during publication, the writer retries from the new main tip. Missing rationale is marked as undocumented.
 
 ### [0019 — Use advisory npm audit for frontend dependencies](../../change_log/0019-frontend-dependency-audit.md)
 
