@@ -14,6 +14,7 @@ import { PresenceBar } from '@/features/chat/PresenceBar';
 import { TripCommentUnread } from '@/features/comments/TripCommentUnread';
 import { useAuthStore } from '@/features/auth/authStore';
 import { ItineraryPanel } from '@/features/itinerary/ItineraryPanel';
+import { TripMapPanel } from '@/features/map';
 import { formatTripDates } from '@/features/trips/formatTripDates';
 import { VotingPanel } from '@/features/voting/VotingPanel';
 import { getApiErrorMessage } from '@/lib/api/result';
@@ -23,9 +24,9 @@ import { useTripRealtime } from '@/lib/realtime/useTripRealtime';
 import type { Trip } from '@/types/trip';
 import { theme } from '@/theme/tokens';
 
-type Tab = 'itinerary' | 'voting' | 'chat';
+type Tab = 'itinerary' | 'map' | 'voting' | 'chat';
 
-const TABS: { id: Tab | 'map'; label: string }[] = [
+const TABS: { id: Tab; label: string }[] = [
   { id: 'itinerary', label: 'Itinerary' },
   { id: 'map', label: 'Map' },
   { id: 'voting', label: 'Voting' },
@@ -145,40 +146,33 @@ export function TripWorkspaceScreen({ tripId }: TripWorkspaceScreenProps) {
         ) : null}
 
         <View style={styles.tabs}>
-          {TABS.map((t) => {
-            const selected = t.id !== 'map' && tab === t.id;
-            return (
-              <Pressable
-                key={t.id}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  if (t.id === 'map') {
-                    router.push(`/map/${tripId}`);
-                    return;
-                  }
-                  setTab(t.id);
-                }}
-                style={[styles.tab, selected && styles.tabActive]}
+          {TABS.map((t) => (
+            <Pressable
+              key={t.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === t.id }}
+              onPress={() => setTab(t.id)}
+              style={[styles.tab, tab === t.id && styles.tabActive]}
+            >
+              <Text
+                variant="caption"
+                color={
+                  tab === t.id
+                    ? theme.colors.textPrimary
+                    : theme.colors.textMuted
+                }
               >
-                <Text
-                  variant="caption"
-                  color={
-                    selected
-                      ? theme.colors.textPrimary
-                      : theme.colors.textMuted
-                  }
-                >
-                  {t.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+                {t.label}
+              </Text>
+            </Pressable>
+          ))}
         </View>
 
         <View style={styles.body}>
           {tab === 'itinerary' ? (
             <ItineraryPanel tripId={tripId} />
+          ) : tab === 'map' ? (
+            <TripMapPanel tripId={tripId} tripStartDate={trip.startDate} />
           ) : tab === 'voting' ? (
             <VotingPanel tripId={tripId} />
           ) : (

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Screen } from '@/components/Screen';
@@ -21,13 +21,19 @@ export type TripMapScreenProps = {
   /** Optional itinerary rows from Trips; omit to use stub demo pins. */
   items?: MapPinCandidate[] | null;
   tripStartDate?: string | null;
+  /** When true, omit outer Screen chrome (used inside trip workspace tabs). */
+  embedded?: boolean;
 };
 
 /**
  * Read-only native map shell: pins + sequence polyline.
- * Trips can embed this screen once `/trip/[id]` tabs exist.
+ * Standalone at `/map/[tripId]`; embedded under the trip workspace Map tab.
  */
-export function TripMapScreen({ tripId, items }: TripMapScreenProps) {
+export function TripMapScreen({
+  tripId,
+  items,
+  embedded = false,
+}: TripMapScreenProps) {
   const router = useRouter();
   const { pins: candidates, usingStub } = useMemo(
     () => resolveMapCandidates(tripId, items),
@@ -38,36 +44,52 @@ export function TripMapScreen({ tripId, items }: TripMapScreenProps) {
     pins[0]?.id ?? null
   );
 
+  useEffect(() => {
+    if (pins.length === 0) {
+      setSelectedId(null);
+      return;
+    }
+    if (!selectedId || !pins.some((p) => p.id === selectedId)) {
+      setSelectedId(pins[0].id);
+    }
+  }, [pins, selectedId]);
+
   const selected = pins.find((p) => p.id === selectedId) ?? null;
 
   const onSelect = (pin: MapPin) => {
     setSelectedId(pin.id);
   };
 
-  return (
-    <Screen scroll>
+  const body = (
+    <>
       <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace('/');
-          }}
-          hitSlop={8}
-        >
-          <Text variant="bodySmall" color={theme.colors.sand[600]}>
-            ← Back
-          </Text>
-        </Pressable>
-        <Text variant="heading">Trip map</Text>
+        {embedded ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={() => {
+              if (router.canGoBack()) router.back();
+              else router.replace('/');
+            }}
+            hitSlop={8}
+          >
+            <Text variant="bodySmall" color={theme.colors.sand[600]}>
+              ← Back
+            </Text>
+          </Pressable>
+        )}
+        <Text variant={embedded ? 'subheading' : 'heading'}>
+          {embedded ? 'Map' : 'Trip map'}
+        </Text>
         <Text variant="bodySmall" color={theme.colors.textSecondary}>
           {pins.length} location{pins.length === 1 ? '' : 's'} mapped
           {usingStub ? ' · demo sequence' : ''}
         </Text>
-        <Text variant="caption" color={theme.colors.textMuted}>
-          Read-only preview · trip {tripId}
-        </Text>
+        {embedded ? null : (
+          <Text variant="caption" color={theme.colors.textMuted}>
+            Read-only preview · trip {tripId}
+          </Text>
+        )}
       </View>
 
       <MapCanvas pins={pins} selectedId={selectedId} onSelect={onSelect} />
@@ -92,8 +114,23 @@ export function TripMapScreen({ tripId, items }: TripMapScreenProps) {
           </Text>
         </Pressable>
       ) : null}
-    </Screen>
+    </>
   );
+
+  if (embedded) {
+    return (
+      <ScrollView
+        style={styles.embedded}
+        contentContainerStyle={styles.embeddedContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {body}
+      </ScrollView>
+    );
+  }
+
+  return <Screen scroll>{body}</Screen>;
 }
 
 const styles = StyleSheet.create({
@@ -105,5 +142,13 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.lg,
     alignSelf: 'flex-start',
     paddingVertical: theme.spacing.sm,
+  },
+  embedded: {
+    flex: 1,
+  },
+  embeddedContent: {
+    paddingHorizontal: theme.spacing['2xl'],
+    paddingVertical: theme.spacing.lg,
+    flexGrow: 1,
   },
 });
