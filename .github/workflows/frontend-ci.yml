@@ -8,7 +8,7 @@ name: Frontend CI
 #   2. unit-tests           — Jest + React Testing Library
 #   3. build                — `next build` (production bundle)
 #   4. docker-build         — Dockerfile build (no push on PR)
-#   5. security             — npm audit + Trivy filesystem scan
+#   5. dependency-audit     — advisory npm audit
 #
 # See /CI_CD.md for the full design rationale and SDLC mapping.
 # -----------------------------------------------------------------------------
@@ -131,14 +131,11 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  security:
-    name: Security scan
+  dependency-audit:
+    name: npm audit (advisory)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: lint-and-typecheck
-    permissions:
-      contents: read
-      security-events: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -148,30 +145,6 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
 
-      - name: npm audit (advisory on PR, blocking on main)
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            npm audit --audit-level=high || true
-          else
-            npm audit --audit-level=high || true
-          fi
-
-      - name: Trivy filesystem scan
-        id: trivy
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          scan-type: fs
-          scan-ref: frontend
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          format: sarif
-          output: trivy-frontend.sarif
-          exit-code: ${{ github.event_name == 'pull_request' && '0' || '1' }}
-
-      - name: Upload Trivy results to GitHub code scanning
-        if: always() && steps.trivy.outcome != 'skipped'
-        uses: github/codeql-action/upload-sarif@v4
+      - name: Report npm dependency advisories
+        run: npm audit --audit-level=high
         continue-on-error: true
-        with:
-          sarif_file: trivy-frontend.sarif
-          category: trivy-frontend

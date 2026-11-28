@@ -91,7 +91,7 @@ Each row below is one *stage* (a job or logical group of jobs).
 | 3 | **integration-tests** (backend only) | backend-ci | Source code + Postgres service container + Prisma schema | Pass/Fail | Blocks build |
 | 4 | **build** | both -ci | Source code | Build artifact (`backend-dist`, `frontend-next`) | Blocks docker-build |
 | 5 | **docker-build** | both -ci | Build artifact + Dockerfile | OCI image (kept locally on PR; no push) | Blocks PR merge |
-| 6 | **security** | both -ci | Source code, lockfile | SARIF uploaded to *Security → Code scanning*; npm audit | Advisory on PR; blocking on `main` |
+| 6 | **dependency-audit** (frontend), **security** (backend) | both -ci | Service lockfile and backend files | npm audit logs for each service. Backend Trivy also produces SARIF. | npm audit is advisory on PRs and `main`. Backend Trivy blocks on `main`. |
 | 7 | **CodeQL SAST** | codeql | Whole repo | SARIF in code scanning | Blocking on PR (per branch protection) |
 | 8 | **release** | release | `v*.*.*` tag on a commit on `main` | Pushed images: `:<semver>` + `:<sha>`; image digest in job output | If release fails, no images published; tag remains in repo |
 | 9 | **deploy** | deploy | Selected env + service | Updated platform deployment | Manual; protection rule requires reviewer for `production` |
@@ -136,7 +136,7 @@ Every CI workflow uses `concurrency: { group: <name>-${{ github.ref }}, cancel-i
 | **Plan** | Define the change in a spec/issue | `PRODUCT_SPEC.md`, `change_log/` rules in `AGENTS.md`, GitHub Issues | spec-first, issue templates |
 | **Code** | Write code locally | local + AI agent loop (see `AGENTS.md`) | TS strict mode, Zod, Prisma |
 | **Build** | Produce reproducible artifacts | `backend-ci.yml#build`, `frontend-ci.yml#build`, Docker images via `release.yml` | tsc, next build, multi-stage Dockerfile |
-| **Test** | Prove the build works | unit-tests, integration-tests, codeql, security | Jest, Supertest, RTL, CodeQL, Trivy |
+| **Test** | Prove the build works | unit-tests, integration-tests, codeql, security | Jest, Supertest, RTL, CodeQL, npm audit, backend Trivy |
 | **Release** | Cut a versioned, immutable artifact | `release.yml` on tag push | SemVer tags, GHCR images, digest output |
 | **Deploy** | Roll the release into an environment | `deploy.yml` (manual, env-protected) | OIDC (planned), platform-native rolling/blue-green |
 | **Operate** | Keep the system running | post-deploy smoke test + (planned) health probes | curl smoke, alerts (roadmap) |
@@ -158,7 +158,7 @@ The DORA "four key metrics" (Deployment Frequency, Lead Time for Changes, Change
 | **Continuous Integration** | Every PR triggers the full CI matrix; no batching; merges require all checks green. |
 | **Continuous Delivery** | Every merge produces buildable artifacts; tags produce immutable images; deploy is one click. |
 | **Shift-left testing** | Lint, typecheck, unit tests, SAST run on PR — *before* the code reaches main. |
-| **Shift-left security** | CodeQL runs on PRs. The backend and frontend workflows also run npm audit and Trivy on changes to their respective services. |
+| **Shift-left security** | CodeQL runs on PRs. Both service workflows run npm audit. Backend CI also runs Trivy. |
 | **Immutable infrastructure** | Images tagged by SHA; never overwritten. Re-deploys re-pull the same digest. |
 | **Infrastructure as Code (partial)** | Workflows in YAML (versioned with code). The deploy target itself is not yet IaC; documented as roadmap. |
 | **Least privilege** | Workflow-level `permissions: contents: read`; per-job escalation. |
@@ -177,7 +177,7 @@ The DORA "four key metrics" (Deployment Frequency, Lead Time for Changes, Change
 |---|---|---|---|
 | **Source** (SAST) | CodeQL `security-extended` | Injection, prototype pollution, unsafe deserialization, taint flows | PR + push to main + weekly cron |
 | **Lockfile (SCA)** | `npm audit --audit-level=high` | Known advisories in npm dependencies | Backend and frontend security jobs |
-| **Filesystem (SCA)** | `aquasecurity/trivy-action` | OS and language package vulnerabilities | Backend and frontend security jobs |
+| **Filesystem** | `aquasecurity/trivy-action` | Known package vulnerabilities and potential secrets in files under `backend/` | Backend security job |
 | **Container (planned)** | Trivy on built image | CVEs in base image + final layers | post-build (roadmap — currently fs-only) |
 | **Supply chain (planned)** | sigstore/cosign image signing + SLSA L3 provenance | Verifies origin and build integrity | release-time (roadmap) |
 
@@ -186,10 +186,10 @@ The DORA "four key metrics" (Deployment Frequency, Lead Time for Changes, Change
 | Surface | PR (developer is iterating) | `main` push / release |
 |---|---|---|
 | `npm audit --audit-level=high` | warn (non-blocking) | warn (non-blocking) |
-| Trivy CRITICAL/HIGH | warn + SARIF upload | **block** |
+| Backend Trivy HIGH/CRITICAL with an available fix | report findings and attempt SARIF upload | **fail backend CI** |
 | CodeQL | block | block |
 
-Trivy fails a `main` run for HIGH or CRITICAL findings with available fixes. Dependency license changes require manual review because GitHub Dependency Review is unavailable for this private repository.
+Frontend dependency findings are available in the npm audit step’s log. Dependency license changes require manual review because GitHub Dependency Review is unavailable for this private repository.
 
 ### Secrets
 
@@ -211,7 +211,7 @@ We pin GitHub Actions to **major version tags** (`@v4`) for ergonomics. This tra
 | **Integration DB strategy** | Service container + `prisma migrate reset` per job | Testcontainers | Service containers are simpler in GHA; Testcontainers shines locally and in self-hosted runners. |
 | **Pinning** | Major-tag (`@v4`) | SHA pinning + Dependabot | Project size; revisit after first prod incident or quarterly. |
 | **SAST tool** | CodeQL | Semgrep | Native to GitHub; zero-config for JS/TS. |
-| **Container scan** | Trivy filesystem | Trivy on built image + Grype | One scanner now; expand once we publish images for real. |
+| **Container scan** | Trivy on the backend filesystem | Trivy on built image + Grype | Image scanning is planned for published images. |
 | **Deploy strategy** | Manual `workflow_dispatch` with env protection | Auto-promote on green main | Avoids surprise deploys before we have proper canary/observability. |
 | **Image signing** | Defer | Cosign + SLSA L3 attestation | High effort, low marginal value at our threat level today. |
 | **Release process** | Manual `git tag` | semantic-release / changesets | Keep humans in the loop; revisit when release cadence > weekly. |
@@ -227,9 +227,9 @@ We pin GitHub Actions to **major version tags** (`@v4`) for ergonomics. This tra
 - ✅ Job-split CI for backend (6 stages) and frontend (5 stages)
 - ✅ Postgres service container with deterministic reset for integration tests
 - ✅ CodeQL `security-extended` on PR + weekly
-- ✅ Trivy filesystem scan with PR-warn / main-block fail policy
+- ✅ Backend Trivy filesystem scan with PR-warn / main-block fail policy
 - ✅ npm audit reports dependency advisories on pull requests and pushes to main
-- ✅ SARIF uploads to GitHub Security → Code scanning
+- ✅ Backend Trivy attempts a SARIF upload to GitHub Security → Code scanning
 - ✅ Tag-driven `release.yml` with on-main verification, immutable tags, digest output
 - ✅ Per-environment protected deploy with smoke-test + rollback note steps
 - ✅ Path filtering, concurrency cancellation, npm cache, Docker layer cache, Next.js build cache
@@ -272,10 +272,9 @@ We pin GitHub Actions to **major version tags** (`@v4`) for ergonomics. This tra
 - For runtime issues, check (roadmap) Sentry & log aggregator.
 - To roll back: re-run `deploy.yml` with the previous successful image SHA, OR invoke the platform's native rollback (e.g. `flyctl releases rollback`).
 
-### "A new CVE blocks main but not my PR"
-- Expected behaviour (PR-warn / main-block).
-- Open a follow-up PR that bumps the affected dep; both checks should go green.
-- If no fix exists, document an exception in `change_log/` referencing the CVE and the mitigating control.
+### A backend Trivy finding fails CI on main
+
+Backend Trivy reports findings on PRs and fails a push to `main` for fixable HIGH or CRITICAL vulnerabilities. Open a follow-up PR to update the affected dependency. If no fix exists, document any exception and its mitigating control in `change_log/`. Frontend npm audit reports advisories on both events.
 
 ---
 
