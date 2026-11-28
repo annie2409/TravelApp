@@ -8,7 +8,7 @@ The repository has one release target. Code merged to `main` can change the exis
 
 | Event | Checks and effects |
 |---|---|
-| PR to `main` changing the app, SQL or staging workflow/scripts | Install frontend dependencies, lint, typecheck, run Jest and build Next.js. Start a local Supabase stack, apply migrations and exercise the SQL suites. Release-script tests cover deployment checks and notifications. |
+| PR to `main` changing the app, SQL or staging workflow/scripts | Install frontend dependencies, lint, typecheck, run Jest and build Next.js. Playwright exercises the built sign-in page in Chrome, including a declined OAuth callback, email validation and a simulated magic-link request. Start a local Supabase stack, apply migrations and exercise the SQL suites. Release-script tests cover migration history, deployment checks and notifications. |
 | Push to `main` touching the same paths | Run CI, authenticate to Google Cloud, apply pending migrations, deploy the tracked frontend to Firebase, then smoke-test the release. |
 | Manual run on `main` | Retry the release or use the explicitly selected one-time migration-history operation. |
 | Documentation-only change | The agent harness validates relevant context files. Merging a PR still records it in the changelog. |

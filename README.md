@@ -26,5 +26,6 @@ The optional Maps browser key enables the Google Maps JavaScript, Places and Dir
 | Database authorization and trip collaboration tests | `supabase/tests/` |
 | Frontend typecheck, lint and tests | `npm --prefix frontend run typecheck`, `npm --prefix frontend run lint`, `npm --prefix frontend test -- --runInBand` |
 | Production build | `npm run build` |
+| Browser sign-in test against the built app | `npm --prefix frontend run test:ui` (requires Chrome) |
 
 Pull requests run checks before the single staging release target receives changes from `main`. The workflow uses a runner-local database for SQL tests. Firebase App Hosting serves Next.js, and the existing hosted Supabase project stores the application data. [Deployment and failure notifications](./CI_CD.md).

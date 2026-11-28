@@ -33,11 +33,22 @@ WITH app_tables AS (
     FROM app_functions p
   UNION ALL SELECT 'triggers', format('%I.%I',c.relname,t.tgname), jsonb_build_array(pg_get_triggerdef(t.oid),t.tgenabled)
     FROM app_tables c JOIN pg_trigger t ON t.tgrelid=c.oid WHERE NOT t.tgisinternal
+  UNION ALL SELECT 'foreign key triggers', jsonb_build_array(k.conrelid::regclass::text,k.conname,
+      t.tgrelid::regclass::text,t.tgfoid::regprocedure::text,t.tgtype)::text,to_jsonb(t.tgenabled)
+    FROM pg_trigger t JOIN pg_constraint k ON k.oid=t.tgconstraint
+    WHERE t.tgisinternal AND k.conrelid IN (SELECT oid FROM app_tables)
+  UNION ALL SELECT 'schema access', format('%I.%I',s.nspname,r.rolname),
+    jsonb_build_array(has_schema_privilege(r.oid,s.oid,'USAGE'),has_schema_privilege(r.oid,s.oid,'CREATE'))
+    FROM pg_namespace s CROSS JOIN pg_roles r WHERE s.nspname IN ('public','realtime') AND r.rolname IN ('anon','authenticated')
+  UNION ALL SELECT 'realtime access', r.rolname, jsonb_build_array(
+      has_table_privilege(r.oid,c.oid,'SELECT'),has_table_privilege(r.oid,c.oid,'INSERT'))
+    FROM pg_class c CROSS JOIN pg_roles r
+    WHERE c.oid=to_regclass('realtime.messages') AND r.rolname IN ('anon','authenticated')
   UNION ALL SELECT 'enums', t.typname, jsonb_build_array(pg_get_userbyid(t.typowner),jsonb_agg(e.enumlabel ORDER BY e.enumsortorder))
     FROM app_types t JOIN pg_enum e ON e.enumtypid=t.oid GROUP BY t.typname,t.typowner
   UNION ALL SELECT 'policies', format('%s.%I',p.polrelid::regclass,p.polname),
     jsonb_build_array(p.polcmd,p.polpermissive,
-      ARRAY(SELECT CASE WHEN role=0 THEN 'PUBLIC' ELSE pg_get_userbyid(role) END FROM unnest(p.polroles) role ORDER BY 1 COLLATE "C"),
+      ARRAY(SELECT CASE WHEN role=0 THEN 'PUBLIC' ELSE pg_get_userbyid(role) END FROM unnest(p.polroles) role ORDER BY 1),
       pg_get_expr(p.polqual,p.polrelid),pg_get_expr(p.polwithcheck,p.polrelid))
     FROM pg_policy p WHERE p.polrelid IN (SELECT oid FROM app_tables) OR p.polrelid=to_regclass('realtime.messages')
   UNION ALL SELECT 'realtime', 'messages', jsonb_build_array(c.relrowsecurity,c.relforcerowsecurity)

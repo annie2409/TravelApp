@@ -55,6 +55,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test -- --ci --runInBand
       - run: npm run build
+      - name: Exercise sign-in in headless Chrome
+        run: npm run test:ui
       - name: Test the staging release checks
         working-directory: .
         run: |
@@ -89,10 +91,10 @@ jobs:
         run: supabase start -x studio,postgres-meta,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,mailpit
       - name: Check migrations and permissions against the runner database
         env:
-          PGDATABASE: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: |
           for test in supabase/tests/*.sql; do
-            psql -X -v ON_ERROR_STOP=1 -f "$test"
+            psql --dbname="$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$test"
           done
       - name: Exercise migration baseline drift detection locally
         run: python3 scripts/staging/baseline_test.py --local-db

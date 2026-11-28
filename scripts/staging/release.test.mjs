@@ -59,6 +59,10 @@ test('a failure assigns one issue to the team and the next failure comments on i
   await reportFailure(github, context, { frontend: { result: 'failure' }, deploy: { result: 'skipped' } });
   assert.equal(existing.length, 1);
   assert.deepEqual(existing[0].assignees, ['Bennyhwanggggg', 'annie2409']);
+  for (const login of existing[0].assignees) {
+    assert.ok(existing[0].body.includes(`@${login}`));
+    assert.ok(comments[0].body.includes(`@${login}`));
+  }
   assert.match(existing[0].body, /deploy/);
   assert.match(existing[0].body, /owner\/repo\/actions\/runs\/123/);
   assert.equal(comments[0].issue_number, 9);

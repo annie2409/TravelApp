@@ -5,7 +5,7 @@ SUPABASE_DB_URL="$(node scripts/staging/check-db-url.mjs)"
 
 # The first migrations were applied through the SQL editor. Do not replay them
 # against shared data if the one-time, schema-verified baseline is missing.
-PGDATABASE="$SUPABASE_DB_URL" PGCONNECT_TIMEOUT=15 psql -X -v ON_ERROR_STOP=1 <<'SQL'
+PGCONNECT_TIMEOUT=15 psql --dbname="$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
 DO $check$
 BEGIN
   IF to_regclass('supabase_migrations.schema_migrations') IS NULL THEN

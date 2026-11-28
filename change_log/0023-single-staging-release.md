@@ -14,7 +14,7 @@ The team needs both developers to see deployment failures while keeping one host
 
 ## Architecture decisions
 
-CI runs the existing SQL migrations and authorization suites on a GitHub runner. Staging uses a keyless Google service account for App Hosting and a separate GitHub database secret for migrations. A live smoke test verifies the expected commit and the start of Google sign-in. The failure job opens or updates a GitHub issue for both maintainers.
+CI runs the SQL migrations and authorization suites on a GitHub runner. Playwright checks the built login flow in Chrome using a simulated email provider. Staging uses a keyless Google service account for App Hosting and a GitHub database secret for migrations. A live smoke test verifies the expected commit and the start of Google sign-in. The failure job opens or updates a GitHub issue for both maintainers.
 
 ## Edge cases
 
