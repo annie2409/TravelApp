@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0032 — chore: retire redundant Vercel frontend deployment config](../../change_log/0032-chore-retire-redundant-vercel-frontend-deployment-config.md)
+
+- **Summary** Disconnect the Vercel project from &#96;annie2409/TravelApp&#96; and remove &#96;frontend/vercel.json&#96;. Vercel confirmed the project has no connected repository. The release runbook now links to the revision served by Firebase.
+- **Why** Vercel was still processing commits and sometimes rejected previews because it could not verify the author. Firebase App Hosting and Supabase already serve the team's shared staging environment.
+- **Architecture decisions** GitHub Actions tests incoming application changes, applies pending Supabase migrations after merge, deploys the frontend to Firebase and smoke-tests the release. The existing post-merge agent harness assigns this maintenance record its journal num…
+- **Edge cases** Disconnecting the project before removing its Git deployment opt-out prevented the cleanup itself from triggering a Vercel build. Other projects share the same Vercel GitHub App installation. The legacy custom domain can continue serving its last…
+
 ### [0031 — Mobile Maps Shell](../../change_log/0031-mobile-maps-shell.md)
 
 - **Summary** Adds a read-only native trip map shell: category pins, sequence polyline, and a tappable stop list. Stub trip id `demo` supplies sample Tokyo pins until WS-Trips wires real itinerary rows.
@@ -116,8 +123,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 ### [0013 — Fix login crash after sign-out](../../change_log/0013-login-after-sign-out.md)
 
 - **Summary** Signing out after visiting a map no longer crashes the login page. Google Maps can leave the shared Google namespace loaded even when the Google sign-in SDK is absent. The login page now waits for the specific sign-in API before using it.
-
-### [0012 — Correct place opening status](../../change_log/0012-opening-status.md)
-
-- **Summary** Activity creation, editing, and place details now request the timezone offset required by Google's opening-status calculation. Missing status is displayed as “Current status unavailable” instead of incorrectly showing “Closed”.
-- **Why** Google's isOpen() can return undefined when required data is missing. Boolean coercion previously converted that unknown result into a false closed status.

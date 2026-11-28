@@ -39,6 +39,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0029](./0029-mobile-trips-dashboard.md) | 2026-11-28 | Mobile Trips Dashboard | feat |
 | [0030](./0030-mobile-places-library.md) | 2026-11-28 | Mobile Places Library | feat |
 | [0031](./0031-mobile-maps-shell.md) | 2026-11-28 | Mobile Maps Shell | feat |
+| [0032](./0032-chore-retire-redundant-vercel-frontend-deployment-config.md) | 2026-11-28 | chore: retire redundant Vercel frontend deployment config | chore |
 
 ---
 
