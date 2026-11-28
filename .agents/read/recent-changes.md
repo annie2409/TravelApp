@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0039 — Mobile offline active-trip read](../../change_log/0039-mobile-offline-active-trip-read.md)
+
+- **Summary** Adds durable AsyncStorage cache of the active trip (itinerary + linked places) for read-only offline use, with AppState foreground refresh. Mobile leads on PRD F9.1 before web.
+- **Why** On-trip travelers need the plan without network. Web still lacks this; native should ship first with a clear offline ownership tree.
+- **Architecture decisions** One active-trip snapshot (not a full trip DB) keeps scope small and matches “active trip” offline. AsyncStorage reused (already present) instead of adding MMKV. Mutations disabled while serving cache.
+- **Edge cases** Expired/corrupt cache ignored. Unresolvable place ids skipped during sync. Opening a different trip online replaces the previous active snapshot.
+
 ### [0038 — feat(mobile): profile screen + sign-out](../../change_log/0038-feat-mobile-profile-screen-sign-out.md)
 
 - **Summary** Adds a minimal &#96;/profile&#96; screen showing the signed-in user's name, email, and avatar (or initials) from the existing auth store session. Moves sign-out off the dashboard nav into profile, with a confirm dialog that calls &#96;clearAuth&#9…
@@ -136,8 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** The previous digest tracked commit history. Recording a merge or regenerating the digest could change the commit SHA and immediately make a verified digest stale.
 - **Architecture decisions** The numbered journal is the source of truth. The writer preserves authored entries or creates a record from the merged PR and its changed paths. The briefing reads the 20 most recent entries. Its contents depend on the journal, so committing the b…
 - **Edge cases** Rerunning the same merge reuses its existing record. If another PR lands during publication, the writer retries from the new main tip. Missing rationale is marked as undocumented.
-
-### [0019 — Use advisory npm audit for frontend dependencies](../../change_log/0019-frontend-dependency-audit.md)
-
-- **Summary** Frontend CI runs `npm audit --audit-level=high` on pull requests and pushes to main. Findings appear in the job log and allow the workflow to continue. The frontend Trivy filesystem scan and its SARIF upload have been removed.
-- **Why** Trivy originally gave reviewers early visibility into vulnerable packages and failed main builds for fixable HIGH or CRITICAL vulnerabilities. After PR #3 merged, its frontend run exited 1 with vulnerability and secret scanning enabled. The indivi…

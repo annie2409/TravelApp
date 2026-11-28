@@ -38,3 +38,11 @@ MMKV. Mutations disabled while serving cache.
 
 Expired/corrupt cache ignored. Unresolvable place ids skipped during sync.
 Opening a different trip online replaces the previous active snapshot.
+
+## Sources
+
+[mobile/scripts/verify-foundation.mjs](https://github.com/annie2409/TravelApp/blob/fd1ff90cd49f3a3a6159567b8a470fc89d8d6689/mobile/scripts/verify-foundation.mjs) · [mobile/src/app/&#95;layout.tsx](https://github.com/annie2409/TravelApp/blob/fd1ff90cd49f3a3a6159567b8a470fc89d8d6689/mobile/src/app/_layout.tsx) · [mobile/src/features/itinerary/ItineraryPanel.tsx](https://github.com/annie2409/TravelApp/blob/fd1ff90cd49f3a3a6159567b8a470fc89d8d6689/mobile/src/features/itinerary/ItineraryPanel.tsx)
+
+<!-- merged-pr:24 -->
+- **Merged at** 2026-11-28T11:28:21.000Z
+- **Source** [PR #24](https://github.com/annie2409/TravelApp/pull/24) · [merge commit](https://github.com/annie2409/TravelApp/commit/fd1ff90cd49f3a3a6159567b8a470fc89d8d6689)
