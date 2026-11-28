@@ -16,7 +16,7 @@ This is the fast context pack for WanderSync agents. Read this directory after `
 
 | Task | Next files |
 |---|---|
-| Backend route or service | `Architecture.md` section 2, `backend/src/routes/`, `backend/src/services/`, `backend/prisma/schema.prisma` |
+| Backend schema, authorization or RPC | `Architecture.md` section 2, `supabase/migrations/`, `supabase/tests/` |
 | Frontend UI or state | `Architecture.md` section 3, `frontend/src/app/`, `frontend/src/components/`, `frontend/src/lib/stores/` |
 | Product behavior | `PRODUCT_SPEC.md`, then the touched feature components/routes |
 | CI/CD | `CI_CD.md`, `.github/workflows/`, `Architecture.md` section 5.6 |

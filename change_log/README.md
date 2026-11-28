@@ -30,6 +30,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0020](./0020-merged-pr-changelog.md) | 2026-11-28 | Record merged PRs and generate context from the journal | infra |
 | [0021](./0021-firebase-app-hosting.md) | 2026-11-28 | Firebase App Hosting for the Next.js frontend | infra |
 | [0022](./0022-supabase-social-sign-in.md) | 2026-11-28 | Google sign-in through Supabase | feat |
+| [0023](./0023-single-staging-release.md) | 2026-11-28 | Single staging release pipeline and Express retirement | breaking |
 
 ---
 

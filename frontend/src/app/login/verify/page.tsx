@@ -2,29 +2,21 @@
 // src/app/login/verify/page.tsx
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { usesSupabase } from '@/lib/supabase';
-import { authApi, getApiErrorMessage } from '@/lib/api';
+import { getApiErrorMessage } from '@/lib/api';
 import { completeSupabaseSignIn } from '@/lib/supabaseApi';
 import { useAuthStore } from '@/lib/stores/authStore';
-
-async function verifySignIn() {
-  if (usesSupabase()) return completeSupabaseSignIn();
-  const token = new URLSearchParams(window.location.search).get('token');
-  if (!token) throw new Error('No verification token found. Please try logging in again.');
-  return authApi.verifyMagicLink(token);
-}
 
 function VerifySignInContent() {
   const router = useRouter();
   const setAuth = useAuthStore(state => state.setAuth);
-  const verification = useRef<ReturnType<typeof verifySignIn> | null>(null);
+  const verification = useRef<ReturnType<typeof completeSupabaseSignIn> | null>(null);
   const [error, setError] = useState('');
   const [verifying, setVerifying] = useState(true);
 
   useEffect(() => {
     let active = true;
     // React may replay this effect. Each callback can redeem its code only once.
-    verification.current ??= verifySignIn();
+    verification.current ??= completeSupabaseSignIn();
     // The callback already captured its parameters. Remove credentials from browser history immediately.
     window.history.replaceState(window.history.state, '', window.location.pathname);
     verification.current.then(({ data }) => {

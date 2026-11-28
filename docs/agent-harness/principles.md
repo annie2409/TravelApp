@@ -20,7 +20,7 @@ Important context needs a command that can refresh it or check it. For this harn
 
 ## 5. Thin Boundaries, Strong Invariants
 
-Keep the existing WanderSync architecture intact: Zod at request boundaries, thin Express routes, service-owned business logic, one Prisma client, authorized Socket.io events, flat Zustand stores, and Tailwind-first UI.
+Keep database writes typed and atomic, enforce trip membership with row-level security, and authorize private Realtime channels. Use flat Zustand stores and Tailwind utilities in the frontend.
 
 ## 6. Role-Specific Reading
 

@@ -7,7 +7,6 @@ const mockRouter = { push: jest.fn(), replace: jest.fn() };
 const mockAuth = { setAuth: jest.fn() };
 jest.mock('next/navigation', () => ({ useRouter: () => mockRouter }));
 jest.mock('@/lib/stores/authStore', () => ({ useAuthStore: (select: (state: typeof mockAuth) => unknown) => select(mockAuth) }));
-jest.mock('@/lib/supabase', () => ({ usesSupabase: () => true }));
 jest.mock('@/lib/supabaseApi', () => ({ completeSupabaseSignIn: jest.fn() }));
 jest.mock('@/lib/api', () => ({ getApiErrorMessage: (error: Error) => error.message }));
 

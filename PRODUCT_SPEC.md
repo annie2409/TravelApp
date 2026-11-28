@@ -161,7 +161,7 @@ User
 ```
 
 Naming aligns with `frontend/src/types/index.ts` and
-`backend/prisma/schema.prisma`. New models in this spec: `Place`,
+`supabase/migrations/`. New models in this spec: `Place`,
 `PlaceLibrary`, `Note`, `Tag`, `Source`, `OpeningHours`, `SeasonWindow`,
 `Constraint`, `TransportPreference`, `Day`.
 
@@ -431,7 +431,7 @@ All events carry `user_id` (hashed), `trip_id` (where applicable), `client`,
 - Google Maps JavaScript API + Places API + Distance Matrix API
 - Google Takeout (user-export workflow)
 - OR-Tools (or alternative VRP-TW solver) for the optimiser
-- Existing WanderSync stack (Next.js, Express, Prisma, Socket.io, Postgres)
+- Existing WanderSync stack (Next.js, Supabase Auth, PostgreSQL and Supabase Realtime)
 
 ### 10.3 Open Questions
 1. Do we need a Google OAuth flow now, or is Takeout JSON upload enough for MVP? *(Proposal: Takeout for MVP, OAuth in v2.)*

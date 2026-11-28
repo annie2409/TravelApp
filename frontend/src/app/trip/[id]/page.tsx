@@ -6,7 +6,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { tripsApi, itineraryApi, chatApi, votingApi, notificationsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores/authStore';
 import { useTripStore } from '@/lib/stores/tripStore';
-import { useTripSocket } from '@/hooks/useSocket';
+import { useTripRealtime } from '@/hooks/useTripRealtime';
 import { Trip } from '@/types';
 import ItineraryPanel from '@/components/itinerary/ItineraryPanel';
 import ChatPanel from '@/components/chat/ChatPanel';
@@ -46,8 +46,7 @@ function TripPageContent() {
   const [lastErrorMsg, setLastErrorMsg] = useState<string | null>(null);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
 
-  // Connect socket and bind real-time events
-  useTripSocket(tripId);
+  useTripRealtime(tripId);
 
   useEffect(() => { hydrate(); }, []);
   useEffect(() => {

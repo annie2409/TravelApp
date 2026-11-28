@@ -46,7 +46,6 @@ beforeAll(() => {
 beforeEach(() => {
   entries.clear();
   location.assign(appOrigin + '/login');
-  process.env.NEXT_PUBLIC_BACKEND = 'supabase';
   process.env.NEXT_PUBLIC_SUPABASE_URL = apiOrigin;
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'fixture-publishable-key';
   jest.resetModules();

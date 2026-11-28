@@ -79,17 +79,11 @@ export async function completeSupabaseSignIn() {
 }
 
 export const supabaseAuthApi = {
-  googleLogin: async (idToken: string) => {
-    const { error } = await getSupabase().auth.signInWithIdToken({ provider: 'google', token: idToken });
-    if (error) throw error;
-    return supabaseSession();
-  },
   requestMagicLink: async (email: string) => {
     const { error } = await getMagicLinkSender().auth.signInWithOtp({ email, options: { emailRedirectTo: signInCallbackUrl() } });
     if (error) throw error;
     return { data: { success: true } };
   },
-  verifyMagicLink: completeSupabaseSignIn,
   me: async () => ({ data: await supabaseProfile() }),
   updateProfile: async (data: { email: string; name: string; avatar: string | null }) => {
     const user = await supabaseProfile();
@@ -147,7 +141,7 @@ export const supabaseItineraryApi = {
   reorder: (items: { id: string; order: number; dayIndex: number }[]) => result(getSupabase().rpc('reorder_itinerary', { items })),
 };
 export const supabaseChatApi = {
-  list: async (tripId: string, params?: { limit?: number; before?: string }) => {
+  messages: async (tripId: string, params?: { limit?: number; before?: string }) => {
     let query = getSupabase().from('messages').select(messageColumns).eq('tripId', tripId).order('createdAt', { ascending: false }).limit(Math.max(1, Math.min(params?.limit ?? 50, 200)));
     if (params?.before) query = query.lt('createdAt', params.before);
     const { data } = await result(query.returns<Message[]>());

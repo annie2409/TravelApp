@@ -4,7 +4,6 @@ import { completeSupabaseSignIn, result, startSupabaseOAuth, supabaseAuthApi, su
 jest.mock('@/lib/supabase', () => ({ getMagicLinkSender: jest.fn(), getSupabase: jest.fn() }));
 
 const user = { id: 'profile-id', email: 'member@example.test', name: 'Member', avatar: null };
-const signInWithIdToken = jest.fn();
 const signInWithOAuth = jest.fn();
 const signInWithOtp = jest.fn();
 const exchangeCodeForSession = jest.fn();
@@ -16,9 +15,8 @@ const from = jest.fn();
 beforeEach(() => {
   jest.resetAllMocks();
   window.history.replaceState(null, '', '/login');
-  (getSupabase as jest.Mock).mockReturnValue({ auth: { signInWithIdToken, signInWithOAuth, exchangeCodeForSession, setSession, getSession }, rpc, from });
+  (getSupabase as jest.Mock).mockReturnValue({ auth: { signInWithOAuth, exchangeCodeForSession, setSession, getSession }, rpc, from });
   (getMagicLinkSender as jest.Mock).mockReturnValue({ auth: { signInWithOtp } });
-  signInWithIdToken.mockResolvedValue({ error: null });
   getSession.mockResolvedValue({ data: { session: { access_token: 'supabase-session' } }, error: null });
   rpc.mockResolvedValue({ data: [user], error: null });
 });
@@ -70,22 +68,10 @@ it('restores an existing email-link session through the SDK', async () => {
   expect(exchangeCodeForSession).not.toHaveBeenCalled();
 });
 
-it('exchanges a Google credential with Supabase and loads the authorized app profile', async () => {
-  await expect(supabaseAuthApi.googleLogin('google-credential')).resolves.toEqual({ data: { user, token: 'supabase-session' } });
-  expect(signInWithIdToken).toHaveBeenCalledWith({ provider: 'google', token: 'google-credential' });
-  expect(rpc).toHaveBeenCalledWith('my_profile');
-});
-
-it('does not load or create a profile after Google rejects a credential', async () => {
-  signInWithIdToken.mockResolvedValue({ error: new Error('Invalid Google token') });
-  await expect(supabaseAuthApi.googleLogin('invalid')).rejects.toThrow('Invalid Google token');
-  expect(rpc).not.toHaveBeenCalled();
-});
-
 it('rejects an expired magic-link session instead of trusting legacy local storage', async () => {
   localStorage.setItem('ws_token', 'old-express-token');
   getSession.mockResolvedValue({ data: { session: null }, error: null });
-  await expect(supabaseAuthApi.verifyMagicLink()).rejects.toThrow('Please sign in again.');
+  await expect(completeSupabaseSignIn()).rejects.toThrow('Please sign in again.');
 });
 
 it('rejects malformed profile responses', async () => {

@@ -2,7 +2,7 @@
 // src/components/places/AddPlaceModal.tsx
 import { useState } from 'react';
 import Modal from '@/components/ui/Modal';
-import { placesApi } from '@/lib/api';
+import { getApiErrorMessage, placesApi } from '@/lib/api';
 import { Place } from '@/types';
 
 interface Props {
@@ -49,18 +49,7 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
       onCreated(res.data);
       onClose();
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { status?: number; data?: { message?: string; error?: string } } };
-      if (axiosErr?.response?.status === 422) {
-        const msg = axiosErr.response?.data?.message || axiosErr.response?.data?.error || 'Could not import URL automatically.';
-        setUrlError(msg);
-        // Pre-fill manual tab with hint data
-        if (hintName) setName(hintName);
-        if (hintLat) setLat(hintLat);
-        if (hintLng) setLng(hintLng);
-        setTab('manual');
-      } else {
-        setUrlError('Something went wrong. Please try again.');
-      }
+      setUrlError(getApiErrorMessage(err, 'Could not import this place.'));
     } finally {
       setUrlLoading(false);
     }
@@ -84,8 +73,7 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
       onCreated(res.data);
       onClose();
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } };
-      setManualError(axiosErr?.response?.data?.message || 'Something went wrong. Please try again.');
+      setManualError(getApiErrorMessage(err, 'Something went wrong. Please try again.'));
     } finally {
       setManualLoading(false);
     }

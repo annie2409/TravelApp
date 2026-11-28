@@ -13,8 +13,8 @@ Use this when implementing code or docs.
 ## Working Rules
 
 - Preserve existing patterns before adding abstractions.
-- Keep Express routes thin and validate with Zod.
-- Keep Socket.io events authorized by trip membership.
+- Keep data access typed and test SQL authorization changes.
+- Authorize Realtime topics by trip membership or user identity.
 - Keep frontend business logic out of `app/page.tsx`.
 - Add or update tests in the layer you touch.
 - Add a changelog entry for meaningful features, breaking changes, workflow additions, or large refactors.

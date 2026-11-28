@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Modal from './Modal';
 import Avatar from './Avatar';
 import { useAuthStore } from '@/lib/stores/authStore';
-import { authApi } from '@/lib/api';
+import { authApi, getApiErrorMessage } from '@/lib/api';
 
 interface Props {
   onClose: () => void;
@@ -33,10 +33,9 @@ export default function ProfileModal({ onClose }: Props) {
         avatar: form.avatar || null,
       });
       setUser(res.data);
-      localStorage.setItem('ws_user', JSON.stringify(res.data));
       setSuccess(true);
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Failed to update profile');
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to update profile'));
     } finally {
       setLoading(false);
     }

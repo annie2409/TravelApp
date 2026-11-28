@@ -2,7 +2,6 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { usesSupabase } from '@/lib/supabase';
 import { supabaseCommentsApi } from '@/lib/supabaseApi';
 
 const UnreadContext = createContext<ReadonlyMap<string, number> | null>(null);
@@ -19,7 +18,6 @@ export default function TripCommentUnread({ tripId, children }: { tripId: string
   const [counts, setCounts] = useState<ReadonlyMap<string, number>>(new Map());
 
   useEffect(() => {
-    if (!usesSupabase()) return;
     let sequence = 0;
     const refresh = () => {
       const request = ++sequence;

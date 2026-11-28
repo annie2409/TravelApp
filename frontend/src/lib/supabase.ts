@@ -1,7 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-export const usesSupabase = () => process.env.NEXT_PUBLIC_BACKEND === 'supabase';
-
 let client: SupabaseClient | undefined;
 let emailSender: SupabaseClient | undefined;
 

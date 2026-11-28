@@ -1,7 +1,7 @@
 'use client';
 // src/components/ui/JoinTripModal.tsx
 import { useState } from 'react';
-import { tripsApi } from '@/lib/api';
+import { getApiErrorMessage, tripsApi } from '@/lib/api';
 import Modal from './Modal';
 
 interface Props {
@@ -28,8 +28,8 @@ export default function JoinTripModal({ onClose, onJoined }: Props) {
     try {
       const res = await tripsApi.join(code);
       onJoined(res.data.tripId);
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Invalid invite code');
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Invalid invite code'));
     } finally {
       setLoading(false);
     }
