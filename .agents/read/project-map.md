@@ -24,7 +24,7 @@ WanderSync is a TypeScript monorepo for collaborative travel planning.
 | Backend typecheck | `npm run typecheck --prefix backend` |
 | Frontend tests | `npm test --prefix frontend` |
 | Frontend typecheck | `npm run typecheck --prefix frontend` |
-| Refresh agent context | `npm run agent:context` |
+| Refresh context from numbered changelog entries in the working tree | `npm run agent:context` |
 | Check agent harness | `npm run agent:check` |
 
 ## Architectural Guardrails
@@ -39,6 +39,6 @@ WanderSync is a TypeScript monorepo for collaborative travel planning.
 ## Change Process
 
 - Meaningful changes require a `change_log/NNNN-*.md` entry under 300 words.
-- Update `change_log/README.md` in the same PR.
+- Index and link authored entries in the PR. After merge, the harness records each PR, using its reviewed description and changed paths when no entry was supplied.
 - Update `Architecture.md` when adding a new layer, external system, or workflow surface.
 - Put harness changes through `npm run agent:check`.

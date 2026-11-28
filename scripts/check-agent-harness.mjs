@@ -57,16 +57,6 @@ if (recentChanges && !recentChanges.startsWith('# Recent Changes\n\nContext: .ag
   failures.push('.agents/read/recent-changes.md must start with the standard context header.');
 }
 
-if (recentChanges) {
-  const commitRows = recentChanges
-    .split('\n')
-    .filter((line) => line.startsWith('| [`'));
-
-  if (commitRows.length > 20) {
-    failures.push('.agents/read/recent-changes.md must list at most 20 commits.');
-  }
-}
-
 try {
   execFileSync(process.execPath, [path.join(rootDir, 'scripts', 'update-agent-context.mjs'), '--check'], {
     cwd: rootDir,

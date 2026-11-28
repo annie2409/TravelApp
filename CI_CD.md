@@ -74,11 +74,21 @@ flowchart LR
 |---|---|---|---|
 | `.github/workflows/backend-ci.yml` | `push` to main + `pull_request` (path-filtered to `backend/**`) | Backend lint → unit → integration → build → docker → security | Required for merge |
 | `.github/workflows/frontend-ci.yml` | `push` to main + `pull_request` (path-filtered to `frontend/**`) | Frontend lint → unit → build → docker → security | Required for merge |
+| `.github/workflows/agent-harness.yml` | All PRs to main, selected main pushes and merged PRs | Test the recorder, generate and validate the digest, then record merged PRs | PR validation is read-only. The post-merge writer can push journal updates. |
 | `.github/workflows/codeql.yml` | PR + `push` to main + weekly cron | JS/TS SAST via CodeQL `security-extended` queries | Required (PR), informational (cron) |
 | `.github/workflows/release.yml` | Tag push `v*.*.*` (after verifying the tag is on `main`) | Publish immutable images to GHCR | n/a (tag-only) |
 | `.github/workflows/deploy.yml` | `workflow_dispatch` (manual, environment-protected) | Deploy a chosen image to a chosen environment with smoke test + rollback hook | Manual approval required for `production` |
 
 ---
+
+### Recording merged PRs
+
+The harness handles `pull_request_target` closure events for `main`. Only a merged
+PR starts the write job. It uses the reviewed PR description and changed paths
+to record the change, preserves authored entries, and refreshes the index and
+20-entry digest. A rerun reuses the PR record. A competing push causes a retry
+against the current tip of `main` without force-pushing. If a write fails,
+inspect and rerun the merged PR’s harness run in Actions.
 
 ## 3. Stage-by-Stage Reference
 

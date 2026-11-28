@@ -16,7 +16,7 @@ Context: docs/agent-harness/research-notes.md
 ## Adopted For WanderSync
 
 - `AGENTS.md` remains the entry map, while `docs/agent-harness/` and `.agents/read/` hold deeper context.
-- Recent history is generated from git with `npm run agent:context` instead of maintained by hand.
+- `npm run agent:context` generates recent history from the numbered changelog entries.
 - `npm run agent:check` verifies the harness files and generated recent-change context.
 - Role briefs live under `.agents/read/roles/` so builders, reviewers, and researchers can start from different prompts.
 - The harness avoids external services in its core loop. Search indexes, richer dashboards, or autonomous PR gates can be added later.

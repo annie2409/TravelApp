@@ -43,7 +43,7 @@
 │       ├── hooks/            # useSocket
 │       ├── lib/              # api client, socket client, stores (zustand)
 │       └── types/            # Shared TS interfaces
-├── change_log/               # Per-feature summaries (≤300 words each). See AGENTS.md.
+├── change_log/               # Numbered feature and merged-PR records. See AGENTS.md.
 ├── .agents/read/             # Agent session-start context pack and role briefs
 ├── docs/agent-harness/       # Agent harness principles, playbooks, research notes
 ├── scripts/                  # Root utilities, including agent context checks
@@ -468,13 +468,18 @@ grounded, and mechanically checkable.
 | Fast context | `.agents/read/` | Session-start project map, generated recent changes, and role briefs. |
 | Deep harness docs | `docs/agent-harness/` | Principles, automation playbooks, and research rationale. |
 | Freshness tooling | `scripts/update-agent-context.mjs`, `scripts/check-agent-harness.mjs` | Regenerate and verify the agent context pack. |
-| CI gate | `.github/workflows/agent-harness.yml` | Runs `npm run agent:check` when harness files change. |
+| Changelog | `change_log/` | Stores the reviewed rationale, architecture decisions, edge cases and verification evidence for merged changes. |
+| Harness workflow | `.github/workflows/agent-harness.yml` | Checks context with read-only permissions on PRs and records merged PRs on `main`. |
 
-The recent-change digest tracks the latest 20 non-context-only commits from
-`origin/main` by default, which keeps feature branches stable while still giving
-agents a compact view of current repository history. Run `npm run agent:context`
-to refresh it and `npm run agent:check` before opening PRs that touch harness
-files.
+The numbered journal is the source for the recent-change digest. Its 20 newest
+entries determine the output, so a bot commit that publishes the digest cannot
+invalidate it by changing the branch SHA. `npm run agent:context` reads the
+working tree by default. `npm run agent:check` verifies the generated result.
+
+When a PR merges into `main`, the writer preserves its authored entry or creates
+a fallback from the reviewed description and changed paths. It updates the index
+and digest against the current main branch, retrying a competing push without
+rewriting history. The PR link identifies the record on a rerun.
 
 ### Trip collaboration on Supabase
 
