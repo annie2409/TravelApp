@@ -23,13 +23,13 @@ import { useTripRealtime } from '@/lib/realtime/useTripRealtime';
 import type { Trip } from '@/types/trip';
 import { theme } from '@/theme/tokens';
 
-type Tab = 'itinerary' | 'map' | 'voting' | 'chat';
+type Tab = 'itinerary' | 'voting' | 'chat';
 
-const TABS: { id: Tab; label: string; ready: boolean }[] = [
-  { id: 'itinerary', label: 'Itinerary', ready: true },
-  { id: 'map', label: 'Map', ready: false },
-  { id: 'voting', label: 'Voting', ready: true },
-  { id: 'chat', label: 'Chat', ready: true },
+const TABS: { id: Tab | 'map'; label: string }[] = [
+  { id: 'itinerary', label: 'Itinerary' },
+  { id: 'map', label: 'Map' },
+  { id: 'voting', label: 'Voting' },
+  { id: 'chat', label: 'Chat' },
 ];
 
 type TripWorkspaceScreenProps = {
@@ -133,26 +133,35 @@ export function TripWorkspaceScreen({ tripId }: TripWorkspaceScreenProps) {
         ) : null}
 
         <View style={styles.tabs}>
-          {TABS.map((t) => (
-            <Pressable
-              key={t.id}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === t.id }}
-              onPress={() => setTab(t.id)}
-              style={[styles.tab, tab === t.id && styles.tabActive]}
-            >
-              <Text
-                variant="caption"
-                color={
-                  tab === t.id
-                    ? theme.colors.textPrimary
-                    : theme.colors.textMuted
-                }
+          {TABS.map((t) => {
+            const selected = t.id !== 'map' && tab === t.id;
+            return (
+              <Pressable
+                key={t.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                onPress={() => {
+                  if (t.id === 'map') {
+                    router.push(`/map/${tripId}`);
+                    return;
+                  }
+                  setTab(t.id);
+                }}
+                style={[styles.tab, selected && styles.tabActive]}
               >
-                {t.label}
-              </Text>
-            </Pressable>
-          ))}
+                <Text
+                  variant="caption"
+                  color={
+                    selected
+                      ? theme.colors.textPrimary
+                      : theme.colors.textMuted
+                  }
+                >
+                  {t.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         <View style={styles.body}>
@@ -160,17 +169,8 @@ export function TripWorkspaceScreen({ tripId }: TripWorkspaceScreenProps) {
             <ItineraryPanel tripId={tripId} />
           ) : tab === 'voting' ? (
             <VotingPanel tripId={tripId} />
-          ) : tab === 'chat' ? (
-            <ChatPanel tripId={tripId} />
           ) : (
-            <View style={styles.placeholder}>
-              <Text variant="subheading" color={theme.colors.textSecondary}>
-                {TABS.find((t) => t.id === tab)?.label} coming soon
-              </Text>
-              <Text variant="caption" color={theme.colors.textMuted}>
-                Owned by a parallel mobile workstream.
-              </Text>
-            </View>
+            <ChatPanel tripId={tripId} />
           )}
         </View>
       </Screen>
@@ -214,12 +214,5 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
-  },
-  placeholder: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: theme.spacing['2xl'],
-    gap: theme.spacing.sm,
   },
 });

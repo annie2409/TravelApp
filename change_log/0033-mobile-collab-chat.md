@@ -21,7 +21,7 @@ suggestion voting, and activity comments on device.
 - `features/chat` ChatPanel + PresenceBar
 - `features/voting` VotingPanel (suggest / vote / delete)
 - `features/comments` TripComments + TripCommentUnread badges
-- Trip workspace tabs: Voting + Chat enabled; Map remains placeholder
+- Trip workspace tabs: Voting + Chat enabled; Map tab opens `/map/[tripId]`
 
 ## Migration / Rollout
 None beyond existing Supabase Realtime + mobile `.env`. Activity-item
@@ -29,4 +29,4 @@ comment hooks on itinerary remain available for a follow-up import.
 
 ## Follow-ups
 - Wire `TripComments kind="activity"` into itinerary cards
-- Native map tab (WS-Maps)
+- Pass live itinerary pins into maps shell
