@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0034 — Mobile Places Nav](../../change_log/0034-mobile-places-nav.md)
+
+- **Summary** Adds Places entry points from the trips shell so `/places` is reachable after auth lands on the dashboard (home CTA alone was not enough).
+- **Why** Places library (#15) and trips dashboard (#16) shipped separately; dashboard had no link into `/places`, so the library was hard to discover.
+- **Architecture decisions** Reuse existing sand caption nav affordances; no new chrome or tab bar.
+- **Edge cases** Places screen already returns to `/dashboard` via ← Trips.
+
 ### [0033 — Mobile Collab Chat / Voting / Comments](../../change_log/0033-mobile-collab-chat.md)
 
 - **Summary** Adds mobile trip collaboration: chat + presence, voting/suggestions, comment threads with unread badges, and a dedicated realtime subscription layer mirroring web Supabase APIs.
@@ -101,13 +108,6 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** The previous digest tracked commit history. Recording a merge or regenerating the digest could change the commit SHA and immediately make a verified digest stale.
 - **Architecture decisions** The numbered journal is the source of truth. The writer preserves authored entries or creates a record from the merged PR and its changed paths. The briefing reads the 20 most recent entries. Its contents depend on the journal, so committing the b…
 - **Edge cases** Rerunning the same merge reuses its existing record. If another PR lands during publication, the writer retries from the new main tip. Missing rationale is marked as undocumented.
-
-### [0034 — Mobile Places Nav](../../change_log/0034-mobile-places-nav.md)
-
-- **Summary** Adds Places entry points from the trips shell so `/places` is reachable after auth lands on the dashboard (home CTA alone was not enough).
-- **Why** Places library (#15) and trips dashboard (#16) shipped separately; dashboard had no link into `/places`, so the library was hard to discover.
-- **Architecture decisions** Reuse existing sand caption nav affordances; no new chrome or tab bar.
-- **Edge cases** Places screen already returns to `/dashboard` via ← Trips.
 
 ### [0019 — Use advisory npm audit for frontend dependencies](../../change_log/0019-frontend-dependency-audit.md)
 

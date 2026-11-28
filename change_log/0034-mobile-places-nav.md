@@ -29,3 +29,11 @@ Reuse existing sand caption nav affordances; no new chrome or tab bar.
 
 ## Edge cases
 Places screen already returns to `/dashboard` via ← Trips.
+
+## Sources
+
+[.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/1f5e79614cd84e7f911aaccf48b41b9886f971b9/.agents/read/recent-changes.md) · [mobile/scripts/verify-foundation.mjs](https://github.com/annie2409/TravelApp/blob/1f5e79614cd84e7f911aaccf48b41b9886f971b9/mobile/scripts/verify-foundation.mjs) · [mobile/src/features/trips/DashboardScreen.tsx](https://github.com/annie2409/TravelApp/blob/1f5e79614cd84e7f911aaccf48b41b9886f971b9/mobile/src/features/trips/DashboardScreen.tsx)
+
+<!-- merged-pr:19 -->
+- **Merged at** 2026-11-28T11:00:13.000Z
+- **Source** [PR #19](https://github.com/annie2409/TravelApp/pull/19) · [merge commit](https://github.com/annie2409/TravelApp/commit/1f5e79614cd84e7f911aaccf48b41b9886f971b9)
