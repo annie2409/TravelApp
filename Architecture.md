@@ -352,7 +352,7 @@ flowchart LR
     DEV([Commit / PR]) --> S1[1. Lint + Typecheck]
     S1 --> S2[2. Unit Tests]
     S1 --> S6[6. SAST<br/>CodeQL]
-    S1 --> S7[7. SCA<br/>Dep-Review · audit · Trivy]
+    S1 --> S7[7. SCA<br/>npm audit · Trivy]
     S2 --> S3[3. Integration Tests<br/>Postgres service]
     S3 --> S4[4. Build]
     S4 --> S5[5. Container Build]
@@ -378,7 +378,7 @@ Status legend: ✅ implemented · 🟡 partial · ⏳ planned (see [`CI_CD.md` �
 | 4 | **Build** | Produce reproducible artifacts (`tsc → dist`, `next build`); fails on syntax/type drift not caught earlier. | After tests | Blocks container build | ✅ | tsc, Next.js |
 | 5 | **Container Build** | Validate the production Dockerfile and warm the GHA layer cache; **no push on PR** to keep PR runs side-effect-free. | After build | Blocks PR merge | ✅ | `docker/build-push-action` |
 | 6 | **SAST** | Find injection / unsafe-deserialization / taint flows in source. SARIF results land in *Security → Code scanning*. | PR + push + weekly cron | Blocks PR | ✅ | CodeQL `security-extended` |
-| 7 | **SCA** | Catch CVEs and disallowed licences in third-party deps; PR-time diff check + lockfile + filesystem scan. | PR + push | PR = warn / `main` = block | ✅ | Dependency Review, `npm audit`, Trivy |
+| 7 | **SCA** | Scan service dependencies and files for known vulnerabilities. | Service PRs and pushes to main | npm audit is advisory. Trivy fails on main for fixable HIGH or CRITICAL findings. | ✅ | `npm audit`, Trivy |
 | 8 | **Release** | Cut an immutable, versioned artifact: tag pushes verify ancestry on `main`, then publish `:semver` + `:sha` images with a captured digest. | Tag `v*.*.*` push | Blocks deploy if missing | ✅ | `release.yml` → GHCR |
 | 9 | **Deploy** | Roll a chosen image into a chosen environment behind required approvals (production needs a named reviewer). | `workflow_dispatch` | Production approval rule | 🟡 (workflow + envs ready, target stub) | `deploy.yml` + GitHub Environments |
 | 10 | **Smoke Test** | Hit a known-good endpoint after deploy to fail fast on a bad release before user traffic notices. | After deploy | Triggers rollback path | 🟡 (placeholder curl) | `curl --retry` (planned: synthetic check) |

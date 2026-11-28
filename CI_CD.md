@@ -53,7 +53,6 @@ flowchart LR
 
     subgraph SAST["Always-on"]
       CQ[CodeQL]
-      DR[Dependency Review]
     end
 
     subgraph CD["Continuous Delivery"]
@@ -76,7 +75,6 @@ flowchart LR
 | `.github/workflows/backend-ci.yml` | `push` to main + `pull_request` (path-filtered to `backend/**`) | Backend lint → unit → integration → build → docker → security | Required for merge |
 | `.github/workflows/frontend-ci.yml` | `push` to main + `pull_request` (path-filtered to `frontend/**`) | Frontend lint → unit → build → docker → security | Required for merge |
 | `.github/workflows/codeql.yml` | PR + `push` to main + weekly cron | JS/TS SAST via CodeQL `security-extended` queries | Required (PR), informational (cron) |
-| `.github/workflows/dependency-review.yml` | PR | Diff-only check for new HIGH/CRITICAL CVEs and disallowed licenses | Required for merge |
 | `.github/workflows/release.yml` | Tag push `v*.*.*` (after verifying the tag is on `main`) | Publish immutable images to GHCR | n/a (tag-only) |
 | `.github/workflows/deploy.yml` | `workflow_dispatch` (manual, environment-protected) | Deploy a chosen image to a chosen environment with smoke test + rollback hook | Manual approval required for `production` |
 
@@ -95,10 +93,9 @@ Each row below is one *stage* (a job or logical group of jobs).
 | 5 | **docker-build** | both -ci | Build artifact + Dockerfile | OCI image (kept locally on PR; no push) | Blocks PR merge |
 | 6 | **security** | both -ci | Source code, lockfile | SARIF uploaded to *Security → Code scanning*; npm audit | Advisory on PR; blocking on `main` |
 | 7 | **CodeQL SAST** | codeql | Whole repo | SARIF in code scanning | Blocking on PR (per branch protection) |
-| 8 | **dependency-review** | dependency-review | PR diff | Sticky PR comment if violations | Blocks PR merge on HIGH/CRITICAL |
-| 9 | **release** | release | `v*.*.*` tag on a commit on `main` | Pushed images: `:<semver>` + `:<sha>`; image digest in job output | If release fails, no images published; tag remains in repo |
-| 10 | **deploy** | deploy | Selected env + service | Updated platform deployment | Manual; protection rule requires reviewer for `production` |
-| 11 | **smoke test** | deploy | Deployed environment URL | Pass/Fail (curl health endpoint) | Triggers rollback note on failure |
+| 8 | **release** | release | `v*.*.*` tag on a commit on `main` | Pushed images: `:<semver>` + `:<sha>`; image digest in job output | If release fails, no images published; tag remains in repo |
+| 9 | **deploy** | deploy | Selected env + service | Updated platform deployment | Manual; protection rule requires reviewer for `production` |
+| 10 | **smoke test** | deploy | Deployed environment URL | Pass/Fail (curl health endpoint) | Triggers rollback note on failure |
 
 ### Why the job split (vs one monolithic job)
 
@@ -161,7 +158,7 @@ The DORA "four key metrics" (Deployment Frequency, Lead Time for Changes, Change
 | **Continuous Integration** | Every PR triggers the full CI matrix; no batching; merges require all checks green. |
 | **Continuous Delivery** | Every merge produces buildable artifacts; tags produce immutable images; deploy is one click. |
 | **Shift-left testing** | Lint, typecheck, unit tests, SAST run on PR — *before* the code reaches main. |
-| **Shift-left security** | CodeQL, Dependency Review, npm audit, Trivy run on PR. |
+| **Shift-left security** | CodeQL runs on PRs. The backend and frontend workflows also run npm audit and Trivy on changes to their respective services. |
 | **Immutable infrastructure** | Images tagged by SHA; never overwritten. Re-deploys re-pull the same digest. |
 | **Infrastructure as Code (partial)** | Workflows in YAML (versioned with code). The deploy target itself is not yet IaC; documented as roadmap. |
 | **Least privilege** | Workflow-level `permissions: contents: read`; per-job escalation. |
@@ -179,9 +176,8 @@ The DORA "four key metrics" (Deployment Frequency, Lead Time for Changes, Change
 | Layer | Tool | What it catches | When it runs |
 |---|---|---|---|
 | **Source** (SAST) | CodeQL `security-extended` | Injection, prototype pollution, unsafe deserialization, taint flows | PR + push to main + weekly cron |
-| **Source diff (SCA)** | `actions/dependency-review-action@v4` | New CVEs introduced by the PR; disallowed licenses | PR only |
-| **Lockfile (SCA)** | `npm audit --audit-level=high` | All known advisories in installed deps | every CI job |
-| **Filesystem (SCA)** | `aquasecurity/trivy-action` | OS-level + language-level CVEs in repo | every CI job |
+| **Lockfile (SCA)** | `npm audit --audit-level=high` | Known advisories in npm dependencies | Backend and frontend security jobs |
+| **Filesystem (SCA)** | `aquasecurity/trivy-action` | OS and language package vulnerabilities | Backend and frontend security jobs |
 | **Container (planned)** | Trivy on built image | CVEs in base image + final layers | post-build (roadmap — currently fs-only) |
 | **Supply chain (planned)** | sigstore/cosign image signing + SLSA L3 provenance | Verifies origin and build integrity | release-time (roadmap) |
 
@@ -189,12 +185,11 @@ The DORA "four key metrics" (Deployment Frequency, Lead Time for Changes, Change
 
 | Surface | PR (developer is iterating) | `main` push / release |
 |---|---|---|
-| `npm audit --audit-level=high` | warn (non-blocking) | **block** |
+| `npm audit --audit-level=high` | warn (non-blocking) | warn (non-blocking) |
 | Trivy CRITICAL/HIGH | warn + SARIF upload | **block** |
 | CodeQL | block | block |
-| Dependency Review | block | n/a |
 
-The PR/main split prevents a newly-disclosed CVE in a transitive dep from blocking unrelated PRs at midnight, while still keeping `main` clean.
+Trivy fails a `main` run for HIGH or CRITICAL findings with available fixes. Dependency license changes require manual review because GitHub Dependency Review is unavailable for this private repository.
 
 ### Secrets
 
@@ -232,9 +227,8 @@ We pin GitHub Actions to **major version tags** (`@v4`) for ergonomics. This tra
 - ✅ Job-split CI for backend (6 stages) and frontend (5 stages)
 - ✅ Postgres service container with deterministic reset for integration tests
 - ✅ CodeQL `security-extended` on PR + weekly
-- ✅ Dependency Review action with HIGH/CRITICAL block + license deny-list
 - ✅ Trivy filesystem scan with PR-warn / main-block fail policy
-- ✅ npm audit with same fail policy
+- ✅ npm audit reports dependency advisories on pull requests and pushes to main
 - ✅ SARIF uploads to GitHub Security → Code scanning
 - ✅ Tag-driven `release.yml` with on-main verification, immutable tags, digest output
 - ✅ Per-environment protected deploy with smoke-test + rollback note steps
@@ -257,7 +251,7 @@ We pin GitHub Actions to **major version tags** (`@v4`) for ergonomics. This tra
 ## 9. Operations Runbook
 
 ### "I want to ship a feature"
-1. Open a PR. Backend-CI / Frontend-CI / CodeQL / Dependency Review will run automatically.
+1. Open a PR. CodeQL runs automatically. Changes to backend or frontend files also trigger the corresponding service workflow.
 2. Get all required checks green and an approving review.
 3. Squash-merge to `main`.
 4. (No automatic deploy — see next.)
