@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0028 — Mobile EAS, CI, and store packaging](../../change_log/0028-mobile-eas-ci-store-packaging.md)
+
+- **Summary** Adds EAS build profiles, iOS/Android application IDs, branded icon/splash assets, store listing scaffolding, and a Mobile CI workflow for the Expo app.
+- **Why** Store-ready beta needs bundle IDs, reproducible EAS profiles, and CI gates before TestFlight/Play internal tracks — independent of feature screens.
+- **Architecture decisions** Mobile CI does &#42;&#42;not&#42;&#42; call &#96;eas build&#96; (credentials live on Expo). No Vercel path; web staging remains Firebase App Hosting. &#96;extra.eas.projectId&#96; omitted until operators run &#96;eas init&#96; (see &#96;mobile/sto…
+- **Edge cases** Auth scheme/plugins from &#35;12 left intact; this PR only adds IDs + splash plugin options. &#96;expo-doctor&#96; is advisory in CI (needs Expo API / project link).
+
 ### [0027 — Mobile Auth Shell](../../change_log/0027-mobile-auth-shell.md)
 
 - **Summary** Adds the first Supabase auth shell to the Expo app: SecureStore-backed sessions, passwordless email magic link, Google via the **existing Supabase Google provider** (same project as web), and an auth gate that routes between `/login` and home.
@@ -108,8 +115,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Completed Google account login using Google Identity Services. The frontend now renders a stable Google sign-in button, posts the credential to the backend, and keeps using the existing WanderSync JWT/session store.
 - **Why** Users need a low-friction way to sign in with their Google account without creating a password.
-
-### [0008 - Agent harness context pack](../../change_log/0008-agent-harness.md)
-
-- **Summary** Added a repo-local agent harness so future agents can start from a small context pack, understand role-specific guidance, and refresh the last 20 tracked code changes without hand-editing docs.
-- **Why** The project had a strong `AGENTS.md`, but no deeper agent-readable context tree or mechanical freshness check. The new harness follows research-backed patterns: short entry maps, repository-local knowledge, generated context, and CI checks.
