@@ -18,7 +18,7 @@ Releases are serialized. The frontend smoke test checks the served Git commit, b
 
 ## Firebase App Hosting
 
-Project `travel-app-505913` hosts backend `wandersync-staging` in `asia-southeast1`. Actions archives the tracked contents of `frontend/` and adds a public release revision before deploying with the Firebase CLI. GitHub Actions is the deployment trigger. App Hosting scales between zero and two runtime instances. Git-based Vercel deployments are disabled in the frontend project configuration.
+Project `travel-app-505913` hosts backend `wandersync-staging` in `asia-southeast1`. Actions archives the tracked contents of `frontend/` and adds a public release revision before deploying with the Firebase CLI. App Hosting scales between zero and two runtime instances. To verify a merge, open the **Deploy and verify staging** job and compare its commit with the [revision served by Firebase](https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/deployed-revision.txt). PR checks run before merge and the shared staging URL updates after a successful rollout.
 
 | GitHub Actions setting | Purpose |
 |---|---|
