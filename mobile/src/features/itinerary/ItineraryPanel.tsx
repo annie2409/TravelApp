@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { ItemFormModal } from '@/features/itinerary/ItemFormModal';
+import { useOfflineItinerary } from '@/features/offline/useOfflineItinerary';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { itineraryApi } from '@/lib/api/itinerary';
 import type { ItineraryItem } from '@/types/itinerary';
@@ -23,31 +24,18 @@ type ItineraryPanelProps = {
 };
 
 export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
-  const [items, setItems] = useState<ItineraryItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    items,
+    setItems,
+    loading,
+    error,
+    readOnly,
+    reload,
+  } = useOfflineItinerary(tripId);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState('');
   const [formVisible, setFormVisible] = useState(false);
   const [editItem, setEditItem] = useState<ItineraryItem | null>(null);
   const [addDayIndex, setAddDayIndex] = useState(0);
-
-  const load = useCallback(async () => {
-    try {
-      const res = await itineraryApi.list(tripId);
-      setItems(res.data);
-      setError('');
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load itinerary'));
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [tripId]);
-
-  useEffect(() => {
-    setLoading(true);
-    void load();
-  }, [load]);
 
   const grouped = useMemo(() => {
     const map = new Map<number, ItineraryItem[]>();
@@ -60,18 +48,21 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
   }, [items]);
 
   const openAdd = (dayIndex: number) => {
+    if (readOnly) return;
     setAddDayIndex(dayIndex);
     setEditItem(null);
     setFormVisible(true);
   };
 
   const openEdit = (item: ItineraryItem) => {
+    if (readOnly) return;
     setEditItem(item);
     setAddDayIndex(item.dayIndex);
     setFormVisible(true);
   };
 
   const handleDelete = (item: ItineraryItem) => {
+    if (readOnly) return;
     Alert.alert('Delete activity?', item.title, [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -95,6 +86,7 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
   };
 
   const moveItem = async (item: ItineraryItem, direction: -1 | 1) => {
+    if (readOnly) return;
     const dayItems = items
       .filter((i) => i.dayIndex === item.dayIndex)
       .sort((a, b) => a.order - b.order);
@@ -148,11 +140,17 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
             tintColor={theme.colors.accent}
             onRefresh={() => {
               setRefreshing(true);
-              void load();
+              void reload().finally(() => setRefreshing(false));
             }}
           />
         }
       >
+        {readOnly ? (
+          <Text variant="caption" color={theme.colors.textMuted}>
+            Read-only offline itinerary
+          </Text>
+        ) : null}
+
         {error ? (
           <Text variant="caption" color="#dc2626">
             {error}
@@ -165,20 +163,26 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
               No activities yet
             </Text>
             <Text variant="caption" color={theme.colors.textMuted}>
-              Add the first stop on this trip
+              {readOnly
+                ? 'Nothing was cached for this trip'
+                : 'Add the first stop on this trip'}
             </Text>
-            <Button label="Create First Activity" onPress={() => openAdd(0)} />
+            {!readOnly ? (
+              <Button label="Create First Activity" onPress={() => openAdd(0)} />
+            ) : null}
           </View>
         ) : (
           grouped.map(([dayIndex, dayItems]) => (
             <View key={dayIndex} style={styles.day}>
               <View style={styles.dayHeader}>
                 <Text variant="subheading">Day {dayIndex + 1}</Text>
-                <Button
-                  label="Add"
-                  variant="ghost"
-                  onPress={() => openAdd(dayIndex)}
-                />
+                {!readOnly ? (
+                  <Button
+                    label="Add"
+                    variant="ghost"
+                    onPress={() => openAdd(dayIndex)}
+                  />
+                ) : null}
               </View>
               {dayItems
                 .slice()
@@ -204,48 +208,56 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
                         {item.category ? ` · ${item.category}` : ''}
                       </Text>
                     </Pressable>
-                    <View style={styles.itemActions}>
-                      <Pressable
-                        disabled={idx === 0}
-                        onPress={() => {
-                          void moveItem(item, -1);
-                        }}
-                        style={[styles.iconBtn, idx === 0 && styles.disabled]}
-                      >
-                        <Text variant="caption" color={theme.colors.sand[300]}>
-                          Up
-                        </Text>
-                      </Pressable>
-                      <Pressable
-                        disabled={idx === arr.length - 1}
-                        onPress={() => {
-                          void moveItem(item, 1);
-                        }}
-                        style={[
-                          styles.iconBtn,
-                          idx === arr.length - 1 && styles.disabled,
-                        ]}
-                      >
-                        <Text variant="caption" color={theme.colors.sand[300]}>
-                          Down
-                        </Text>
-                      </Pressable>
-                      <Pressable
-                        onPress={() => handleDelete(item)}
-                        style={styles.iconBtn}
-                      >
-                        <Text variant="caption" color="#dc2626">
-                          Delete
-                        </Text>
-                      </Pressable>
-                    </View>
+                    {!readOnly ? (
+                      <View style={styles.itemActions}>
+                        <Pressable
+                          disabled={idx === 0}
+                          onPress={() => {
+                            void moveItem(item, -1);
+                          }}
+                          style={[styles.iconBtn, idx === 0 && styles.disabled]}
+                        >
+                          <Text
+                            variant="caption"
+                            color={theme.colors.sand[300]}
+                          >
+                            Up
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          disabled={idx === arr.length - 1}
+                          onPress={() => {
+                            void moveItem(item, 1);
+                          }}
+                          style={[
+                            styles.iconBtn,
+                            idx === arr.length - 1 && styles.disabled,
+                          ]}
+                        >
+                          <Text
+                            variant="caption"
+                            color={theme.colors.sand[300]}
+                          >
+                            Down
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={() => handleDelete(item)}
+                          style={styles.iconBtn}
+                        >
+                          <Text variant="caption" color="#dc2626">
+                            Delete
+                          </Text>
+                        </Pressable>
+                      </View>
+                    ) : null}
                   </Card>
                 ))}
             </View>
           ))
         )}
 
-        {items.length > 0 ? (
+        {items.length > 0 && !readOnly ? (
           <Button
             label="Add activity"
             variant="ghost"
@@ -257,24 +269,27 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
         ) : null}
       </ScrollView>
 
-      <ItemFormModal
-        visible={formVisible}
-        tripId={tripId}
-        dayIndex={addDayIndex}
-        defaultOrder={defaultOrderForDay(addDayIndex)}
-        item={editItem}
-        onClose={() => {
-          setFormVisible(false);
-          setEditItem(null);
-        }}
-        onSaved={(saved) => {
-          setItems((prev) => {
-            const exists = prev.some((i) => i.id === saved.id);
-            if (exists) return prev.map((i) => (i.id === saved.id ? saved : i));
-            return [...prev, saved];
-          });
-        }}
-      />
+      {!readOnly ? (
+        <ItemFormModal
+          visible={formVisible}
+          tripId={tripId}
+          dayIndex={addDayIndex}
+          defaultOrder={defaultOrderForDay(addDayIndex)}
+          item={editItem}
+          onClose={() => {
+            setFormVisible(false);
+            setEditItem(null);
+          }}
+          onSaved={(saved) => {
+            setItems((prev) => {
+              const exists = prev.some((i) => i.id === saved.id);
+              if (exists)
+                return prev.map((i) => (i.id === saved.id ? saved : i));
+              return [...prev, saved];
+            });
+          }}
+        />
+      ) : null}
     </View>
   );
 }

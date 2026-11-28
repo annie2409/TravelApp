@@ -25,6 +25,7 @@ import {
 import { TripCard } from '@/features/trips/TripCard';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { tripsApi } from '@/lib/api/trips';
+import { readActiveTripCache } from '@/lib/cache';
 import type { Trip } from '@/types/trip';
 import { theme } from '@/theme/tokens';
 
@@ -38,6 +39,7 @@ export function DashboardScreen() {
   const [showCreate, setShowCreate] = useState(false);
   const [showJoin, setShowJoin] = useState(false);
   const [error, setError] = useState('');
+  const [offlineTripId, setOfflineTripId] = useState<string | null>(null);
 
   const fetchTrips = useCallback(async () => {
     try {
@@ -52,9 +54,15 @@ export function DashboardScreen() {
     }
   }, []);
 
+  const refreshOfflineBadge = useCallback(async () => {
+    const snap = await readActiveTripCache();
+    setOfflineTripId(snap?.tripId ?? null);
+  }, []);
+
   useEffect(() => {
     void fetchTrips();
-  }, [fetchTrips]);
+    void refreshOfflineBadge();
+  }, [fetchTrips, refreshOfflineBadge]);
 
   useEffect(() => {
     let cancelled = false;
@@ -134,6 +142,7 @@ export function DashboardScreen() {
             onRefresh={() => {
               setRefreshing(true);
               void fetchTrips();
+              void refreshOfflineBadge();
             }}
           />
         }
@@ -194,6 +203,7 @@ export function DashboardScreen() {
                 key={trip.id}
                 trip={trip}
                 isOwner={trip.ownerId === user?.id}
+                offlineAvailable={trip.id === offlineTripId}
                 onPress={() => router.push(`/trip/${trip.id}`)}
                 onDelete={() => handleDelete(trip)}
               />

@@ -1,0 +1,48 @@
+import { StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components/ui/Text';
+import { theme } from '@/theme/tokens';
+
+type OfflineBannerProps = {
+  syncedAt?: string | null;
+};
+
+function formatSyncedAt(syncedAt: string): string {
+  const ms = Date.parse(syncedAt);
+  if (!Number.isFinite(ms)) return 'earlier';
+  return new Date(ms).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+/** Compact notice when the UI is serving a durable offline snapshot. */
+export function OfflineBanner({ syncedAt }: OfflineBannerProps) {
+  return (
+    <View
+      accessible
+      accessibilityLabel="Showing offline trip data"
+      style={styles.banner}
+    >
+      <Text variant="caption" color={theme.colors.sand[900]} style={styles.text}>
+        Offline · last synced{' '}
+        {syncedAt ? formatSyncedAt(syncedAt) : 'previously'}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  banner: {
+    backgroundColor: theme.colors.sand[200],
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing['2xl'],
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  text: {
+    textAlign: 'center',
+  },
+});

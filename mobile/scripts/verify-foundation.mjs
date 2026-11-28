@@ -237,6 +237,51 @@ assert(
   fs.existsSync(path.join(root, 'src/features/notifications/NotificationBell.tsx')),
   'NotificationBell is required.'
 );
+assert(
+  fs.existsSync(path.join(root, 'src/lib/cache/activeTripCache.ts')),
+  'Active trip durable cache is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/lib/cache/freshness.ts')),
+  'Active trip cache freshness helpers are required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/features/offline/syncActiveTrip.ts')),
+  'Offline active-trip sync is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/features/offline/ActiveTripRefresh.tsx')),
+  'AppState active-trip refresh is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/features/offline/OfflineBanner.tsx')),
+  'Offline banner is required.'
+);
+
+const offlineFreshness = fs.readFileSync(
+  path.join(root, 'src/lib/cache/freshness.ts'),
+  'utf8'
+);
+assert(
+  offlineFreshness.includes('isSyncedAtFresh') &&
+    offlineFreshness.includes('isUsableSnapshot'),
+  'Cache freshness helpers must export isSyncedAtFresh + isUsableSnapshot.'
+);
+
+const offlineLayout = fs.readFileSync(
+  path.join(root, 'src/app/_layout.tsx'),
+  'utf8'
+);
+assert(
+  offlineLayout.includes('ActiveTripRefresh'),
+  'Root layout must mount ActiveTripRefresh for AppState sync.'
+);
+
+assert(
+  workspace.includes('useActiveTripOffline') ||
+    workspace.includes('OfflineBanner'),
+  'Trip workspace must use offline active-trip read path.'
+);
 
 const dashboardSrc = fs.readFileSync(
   path.join(root, 'src/features/trips/DashboardScreen.tsx'),
