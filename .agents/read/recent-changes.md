@@ -4,11 +4,19 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
-
 ### [0025 — Mobile Scaffold](../../change_log/0025-mobile-scaffold.md)
 
 - **Summary** Added the first WanderSync mobile package as an Expo-managed React Native app. The scaffold establishes routing, theme tokens, root scripts, and a lightweight foundation verification command.
 - **Why** WanderSync needs a native mobile surface for on-trip usage, collaboration, maps, and offline-first beta work. This PR creates the safe base for later auth, trip, realtime, and map slices.
+- **Architecture decisions** See changed files Architecture.md.
+- **Edge cases** Undocumented in the PR.
+
+### [0024 — Recognize the verified SQL Editor migration baseline](../../change_log/0024-verify-staging-function-baseline.md)
+
+- **Summary** The shared staging database was populated in the Supabase SQL Editor. Its stored routine text differed from the scripts used to build the CI reference database, so the first automated release stopped during read-only verification.
+- **Why** The team needs CLI migration history to preserve existing trips and continue deploying from `main`. Replaying old migrations would put that data at risk.
+- **Architecture decisions** Compare the complete function catalog with a pair of reviewed SHA-256 fingerprints for historical prefix `20261117090000`. The live database and migration reference have the same 15 routine owners, definition wrappers and executable tokens. Differ…
+- **Edge cases** Any other change to a routine or another catalog group blocks reconciliation. The recording transaction rechecks the exact observed schema before inserting historical versions. A retry verifies the existing history.
 
 ### [0023 — Release the Supabase application to one staging environment](../../change_log/0023-single-staging-release.md)
 
@@ -37,7 +45,6 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** The previous digest tracked commit history. Recording a merge or regenerating the digest could change the commit SHA and immediately make a verified digest stale.
 - **Architecture decisions** The numbered journal is the source of truth. The writer preserves authored entries or creates a record from the merged PR and its changed paths. The briefing reads the 20 most recent entries. Its contents depend on the journal, so committing the b…
 - **Edge cases** Rerunning the same merge reuses its existing record. If another PR lands during publication, the writer retries from the new main tip. Missing rationale is marked as undocumented.
-
 
 ### [0019 — Use advisory npm audit for frontend dependencies](../../change_log/0019-frontend-dependency-audit.md)
 
@@ -102,8 +109,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Replaced the monolithic CI jobs with a properly staged pipeline for both stacks, added supply-chain scanning workflows (CodeQL + Dependency Review + Trivy), introduced a tag-driven immutable release workflow, hardened the deploy workflow with smok…
 - **Why** The previous CI ran every check in one job, so a 5-second lint failure took 3 minutes to surface; coverage from unit and integration runs was conflated; and there was no SAST, no PR-time supply-chain check, and no immutable release path. Productio…
-
-### [0005 — Rename Agent.md → AGENTS.md (single source of truth)](../../change_log/0005-rename-agent-md-to-agents-md.md)
-
-- **Summary** Collapsed the previous two-file split (`AGENTS.md` short directory + `Agent.md` long dev guide) into a single canonical **`AGENTS.md`** at the repo root. Deleted `Agent.md`. The new `AGENTS.md` contains the full developer/agent contract (project o…
-- **Why** Two files with overlapping intent caused confusion: contributors and agents had to read both to know which was authoritative. The de-facto convention for AI coding tools (Cursor, Claude Code, Aider, Rovo Dev) is `AGENTS.md`. Consolidating to that…
