@@ -20,10 +20,11 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0010](./0010-supabase-backend.md) | 2026-10-19 | Supabase backend migration | feat / infra |
 | [0011](./0011-trip-date-validation.md) | 2026-11-15 | Trip date validation | fix |
 | [0012](./0012-opening-status.md) | 2026-11-17 | Correct place opening status | fix |
-
 | [0013](./0013-login-after-sign-out.md) | 2026-11-17 | Fix login crash after sign-out | fix |
 | [0014](./0014-trip-collaboration.md) | 2026-11-17 | Trip activity notifications and comment threads | feat |
 | [0015](./0015-unread-trip-comments.md) | 2026-11-17 | Unread comment badges | feat |
+| [0016](./0016-trip-activity-badges.md) | 2026-11-22 | Trip activity badges | feat |
+| [0017](./0017-frontend-http-dependencies.md) | 2026-11-28 | Update frontend HTTP dependencies | fix |
 
 ---
 
@@ -67,5 +68,3 @@ Optional list of next steps.
 ```
 
 (Whole entry must remain **< 300 words**.)
-
-| [0016](./0016-trip-activity-badges.md) | 2026-11-22 | Trip activity badges | feat |
