@@ -102,6 +102,13 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** The numbered journal is the source of truth. The writer preserves authored entries or creates a record from the merged PR and its changed paths. The briefing reads the 20 most recent entries. Its contents depend on the journal, so committing the b…
 - **Edge cases** Rerunning the same merge reuses its existing record. If another PR lands during publication, the writer retries from the new main tip. Missing rationale is marked as undocumented.
 
+### [0034 — Mobile Places Nav](../../change_log/0034-mobile-places-nav.md)
+
+- **Summary** Adds Places entry points from the trips shell so `/places` is reachable after auth lands on the dashboard (home CTA alone was not enough).
+- **Why** Places library (#15) and trips dashboard (#16) shipped separately; dashboard had no link into `/places`, so the library was hard to discover.
+- **Architecture decisions** Reuse existing sand caption nav affordances; no new chrome or tab bar.
+- **Edge cases** Places screen already returns to `/dashboard` via ← Trips.
+
 ### [0019 — Use advisory npm audit for frontend dependencies](../../change_log/0019-frontend-dependency-audit.md)
 
 - **Summary** Frontend CI runs `npm audit --audit-level=high` on pull requests and pushes to main. Findings appear in the job log and allow the workflow to continue. The frontend Trivy filesystem scan and its SARIF upload have been removed.
@@ -122,7 +129,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 ### [0015 — Unread comment badges](../../change_log/0015-unread-trip-comments.md)
 
 - **Summary** Each activity and suggestion shows a badge for unread comments from other members. Opening a thread marks it read through the latest loaded comment. Read positions persist per account.
-
-### [0014 — Trip activity notifications and comment threads](../../change_log/0014-trip-collaboration.md)
-
-- **Summary** Trip members receive notifications for activity changes, trip edits, suggestions, votes, and comments, in addition to chat and member joins. Activity and suggestion cards have their own comment threads.

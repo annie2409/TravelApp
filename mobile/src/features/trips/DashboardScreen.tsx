@@ -101,6 +101,16 @@ export function DashboardScreen() {
       <View style={styles.nav}>
         <BrandMark size="sm" />
         <View style={styles.navActions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Saved places"
+            onPress={() => router.push('/places')}
+            hitSlop={8}
+          >
+            <Text variant="caption" color={theme.colors.sand[300]}>
+              Places
+            </Text>
+          </Pressable>
           <Text variant="caption" color={theme.colors.textSecondary}>
             {user?.name ?? 'Traveler'}
           </Text>

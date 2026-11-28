@@ -101,15 +101,27 @@ export function TripWorkspaceScreen({ tripId }: TripWorkspaceScreenProps) {
     <TripCommentUnread tripId={tripId}>
       <Screen inset={false}>
         <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.replace('/dashboard')}
-            hitSlop={8}
-          >
-            <Text variant="caption" color={theme.colors.sand[300]}>
-              ← Trips
-            </Text>
-          </Pressable>
+          <View style={styles.headerNav}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.replace('/dashboard')}
+              hitSlop={8}
+            >
+              <Text variant="caption" color={theme.colors.sand[300]}>
+                ← Trips
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Saved places"
+              onPress={() => router.push('/places')}
+              hitSlop={8}
+            >
+              <Text variant="caption" color={theme.colors.sand[300]}>
+                Places
+              </Text>
+            </Pressable>
+          </View>
           <Text variant="heading" style={styles.tripName}>
             {trip.name}
           </Text>
@@ -192,6 +204,11 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
+  },
+  headerNav: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   tripName: {
     marginTop: theme.spacing.sm,

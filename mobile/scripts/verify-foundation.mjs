@@ -198,4 +198,24 @@ assert(
   'Comments API client is required.'
 );
 
+const dashboardSrc = fs.readFileSync(
+  path.join(root, 'src/features/trips/DashboardScreen.tsx'),
+  'utf8'
+);
+assert(
+  dashboardSrc.includes("router.push('/places')") ||
+    dashboardSrc.includes('router.push("/places")'),
+  'Dashboard must link to /places.'
+);
+
+const tripWorkspaceSrc = fs.readFileSync(
+  path.join(root, 'src/features/trips/TripWorkspaceScreen.tsx'),
+  'utf8'
+);
+assert(
+  tripWorkspaceSrc.includes("router.push('/places')") ||
+    tripWorkspaceSrc.includes('router.push("/places")'),
+  'Trip workspace shell must link to /places.'
+);
+
 console.log('Mobile foundation contract verified.');
