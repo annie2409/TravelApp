@@ -95,7 +95,7 @@ mobile/
 
 ## 5.6 Staging CI/CD
 
-GitHub Actions checks the frontend and SQL on pull requests, then releases application changes from `main` to the shared staging environment. The database migration precedes the Firebase rollout. A workflow failure alerts both maintainers. [Release workflow and recovery](./CI_CD.md).
+GitHub Actions checks the frontend and SQL on pull requests, then releases application changes from `main` to the shared `staging` environment in GitHub Deployments. The database migration precedes the Firebase rollout. A workflow failure alerts both maintainers. [Verify a web release](./CI_CD.md#verify-a-web-release) · [Release recovery](./CI_CD.md#failure-and-recovery).
 
 ## 6. Trip collaboration on Supabase
 

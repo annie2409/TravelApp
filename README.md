@@ -2,7 +2,7 @@
 
 Plan trips together with shared itineraries, chat, voting, saved places, comments and activity notifications.
 
-[Open WanderSync staging](https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login) · [Architecture](./Architecture.md) · [Staging release runbook](./CI_CD.md) · [Supabase setup](./supabase/README.md)
+[Open WanderSync staging](https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login) · [Deployment history](https://github.com/annie2409/TravelApp/deployments) · [Verify a release](./CI_CD.md#verify-a-web-release) · [Architecture](./Architecture.md) · [Supabase setup](./supabase/README.md)
 
 ## Run locally
 
@@ -28,4 +28,4 @@ The optional Maps browser key enables the Google Maps JavaScript, Places and Dir
 | Production build | `npm run build` |
 | Browser sign-in test against the built app | `npm --prefix frontend run test:ui` (requires Chrome) |
 
-Pull requests run checks before the single staging release target receives changes from `main`. The workflow uses a runner-local database for SQL tests. Firebase App Hosting serves Next.js, and the existing hosted Supabase project stores the application data. [Deployment and failure notifications](./CI_CD.md).
+GitHub Actions tests the frontend and SQL on pull requests. After release-related changes merge to `main`, it applies migrations to the shared Supabase project and deploys the web app to Firebase staging. [Main release runs](https://github.com/annie2409/TravelApp/actions/workflows/deploy.yml?query=branch%3Amain) · [Deployment and failure notifications](./CI_CD.md#failure-and-recovery).

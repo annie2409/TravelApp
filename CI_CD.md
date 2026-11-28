@@ -1,8 +1,14 @@
 # Staging CI/CD
 
-The repository has one release target. Code merged to `main` can change the existing Supabase database and the Firebase-hosted app that uses it. Both developers share that data. SQL verification runs on the GitHub runner and consumes no hosted Supabase project quota.
+The web app has one release target, `staging`. Both developers use the same Firebase-hosted frontend and Supabase data. SQL tests run against a local database on the GitHub runner.
 
-[Release runs](https://github.com/annie2409/TravelApp/actions/workflows/deploy.yml) · [Open staging](https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login)
+## Verify a web release
+
+1. Open the repository's deployment history and select `staging` to find the commit and its **Deploy and verify staging** job. The Staging CI/CD workflow lists automatic and manual runs on `main`. [GitHub deployments](https://github.com/annie2409/TravelApp/deployments) · [Main workflow runs](https://github.com/annie2409/TravelApp/actions/workflows/deploy.yml?query=branch%3Amain)
+2. Find the latest successful **Deploy Firebase staging** step and compare that run's commit SHA with the revision Firebase serves. A manual `migration_baseline=verify` run can report success after checking the database alone. A docs-only merge can also advance `main` while the same revision continues to serve traffic. [Live revision](https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/deployed-revision.txt)
+3. Open the sign-in page to try the deployed app. The **Verify staged revision, app and Google OAuth** step checks the served commit, sign-in routes and handoff from Supabase to Google. [Open staging](https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login)
+
+GitHub Releases lists tagged versions. This workflow publishes directly to Firebase, with each deployment recorded in GitHub Deployments. The legacy `Production` and `Preview` deployment names belonged to Vercel. The mobile `preview` and `production` profiles are for building native binaries with Expo. [GitHub Releases](https://github.com/annie2409/TravelApp/releases) · [Mobile build profiles](./mobile/store/README.md#build-profiles-easjson)
 
 ## What runs
 
@@ -12,13 +18,13 @@ The repository has one release target. Code merged to `main` can change the exis
 | Push to `main` touching the same paths | Run CI, authenticate to Google Cloud, apply pending migrations, deploy the tracked frontend to Firebase, then smoke-test the release. |
 | Manual run on `main` | Retry the release or use the explicitly selected one-time migration-history operation. |
 | Documentation-only change | The agent harness validates relevant context files. Merging a PR still records it in the changelog. |
-| PR / push touching `mobile/**` | [Mobile CI](https://github.com/annie2409/TravelApp/actions/workflows/mobile.yml) installs `mobile/` deps, typechecks, runs foundation verification, and runs advisory `expo-doctor`. EAS cloud builds stay manual until Expo project credentials are linked (`mobile/store/README.md`). |
+| PR / push touching `mobile/**` | Mobile CI installs dependencies, typechecks, runs foundation verification and reports Expo Doctor findings. Native cloud builds are manual. [Mobile CI](https://github.com/annie2409/TravelApp/actions/workflows/mobile.yml) · [Mobile build setup](./mobile/store/README.md) |
 
-Releases are serialized. The frontend smoke test checks the served Git commit, both sign-in methods, the callback page and the redirect from Supabase to Google. Google account selection and consent remain interactive. A successful rollout appears in both the Actions run and the [Firebase App Hosting console](https://console.firebase.google.com/project/travel-app-505913/apphosting).
+Releases are serialized. Google account selection and consent remain interactive.
 
 ## Firebase App Hosting
 
-Project `travel-app-505913` hosts backend `wandersync-staging` in `asia-southeast1`. Actions archives the tracked contents of `frontend/` and adds a public release revision before deploying with the Firebase CLI. App Hosting scales between zero and two runtime instances. To verify a merge, open the **Deploy and verify staging** job and compare its commit with the [revision served by Firebase](https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/deployed-revision.txt). PR checks run before merge and the shared staging URL updates after a successful rollout.
+Project `travel-app-505913` hosts backend `wandersync-staging` in `asia-southeast1`. Actions archives the tracked contents of `frontend/` and adds a public release revision before deploying with the Firebase CLI. App Hosting scales between zero and two runtime instances. Select `wandersync-staging` in the console to view its rollout history. [Firebase App Hosting console](https://console.firebase.google.com/project/travel-app-505913/apphosting)
 
 | GitHub Actions setting | Purpose |
 |---|---|

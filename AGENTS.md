@@ -4,7 +4,7 @@ Read the [project architecture](./Architecture.md), [.agents/read/README.md](./.
 
 ## Runtime
 
-The Next.js frontend in `frontend/` deploys to Firebase App Hosting. Supabase provides Auth, PostgreSQL APIs/RPCs and private Realtime channels. Staging is the only release target. Use Node.js 22 for frontend development. See [local setup](./README.md) and the [release runbook](./CI_CD.md).
+The Next.js frontend in `frontend/` deploys to Firebase App Hosting. Supabase provides Auth, PostgreSQL APIs/RPCs and private Realtime channels. Staging is the only web release target. Use Node.js 22 for frontend development. [Local setup](./README.md) · [Verify a web release](./CI_CD.md#verify-a-web-release).
 
 | Change | Location |
 |---|---|
