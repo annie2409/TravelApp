@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0046 — Calendar ICS export and interactivity fixes](../../change_log/0046-calendar-ics-export-and-fixes.md)
+
+- **Summary** Ships F10.1 ICS export for trip itineraries on web and mobile, and fixes calendar interactivity gaps on the existing FullCalendar view plus a mobile day schedule.
+- **Why** PRODUCT_SPEC marks ICS export as MVP MUST, and empty itineraries could not use calendar slot-add. Mobile had list-only itinerary with no calendar parity.
+- **Architecture decisions** Web keeps FullCalendar; mobile adds a lightweight day-strip schedule (no new native calendar dependency). ICS is generated client-side; Google Calendar sync is via `.ics` import, not Calendar API OAuth.
+- **Edge cases** Drag/resize failures revert via FullCalendar `info.revert()`. Trip start dates parse as local midnight. Mobile share sheet currently sends ICS text (not a file attachment). Dev-only `/dev/calendar-preview` for unsigned local checks.
+
 ### [0045 — feat: one-click day route planner](../../change_log/0045-feat-one-click-day-route-planner.md)
 
 - **Summary** Adds **Plan day route** (PRODUCT_SPEC F3.5 MVP): reorders a day’s stops using travel times and opening hours, with trip default + per-day transport mode override and fallbacks. Pure TypeScript solver (no OR-Tools yet).
@@ -24,13 +31,6 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Inspiration import from travel videos was missing. The Place Library was a single flat list (tags only). PRODUCT_SPEC-adjacent to Maps list import.
 - **Architecture decisions** See changed files Architecture.md.
 - **Edge cases** See changed files frontend/src/&#95;&#95;tests&#95;&#95;/youtube.test.ts · supabase/tests/place&#95;lists.sql.
-
-### [0046 — Calendar ICS export and interactivity fixes](../../change_log/0046-calendar-ics-export-and-fixes.md)
-
-- **Summary** Ships F10.1 ICS export for trip itineraries on web and mobile, and fixes calendar interactivity gaps on the existing FullCalendar view plus a mobile day schedule.
-- **Why** PRODUCT_SPEC marks ICS export as MVP MUST, and empty itineraries could not use calendar slot-add. Mobile had list-only itinerary with no calendar parity.
-- **Architecture decisions** Web keeps FullCalendar; mobile adds a lightweight day-strip schedule (no new native calendar dependency). ICS is generated client-side; Google Calendar sync is via `.ics` import, not Calendar API OAuth.
-- **Edge cases** Drag/resize failures revert via FullCalendar `info.revert()`. Trip start dates parse as local midnight. Mobile share sheet currently sends ICS text (not a file attachment). Dev-only `/dev/calendar-preview` for unsigned local checks.
 
 ### [0042 — docs: Google OAuth consent branding](../../change_log/0042-docs-google-oauth-consent-branding.md)
 

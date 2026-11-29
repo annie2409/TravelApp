@@ -34,3 +34,11 @@ None.
 ## Follow-ups
 
 Optional: `expo-file-system` + `expo-sharing` for a real `.ics` attachment on iOS.
+
+## Sources
+
+[.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/558ecca3dc6325c12461c86f72027fefd04f9f64/.agents/read/recent-changes.md) · [frontend/src/&#95;&#95;tests&#95;&#95;/CalendarView.test.tsx](https://github.com/annie2409/TravelApp/blob/558ecca3dc6325c12461c86f72027fefd04f9f64/frontend/src/__tests__/CalendarView.test.tsx) · [frontend/src/&#95;&#95;tests&#95;&#95;/ics.test.ts](https://github.com/annie2409/TravelApp/blob/558ecca3dc6325c12461c86f72027fefd04f9f64/frontend/src/__tests__/ics.test.ts)
+
+<!-- merged-pr:31 -->
+- **Merged at** 2026-11-29T00:41:48.000Z
+- **Source** [PR #31](https://github.com/annie2409/TravelApp/pull/31) · [merge commit](https://github.com/annie2409/TravelApp/commit/558ecca3dc6325c12461c86f72027fefd04f9f64)
