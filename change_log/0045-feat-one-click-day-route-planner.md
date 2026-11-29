@@ -38,3 +38,11 @@ Stops without coords left in place; infeasible hours surface warnings; Maps unav
 ## Verification
 
 `npm test -- --testPathPattern=dayRoutePlanner`; `npx tsc --noEmit`; `node mobile/scripts/verify-foundation.mjs`.
+
+## Sources
+
+[.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/0f12f284e2ce078fe18e085c2ab66263e1bd9158/.agents/read/recent-changes.md) · [frontend/src/&#95;&#95;tests&#95;&#95;/dayRoutePlanner.test.ts](https://github.com/annie2409/TravelApp/blob/0f12f284e2ce078fe18e085c2ab66263e1bd9158/frontend/src/__tests__/dayRoutePlanner.test.ts) · [frontend/src/components/itinerary/ListView.tsx](https://github.com/annie2409/TravelApp/blob/0f12f284e2ce078fe18e085c2ab66263e1bd9158/frontend/src/components/itinerary/ListView.tsx)
+
+<!-- merged-pr:30 -->
+- **Merged at** 2026-11-29T00:27:33.000Z
+- **Source** [PR #30](https://github.com/annie2409/TravelApp/pull/30) · [merge commit](https://github.com/annie2409/TravelApp/commit/0f12f284e2ce078fe18e085c2ab66263e1bd9158)

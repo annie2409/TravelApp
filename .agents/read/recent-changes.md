@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0045 — feat: one-click day route planner](../../change_log/0045-feat-one-click-day-route-planner.md)
+
+- **Summary** Adds **Plan day route** (PRODUCT_SPEC F3.5 MVP): reorders a day’s stops using travel times and opening hours, with trip default + per-day transport mode override and fallbacks. Pure TypeScript solver (no OR-Tools yet).
+- **Why** Segment travel chips existed, but there was no one-click optimal day order. Hours were display-only for planning.
+- **Architecture decisions** Client-side exhaustive ≤7 / NN+2-opt; hard hours in schedule simulation; mode cascade preferred → walking → shortest.
+- **Edge cases** Stops without coords left in place; infeasible hours surface warnings; Maps unavailable → estimates.
+
 ### [0044 — Google Maps Takeout / list import (F1.1–F1.4)](../../change_log/0044-google-maps-takeout-import.md)
 
 - **Summary** Adds batch Google Maps data import into the Place Library on web and mobile: Takeout `Saved Places.json`, KML/CSV uploads, and public My Maps `mid=` URLs (server fetches KML). Extends F1.3 single-URL paste already shipped in Slice 1.
@@ -17,13 +24,6 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Inspiration import from travel videos was missing. The Place Library was a single flat list (tags only). PRODUCT_SPEC-adjacent to Maps list import.
 - **Architecture decisions** See changed files Architecture.md.
 - **Edge cases** See changed files frontend/src/&#95;&#95;tests&#95;&#95;/youtube.test.ts · supabase/tests/place&#95;lists.sql.
-
-### [0045 — feat: one-click day route planner](../../change_log/0045-feat-one-click-day-route-planner.md)
-
-- **Summary** Adds **Plan day route** (PRODUCT_SPEC F3.5 MVP): reorders a day’s stops using travel times and opening hours, with trip default + per-day transport mode override and fallbacks. Pure TypeScript solver (no OR-Tools yet).
-- **Why** Segment travel chips existed, but there was no one-click optimal day order. Hours were display-only for planning.
-- **Architecture decisions** Client-side exhaustive ≤7 / NN+2-opt; hard hours in schedule simulation; mode cascade preferred → walking → shortest.
-- **Edge cases** Stops without coords left in place; infeasible hours surface warnings; Maps unavailable → estimates.
 
 ### [0042 — docs: Google OAuth consent branding](../../change_log/0042-docs-google-oauth-consent-branding.md)
 
