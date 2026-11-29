@@ -34,3 +34,19 @@ GCP secrets.
 ## Follow-ups
 - Optional: after place_lists lands, offer list destinations.
 - F1.5 plain-text fuzzy Places API resolve; GPX parser.
+
+## Architecture decisions
+
+Undocumented in the PR.
+
+## Edge cases
+
+See changed files [frontend/src/&#95;&#95;tests&#95;&#95;/mapsImport.test.ts](https://github.com/annie2409/TravelApp/blob/1565afe3e5a1d71bcddb324d487931e1a3dbac89/frontend/src/__tests__/mapsImport.test.ts).
+
+## Sources
+
+[.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/1565afe3e5a1d71bcddb324d487931e1a3dbac89/.agents/read/recent-changes.md) · [frontend/src/&#95;&#95;tests&#95;&#95;/mapsImport.test.ts](https://github.com/annie2409/TravelApp/blob/1565afe3e5a1d71bcddb324d487931e1a3dbac89/frontend/src/__tests__/mapsImport.test.ts) · [frontend/src/app/api/maps/import-list/route.ts](https://github.com/annie2409/TravelApp/blob/1565afe3e5a1d71bcddb324d487931e1a3dbac89/frontend/src/app/api/maps/import-list/route.ts)
+
+<!-- merged-pr:29 -->
+- **Merged at** 2026-11-29T00:21:14.000Z
+- **Source** [PR #29](https://github.com/annie2409/TravelApp/pull/29) · [merge commit](https://github.com/annie2409/TravelApp/commit/1565afe3e5a1d71bcddb324d487931e1a3dbac89)
