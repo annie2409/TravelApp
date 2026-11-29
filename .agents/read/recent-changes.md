@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0043 — YouTube → itinerary MVP](../../change_log/0043-youtube-to-itinerary.md)
+
+- **Summary** Users can paste a YouTube watch / youtu.be / Shorts URL, review extracted locations, save them into multiple place lists (default **Want to go**), and seed an existing or new trip itinerary.
+- **Why** Inspiration import from travel videos was missing. The Place Library was a single flat list (tags only). PRODUCT_SPEC-adjacent to Maps list import.
+
 ### [0042 — docs: Google OAuth consent branding](../../change_log/0042-docs-google-oauth-consent-branding.md)
 
 - **Summary** Adds root `GOOGLE_OAUTH_CONSENT_BRANDING.md` explaining why Google consent shows `*.supabase.co`, how operators set App name in Google Cloud, and that WanderSync must not be hardcoded as final. Links from README, TestFlight runbook, and AGENTS.md…
@@ -136,10 +141,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** The team needs CLI migration history to preserve existing trips and continue deploying from `main`. Replaying old migrations would put that data at risk.
 - **Architecture decisions** Compare the complete function catalog with a pair of reviewed SHA-256 fingerprints for historical prefix `20261117090000`. The live database and migration reference have the same 15 routine owners, definition wrappers and executable tokens. Differ…
 - **Edge cases** Any other change to a routine or another catalog group blocks reconciliation. The recording transaction rechecks the exact observed schema before inserting historical versions. A retry verifies the existing history.
-
-### [0023 — Release the Supabase application to one staging environment](../../change_log/0023-single-staging-release.md)
-
-- **Summary** Retire the Express, Socket.io and Prisma application and its container deployment workflows. The web app uses Supabase for authentication, database operations and private Realtime channels. Changes to the application on main go through one Firebas…
-- **Why** The team needs both developers to see deployment failures while keeping one hosted database and one frontend environment.
-- **Architecture decisions** CI runs the SQL migrations and authorization suites on a GitHub runner. Playwright checks the built login flow in Chrome using a simulated email provider. Staging uses a keyless Google service account for App Hosting and a GitHub database secret f…
-- **Edge cases** Existing trips use the shared Supabase project. Manually installed schema needs a verified history baseline before CLI migration. A frontend rollback does not reverse a committed migration. Private channel policies and verified user profiles conti…

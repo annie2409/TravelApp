@@ -163,3 +163,12 @@ export interface Place {
   notes?: PlaceNote[];
   _count?: { notes: number };
 }
+
+export interface PlaceList {
+  id: string;
+  userId: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  _count?: { items: number };
+}

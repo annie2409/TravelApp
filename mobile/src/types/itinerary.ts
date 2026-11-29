@@ -28,6 +28,9 @@ export type ItineraryItemInput = {
   tripId?: string;
   title: string;
   location?: string;
+  lat?: number;
+  lng?: number;
+  placeId?: string;
   date?: string;
   startTime?: string;
   endTime?: string;

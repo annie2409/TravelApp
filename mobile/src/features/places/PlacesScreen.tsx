@@ -4,6 +4,7 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   TextInput,
   View,
@@ -16,6 +17,8 @@ import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { AddPlaceModal } from '@/features/places/AddPlaceModal';
 import { PlaceCard } from '@/features/places/PlaceCard';
+import { YoutubeImportModal } from '@/features/places/YoutubeImportModal';
+import { placeListsApi, type PlaceList } from '@/lib/api/placeLists';
 import { placesApi } from '@/lib/api/places';
 import type { Place } from '@/types/place';
 import { theme } from '@/theme/tokens';
@@ -23,18 +26,42 @@ import { theme } from '@/theme/tokens';
 export function PlacesScreen() {
   const router = useRouter();
   const [places, setPlaces] = useState<Place[]>([]);
+  const [allPlaces, setAllPlaces] = useState<Place[]>([]);
+  const [lists, setLists] = useState<PlaceList[]>([]);
+  const [activeListId, setActiveListId] = useState('all');
+  const [listPlaceIds, setListPlaceIds] = useState<Set<string> | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
+  const [showYoutube, setShowYoutube] = useState(false);
   const [error, setError] = useState('');
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const fetchPlaces = useCallback(async (q?: string) => {
+  const applyFilters = useCallback(
+    (source: Place[], q: string, ids: Set<string> | null) => {
+      const query = q.trim().toLowerCase();
+      return source.filter((p) => {
+        if (ids && !ids.has(p.id)) return false;
+        if (!query) return true;
+        return [p.name, p.address, ...(p.notes ?? []).map((n) => n.body)].some(
+          (v) => v?.toLowerCase().includes(query)
+        );
+      });
+    },
+    []
+  );
+
+  const fetchPlaces = useCallback(async () => {
     setError('');
     try {
-      const res = await placesApi.list(q ? { q } : undefined);
-      setPlaces(res.data);
+      const [placeRes, listRes] = await Promise.all([
+        placesApi.list(),
+        placeListsApi.list(),
+      ]);
+      setAllPlaces(placeRes.data);
+      setLists(listRes.data);
+      setPlaces(applyFilters(placeRes.data, search, listPlaceIds));
     } catch (err: unknown) {
       setError(
         err instanceof Error ? err.message : 'Could not load places.'
@@ -43,26 +70,39 @@ export function PlacesScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [applyFilters, listPlaceIds, search]);
 
   useEffect(() => {
     void fetchPlaces();
-  }, [fetchPlaces]);
+  }, []);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      setLoading(true);
-      void fetchPlaces(search.trim() || undefined);
-    }, 300);
+      setPlaces(applyFilters(allPlaces, search, listPlaceIds));
+    }, 200);
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [search, fetchPlaces]);
+  }, [search, listPlaceIds, allPlaces, applyFilters]);
 
   const onRefresh = () => {
     setRefreshing(true);
-    void fetchPlaces(search.trim() || undefined);
+    void fetchPlaces();
+  };
+
+  const handleListChange = async (value: string) => {
+    setActiveListId(value);
+    if (value === 'all') {
+      setListPlaceIds(null);
+      return;
+    }
+    try {
+      const res = await placeListsApi.placeIds(value);
+      setListPlaceIds(new Set(res.data));
+    } catch {
+      setListPlaceIds(new Set());
+    }
   };
 
   return (
@@ -87,6 +127,52 @@ export function PlacesScreen() {
         </Text>
       </View>
 
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.listChips}
+      >
+        <Pressable
+          onPress={() => void handleListChange('all')}
+          style={[
+            styles.chip,
+            activeListId === 'all' && styles.chipActive,
+          ]}
+        >
+          <Text
+            variant="caption"
+            color={
+              activeListId === 'all'
+                ? theme.colors.textPrimary
+                : theme.colors.textMuted
+            }
+          >
+            All
+          </Text>
+        </Pressable>
+        {lists.map((list) => (
+          <Pressable
+            key={list.id}
+            onPress={() => void handleListChange(list.id)}
+            style={[
+              styles.chip,
+              activeListId === list.id && styles.chipActive,
+            ]}
+          >
+            <Text
+              variant="caption"
+              color={
+                activeListId === list.id
+                  ? theme.colors.textPrimary
+                  : theme.colors.textMuted
+              }
+            >
+              {list.name}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+
       <View style={styles.toolbar}>
         <TextInput
           value={search}
@@ -96,6 +182,12 @@ export function PlacesScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           style={styles.search}
+        />
+        <Button
+          label="YT"
+          onPress={() => setShowYoutube(true)}
+          variant="ghost"
+          style={styles.addBtn}
         />
         <Button
           label="Add"
@@ -161,7 +253,15 @@ export function PlacesScreen() {
         visible={showAdd}
         onClose={() => setShowAdd(false)}
         onCreated={(place) => {
-          setPlaces((prev) => [place, ...prev]);
+          setAllPlaces((prev) => [place, ...prev]);
+        }}
+      />
+      <YoutubeImportModal
+        visible={showYoutube}
+        onClose={() => setShowYoutube(false)}
+        onImported={(imported) => {
+          setAllPlaces((prev) => [...imported, ...prev]);
+          void fetchPlaces();
         }}
       />
     </Screen>
@@ -183,6 +283,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: theme.spacing.sm,
+  },
+  listChips: {
+    paddingHorizontal: theme.spacing['2xl'],
+    paddingTop: theme.spacing.md,
+    gap: theme.spacing.sm,
+  },
+  chip: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    marginRight: theme.spacing.sm,
+  },
+  chipActive: {
+    borderColor: theme.colors.accent,
+    backgroundColor: theme.colors.surface,
   },
   toolbar: {
     flexDirection: 'row',

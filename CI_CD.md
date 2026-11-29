@@ -32,7 +32,7 @@ Project `travel-app-505913` hosts backend `wandersync-staging` in `asia-southeas
 | Variable `GCP_DEPLOY_SERVICE_ACCOUNT` | Keyless service account used to upload source and deploy App Hosting. |
 | Secret `SUPABASE_DB_URL` | PostgreSQL **Session pooler** URI from the existing staging project, port 5432, with the database password percent-encoded. Store it in Actions secrets. The deploy job needs database migration privileges. |
 
-In Firebase, grant the staging backend access to its two existing Secret Manager references, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. They are embedded at build time. The browser Maps key is restricted to the intended sites. The Google OAuth client secret belongs in Supabase Auth. [App Hosting configuration](https://firebase.google.com/docs/app-hosting/configure) · [Supabase connection options](https://supabase.com/docs/guides/database/connecting-to-postgres).
+In Firebase, grant the staging backend access to its existing Secret Manager references, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (build-time). Optionally add runtime secret `YOUTUBE_DATA_API_KEY` for YouTube Data API v3 extraction (oEmbed works without it). The browser Maps key is restricted to the intended sites. The Google OAuth client secret belongs in Supabase Auth. [App Hosting configuration](https://firebase.google.com/docs/app-hosting/configure) · [Supabase connection options](https://supabase.com/docs/guides/database/connecting-to-postgres).
 
 ## Existing migration history
 

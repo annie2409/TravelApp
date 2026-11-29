@@ -1,6 +1,6 @@
 import { getMagicLinkSender, getSupabase } from './supabase';
 import { parseGoogleMapsUrl } from './placeParser';
-import type { User, Trip, TripMember, ItineraryItem, Message, Suggestion, Notification, TripComment, Place, PlaceNote } from '@/types';
+import type { User, Trip, TripMember, ItineraryItem, Message, Suggestion, Notification, TripComment, Place, PlaceNote, PlaceList } from '@/types';
 
 const profileColumns = 'id,email,name,avatar';
 const tripColumns = `*,owner:users!trips_ownerId_fkey(${profileColumns}),members:trip_members(*,user:users(${profileColumns})),itineraryItems:itinerary_items(count),messages:messages(count)`;
@@ -226,3 +226,69 @@ export const supabasePlaceNotesApi = {
   update: (id: string, data: { body?: string; sourceUrl?: string }) => result(getSupabase().from('place_notes').update(data).eq('id', id).select('*').single<PlaceNote>()),
   delete: (id: string) => result(getSupabase().from('place_notes').delete().eq('id', id)),
 };
+
+type PlaceListRow = PlaceList & { items?: { count: number }[] };
+
+export const supabasePlaceListsApi = {
+  list: async () => {
+    const { data: ensured } = await result<unknown>(getSupabase().rpc('ensure_want_to_go_list'));
+    if (typeof ensured !== 'string') throw new Error('Could not load place lists.');
+    const { data } = await result(
+      getSupabase()
+        .from('place_lists')
+        .select('*,items:place_list_items(count)')
+        .order('name')
+        .returns<PlaceListRow[]>()
+    );
+    return {
+      data: data.map((row) => ({
+        id: row.id,
+        userId: row.userId,
+        name: row.name,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+        _count: { items: row.items?.[0]?.count ?? 0 },
+      })),
+    };
+  },
+  create: async (name: string) => {
+    const profile = await supabaseProfile();
+    return result(
+      getSupabase()
+        .from('place_lists')
+        .insert({ name: name.trim(), userId: profile.id })
+        .select('*')
+        .single<PlaceList>()
+    );
+  },
+  addPlaces: async (listId: string, placeIds: string[]) => {
+    if (!placeIds.length) return { data: null };
+    const rows = placeIds.map((placeId) => ({ listId, placeId }));
+    return result(getSupabase().from('place_list_items').upsert(rows, { onConflict: 'listId,placeId' }));
+  },
+  placeIds: async (listId: string) => {
+    const { data } = await result(
+      getSupabase().from('place_list_items').select('placeId').eq('listId', listId).returns<{ placeId: string }[]>()
+    );
+    return { data: data.map((r) => r.placeId) };
+  },
+};
+
+export async function extractYoutube(url: string) {
+  const { data: sessionData } = await getSupabase().auth.getSession();
+  const token = sessionData.session?.access_token;
+  if (!token) throw new Error('Sign-in required.');
+  const res = await fetch('/api/youtube/extract', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ url }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(typeof json.error === 'string' ? json.error : 'Could not extract locations.');
+  }
+  return json;
+}

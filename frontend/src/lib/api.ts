@@ -7,6 +7,8 @@ export {
   supabaseNotificationsApi as notificationsApi,
   supabasePlacesApi as placesApi,
   supabasePlaceNotesApi as placeNotesApi,
+  supabasePlaceListsApi as placeListsApi,
+  extractYoutube,
 } from './supabaseApi';
 
 export function getApiErrorMessage(error: unknown, fallback: string): string {
