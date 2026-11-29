@@ -11,6 +11,7 @@ interface Props {
   onClose: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onCopy?: () => void;
 }
 
 const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string }> = {
@@ -28,6 +29,7 @@ export default function ActivityDetailModal({
   onClose,
   onEdit,
   onDelete,
+  onCopy,
 }: Props) {
   const { setFocusedItemId, setActiveTab } = useTripStore();
   const itemDate = addDays(tripStartDate, item.dayIndex);
@@ -151,6 +153,14 @@ export default function ActivityDetailModal({
             >
               ✎ Edit
             </button>
+            {onCopy && (
+              <button
+                onClick={onCopy}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#f0eee8] text-[#2c3a37] hover:bg-[#e4e0d6] transition-all flex items-center gap-1"
+              >
+                Copy
+              </button>
+            )}
           </div>
           
           <div className="flex gap-2">

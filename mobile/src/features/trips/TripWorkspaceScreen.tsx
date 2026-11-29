@@ -177,7 +177,7 @@ export function TripWorkspaceScreen({
 
         <View style={styles.body}>
           {tab === 'itinerary' ? (
-            <ItineraryPanel tripId={tripId} />
+            <ItineraryPanel tripId={tripId} trip={trip} />
           ) : tab === 'map' ? (
             <TripMapPanel tripId={tripId} tripStartDate={trip.startDate} />
           ) : tab === 'voting' ? (

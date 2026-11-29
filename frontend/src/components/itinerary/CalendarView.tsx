@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { format, addDays, differenceInDays } from 'date-fns';
 import { ItineraryItem, Trip } from '@/types';
 import { itineraryApi } from '@/lib/api';
@@ -10,6 +10,8 @@ import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
+import type { DateSelectArg, EventClickArg, EventDropArg } from '@fullcalendar/core';
+import type { EventResizeDoneArg } from '@fullcalendar/interaction';
 import ActivityDetailModal from './ActivityDetailModal';
 
 interface Props {
@@ -21,18 +23,27 @@ interface Props {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  Attraction: '#9d77f3', // soft purple
-  Food: '#f38e4a',       // soft orange
-  Hotel: '#4a8df3',      // soft blue
-  Shopping: '#f36fa9',   // soft pink
-  Transport: '#2cbda1',  // soft green
-  Other: '#6b7280',      // soft gray
+  Attraction: '#9d77f3',
+  Food: '#f38e4a',
+  Hotel: '#4a8df3',
+  Shopping: '#f36fa9',
+  Transport: '#2cbda1',
+  Other: '#6b7280',
 };
 
-export default function CalendarView({ trip, userId, onEditItem, onDeleteItem, onAddItem }: Props) {
+function localDateString(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function formatTime(d: Date): string {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem }: Props) {
   const { items, setItems, addItem } = useTripStore();
   const [copiedItem, setCopiedItem] = useState<ItineraryItem | null>(null);
   const [detailItem, setDetailItem] = useState<ItineraryItem | null>(null);
+  const [pasteError, setPasteError] = useState<string | null>(null);
   const calendarRef = useRef<FullCalendar | null>(null);
 
   const tripStartDateStr = useMemo(() => {
@@ -40,45 +51,47 @@ export default function CalendarView({ trip, userId, onEditItem, onDeleteItem, o
       return trip.startDate.substring(0, 10);
     }
     const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return localDateString(d);
   }, [trip.startDate]);
 
   const tripStartDate = useMemo(() => {
     return new Date(tripStartDateStr + 'T00:00:00');
   }, [tripStartDateStr]);
 
-  const maxDaysCount = useMemo(() => {
+  const tripEndDate = useMemo(() => {
+    const raw = trip.endDate?.substring(0, 10);
+    if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      return new Date(raw + 'T00:00:00');
+    }
     const maxItemDay = items.reduce((max, i) => Math.max(max, i.dayIndex), 0);
-    return Math.max(5, maxItemDay + 1);
-  }, [items]);
+    return addDays(tripStartDate, Math.max(6, maxItemDay + 1));
+  }, [trip.endDate, tripStartDate, items]);
 
-  // Format events list for FullCalendar
   const events = useMemo(() => {
     return items.map(item => {
       const itemDate = addDays(tripStartDate, item.dayIndex);
       const dateStr = format(itemDate, 'yyyy-MM-dd');
-      
+
       let start = dateStr;
       let end = dateStr;
       let allDay = true;
-      
+
       if (item.startTime) {
         start = `${dateStr}T${item.startTime}:00`;
         allDay = false;
-        
+
         if (item.endTime) {
           end = `${dateStr}T${item.endTime}:00`;
         } else {
-          // Default to 1 hour after start
           const parts = item.startTime.split(':');
           let hour = parseInt(parts[0], 10) + 1;
           if (hour >= 24) hour = 23;
           end = `${dateStr}T${String(hour).padStart(2, '0')}:${parts[1]}:00`;
         }
       }
-      
+
       const backgroundColor = CATEGORY_COLORS[item.category || 'Attraction'] || CATEGORY_COLORS.Other;
-      
+
       return {
         id: item.id,
         title: item.title,
@@ -95,37 +108,37 @@ export default function CalendarView({ trip, userId, onEditItem, onDeleteItem, o
     });
   }, [items, tripStartDate]);
 
-  // Drag & drop update handler
-  const handleEventDrop = async (info: any) => {
+  const dayIndexFromDate = (date: Date) => {
+    const dA = new Date(localDateString(date) + 'T00:00:00');
+    const dB = new Date(tripStartDateStr + 'T00:00:00');
+    return Math.max(0, differenceInDays(dA, dB));
+  };
+
+  const handleEventDrop = async (info: EventDropArg) => {
     const event = info.event;
     const item = event.extendedProps.item as ItineraryItem;
-    if (!event.start) return;
+    if (!event.start) {
+      info.revert();
+      return;
+    }
 
-    // Timezone-safe local calendar day index calculation
-    const getLocalDateString = (d: Date) => {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    };
-    const dateAStr = getLocalDateString(event.start);
-    const dateBStr = getLocalDateString(tripStartDate);
-    const dA = new Date(dateAStr + 'T00:00:00');
-    const dB = new Date(dateBStr + 'T00:00:00');
-    const newDayIndex = Math.max(0, differenceInDays(dA, dB));
-
+    const newDayIndex = dayIndexFromDate(event.start);
     const newStartTime = event.allDay ? null : format(event.start, 'HH:mm');
-    const newEndTime = (event.allDay || !event.end) ? null : format(event.end, 'HH:mm');
+    const newEndTime = event.allDay || !event.end ? null : format(event.end, 'HH:mm');
 
-    // Optimistic update in store
-    const updatedItems = items.map(i =>
-      i.id === item.id
-        ? {
-            ...i,
-            dayIndex: newDayIndex,
-            startTime: newStartTime,
-            endTime: newEndTime,
-          }
-        : i
+    const previous = items;
+    setItems(
+      items.map(i =>
+        i.id === item.id
+          ? {
+              ...i,
+              dayIndex: newDayIndex,
+              startTime: newStartTime,
+              endTime: newEndTime,
+            }
+          : i
+      )
     );
-    setItems(updatedItems);
 
     try {
       await itineraryApi.update(item.id, {
@@ -135,23 +148,22 @@ export default function CalendarView({ trip, userId, onEditItem, onDeleteItem, o
       });
     } catch (err) {
       console.error('Failed to save drag drop change:', err);
-      setItems(items); // Rollback
+      setItems(previous);
+      info.revert();
     }
   };
 
-  // Resize duration update handler
-  const handleEventResize = async (info: any) => {
+  const handleEventResize = async (info: EventResizeDoneArg) => {
     const event = info.event;
     const item = event.extendedProps.item as ItineraryItem;
-    if (!event.start || !event.end) return;
+    if (!event.start || !event.end) {
+      info.revert();
+      return;
+    }
 
     const newEndTime = format(event.end, 'HH:mm');
-
-    // Optimistic update in store
-    const updatedItems = items.map(i =>
-      i.id === item.id ? { ...i, endTime: newEndTime } : i
-    );
-    setItems(updatedItems);
+    const previous = items;
+    setItems(items.map(i => (i.id === item.id ? { ...i, endTime: newEndTime } : i)));
 
     try {
       await itineraryApi.update(item.id, {
@@ -159,36 +171,29 @@ export default function CalendarView({ trip, userId, onEditItem, onDeleteItem, o
       });
     } catch (err) {
       console.error('Failed to save resize change:', err);
-      setItems(items); // Rollback
+      setItems(previous);
+      info.revert();
     }
   };
 
-  // Click activity to see details
-  const handleEventClick = (info: any) => {
+  const handleEventClick = (info: EventClickArg) => {
     const item = info.event.extendedProps.item as ItineraryItem;
     setDetailItem(item);
   };
 
-  // Click empty slot helper
-  const handleDateSelect = (selectInfo: any) => {
+  const handleDateSelect = (selectInfo: DateSelectArg) => {
     const calendarApi = selectInfo.view.calendar;
-    calendarApi.unselect(); // clear selection
+    calendarApi.unselect();
 
     const start = selectInfo.start;
-    const getLocalDateString = (d: Date) => {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    };
-    const dateAStr = getLocalDateString(start);
-    const dA = new Date(dateAStr + 'T00:00:00');
-    const dB = new Date(tripStartDateStr + 'T00:00:00');
-    const dayIdx = Math.max(0, differenceInDays(dA, dB));
+    const dateAStr = localDateString(start);
+    const dayIdx = dayIndexFromDate(start);
 
     if (copiedItem) {
-      const hours = start.getHours();
-      const minutes = start.getMinutes();
-      const timeStr = selectInfo.allDay ? undefined : `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-      
+      const timeStr = selectInfo.allDay ? undefined : formatTime(start);
+
       if (confirm(`Paste copied activity "${copiedItem.title}" here?`)) {
+        setPasteError(null);
         const pasteData = {
           tripId: copiedItem.tripId,
           title: `${copiedItem.title} (Copy)`,
@@ -196,33 +201,37 @@ export default function CalendarView({ trip, userId, onEditItem, onDeleteItem, o
           lat: copiedItem.lat || undefined,
           lng: copiedItem.lng || undefined,
           placeId: copiedItem.placeId || undefined,
-          date: copiedItem.date || undefined,
+          date: dateAStr,
           startTime: timeStr || copiedItem.startTime || undefined,
           endTime: copiedItem.endTime || undefined,
           category: copiedItem.category || 'Attraction',
           budget: copiedItem.budget || 0,
           status: copiedItem.status || 'Planned',
-          order: copiedItem.order + 1,
+          order: items.filter(i => i.dayIndex === dayIdx).length,
           dayIndex: dayIdx,
+          notes: copiedItem.notes || undefined,
         };
-        itineraryApi.create(pasteData).then(res => {
-          addItem(res.data);
-        }).catch(console.error);
+        itineraryApi
+          .create(pasteData)
+          .then(res => {
+            addItem(res.data);
+            setCopiedItem(null);
+          })
+          .catch(err => {
+            console.error(err);
+            setPasteError('Could not paste activity. Try again.');
+          });
         return;
       }
     }
 
-    const formatTime = (d: Date) => {
-      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    };
     const startTimeStr = selectInfo.allDay ? undefined : formatTime(selectInfo.start);
     const endTimeStr = selectInfo.allDay ? undefined : formatTime(selectInfo.end);
-
     onAddItem(dayIdx, startTimeStr, endTimeStr, dateAStr);
   };
 
   return (
-    <div className="flex flex-col bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm h-[80vh] p-4 fc-theme">
+    <div className="flex flex-col bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm h-[80vh] p-4 fc-theme relative">
       <style jsx global>{`
         .fc-theme .fc {
           height: 100%;
@@ -260,8 +269,39 @@ export default function CalendarView({ trip, userId, onEditItem, onDeleteItem, o
           box-shadow: 0 1px 2px rgba(0,0,0,0.05);
           font-size: 0.75rem !important;
           font-weight: 600 !important;
+          cursor: pointer;
+        }
+        .fc-theme .fc-highlight {
+          background: rgba(151, 179, 174, 0.25) !important;
         }
       `}</style>
+
+      {(copiedItem || pasteError) && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[#f0eee8]/60 px-3 py-2 text-xs">
+          <p className="text-[var(--text-secondary)]">
+            {pasteError
+              ? pasteError
+              : `Copied “${copiedItem?.title}”. Select an empty slot to paste, or dismiss.`}
+          </p>
+          <button
+            type="button"
+            className="font-semibold text-[var(--text-primary)] hover:underline"
+            onClick={() => {
+              setCopiedItem(null);
+              setPasteError(null);
+            }}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {items.length === 0 && (
+        <div className="mb-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-card)] px-3 py-2 text-xs text-[var(--text-muted)]">
+          No activities yet — click or drag on the calendar to add one.
+        </div>
+      )}
+
       <FullCalendar
         ref={calendarRef}
         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
@@ -272,6 +312,10 @@ export default function CalendarView({ trip, userId, onEditItem, onDeleteItem, o
           right: 'dayGridMonth,timeGridWeek,timeGridDay',
         }}
         initialDate={tripStartDate}
+        validRange={{
+          start: tripStartDate,
+          end: addDays(tripEndDate, 1),
+        }}
         events={events}
         editable={true}
         selectable={true}
@@ -283,6 +327,7 @@ export default function CalendarView({ trip, userId, onEditItem, onDeleteItem, o
         eventResize={handleEventResize}
         eventClick={handleEventClick}
         select={handleDateSelect}
+        height="100%"
       />
 
       {detailItem && (
@@ -296,6 +341,11 @@ export default function CalendarView({ trip, userId, onEditItem, onDeleteItem, o
           }}
           onDelete={() => {
             onDeleteItem(detailItem.id);
+            setDetailItem(null);
+          }}
+          onCopy={() => {
+            setCopiedItem(detailItem);
+            setPasteError(null);
             setDetailItem(null);
           }}
         />

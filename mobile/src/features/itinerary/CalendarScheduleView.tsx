@@ -1,0 +1,241 @@
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Text } from '@/components/ui/Text';
+import { parseTripStartLocal } from '@/lib/ics';
+import type { ItineraryItem } from '@/types/itinerary';
+import { theme } from '@/theme/tokens';
+
+type CalendarScheduleViewProps = {
+  items: ItineraryItem[];
+  tripStartDate?: string | null;
+  tripEndDate?: string | null;
+  readOnly?: boolean;
+  onAdd: (dayIndex: number) => void;
+  onEdit: (item: ItineraryItem) => void;
+};
+
+function addDays(date: Date, days: number): Date {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+function formatDayLabel(date: Date): string {
+  return date.toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+function timeToMinutes(time?: string | null): number {
+  if (!time) return Number.POSITIVE_INFINITY;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(time);
+  if (!m) return Number.POSITIVE_INFINITY;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+export function CalendarScheduleView({
+  items,
+  tripStartDate,
+  tripEndDate,
+  readOnly,
+  onAdd,
+  onEdit,
+}: CalendarScheduleViewProps) {
+  const start = useMemo(
+    () => parseTripStartLocal(tripStartDate),
+    [tripStartDate]
+  );
+
+  const dayCount = useMemo(() => {
+    const maxItemDay = items.reduce((max, i) => Math.max(max, i.dayIndex), 0);
+    let span = 3;
+    const endRaw = tripEndDate?.substring(0, 10);
+    if (endRaw && /^\d{4}-\d{2}-\d{2}$/.test(endRaw)) {
+      const end = parseTripStartLocal(endRaw);
+      const ms = end.getTime() - start.getTime();
+      const days = Math.floor(ms / (24 * 60 * 60 * 1000)) + 1;
+      if (days > 0) span = days;
+    }
+    return Math.max(1, maxItemDay + 1, span);
+  }, [items, tripEndDate, start]);
+
+  const [selectedDay, setSelectedDay] = useState(0);
+
+  const dayItems = useMemo(() => {
+    return items
+      .filter((i) => i.dayIndex === selectedDay)
+      .slice()
+      .sort((a, b) => {
+        const ta = timeToMinutes(a.startTime);
+        const tb = timeToMinutes(b.startTime);
+        if (ta !== tb) return ta - tb;
+        return a.order - b.order;
+      });
+  }, [items, selectedDay]);
+
+  return (
+    <View style={styles.root}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.dayStrip}
+      >
+        {Array.from({ length: dayCount }, (_, dayIndex) => {
+          const date = addDays(start, dayIndex);
+          const active = dayIndex === selectedDay;
+          const count = items.filter((i) => i.dayIndex === dayIndex).length;
+          return (
+            <Pressable
+              key={dayIndex}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => setSelectedDay(dayIndex)}
+              style={[styles.dayChip, active && styles.dayChipActive]}
+            >
+              <Text
+                variant="caption"
+                color={
+                  active ? theme.colors.onAccent : theme.colors.textSecondary
+                }
+              >
+                Day {dayIndex + 1}
+              </Text>
+              <Text
+                variant="caption"
+                color={active ? theme.colors.onAccent : theme.colors.textMuted}
+              >
+                {formatDayLabel(date)}
+              </Text>
+              <Text
+                variant="caption"
+                color={active ? theme.colors.onAccent : theme.colors.textMuted}
+              >
+                {count} {count === 1 ? 'stop' : 'stops'}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <View style={styles.dayHeader}>
+        <Text variant="subheading">
+          Day {selectedDay + 1} · {formatDayLabel(addDays(start, selectedDay))}
+        </Text>
+        {!readOnly ? (
+          <Button
+            label="Add"
+            variant="ghost"
+            onPress={() => onAdd(selectedDay)}
+          />
+        ) : null}
+      </View>
+
+      <ScrollView contentContainerStyle={styles.list}>
+        {dayItems.length === 0 ? (
+          <View style={styles.empty}>
+            <Text variant="body" color={theme.colors.textSecondary}>
+              Nothing scheduled this day
+            </Text>
+            <Text variant="caption" color={theme.colors.textMuted}>
+              {readOnly
+                ? 'Switch days to browse the cached schedule'
+                : 'Add a stop or switch days with the strip above'}
+            </Text>
+            {!readOnly ? (
+              <Button
+                label="Add activity"
+                onPress={() => onAdd(selectedDay)}
+              />
+            ) : null}
+          </View>
+        ) : (
+          dayItems.map((item) => (
+            <Card key={item.id} style={styles.card}>
+              <Pressable
+                onPress={() => onEdit(item)}
+                disabled={readOnly}
+                accessibilityRole="button"
+              >
+                <Text variant="caption" color={theme.colors.sand[300]}>
+                  {[item.startTime, item.endTime].filter(Boolean).join(' – ') ||
+                    'All day'}
+                </Text>
+                <Text variant="body" style={styles.title}>
+                  {item.title}
+                </Text>
+                {item.location ? (
+                  <Text
+                    variant="caption"
+                    color={theme.colors.textSecondary}
+                    numberOfLines={2}
+                  >
+                    {item.location}
+                  </Text>
+                ) : null}
+                {item.category ? (
+                  <Text variant="caption" color={theme.colors.textMuted}>
+                    {item.category}
+                  </Text>
+                ) : null}
+              </Pressable>
+            </Card>
+          ))
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  dayStrip: {
+    paddingHorizontal: theme.spacing['2xl'],
+    paddingTop: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
+    gap: theme.spacing.sm,
+  },
+  dayChip: {
+    minWidth: 108,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.background,
+    gap: 2,
+  },
+  dayChipActive: {
+    backgroundColor: theme.colors.sand[400],
+    borderColor: theme.colors.sand[400],
+  },
+  dayHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: theme.spacing['2xl'],
+    paddingVertical: theme.spacing.sm,
+  },
+  list: {
+    paddingHorizontal: theme.spacing['2xl'],
+    paddingBottom: theme.spacing['4xl'],
+    gap: theme.spacing.md,
+  },
+  empty: {
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    paddingVertical: theme.spacing['3xl'],
+  },
+  card: {
+    gap: theme.spacing.xs,
+  },
+  title: {
+    fontFamily: theme.fontFamilies.bodyMedium,
+  },
+});
