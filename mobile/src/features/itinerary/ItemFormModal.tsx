@@ -78,14 +78,33 @@ export function ItemFormModal({
       setError('Title is required');
       return;
     }
+    const dateValue = date.trim();
+    const startValue = startTime.trim();
+    const endValue = endTime.trim();
+    if (dateValue && !/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+      setError('Date must be YYYY-MM-DD');
+      return;
+    }
+    if (startValue && !/^\d{1,2}:\d{2}$/.test(startValue)) {
+      setError('Start time must be HH:mm');
+      return;
+    }
+    if (endValue && !/^\d{1,2}:\d{2}$/.test(endValue)) {
+      setError('End time must be HH:mm');
+      return;
+    }
+    if (endValue && !startValue) {
+      setError('Add a start time before an end time');
+      return;
+    }
     setLoading(true);
     setError('');
     const payload = {
       title: title.trim(),
       location: location.trim() || undefined,
-      date: date || undefined,
-      startTime: startTime || undefined,
-      endTime: endTime || undefined,
+      date: dateValue || undefined,
+      startTime: startValue || undefined,
+      endTime: endValue || undefined,
       notes: notes.trim() || undefined,
       category,
       status: item?.status ?? 'Planned',

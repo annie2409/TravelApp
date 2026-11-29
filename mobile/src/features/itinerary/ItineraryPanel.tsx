@@ -5,6 +5,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   View,
 } from 'react-native';
@@ -12,10 +13,12 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
+import { CalendarScheduleView } from '@/features/itinerary/CalendarScheduleView';
 import { ItemFormModal } from '@/features/itinerary/ItemFormModal';
 import { useOfflineItinerary } from '@/features/offline/useOfflineItinerary';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { itineraryApi } from '@/lib/api/itinerary';
+import { buildTripIcs, tripIcsFilename } from '@/lib/ics';
 import {
   DEFAULT_TRANSPORT_MODE,
   planDayRouteForItems,
@@ -26,13 +29,15 @@ import {
 } from '@/lib/planDayRouteForItems';
 import { TRANSPORT_MODES } from '@/lib/dayRoutePlanner';
 import type { ItineraryItem } from '@/types/itinerary';
+import type { Trip } from '@/types/trip';
 import { theme } from '@/theme/tokens';
 
 type ItineraryPanelProps = {
   tripId: string;
+  trip?: Trip | null;
 };
 
-export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
+export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
   const {
     items,
     setItems,
@@ -47,6 +52,7 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
   const [addDayIndex, setAddDayIndex] = useState(0);
   const [planningDay, setPlanningDay] = useState<number | null>(null);
   const [dayModes, setDayModes] = useState<Record<number, TransportModeName>>({});
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
 
   const grouped = useMemo(() => {
     const map = new Map<number, ItineraryItem[]>();
@@ -232,6 +238,29 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
     }
   };
 
+  const handleExportIcs = async () => {
+    if (!trip) {
+      Alert.alert('Export unavailable', 'Trip details are still loading.');
+      return;
+    }
+    if (items.length === 0) {
+      Alert.alert('Nothing to export', 'Add at least one activity first.');
+      return;
+    }
+    try {
+      const ics = buildTripIcs(trip, items);
+      await Share.share({
+        title: tripIcsFilename(trip),
+        message: ics,
+      });
+    } catch (err) {
+      Alert.alert(
+        'Export failed',
+        getApiErrorMessage(err, 'Could not share calendar file')
+      );
+    }
+  };
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -242,6 +271,68 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
 
   return (
     <View style={styles.root}>
+      <View style={styles.toolbar}>
+        <View style={styles.segment}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: viewMode === 'list' }}
+            onPress={() => setViewMode('list')}
+            style={[
+              styles.segmentBtn,
+              viewMode === 'list' && styles.segmentBtnActive,
+            ]}
+          >
+            <Text
+              variant="caption"
+              color={
+                viewMode === 'list'
+                  ? theme.colors.textPrimary
+                  : theme.colors.textMuted
+              }
+            >
+              List
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: viewMode === 'calendar' }}
+            onPress={() => setViewMode('calendar')}
+            style={[
+              styles.segmentBtn,
+              viewMode === 'calendar' && styles.segmentBtnActive,
+            ]}
+          >
+            <Text
+              variant="caption"
+              color={
+                viewMode === 'calendar'
+                  ? theme.colors.textPrimary
+                  : theme.colors.textMuted
+              }
+            >
+              Calendar
+            </Text>
+          </Pressable>
+        </View>
+        <Button
+          label="Export .ics"
+          variant="ghost"
+          onPress={() => {
+            void handleExportIcs();
+          }}
+        />
+      </View>
+
+      {viewMode === 'calendar' ? (
+        <CalendarScheduleView
+          items={items}
+          tripStartDate={trip?.startDate}
+          tripEndDate={trip?.endDate}
+          readOnly={readOnly}
+          onAdd={openAdd}
+          onEdit={openEdit}
+        />
+      ) : (
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
@@ -280,6 +371,11 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
             {!readOnly ? (
               <Button label="Create First Activity" onPress={() => openAdd(0)} />
             ) : null}
+            <Button
+              label="Open calendar"
+              variant="ghost"
+              onPress={() => setViewMode('calendar')}
+            />
           </View>
         ) : (
           grouped.map(([dayIndex, dayItems]) => (
@@ -397,6 +493,7 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
           />
         ) : null}
       </ScrollView>
+      )}
 
       {!readOnly ? (
         <ItemFormModal
@@ -426,6 +523,30 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  toolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: theme.spacing['2xl'],
+    paddingTop: theme.spacing.md,
+    gap: theme.spacing.sm,
+  },
+  segment: {
+    flexDirection: 'row',
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.background,
+    padding: 2,
+  },
+  segmentBtn: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.sm,
+  },
+  segmentBtnActive: {
+    backgroundColor: theme.colors.sand[400],
   },
   content: {
     padding: theme.spacing['2xl'],

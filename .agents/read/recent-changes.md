@@ -25,6 +25,13 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** See changed files Architecture.md.
 - **Edge cases** See changed files frontend/src/&#95;&#95;tests&#95;&#95;/youtube.test.ts · supabase/tests/place&#95;lists.sql.
 
+### [0046 — Calendar ICS export and interactivity fixes](../../change_log/0046-calendar-ics-export-and-fixes.md)
+
+- **Summary** Ships F10.1 ICS export for trip itineraries on web and mobile, and fixes calendar interactivity gaps on the existing FullCalendar view plus a mobile day schedule.
+- **Why** PRODUCT_SPEC marks ICS export as MVP MUST, and empty itineraries could not use calendar slot-add. Mobile had list-only itinerary with no calendar parity.
+- **Architecture decisions** Web keeps FullCalendar; mobile adds a lightweight day-strip schedule (no new native calendar dependency). ICS is generated client-side; Google Calendar sync is via `.ics` import, not Calendar API OAuth.
+- **Edge cases** Drag/resize failures revert via FullCalendar `info.revert()`. Trip start dates parse as local midnight. Mobile share sheet currently sends ICS text (not a file attachment). Dev-only `/dev/calendar-preview` for unsigned local checks.
+
 ### [0042 — docs: Google OAuth consent branding](../../change_log/0042-docs-google-oauth-consent-branding.md)
 
 - **Summary** Adds root `GOOGLE_OAUTH_CONSENT_BRANDING.md` explaining why Google consent shows `*.supabase.co`, how operators set App name in Google Cloud, and that WanderSync must not be hardcoded as final. Links from README, TestFlight runbook, and AGENTS.md…
@@ -134,12 +141,5 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Adds the first Supabase auth shell to the Expo app: SecureStore-backed sessions, passwordless email magic link, Google via the **existing Supabase Google provider** (same project as web), and an auth gate that routes between `/login` and home.
 - **Why** On-device collaboration needs the same verified Supabase identity as the web app before trips, realtime, or offline slices can land.
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** Undocumented in the PR.
-
-### [0026 — feat(mobile): align Expo theme/UI with web brand](../../change_log/0026-feat-mobile-align-expo-theme-ui-with-web-brand.md)
-
-- **Summary** Aligns the Expo mobile shell with WanderSync’s existing web visual system (sage/sand/ink tokens, Clash Display + Satoshi, shared brand/UI primitives).
-- **Why** Undocumented in the PR.
 - **Architecture decisions** Undocumented in the PR.
 - **Edge cases** Undocumented in the PR.
