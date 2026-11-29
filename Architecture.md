@@ -16,6 +16,8 @@ Database triggers broadcast invalidations for committed changes to private trip 
 
 Pages in `frontend/src/app/` implement login, verification, trip creation and joining, saved places, the dashboard and the trip workspace. Components are grouped by feature. Zustand stores hold the current profile, trip data and presence. `frontend/src/lib/api.ts` exposes typed calls backed by `supabaseApi.ts`. `supabaseRealtime.ts` manages subscriptions and refreshes. Tailwind, React and the Next.js App Router provide the UI. Jest, React Testing Library and SDK integration tests exercise app behavior.
 
+YouTube inspiration import uses a Next.js route handler at `/api/youtube/extract` (Firebase App Hosting runtime). It loads public video metadata with an optional server-only `YOUTUBE_DATA_API_KEY` (YouTube Data API v3) and falls back to oEmbed. Extracted candidates are confirmed in the UI, then saved into user-owned `place_lists` / `place_list_items` and optionally seeded into an itinerary via existing trip RPCs.
+
 ## 4. React Native — Reference Architecture (deep research)
 
 > Current repo status: the Expo-managed app lives in `mobile/` (TypeScript,

@@ -3,20 +3,26 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/stores/authStore';
-import { placesApi } from '@/lib/api';
-import { Place } from '@/types';
-import PlaceList from '@/components/places/PlaceList';
+import { placeListsApi, placesApi } from '@/lib/api';
+import { Place, PlaceList as PlaceListRecord } from '@/types';
+import PlacesGrid from '@/components/places/PlaceList';
 import AddPlaceModal from '@/components/places/AddPlaceModal';
 import PlaceDetailDrawer from '@/components/places/PlaceDetailDrawer';
+import YoutubeImportModal from '@/components/places/YoutubeImportModal';
 
 export default function PlacesPage() {
   const router = useRouter();
   const { user, isLoading, hydrate } = useAuthStore();
 
   const [places, setPlaces] = useState<Place[]>([]);
+  const [allPlaces, setAllPlaces] = useState<Place[]>([]);
+  const [lists, setLists] = useState<PlaceListRecord[]>([]);
+  const [activeListId, setActiveListId] = useState<string>('all');
+  const [listPlaceIds, setListPlaceIds] = useState<Set<string> | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
+  const [showYoutube, setShowYoutube] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -29,42 +35,70 @@ export default function PlacesPage() {
     if (!isLoading && !user) router.push('/login');
   }, [user, isLoading]);
 
-  const fetchPlaces = useCallback(async (q?: string) => {
+  const applyFilters = useCallback((source: Place[], q: string, ids: Set<string> | null) => {
+    const query = q.trim().toLowerCase();
+    return source.filter((p) => {
+      if (ids && !ids.has(p.id)) return false;
+      if (!query) return true;
+      return [p.name, p.address, ...(p.notes ?? []).map((n) => n.body)].some((v) =>
+        v?.toLowerCase().includes(query)
+      );
+    });
+  }, []);
+
+  const fetchPlaces = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await placesApi.list(q ? { q } : undefined);
-      setPlaces(res.data);
+      const [placeRes, listRes] = await Promise.all([placesApi.list(), placeListsApi.list()]);
+      setAllPlaces(placeRes.data);
+      setLists(listRes.data);
+      setPlaces(applyFilters(placeRes.data, search, listPlaceIds));
     } catch (e) {
       console.error(e);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applyFilters, listPlaceIds, search]);
 
   // Fetch places once user is available
   useEffect(() => {
-    if (user) fetchPlaces();
+    if (user) void fetchPlaces();
   }, [user]);
 
-  // Debounced search
+  // Debounced search / list filter
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      if (user) fetchPlaces(search.trim() || undefined);
-    }, 300);
+      setPlaces(applyFilters(allPlaces, search, listPlaceIds));
+    }, 200);
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, [search]);
+  }, [search, listPlaceIds, allPlaces, applyFilters]);
+
+  const handleListChange = async (value: string) => {
+    setActiveListId(value);
+    if (value === 'all') {
+      setListPlaceIds(null);
+      return;
+    }
+    try {
+      const res = await placeListsApi.placeIds(value);
+      setListPlaceIds(new Set(res.data));
+    } catch (e) {
+      console.error(e);
+      setListPlaceIds(new Set());
+    }
+  };
 
   const handleCreated = (place: Place) => {
-    setPlaces((prev) => [place, ...prev]);
+    setAllPlaces((prev) => [place, ...prev]);
   };
 
   const handleUpdated = (updated: Place) => {
-    setPlaces((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    setAllPlaces((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
   };
 
   const handleDeleted = (id: string) => {
-    setPlaces((prev) => prev.filter((p) => p.id !== id));
+    setAllPlaces((prev) => prev.filter((p) => p.id !== id));
     setSelectedId(null);
   };
 
@@ -114,7 +148,20 @@ export default function PlacesPage() {
               {places.length} {places.length === 1 ? 'place' : 'places'} saved
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              value={activeListId}
+              onChange={(e) => void handleListChange(e.target.value)}
+              className="px-3 py-2 bg-[var(--bg-card)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)]"
+              aria-label="Filter by list"
+            >
+              <option value="all">All places</option>
+              {lists.map((list) => (
+                <option key={list.id} value={list.id}>
+                  {list.name}
+                </option>
+              ))}
+            </select>
             {/* Search */}
             <div className="relative">
               <svg
@@ -132,6 +179,9 @@ export default function PlacesPage() {
                 className="pl-9 pr-4 py-2 bg-[var(--bg-card)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500 w-48 sm:w-64"
               />
             </div>
+            <button onClick={() => setShowYoutube(true)} className="btn-primary whitespace-nowrap !bg-ink-800">
+              YouTube
+            </button>
             {/* Add button */}
             <button onClick={() => setShowAdd(true)} className="btn-primary whitespace-nowrap">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -142,13 +192,23 @@ export default function PlacesPage() {
           </div>
         </div>
 
-        <PlaceList places={places} loading={loading} onSelect={(id) => setSelectedId(id)} />
+        <PlacesGrid places={places} loading={loading} onSelect={(id) => setSelectedId(id)} />
       </main>
 
       {showAdd && (
         <AddPlaceModal
           onClose={() => setShowAdd(false)}
           onCreated={(place) => { handleCreated(place); setShowAdd(false); }}
+        />
+      )}
+
+      {showYoutube && (
+        <YoutubeImportModal
+          onClose={() => setShowYoutube(false)}
+          onImported={(imported) => {
+            setAllPlaces((prev) => [...imported, ...prev]);
+            void fetchPlaces();
+          }}
         />
       )}
 
