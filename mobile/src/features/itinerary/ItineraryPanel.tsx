@@ -16,6 +16,15 @@ import { ItemFormModal } from '@/features/itinerary/ItemFormModal';
 import { useOfflineItinerary } from '@/features/offline/useOfflineItinerary';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { itineraryApi } from '@/lib/api/itinerary';
+import {
+  DEFAULT_TRANSPORT_MODE,
+  planDayRouteForItems,
+  planToItemUpdates,
+  writeDayModeOverride,
+  writeTripDefaultMode,
+  type TransportModeName,
+} from '@/lib/planDayRouteForItems';
+import { TRANSPORT_MODES } from '@/lib/dayRoutePlanner';
 import type { ItineraryItem } from '@/types/itinerary';
 import { theme } from '@/theme/tokens';
 
@@ -36,6 +45,8 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
   const [formVisible, setFormVisible] = useState(false);
   const [editItem, setEditItem] = useState<ItineraryItem | null>(null);
   const [addDayIndex, setAddDayIndex] = useState(0);
+  const [planningDay, setPlanningDay] = useState<number | null>(null);
+  const [dayModes, setDayModes] = useState<Record<number, TransportModeName>>({});
 
   const grouped = useMemo(() => {
     const map = new Map<number, ItineraryItem[]>();
@@ -122,6 +133,105 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
     return Math.max(...dayItems.map((i) => i.order)) + 1;
   };
 
+  const cycleDayMode = (dayIndex: number) => {
+    const current = dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE;
+    const idx = TRANSPORT_MODES.indexOf(current);
+    const next = TRANSPORT_MODES[(idx + 1) % TRANSPORT_MODES.length];
+    setDayModes((prev) => ({ ...prev, [dayIndex]: next }));
+    writeDayModeOverride(tripId, dayIndex, next);
+    writeTripDefaultMode(tripId, next);
+  };
+
+  const handlePlanDay = (dayIndex: number) => {
+    if (readOnly) return;
+    const dayItems = items.filter((i) => i.dayIndex === dayIndex);
+    if (dayItems.length < 2) {
+      Alert.alert('Plan day route', 'Add at least two activities with locations.');
+      return;
+    }
+    setPlanningDay(dayIndex);
+    try {
+      const mode = dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE;
+      const { plan, skippedWithoutCoords } = planDayRouteForItems({
+        tripId,
+        dayIndex,
+        items,
+        modeOverride: mode,
+      });
+      if (plan.stops.length < 2) {
+        Alert.alert(
+          'Plan day route',
+          plan.warnings[0] || 'Need two stops with coordinates.'
+        );
+        setPlanningDay(null);
+        return;
+      }
+      const summary = [
+        `Order (${mode}): ${plan.stops.map((s) => s.title).join(' → ')}`,
+        `Travel ≈ ${plan.totalTravelMin} min`,
+        ...plan.warnings.slice(0, 2),
+      ].join('\n');
+      Alert.alert('Apply day route?', summary, [
+        { text: 'Cancel', style: 'cancel', onPress: () => setPlanningDay(null) },
+        {
+          text: 'Apply',
+          onPress: () => {
+            void (async () => {
+              try {
+                const { reorder, times } = planToItemUpdates(
+                  plan,
+                  dayIndex,
+                  mode,
+                  skippedWithoutCoords
+                );
+                const next = items.map((item) => {
+                  const r = reorder.find((u) => u.id === item.id);
+                  const t = times.find((u) => u.id === item.id);
+                  if (!r && !t) return item;
+                  return {
+                    ...item,
+                    ...(r ? { order: r.order, dayIndex: r.dayIndex } : {}),
+                    ...(t
+                      ? {
+                          startTime: t.startTime,
+                          endTime: t.endTime,
+                          transportMode: t.transportMode,
+                        }
+                      : {}),
+                  };
+                });
+                setItems(next);
+                await itineraryApi.reorder(reorder);
+                await Promise.all(
+                  times.map((t) =>
+                    itineraryApi.update(t.id, {
+                      startTime: t.startTime,
+                      endTime: t.endTime,
+                      transportMode: t.transportMode,
+                    })
+                  )
+                );
+              } catch (err) {
+                Alert.alert(
+                  'Plan failed',
+                  getApiErrorMessage(err, 'Could not apply day route')
+                );
+              } finally {
+                setPlanningDay(null);
+              }
+            })();
+          },
+        },
+      ]);
+    } catch (err) {
+      setPlanningDay(null);
+      Alert.alert(
+        'Plan failed',
+        getApiErrorMessage(err, 'Could not plan day route')
+      );
+    }
+  };
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -177,11 +287,30 @@ export function ItineraryPanel({ tripId }: ItineraryPanelProps) {
               <View style={styles.dayHeader}>
                 <Text variant="subheading">Day {dayIndex + 1}</Text>
                 {!readOnly ? (
-                  <Button
-                    label="Add"
-                    variant="ghost"
-                    onPress={() => openAdd(dayIndex)}
-                  />
+                  <View style={styles.dayActions}>
+                    {dayItems.length >= 2 ? (
+                      <>
+                        <Pressable
+                          onPress={() => cycleDayMode(dayIndex)}
+                          style={styles.modeChip}
+                        >
+                          <Text variant="caption" color={theme.colors.sand[300]}>
+                            {dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE}
+                          </Text>
+                        </Pressable>
+                        <Button
+                          label={planningDay === dayIndex ? '…' : 'Plan route'}
+                          variant="ghost"
+                          onPress={() => handlePlanDay(dayIndex)}
+                        />
+                      </>
+                    ) : null}
+                    <Button
+                      label="Add"
+                      variant="ghost"
+                      onPress={() => openAdd(dayIndex)}
+                    />
+                  </View>
                 ) : null}
               </View>
               {dayItems
@@ -320,6 +449,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: theme.spacing.sm,
+  },
+  dayActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: theme.spacing.xs,
+  },
+  modeChip: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.sand[100],
   },
   item: {
     gap: theme.spacing.sm,

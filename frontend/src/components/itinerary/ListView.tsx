@@ -3,10 +3,23 @@ import TripComments from '@/components/trip/TripComments';
 import React, { useState, useMemo, useEffect } from 'react';
 import { format, addDays } from 'date-fns';
 import { ItineraryItem, Trip } from '@/types';
-import { itineraryApi } from '@/lib/api';
+import { getApiErrorMessage, itineraryApi } from '@/lib/api';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { googleMapsLoader } from '@/lib/maps';
 import { calculateTravelRoute, RouteEstimate } from '@/lib/services/routingService';
+import {
+  TRANSPORT_MODES as PLANNER_TRANSPORT_MODES,
+  type TransportModeName,
+  DEFAULT_TRANSPORT_MODE,
+} from '@/lib/services/dayRoutePlanner';
+import {
+  planDayRouteForItems,
+  planToItemUpdates,
+  readDayModeOverride,
+  readTripDefaultMode,
+  writeDayModeOverride,
+  writeTripDefaultMode,
+} from '@/lib/services/planDayRouteForItems';
 
 interface Props {
   trip: Trip;
@@ -29,6 +42,19 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
   const { items, setItems, addItem, setFocusedItemId, setActiveTab } = useTripStore();
   const [collapsedDays, setCollapsedDays] = useState<Record<number, boolean>>({});
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('All');
+  const [dayModes, setDayModes] = useState<Record<number, TransportModeName>>({});
+  const [planningDay, setPlanningDay] = useState<number | null>(null);
+  const [planMessage, setPlanMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const next: Record<number, TransportModeName> = {};
+    const tripDefault = readTripDefaultMode(trip.id) || DEFAULT_TRANSPORT_MODE;
+    for (let d = 0; d < 14; d++) {
+      const override = readDayModeOverride(trip.id, d);
+      next[d] = (override || tripDefault) as TransportModeName;
+    }
+    setDayModes(next);
+  }, [trip.id]);
 
   const handleLocationClick = (item: ItineraryItem) => {
     if (item.lat !== undefined && item.lat !== null && item.lng !== undefined && item.lng !== null) {
@@ -155,6 +181,98 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location || '')}`;
   };
 
+  const handleDayModeChange = (dayIndex: number, mode: TransportModeName) => {
+    setDayModes((prev) => ({ ...prev, [dayIndex]: mode }));
+    writeDayModeOverride(trip.id, dayIndex, mode);
+    writeTripDefaultMode(trip.id, mode);
+  };
+
+  const handlePlanDayRoute = async (dayIndex: number) => {
+    const dayItems = items.filter((i) => i.dayIndex === dayIndex);
+    if (dayItems.length < 2) {
+      setPlanMessage('Add at least two activities with locations to plan a route.');
+      return;
+    }
+    setPlanningDay(dayIndex);
+    setPlanMessage(null);
+    try {
+      await googleMapsLoader.load().catch(() => null);
+      const mode = dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE;
+      const { plan, skippedWithoutCoords } = await planDayRouteForItems({
+        tripId: trip.id,
+        dayIndex,
+        tripStartDate,
+        items,
+        modeOverride: mode,
+      });
+
+      if (plan.stops.length < 2) {
+        setPlanMessage(
+          plan.warnings[0] || 'Need at least two stops with coordinates to optimise order.'
+        );
+        return;
+      }
+
+      const summary = [
+        `Suggested order (${mode}): ${plan.stops.map((s) => s.title).join(' → ')}`,
+        `Travel ≈ ${plan.totalTravelMin} min` +
+          (plan.totalWaitMin ? `, wait ≈ ${plan.totalWaitMin} min` : ''),
+        plan.feasible ? null : 'Some opening-hours or day-window constraints could not be fully met.',
+        ...plan.warnings.slice(0, 3),
+        'Apply this order and visit times?',
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+
+      if (!window.confirm(summary)) return;
+
+      const { reorder, times } = planToItemUpdates(
+        plan,
+        dayIndex,
+        mode,
+        skippedWithoutCoords
+      );
+      const nextItems = items.map((item) => {
+        const r = reorder.find((u) => u.id === item.id);
+        const t = times.find((u) => u.id === item.id);
+        if (!r && !t) return item;
+        return {
+          ...item,
+          ...(r ? { order: r.order, dayIndex: r.dayIndex } : {}),
+          ...(t
+            ? {
+                startTime: t.startTime,
+                endTime: t.endTime,
+                transportMode: t.transportMode,
+              }
+            : {}),
+        };
+      });
+      setItems(nextItems);
+
+      await itineraryApi.reorder(reorder);
+      await Promise.all(
+        times.map((t) =>
+          itineraryApi.update(t.id, {
+            startTime: t.startTime,
+            endTime: t.endTime,
+            transportMode: t.transportMode,
+          })
+        )
+      );
+      setPlanMessage(
+        plan.feasible
+          ? `Day ${dayIndex + 1} route applied (${mode}).`
+          : `Day ${dayIndex + 1} route applied with warnings — check hours.`
+      );
+    } catch (err) {
+      console.error(err);
+      setPlanMessage(getApiErrorMessage(err, 'Could not plan day route.'));
+    } finally {
+      setPlanningDay(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Filters bar */}
@@ -183,6 +301,19 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
           + Add Activity
         </button>
       </div>
+
+      {planMessage ? (
+        <div className="text-xs text-[#2c3a37] bg-sand-100/80 border border-sand-200 rounded-xl px-3 py-2">
+          {planMessage}
+          <button
+            type="button"
+            className="ml-2 underline text-[var(--text-muted)]"
+            onClick={() => setPlanMessage(null)}
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
 
       {/* Notion Days List */}
       <div className="space-y-4">
@@ -219,6 +350,34 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                 </div>
 
                 <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
+                  {dayItems.length >= 2 ? (
+                    <>
+                      <select
+                        aria-label={`Transport mode for day ${dayIndex + 1}`}
+                        value={dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE}
+                        onChange={(e) =>
+                          handleDayModeChange(dayIndex, e.target.value as TransportModeName)
+                        }
+                        className="text-[11px] font-semibold border border-[var(--border)] rounded-lg px-1.5 py-1 bg-white text-[#2c3a37]"
+                      >
+                        {PLANNER_TRANSPORT_MODES.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={planningDay === dayIndex}
+                        onClick={() => {
+                          void handlePlanDayRoute(dayIndex);
+                        }}
+                        className="text-xs font-semibold text-[#2c3a37] bg-sand-200/70 hover:bg-sand-200 px-2.5 py-1 rounded-lg transition-all disabled:opacity-60"
+                      >
+                        {planningDay === dayIndex ? 'Planning…' : 'Plan day route'}
+                      </button>
+                    </>
+                  ) : null}
                   <button
                     onClick={() => onAddItem(dayIndex)}
                     className="text-xs font-semibold text-sand-500 hover:bg-sand-100 px-2.5 py-1 rounded-lg transition-all"
