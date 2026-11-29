@@ -27,3 +27,19 @@ Apply `20261129090000_place_lists.sql`. Create Firebase secret
 
 ## Follow-ups
 Caption/transcript extraction; Places Text geocoding of candidates.
+
+## Architecture decisions
+
+See changed files [Architecture.md](https://github.com/annie2409/TravelApp/blob/4bb4a4d75368833b1fb608bb44f15f80eb936c3c/Architecture.md).
+
+## Edge cases
+
+See changed files [frontend/src/&#95;&#95;tests&#95;&#95;/youtube.test.ts](https://github.com/annie2409/TravelApp/blob/4bb4a4d75368833b1fb608bb44f15f80eb936c3c/frontend/src/__tests__/youtube.test.ts) · [supabase/tests/place&#95;lists.sql](https://github.com/annie2409/TravelApp/blob/4bb4a4d75368833b1fb608bb44f15f80eb936c3c/supabase/tests/place_lists.sql).
+
+## Sources
+
+[.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/4bb4a4d75368833b1fb608bb44f15f80eb936c3c/.agents/read/recent-changes.md) · [Architecture.md](https://github.com/annie2409/TravelApp/blob/4bb4a4d75368833b1fb608bb44f15f80eb936c3c/Architecture.md) · [CI&#95;CD.md](https://github.com/annie2409/TravelApp/blob/4bb4a4d75368833b1fb608bb44f15f80eb936c3c/CI_CD.md)
+
+<!-- merged-pr:28 -->
+- **Merged at** 2026-11-29T00:12:15.000Z
+- **Source** [PR #28](https://github.com/annie2409/TravelApp/pull/28) · [merge commit](https://github.com/annie2409/TravelApp/commit/4bb4a4d75368833b1fb608bb44f15f80eb936c3c)
