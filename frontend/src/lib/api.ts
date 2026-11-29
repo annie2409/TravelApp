@@ -9,6 +9,7 @@ export {
   supabasePlaceNotesApi as placeNotesApi,
   supabasePlaceListsApi as placeListsApi,
   extractYoutube,
+  fetchMapsListImport,
 } from './supabaseApi';
 
 export function getApiErrorMessage(error: unknown, fallback: string): string {

@@ -16,6 +16,7 @@ import { Screen } from '@/components/Screen';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { AddPlaceModal } from '@/features/places/AddPlaceModal';
+import { MapsImportModal } from '@/features/places/MapsImportModal';
 import { PlaceCard } from '@/features/places/PlaceCard';
 import { YoutubeImportModal } from '@/features/places/YoutubeImportModal';
 import { placeListsApi, type PlaceList } from '@/lib/api/placeLists';
@@ -35,6 +36,7 @@ export function PlacesScreen() {
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [showYoutube, setShowYoutube] = useState(false);
+  const [showMapsImport, setShowMapsImport] = useState(false);
   const [error, setError] = useState('');
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -184,6 +186,12 @@ export function PlacesScreen() {
           style={styles.search}
         />
         <Button
+          label="Maps"
+          variant="ghost"
+          onPress={() => setShowMapsImport(true)}
+          style={styles.addBtn}
+        />
+        <Button
           label="YT"
           onPress={() => setShowYoutube(true)}
           variant="ghost"
@@ -259,6 +267,15 @@ export function PlacesScreen() {
       <YoutubeImportModal
         visible={showYoutube}
         onClose={() => setShowYoutube(false)}
+        onImported={(imported) => {
+          setAllPlaces((prev) => [...imported, ...prev]);
+          void fetchPlaces();
+        }}
+      />
+
+      <MapsImportModal
+        visible={showMapsImport}
+        onClose={() => setShowMapsImport(false)}
         onImported={(imported) => {
           setAllPlaces((prev) => [...imported, ...prev]);
           void fetchPlaces();

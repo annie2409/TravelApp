@@ -124,6 +124,28 @@ export const placesApi = {
     } as CreatePlacePayload);
   },
 
+  /** Bulk import with partial-failure tolerance (created | skipped | failed). */
+  importBatch: async (payloads: CreatePlacePayload[]) => {
+    const created: Place[] = [];
+    let skipped = 0;
+    const failed: { index: number; message: string }[] = [];
+    for (let i = 0; i < payloads.length; i += 1) {
+      try {
+        const res = await placesApi.create(payloads[i]);
+        created.push(res.data);
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error ? err.message : 'Import failed.';
+        if (/already exists/i.test(message)) {
+          skipped += 1;
+        } else {
+          failed.push({ index: i, message });
+        }
+      }
+    }
+    return { data: { created, skipped, failed } };
+  },
+
   delete: (id: string) =>
     result(getSupabase().from('places').delete().eq('id', id)),
 };
