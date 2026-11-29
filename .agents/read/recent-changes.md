@@ -11,6 +11,11 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** See changed files Architecture.md.
 - **Edge cases** See changed files frontend/src/&#95;&#95;tests&#95;&#95;/youtube.test.ts · supabase/tests/place&#95;lists.sql.
 
+### [0044 — Google Maps Takeout / list import (F1.1–F1.4)](../../change_log/0044-google-maps-takeout-import.md)
+
+- **Summary** Adds batch Google Maps data import into the Place Library on web and mobile: Takeout `Saved Places.json`, KML/CSV uploads, and public My Maps `mid=` URLs (server fetches KML). Extends F1.3 single-URL paste already shipped in Slice 1.
+- **Why** PRODUCT_SPEC F1.1–F1.2 are MVP MUST items for closing the capture-to-plan gap. Users already save places in Google Maps; Takeout/KML is the ToS-friendly path (no Saved Places scraping).
+
 ### [0042 — docs: Google OAuth consent branding](../../change_log/0042-docs-google-oauth-consent-branding.md)
 
 - **Summary** Adds root `GOOGLE_OAUTH_CONSENT_BRANDING.md` explaining why Google consent shows `*.supabase.co`, how operators set App name in Google Cloud, and that WanderSync must not be hardcoded as final. Links from README, TestFlight runbook, and AGENTS.md…
@@ -136,10 +141,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** WanderSync needs a native mobile surface for on-trip usage, collaboration, maps, and offline-first beta work. This PR creates the safe base for later auth, trip, realtime, and map slices.
 - **Architecture decisions** See changed files Architecture.md.
 - **Edge cases** Undocumented in the PR.
-
-### [0024 — Recognize the verified SQL Editor migration baseline](../../change_log/0024-verify-staging-function-baseline.md)
-
-- **Summary** The shared staging database was populated in the Supabase SQL Editor. Its stored routine text differed from the scripts used to build the CI reference database, so the first automated release stopped during read-only verification.
-- **Why** The team needs CLI migration history to preserve existing trips and continue deploying from `main`. Replaying old migrations would put that data at risk.
-- **Architecture decisions** Compare the complete function catalog with a pair of reviewed SHA-256 fingerprints for historical prefix `20261117090000`. The live database and migration reference have the same 15 routine owners, definition wrappers and executable tokens. Differ…
-- **Edge cases** Any other change to a routine or another catalog group blocks reconciliation. The recording transaction rechecks the exact observed schema before inserting historical versions. A retry verifies the existing history.

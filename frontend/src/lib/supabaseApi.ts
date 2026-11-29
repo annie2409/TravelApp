@@ -218,8 +218,63 @@ export const supabasePlacesApi = {
     if (!name) throw new Error('Please provide a place name with this Google Maps link.');
     return supabasePlacesApi.create({ name, lat: parsed.lat, lng: parsed.lng, googlePlaceId: parsed.googlePlaceId, ...hint, importSourceUrl: data.url });
   },
+  /** Bulk import with partial-failure tolerance (created | skipped | failed). */
+  importBatch: async (
+    payloads: Record<string, unknown>[]
+  ): Promise<{
+    data: {
+      created: Place[];
+      skipped: number;
+      failed: { index: number; message: string }[];
+    };
+  }> => {
+    const created: Place[] = [];
+    let skipped = 0;
+    const failed: { index: number; message: string }[] = [];
+    for (let i = 0; i < payloads.length; i += 1) {
+      try {
+        const res = await supabasePlacesApi.create(payloads[i]);
+        created.push(res.data);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Import failed.';
+        if (/already exists/i.test(message)) {
+          skipped += 1;
+        } else {
+          failed.push({ index: i, message });
+        }
+      }
+    }
+    return { data: { created, skipped, failed } };
+  },
   delete: (id: string) => result(getSupabase().from('places').delete().eq('id', id)),
 };
+/** Fetch public My Maps KML via the App Hosting route (auth required). */
+export async function fetchMapsListImport(url: string) {
+  const { data: sessionData } = await getSupabase().auth.getSession();
+  const token = sessionData.session?.access_token;
+  if (!token) throw new Error('Sign-in required.');
+  const res = await fetch('/api/maps/import-list', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ url }),
+  });
+  const json = (await res.json().catch(() => ({}))) as {
+    error?: string;
+    candidates?: unknown;
+    warnings?: string[];
+    source?: string;
+  };
+  if (!res.ok) {
+    throw new Error(
+      typeof json.error === 'string' ? json.error : 'Could not import that Maps list URL.'
+    );
+  }
+  return json;
+}
+
 export const supabasePlaceNotesApi = {
   list: (placeId: string) => result(getSupabase().from('place_notes').select('*').eq('placeId', placeId).order('createdAt', { ascending: false }).returns<PlaceNote[]>()),
   create: async (placeId: string, data: { body: string; sourceUrl?: string }) => result(getSupabase().from('place_notes').insert({ ...data, placeId, userId: (await supabaseProfile()).id }).select('*').single<PlaceNote>()),

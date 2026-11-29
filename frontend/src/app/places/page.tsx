@@ -7,6 +7,7 @@ import { placeListsApi, placesApi } from '@/lib/api';
 import { Place, PlaceList as PlaceListRecord } from '@/types';
 import PlacesGrid from '@/components/places/PlaceList';
 import AddPlaceModal from '@/components/places/AddPlaceModal';
+import MapsImportModal from '@/components/places/MapsImportModal';
 import PlaceDetailDrawer from '@/components/places/PlaceDetailDrawer';
 import YoutubeImportModal from '@/components/places/YoutubeImportModal';
 
@@ -23,6 +24,7 @@ export default function PlacesPage() {
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [showYoutube, setShowYoutube] = useState(false);
+  const [showMapsImport, setShowMapsImport] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -179,6 +181,12 @@ export default function PlacesPage() {
                 className="pl-9 pr-4 py-2 bg-[var(--bg-card)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500 w-48 sm:w-64"
               />
             </div>
+            <button
+              onClick={() => setShowMapsImport(true)}
+              className="btn-ghost whitespace-nowrap border border-[var(--border)]"
+            >
+              Import Maps
+            </button>
             <button onClick={() => setShowYoutube(true)} className="btn-primary whitespace-nowrap !bg-ink-800">
               YouTube
             </button>
@@ -199,6 +207,16 @@ export default function PlacesPage() {
         <AddPlaceModal
           onClose={() => setShowAdd(false)}
           onCreated={(place) => { handleCreated(place); setShowAdd(false); }}
+        />
+      )}
+
+      {showMapsImport && (
+        <MapsImportModal
+          onClose={() => setShowMapsImport(false)}
+          onImported={(imported) => {
+            setAllPlaces((prev) => [...imported, ...prev]);
+            void fetchPlaces();
+          }}
         />
       )}
 

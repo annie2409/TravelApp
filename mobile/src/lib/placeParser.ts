@@ -42,3 +42,21 @@ export function parseGoogleMapsUrl(input: string): ParsedPlace {
 
   return { kind: 'unknown', raw };
 }
+
+/** Compute a stable deduplication key for a place. */
+export function dedupeKey(input: {
+  googlePlaceId?: string | null;
+  name: string;
+  lat?: number | null;
+  lng?: number | null;
+}): string {
+  if (input.googlePlaceId) {
+    return `gpid:${input.googlePlaceId}`;
+  }
+  const normalizedName = input.name.trim().toLowerCase().replace(/\s+/g, ' ');
+  const coords =
+    input.lat != null && input.lng != null
+      ? `${input.lat.toFixed(3)},${input.lng.toFixed(3)}`
+      : 'noll';
+  return `n:${normalizedName}|${coords}`;
+}

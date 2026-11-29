@@ -1,0 +1,425 @@
+import { useMemo, useState } from 'react';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  TextInput,
+  View,
+} from 'react-native';
+
+import { Button } from '@/components/ui/Button';
+import { Text } from '@/components/ui/Text';
+import { fetchMapsListImport } from '@/lib/api/mapsImport';
+import { getApiErrorMessage, placesApi } from '@/lib/api/places';
+import {
+  candidateToPlacePayload,
+  classifyMapsListUrl,
+  parseMapsImportText,
+  type MapsImportCandidate,
+} from '@/lib/mapsImport';
+import type { CreatePlacePayload, Place } from '@/types/place';
+import { theme } from '@/theme/tokens';
+
+type Tab = 'paste' | 'url';
+type Step = 'input' | 'review' | 'done';
+type ReviewRow = MapsImportCandidate & { selected: boolean; editedName: string };
+
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+  onImported: (places: Place[]) => void;
+};
+
+export function MapsImportModal({ visible, onClose, onImported }: Props) {
+  const [tab, setTab] = useState<Tab>('paste');
+  const [step, setStep] = useState<Step>('input');
+  const [paste, setPaste] = useState('');
+  const [listUrl, setListUrl] = useState('');
+  const [error, setError] = useState('');
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [rows, setRows] = useState<ReviewRow[]>([]);
+  const [sourceLabel, setSourceLabel] = useState('');
+  const [createdCount, setCreatedCount] = useState(0);
+  const [skippedCount, setSkippedCount] = useState(0);
+  const [failedCount, setFailedCount] = useState(0);
+
+  const selectedRows = useMemo(
+    () => rows.filter((r) => r.selected && r.editedName.trim()),
+    [rows]
+  );
+
+  const reset = () => {
+    setTab('paste');
+    setStep('input');
+    setPaste('');
+    setListUrl('');
+    setError('');
+    setWarnings([]);
+    setLoading(false);
+    setRows([]);
+    setSourceLabel('');
+    setCreatedCount(0);
+    setSkippedCount(0);
+    setFailedCount(0);
+  };
+
+  const handleClose = () => {
+    reset();
+    onClose();
+  };
+
+  const applyParsed = (
+    candidates: MapsImportCandidate[],
+    nextWarnings: string[],
+    label: string
+  ) => {
+    if (candidates.length === 0) {
+      throw new Error('No places found in that import.');
+    }
+    setWarnings(nextWarnings);
+    setSourceLabel(label);
+    setRows(
+      candidates.map((c) => ({
+        ...c,
+        selected: true,
+        editedName: c.name,
+      }))
+    );
+    setStep('review');
+  };
+
+  const handlePasteParse = () => {
+    if (!paste.trim()) return;
+    setLoading(true);
+    setError('');
+    try {
+      const parsed = parseMapsImportText(paste);
+      applyParsed(parsed.candidates, parsed.warnings, parsed.source);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Could not parse that content.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleListUrl = async () => {
+    if (!listUrl.trim()) return;
+    setLoading(true);
+    setError('');
+    try {
+      const kind = classifyMapsListUrl(listUrl.trim());
+      if (kind.kind === 'unknown') {
+        throw new Error(
+          'Paste a My Maps link (with mid=), or paste Takeout JSON / KML instead.'
+        );
+      }
+      if (kind.kind === 'maps-list' || kind.kind === 'short') {
+        throw new Error(
+          'Saved list share links cannot be fetched automatically. Use Google Takeout Saved Places.json or export KML from My Maps.'
+        );
+      }
+      const data = await fetchMapsListImport(listUrl.trim());
+      applyParsed(data.candidates, data.warnings, 'My Maps KML');
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Could not import that URL.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleImport = async () => {
+    if (selectedRows.length === 0) return;
+    setLoading(true);
+    setError('');
+    try {
+      const payloads = selectedRows.map((r) =>
+        candidateToPlacePayload({
+          ...r,
+          name: r.editedName.trim(),
+        })
+      ) as CreatePlacePayload[];
+      const res = await placesApi.importBatch(payloads);
+      setCreatedCount(res.data.created.length);
+      setSkippedCount(res.data.skipped);
+      setFailedCount(res.data.failed.length);
+      onImported(res.data.created);
+      setStep('done');
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Import failed.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={handleClose}>
+      <View style={styles.shell}>
+        <View style={styles.header}>
+          <Text variant="heading">Import Google Maps</Text>
+          <Pressable onPress={handleClose} hitSlop={8} accessibilityRole="button">
+            <Text variant="body" color={theme.colors.sand[300]}>
+              Close
+            </Text>
+          </Pressable>
+        </View>
+
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          {step === 'input' ? (
+            <View style={styles.section}>
+              <Text variant="caption" color={theme.colors.textMuted}>
+                Paste Takeout Saved Places.json, KML/CSV, or a public My Maps URL.
+              </Text>
+              <View style={styles.tabs}>
+                {(['paste', 'url'] as Tab[]).map((t) => (
+                  <Pressable
+                    key={t}
+                    onPress={() => setTab(t)}
+                    style={[styles.tab, tab === t && styles.tabActive]}
+                  >
+                    <Text
+                      variant="caption"
+                      color={
+                        tab === t
+                          ? theme.colors.textPrimary
+                          : theme.colors.textMuted
+                      }
+                    >
+                      {t === 'paste' ? 'Paste file' : 'My Maps URL'}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              {error ? (
+                <View style={styles.errorBox}>
+                  <Text variant="caption" color="#9c3e2e">
+                    {error}
+                  </Text>
+                </View>
+              ) : null}
+
+              {tab === 'paste' ? (
+                <>
+                  <TextInput
+                    value={paste}
+                    onChangeText={setPaste}
+                    multiline
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    placeholder='{"type":"FeatureCollection",…}'
+                    placeholderTextColor={theme.colors.textMuted}
+                    style={styles.textarea}
+                  />
+                  <Button
+                    label={loading ? 'Parsing…' : 'Parse'}
+                    onPress={handlePasteParse}
+                    disabled={loading || !paste.trim()}
+                  />
+                </>
+              ) : (
+                <>
+                  <TextInput
+                    value={listUrl}
+                    onChangeText={setListUrl}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    placeholder="https://www.google.com/maps/d/viewer?mid=…"
+                    placeholderTextColor={theme.colors.textMuted}
+                    style={styles.input}
+                  />
+                  <Text variant="caption" color={theme.colors.textMuted}>
+                    Saved list share links need Takeout or KML export.
+                  </Text>
+                  <Button
+                    label={loading ? 'Fetching…' : 'Fetch places'}
+                    onPress={() => void handleListUrl()}
+                    disabled={loading || !listUrl.trim()}
+                  />
+                </>
+              )}
+            </View>
+          ) : null}
+
+          {step === 'review' ? (
+            <View style={styles.section}>
+              <Text variant="body">
+                {selectedRows.length} of {rows.length} selected
+                {sourceLabel ? ` · ${sourceLabel}` : ''}
+              </Text>
+              {warnings.length > 0 ? (
+                <Text variant="caption" color="#8a5a00">
+                  {warnings.slice(0, 2).join(' · ')}
+                </Text>
+              ) : null}
+              {error ? (
+                <View style={styles.errorBox}>
+                  <Text variant="caption" color="#9c3e2e">
+                    {error}
+                  </Text>
+                </View>
+              ) : null}
+
+              {rows.map((row) => (
+                <View key={row.id} style={styles.row}>
+                  <Switch
+                    value={row.selected}
+                    onValueChange={() =>
+                      setRows((prev) =>
+                        prev.map((r) =>
+                          r.id === row.id ? { ...r, selected: !r.selected } : r
+                        )
+                      )
+                    }
+                  />
+                  <View style={styles.rowBody}>
+                    <TextInput
+                      value={row.editedName}
+                      onChangeText={(text) =>
+                        setRows((prev) =>
+                          prev.map((r) =>
+                            r.id === row.id ? { ...r, editedName: text } : r
+                          )
+                        )
+                      }
+                      style={styles.rowName}
+                    />
+                    <Text variant="caption" color={theme.colors.textMuted}>
+                      {row.address ||
+                        (row.lat != null && row.lng != null
+                          ? `${row.lat}, ${row.lng}`
+                          : row.sourceLabel)}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+
+              <View style={styles.actions}>
+                <Button
+                  label="Back"
+                  variant="ghost"
+                  onPress={() => {
+                    setStep('input');
+                    setError('');
+                  }}
+                />
+                <Button
+                  label={
+                    loading ? 'Importing…' : `Import ${selectedRows.length}`
+                  }
+                  onPress={() => void handleImport()}
+                  disabled={loading || selectedRows.length === 0}
+                />
+              </View>
+            </View>
+          ) : null}
+
+          {step === 'done' ? (
+            <View style={styles.section}>
+              <Text variant="body">
+                Imported {createdCount}
+                {skippedCount > 0
+                  ? `, skipped ${skippedCount} duplicate${skippedCount === 1 ? '' : 's'}`
+                  : ''}
+                {failedCount > 0 ? `, ${failedCount} failed` : ''}.
+              </Text>
+              <Button label="Done" onPress={handleClose} />
+            </View>
+          ) : null}
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  shell: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+    paddingTop: theme.spacing['3xl'],
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: theme.spacing['2xl'],
+    paddingBottom: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  body: {
+    padding: theme.spacing['2xl'],
+    gap: theme.spacing.lg,
+    paddingBottom: theme.spacing['4xl'],
+  },
+  section: {
+    gap: theme.spacing.md,
+  },
+  tabs: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radii.md,
+    padding: 4,
+  },
+  tab: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.sm,
+  },
+  tabActive: {
+    backgroundColor: theme.colors.background,
+  },
+  textarea: {
+    minHeight: 180,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radii.md,
+    padding: theme.spacing.md,
+    color: theme.colors.textPrimary,
+    textAlignVertical: 'top',
+    fontFamily: 'Courier',
+    fontSize: 13,
+  },
+  input: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radii.md,
+    paddingHorizontal: theme.spacing.md,
+    color: theme.colors.textPrimary,
+  },
+  errorBox: {
+    backgroundColor: '#fdf2f0',
+    borderWidth: 1,
+    borderColor: '#f2c3b9',
+    borderRadius: theme.radii.md,
+    padding: theme.spacing.md,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  rowBody: {
+    flex: 1,
+    gap: 4,
+  },
+  rowName: {
+    color: theme.colors.textPrimary,
+    fontSize: 16,
+    paddingVertical: 2,
+  },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: theme.spacing.md,
+    marginTop: theme.spacing.md,
+  },
+});
