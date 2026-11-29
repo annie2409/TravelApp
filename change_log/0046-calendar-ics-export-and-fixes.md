@@ -1,7 +1,7 @@
 # 0046 — Calendar ICS export and interactivity fixes
 
 - **Date (UTC)**: 2026-11-29
-- **PR / Commit**: (fill on open)
+- **PR / Commit**: https://github.com/annie2409/TravelApp/pull/31
 - **Type**: feat / fix
 - **Affects**: frontend | mobile
 
