@@ -18,6 +18,13 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** See changed files Architecture.md.
 - **Edge cases** See changed files frontend/src/&#95;&#95;tests&#95;&#95;/youtube.test.ts · supabase/tests/place&#95;lists.sql.
 
+### [0045 — feat: one-click day route planner](../../change_log/0045-feat-one-click-day-route-planner.md)
+
+- **Summary** Adds **Plan day route** (PRODUCT_SPEC F3.5 MVP): reorders a day’s stops using travel times and opening hours, with trip default + per-day transport mode override and fallbacks. Pure TypeScript solver (no OR-Tools yet).
+- **Why** Segment travel chips existed, but there was no one-click optimal day order. Hours were display-only for planning.
+- **Architecture decisions** Client-side exhaustive ≤7 / NN+2-opt; hard hours in schedule simulation; mode cascade preferred → walking → shortest.
+- **Edge cases** Stops without coords left in place; infeasible hours surface warnings; Maps unavailable → estimates.
+
 ### [0042 — docs: Google OAuth consent branding](../../change_log/0042-docs-google-oauth-consent-branding.md)
 
 - **Summary** Adds root `GOOGLE_OAUTH_CONSENT_BRANDING.md` explaining why Google consent shows `*.supabase.co`, how operators set App name in Google Cloud, and that WanderSync must not be hardcoded as final. Links from README, TestFlight runbook, and AGENTS.md…
@@ -135,11 +142,4 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Summary** Aligns the Expo mobile shell with WanderSync’s existing web visual system (sage/sand/ink tokens, Clash Display + Satoshi, shared brand/UI primitives).
 - **Why** Undocumented in the PR.
 - **Architecture decisions** Undocumented in the PR.
-- **Edge cases** Undocumented in the PR.
-
-### [0025 — Mobile Scaffold](../../change_log/0025-mobile-scaffold.md)
-
-- **Summary** Added the first WanderSync mobile package as an Expo-managed React Native app. The scaffold establishes routing, theme tokens, root scripts, and a lightweight foundation verification command.
-- **Why** WanderSync needs a native mobile surface for on-trip usage, collaboration, maps, and offline-first beta work. This PR creates the safe base for later auth, trip, realtime, and map slices.
-- **Architecture decisions** See changed files Architecture.md.
 - **Edge cases** Undocumented in the PR.

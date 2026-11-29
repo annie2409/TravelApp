@@ -138,6 +138,23 @@ assert(
   'Itinerary panel is required.'
 );
 assert(
+  fs.existsSync(path.join(root, 'src/lib/dayRoutePlanner.ts')),
+  'Day route planner module is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/lib/planDayRouteForItems.ts')),
+  'Day route apply helper is required.'
+);
+const itineraryPanelSrc = fs.readFileSync(
+  path.join(root, 'src/features/itinerary/ItineraryPanel.tsx'),
+  'utf8'
+);
+assert(
+  itineraryPanelSrc.includes('Plan route') &&
+    itineraryPanelSrc.includes('planDayRouteForItems'),
+  'Itinerary panel must expose one-click Plan route.'
+);
+assert(
   fs.existsSync(path.join(root, 'src/lib/api/places.ts')),
   'Places API client is required.'
 );

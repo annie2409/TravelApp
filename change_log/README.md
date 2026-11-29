@@ -52,6 +52,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0042](./0042-docs-google-oauth-consent-branding.md) | 2026-11-28 | docs: Google OAuth consent branding | docs |
 | [0043](./0043-youtube-to-itinerary.md) | 2026-11-29 | YouTube → itinerary MVP | feat |
 | [0044](./0044-google-maps-takeout-import.md) | 2026-11-29 | Google Maps Takeout / list import (F1.1–F1.4) | feat |
+| [0045](./0045-feat-one-click-day-route-planner.md) | 2026-11-29 | feat: one-click day route planner | feat |
 
 ---
 

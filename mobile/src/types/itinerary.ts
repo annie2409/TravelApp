@@ -26,7 +26,7 @@ export type ItineraryItem = {
 
 export type ItineraryItemInput = {
   tripId?: string;
-  title: string;
+  title?: string;
   location?: string;
   lat?: number;
   lng?: number;
@@ -40,6 +40,7 @@ export type ItineraryItemInput = {
   status?: string;
   dayIndex?: number;
   order?: number;
+  transportMode?: string;
 };
 
 export type ReorderEntry = {
