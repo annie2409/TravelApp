@@ -55,6 +55,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0045](./0045-feat-one-click-day-route-planner.md) | 2026-11-29 | feat: one-click day route planner | feat |
 | [0046](./0046-calendar-ics-export-and-fixes.md) | 2026-11-29 | Calendar ICS export and interactivity fixes | feat / fix |
 | [0047](./0047-fix-presence-after-subscribe.md) | 2026-11-30 | Fix trip presence callbacks after subscribe() | fix |
+| [0048](./0048-ci-journey-and-fuzz-tests.md) | 2026-11-30 | CI core journey and fuzz tests | infra / test |
 
 ---
 

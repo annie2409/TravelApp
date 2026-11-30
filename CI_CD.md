@@ -14,11 +14,11 @@ GitHub Releases lists tagged versions. This workflow publishes directly to Fireb
 
 | Event | Checks and effects |
 |---|---|
-| PR to `main` changing the app, SQL or staging workflow/scripts | Install frontend dependencies, lint, typecheck, run Jest and build Next.js. Playwright exercises the built sign-in page in Chrome, including a declined OAuth callback, email validation and a simulated magic-link request. Start a local Supabase stack, apply migrations and exercise the SQL suites. Release-script tests cover migration history, deployment checks and notifications. |
+| PR to `main` changing the app, SQL or staging workflow/scripts | Install frontend dependencies, lint, typecheck, run Jest (including trip presence lifecycle + fuzz and core journey inventory) and build Next.js. Playwright exercises sign-in, unauthenticated core-journey redirects, and randomized nav thrashing in Chrome. Start a local Supabase stack, apply migrations and exercise the SQL suites. Release-script tests cover migration history, deployment checks and notifications. |
 | Push to `main` touching the same paths | Run CI, authenticate to Google Cloud, apply pending migrations, deploy the tracked frontend to Firebase, then smoke-test the release. |
 | Manual run on `main` | Retry the release or use the explicitly selected one-time migration-history operation. |
 | Documentation-only change | The agent harness validates relevant context files. Merging a PR still records it in the changelog. |
-| PR / push touching `mobile/**` | Mobile CI installs dependencies, typechecks, runs foundation verification and reports Expo Doctor findings. Native cloud builds are manual. [Mobile CI](https://github.com/annie2409/TravelApp/actions/workflows/mobile.yml) · [Mobile build setup](./mobile/store/README.md) |
+| PR / push touching `mobile/**` | Mobile CI installs dependencies, typechecks, runs foundation verification, core journey inventory, trip realtime lifecycle/fuzz checks, and reports Expo Doctor findings. Native Expo GUI / Maestro e2e stays local/manual (not in PR CI). [Mobile CI](https://github.com/annie2409/TravelApp/actions/workflows/mobile.yml) · [Mobile build setup](./mobile/store/README.md) |
 
 Releases are serialized. Google account selection and consent remain interactive.
 

@@ -11,7 +11,11 @@
     "mobile:android": "npm run android --prefix mobile",
     "mobile:typecheck": "npm run typecheck --prefix mobile",
     "mobile:test": "npm test --prefix mobile",
+    "mobile:test:journeys": "npm run test:journeys --prefix mobile",
+    "mobile:test:fuzz": "npm run test:fuzz --prefix mobile",
     "mobile:doctor": "npm run doctor --prefix mobile",
+    "frontend:test:fuzz": "npm run test:fuzz --prefix frontend",
+    "frontend:test:journeys": "npm run test:journeys --prefix frontend",
     "agent:context": "node scripts/update-agent-context.mjs",
     "agent:context:check": "node scripts/update-agent-context.mjs --check",
     "agent:check": "node scripts/check-agent-harness.mjs"
