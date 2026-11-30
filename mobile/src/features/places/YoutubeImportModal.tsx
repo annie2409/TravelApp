@@ -18,7 +18,7 @@ import {
   placeListsApi,
   type PlaceList,
 } from '@/lib/api/placeLists';
-import { getApiErrorMessage, placesApi } from '@/lib/api/places';
+import { getApiErrorMessage, placeNotesApi, placesApi } from '@/lib/api/places';
 import { tripsApi } from '@/lib/api/trips';
 import type { Place } from '@/types/place';
 import type { Trip } from '@/types/trip';
@@ -27,7 +27,11 @@ import { theme } from '@/theme/tokens';
 
 type Step = 'paste' | 'review' | 'destination' | 'done';
 type DestMode = 'lists' | 'existing_trip' | 'new_trip';
-type ReviewRow = YoutubeCandidate & { selected: boolean; editedName: string };
+type ReviewRow = YoutubeCandidate & {
+  selected: boolean;
+  editedName: string;
+  editedNotes: string;
+};
 
 type Props = {
   visible: boolean;
@@ -105,6 +109,7 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
           ...c,
           selected: c.confidence >= 0.65,
           editedName: c.name,
+          editedNotes: c.notes ?? '',
         }))
       );
       setNewTripName(data.title.slice(0, 60));
@@ -124,7 +129,7 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
     setLoading(true);
     setError('');
     try {
-      const saved: Place[] = [];
+      const saved: Array<Place & { importNotes?: string }> = [];
       for (const row of selectedRows) {
         const res = await placesApi.create({
           name: row.editedName.trim(),
@@ -132,7 +137,14 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
           tags: ['youtube'],
           importSourceUrl: extract?.canonicalUrl,
         });
-        saved.push(res.data);
+        const noteBody = row.editedNotes.trim();
+        if (noteBody) {
+          await placeNotesApi.create(res.data.id, {
+            body: noteBody,
+            sourceUrl: extract?.canonicalUrl,
+          });
+        }
+        saved.push({ ...res.data, importNotes: noteBody || undefined });
       }
 
       if (destMode === 'lists') {
@@ -155,6 +167,12 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
         }
         let order = 0;
         for (const place of saved) {
+          const youtubeRef = extract
+            ? `From YouTube: ${extract.canonicalUrl}`
+            : '';
+          const itemNotes =
+            [place.importNotes, youtubeRef].filter(Boolean).join('\n\n') ||
+            undefined;
           await itineraryApi.create({
             tripId: targetTripId,
             title: place.name,
@@ -163,9 +181,7 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
             lng: place.lng ?? undefined,
             dayIndex: 0,
             order: order++,
-            notes: extract
-              ? `From YouTube: ${extract.canonicalUrl}`
-              : undefined,
+            notes: itemNotes,
             category: 'Attraction',
             status: 'Planned',
           });
@@ -218,27 +234,45 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
               <>
                 <Text variant="body">{extract?.title}</Text>
                 {rows.map((row, idx) => (
-                  <View key={`${row.name}-${idx}`} style={styles.row}>
-                    <Switch
-                      value={row.selected}
-                      onValueChange={(checked) =>
-                        setRows((prev) =>
-                          prev.map((r, i) =>
-                            i === idx ? { ...r, selected: checked } : r
+                  <View key={`${row.name}-${idx}`} style={styles.reviewBlock}>
+                    <View style={styles.row}>
+                      <Switch
+                        value={row.selected}
+                        onValueChange={(checked) =>
+                          setRows((prev) =>
+                            prev.map((r, i) =>
+                              i === idx ? { ...r, selected: checked } : r
+                            )
                           )
-                        )
-                      }
-                    />
+                        }
+                      />
+                      <TextInput
+                        value={row.editedName}
+                        onChangeText={(value) =>
+                          setRows((prev) =>
+                            prev.map((r, i) =>
+                              i === idx ? { ...r, editedName: value } : r
+                            )
+                          )
+                        }
+                        style={styles.rowInput}
+                        accessibilityLabel="Place name"
+                      />
+                    </View>
                     <TextInput
-                      value={row.editedName}
+                      value={row.editedNotes}
                       onChangeText={(value) =>
                         setRows((prev) =>
                           prev.map((r, i) =>
-                            i === idx ? { ...r, editedName: value } : r
+                            i === idx ? { ...r, editedNotes: value } : r
                           )
                         )
                       }
-                      style={styles.rowInput}
+                      style={styles.notesInput}
+                      placeholder="Why visit / must-see note (optional)"
+                      placeholderTextColor={theme.colors.textMuted}
+                      multiline
+                      accessibilityLabel="Place notes"
                     />
                   </View>
                 ))}
@@ -412,6 +446,7 @@ const styles = StyleSheet.create({
   },
   title: { marginBottom: theme.spacing.sm },
   body: { gap: theme.spacing.md, paddingBottom: theme.spacing.lg },
+  reviewBlock: { gap: theme.spacing.sm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -426,6 +461,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     color: theme.colors.textPrimary,
     backgroundColor: theme.colors.background,
+  },
+  notesInput: {
+    minHeight: 56,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radii.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    color: theme.colors.textPrimary,
+    backgroundColor: theme.colors.background,
+    textAlignVertical: 'top',
   },
   modeRow: { flexDirection: 'row', gap: theme.spacing.sm },
   modeChip: {

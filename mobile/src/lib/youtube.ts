@@ -3,6 +3,8 @@ export type YoutubeCandidate = {
   confidence: number;
   source: 'maps_url' | 'chapter' | 'pin' | 'description' | 'title' | 'hashtag';
   evidence: string;
+  /** Short why-visit / must-see rationale from nearby description context. */
+  notes?: string;
 };
 
 export type YoutubeExtractResult = {
@@ -12,6 +14,8 @@ export type YoutubeExtractResult = {
   description: string;
   channelTitle?: string;
   source: 'youtube_data_api' | 'oembed';
+  extractMode?: 'gemini' | 'heuristic';
+  geminiModel?: string;
   candidates: YoutubeCandidate[];
 };
 

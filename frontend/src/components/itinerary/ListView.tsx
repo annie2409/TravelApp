@@ -3,7 +3,7 @@ import TripComments from '@/components/trip/TripComments';
 import React, { useState, useMemo, useEffect } from 'react';
 import { format, addDays } from 'date-fns';
 import { ItineraryItem, Trip } from '@/types';
-import { getApiErrorMessage, itineraryApi } from '@/lib/api';
+import { fetchDayStopNotes, getApiErrorMessage, itineraryApi } from '@/lib/api';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { googleMapsLoader } from '@/lib/maps';
 import { calculateTravelRoute, RouteEstimate } from '@/lib/services/routingService';
@@ -260,10 +260,45 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
           })
         )
       );
+
+      // Optional Gemini free-tier visit notes for stops that still lack notes.
+      const needNotes = plan.stops
+        .map((s) => nextItems.find((i) => i.id === s.id))
+        .filter((i): i is ItineraryItem => Boolean(i && !i.notes?.trim()));
+      let geminiNoteCount = 0;
+      if (needNotes.length) {
+        const { notesById, fallback } = await fetchDayStopNotes(
+          needNotes.map((i) => ({
+            id: i.id,
+            title: i.title,
+            location: i.location,
+          }))
+        );
+        if (!fallback && Object.keys(notesById).length) {
+          const noteUpdates = Object.entries(notesById).filter(([, body]) => body.trim());
+          if (noteUpdates.length) {
+            await Promise.all(
+              noteUpdates.map(([id, notes]) => itineraryApi.update(id, { notes }))
+            );
+            setItems(
+              nextItems.map((item) =>
+                notesById[item.id] && !item.notes?.trim()
+                  ? { ...item, notes: notesById[item.id] }
+                  : item
+              )
+            );
+            geminiNoteCount = noteUpdates.length;
+          }
+        }
+      }
+
       setPlanMessage(
-        plan.feasible
+        (plan.feasible
           ? `Day ${dayIndex + 1} route applied (${mode}).`
-          : `Day ${dayIndex + 1} route applied with warnings — check hours.`
+          : `Day ${dayIndex + 1} route applied with warnings — check hours.`) +
+          (geminiNoteCount
+            ? ` Added ${geminiNoteCount} Gemini visit note${geminiNoteCount === 1 ? '' : 's'}.`
+            : '')
       );
     } catch (err) {
       console.error(err);
