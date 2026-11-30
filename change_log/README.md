@@ -56,6 +56,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0046](./0046-calendar-ics-export-and-fixes.md) | 2026-11-29 | Calendar ICS export and interactivity fixes | feat / fix |
 | [0047](./0047-fix-presence-after-subscribe.md) | 2026-11-30 | Fix trip presence callbacks after subscribe() | fix |
 | [0048](./0048-ci-journey-and-fuzz-tests.md) | 2026-11-30 | CI core journey and fuzz tests | infra / test |
+| [0049](./0049-fix-dashboard-nested-trip-card-button.md) | 2026-11-30 | Fix nested button in dashboard trip cards | fix |
 
 ---
 
