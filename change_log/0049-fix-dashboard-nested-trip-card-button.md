@@ -38,3 +38,11 @@ None.
 ## Sources
 
 `frontend/src/app/dashboard/page.tsx`
+
+## Sources
+
+[frontend/src/app/dashboard/page.tsx](https://github.com/annie2409/TravelApp/blob/610acb9069d592cb26f31f9fa34aaba818fc4645/frontend/src/app/dashboard/page.tsx)
+
+<!-- merged-pr:35 -->
+- **Merged at** 2026-11-30T10:27:11.000Z
+- **Source** [PR #35](https://github.com/annie2409/TravelApp/pull/35) · [merge commit](https://github.com/annie2409/TravelApp/commit/610acb9069d592cb26f31f9fa34aaba818fc4645)

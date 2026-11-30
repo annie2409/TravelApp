@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0049 — Fix nested button in dashboard trip cards](../../change_log/0049-fix-dashboard-nested-trip-card-button.md)
+
+- **Summary** Stops React hydration warnings (`<button>` cannot contain a nested `<button>`) on the web dashboard by making trip cards a `role="button"` container instead of a native `<button>`, so the owner delete control can remain a real button.
+- **Why** Owner trip cards wrapped the delete control inside a clickable `<button>` card. Browsers and React flag nested interactive content; journey/fuzz runs surfaced the hydration console error on every dashboard visit.
+- **Architecture decisions** Keep delete as `<button type="button">` for accessibility; promote the card to a focusable `div` with Enter/Space activation.
+- **Edge cases** Keyboard users can still open a trip with Enter/Space. Delete still stops propagation so it does not navigate into the trip.
+
 ### [0048 — CI core journey and fuzz tests](../../change_log/0048-ci-journey-and-fuzz-tests.md)
 
 - **Summary** Adds durable journey inventory and trip-realtime fuzz coverage to PR/main CI so presence subscribe races and missing core surfaces fail before merge.
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** P1 mobile parity (TRA-4 / WS-Places): capture places once on-device before trips and itinerary wiring.
 - **Architecture decisions** Undocumented in the PR.
 - **Edge cases** Undocumented in the PR.
-
-### [0029 — Mobile Trips Dashboard](../../change_log/0029-mobile-trips-dashboard.md)
-
-- **Summary** Adds the mobile trips loop: dashboard (list / create / join), trip workspace shell at `/trip/[id]` with itinerary CRUD + reorder, and invite deep link `wandersync://join/:code` mirroring web `supabaseTripsApi` / itinerary APIs.
-- **Why** P0 after auth — users need the same trip + itinerary surface as web before maps, chat, and places slices can attach.
-- **Architecture decisions** API clients live under &#96;mobile/src/lib/api/&#96; and call the same Supabase tables/RPCs as web (&#96;create&#95;trip&#96;, &#96;join&#95;trip&#96;, &#96;reorder&#95;itinerary&#96;) Reorder uses Up/Down buttons (no new native drag dependency /…
-- **Edge cases** Invalid invite → error state with link back to dashboard Unauthenticated join → stash code, redirect to login, resume on dashboard hydrate Delete trip restricted to owner (server RLS + UI)
