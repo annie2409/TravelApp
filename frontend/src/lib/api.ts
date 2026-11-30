@@ -9,6 +9,7 @@ export {
   supabasePlaceNotesApi as placeNotesApi,
   supabasePlaceListsApi as placeListsApi,
   extractYoutube,
+  fetchDayStopNotes,
   fetchMapsListImport,
 } from './supabaseApi';
 

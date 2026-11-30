@@ -6,6 +6,7 @@ import {
   parseYoutubeVideoId,
   type YoutubeExtractResult,
 } from '@/lib/youtube';
+import { extractPlacesWithGemini } from '@/lib/youtubeGeminiExtract';
 
 export const runtime = 'nodejs';
 
@@ -68,6 +69,18 @@ async function fetchViaOembed(
   };
 }
 
+function mergeHeuristicNotes(
+  primary: YoutubeExtractResult['candidates'],
+  heuristic: YoutubeExtractResult['candidates']
+): YoutubeExtractResult['candidates'] {
+  const byName = new Map(heuristic.map((c) => [c.name.toLowerCase(), c]));
+  return primary.map((c) => {
+    if (c.notes?.trim()) return c;
+    const h = byName.get(c.name.toLowerCase());
+    return h?.notes ? { ...c, notes: h.notes } : c;
+  });
+}
+
 export async function POST(req: NextRequest) {
   const userId = await requireUserId(req);
   if (!userId) {
@@ -114,6 +127,19 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const heuristic = extractLocationCandidates(meta.title, meta.description);
+  let candidates = heuristic;
+  let extractMode: YoutubeExtractResult['extractMode'] = 'heuristic';
+  let geminiModel: string | undefined;
+
+  // Prefer Gemini Developer API (Firebase AI Logic free / Spark path) for places + notes.
+  const gemini = await extractPlacesWithGemini(meta.title, meta.description);
+  if (gemini?.candidates.length) {
+    candidates = mergeHeuristicNotes(gemini.candidates, heuristic);
+    extractMode = 'gemini';
+    geminiModel = gemini.model;
+  }
+
   const payload: YoutubeExtractResult = {
     videoId,
     canonicalUrl: canonicalYoutubeUrl(videoId),
@@ -121,7 +147,9 @@ export async function POST(req: NextRequest) {
     description: meta.description,
     channelTitle: meta.channelTitle,
     source,
-    candidates: extractLocationCandidates(meta.title, meta.description),
+    extractMode,
+    geminiModel,
+    candidates,
   };
 
   return NextResponse.json(payload);

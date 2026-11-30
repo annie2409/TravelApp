@@ -7,6 +7,7 @@ import {
   getApiErrorMessage,
   itineraryApi,
   placeListsApi,
+  placeNotesApi,
   placesApi,
   tripsApi,
 } from '@/lib/api';
@@ -16,7 +17,11 @@ import type { YoutubeCandidate, YoutubeExtractResult } from '@/lib/youtube';
 type Step = 'paste' | 'review' | 'destination' | 'done';
 type DestMode = 'lists' | 'existing_trip' | 'new_trip';
 
-type ReviewRow = YoutubeCandidate & { selected: boolean; editedName: string };
+type ReviewRow = YoutubeCandidate & {
+  selected: boolean;
+  editedName: string;
+  editedNotes: string;
+};
 
 interface Props {
   onClose: () => void;
@@ -70,6 +75,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
           ...c,
           selected: c.confidence >= 0.65,
           editedName: c.name,
+          editedNotes: c.notes ?? '',
         }))
       );
       setNewTripName(data.title.slice(0, 60));
@@ -104,8 +110,8 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
     }
   };
 
-  const persistSelectedPlaces = async (): Promise<Place[]> => {
-    const saved: Place[] = [];
+  const persistSelectedPlaces = async (): Promise<Array<Place & { importNotes?: string }>> => {
+    const saved: Array<Place & { importNotes?: string }> = [];
     for (const row of selectedRows) {
       const res = await placesApi.create({
         name: row.editedName.trim(),
@@ -113,7 +119,14 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
         tags: ['youtube'],
         importSourceUrl: extract?.canonicalUrl,
       });
-      saved.push(res.data);
+      const noteBody = row.editedNotes.trim();
+      if (noteBody) {
+        await placeNotesApi.create(res.data.id, {
+          body: noteBody,
+          sourceUrl: extract?.canonicalUrl,
+        });
+      }
+      saved.push({ ...res.data, importNotes: noteBody || undefined });
     }
     return saved;
   };
@@ -160,6 +173,8 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
         }
         let order = 0;
         for (const place of saved) {
+          const youtubeRef = extract ? `From YouTube: ${extract.canonicalUrl}` : '';
+          const itemNotes = [place.importNotes, youtubeRef].filter(Boolean).join('\n\n') || undefined;
           await itineraryApi.create({
             tripId: targetTripId,
             title: place.name,
@@ -169,7 +184,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
             placeId: place.googlePlaceId || undefined,
             dayIndex: 0,
             order: order++,
-            notes: extract ? `From YouTube: ${extract.canonicalUrl}` : undefined,
+            notes: itemNotes,
             category: place.category || 'Attraction',
             status: 'Planned',
           });
@@ -199,7 +214,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
       {step === 'paste' && (
         <form onSubmit={handleExtract} className="space-y-4">
           <p className="text-sm text-[var(--text-muted)]">
-            Paste a watch, youtu.be, or Shorts URL. We extract likely places from the title and description for you to confirm.
+            Paste a watch, youtu.be, or Shorts URL. We extract likely places and short visit notes from the title and description for you to confirm.
           </p>
           <input
             type="url"
@@ -222,6 +237,10 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
             <p className="font-medium text-[var(--text-primary)] text-sm">{extract.title}</p>
             <p className="text-xs text-[var(--text-muted)] mt-1">
               via {extract.source === 'youtube_data_api' ? 'YouTube Data API' : 'oEmbed fallback'}
+              {' · '}
+              {extract.extractMode === 'gemini'
+                ? `Gemini notes (${extract.geminiModel ?? 'flash-lite'})`
+                : 'heuristic notes'}
               {extract.channelTitle ? ` · ${extract.channelTitle}` : ''}
             </p>
           </div>
@@ -230,7 +249,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
               No place candidates found. Go back and try a video with places in the title or description, or add places manually.
             </p>
           ) : (
-            <ul className="max-h-64 overflow-y-auto space-y-2 border border-[var(--border)] rounded-lg p-2">
+            <ul className="max-h-80 overflow-y-auto space-y-2 border border-[var(--border)] rounded-lg p-2">
               {rows.map((row, idx) => (
                 <li key={`${row.name}-${idx}`} className="flex items-start gap-2 text-sm">
                   <input
@@ -244,7 +263,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
                       );
                     }}
                   />
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0 space-y-1">
                     <input
                       value={row.editedName}
                       onChange={(e) => {
@@ -253,9 +272,23 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
                           prev.map((r, i) => (i === idx ? { ...r, editedName: value } : r))
                         );
                       }}
+                      aria-label="Place name"
                       className="w-full px-2 py-1 bg-[var(--bg-primary)] border border-[var(--border)] rounded text-[var(--text-primary)]"
                     />
-                    <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    <textarea
+                      value={row.editedNotes}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setRows((prev) =>
+                          prev.map((r, i) => (i === idx ? { ...r, editedNotes: value } : r))
+                        );
+                      }}
+                      rows={2}
+                      placeholder="Why visit / must-see note (optional)"
+                      aria-label="Place notes"
+                      className="w-full px-2 py-1 bg-[var(--bg-primary)] border border-[var(--border)] rounded text-[var(--text-primary)] text-xs resize-y"
+                    />
+                    <p className="text-[11px] text-[var(--text-muted)]">
                       {Math.round(row.confidence * 100)}% · {row.source}
                     </p>
                   </div>

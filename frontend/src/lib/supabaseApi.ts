@@ -347,3 +347,35 @@ export async function extractYoutube(url: string) {
   }
   return json;
 }
+
+/** Optional Gemini free-tier notes for day-route stops; soft-fails to empty. */
+export async function fetchDayStopNotes(
+  stops: Array<{ id: string; title: string; location?: string | null }>
+): Promise<{ notesById: Record<string, string>; fallback: boolean; model?: string }> {
+  const { data: sessionData } = await getSupabase().auth.getSession();
+  const token = sessionData.session?.access_token;
+  if (!token) return { notesById: {}, fallback: true };
+  try {
+    const res = await fetch('/api/ai/day-stop-notes', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ stops }),
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      notesById?: Record<string, string>;
+      fallback?: boolean;
+      model?: string;
+    };
+    if (!res.ok) return { notesById: {}, fallback: true };
+    return {
+      notesById: json.notesById ?? {},
+      fallback: Boolean(json.fallback),
+      model: json.model,
+    };
+  } catch {
+    return { notesById: {}, fallback: true };
+  }
+}
