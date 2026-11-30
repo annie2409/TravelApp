@@ -37,7 +37,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "node scripts/verify-foundation.mjs",
+    "test": "node scripts/verify-foundation.mjs && node scripts/test-core-journeys.mjs && node scripts/test-realtime-lifecycle.mjs",
+    "test:journeys": "node scripts/test-core-journeys.mjs",
+    "test:fuzz": "node scripts/test-realtime-lifecycle.mjs",
     "typecheck": "tsc --noEmit",
     "doctor": "npx expo-doctor"
   },

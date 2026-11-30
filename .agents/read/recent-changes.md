@@ -4,6 +4,20 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0048 — CI core journey and fuzz tests](../../change_log/0048-ci-journey-and-fuzz-tests.md)
+
+- **Summary** Adds durable journey inventory and trip-realtime fuzz coverage to PR/main CI so presence subscribe races and missing core surfaces fail before merge.
+- **Why** Rapid trip enter/leave crashed on the old presence-after-subscribe pattern. CI already ran Jest and a sign-in Playwright check, but not presence fuzz or broader journey smoke. Mobile CI only verified foundation files.
+- **Architecture decisions** Keep heavy Expo GUI / Maestro out of PR CI. Web: Jest lifecycle + randomized multi-trip fuzz, Playwright core-route smoke and nav thrashing (offline to hosted providers). Mobile: Node scripts for journey inventory and a lease/ zombie mock that rej…
+- **Edge cases** Unauthenticated web journeys only assert redirects/shell stability. Full authenticated e2e remains local/manual. Fuzz uses deterministic PRNG seeds.
+
+### [0047 — Fix trip presence callbacks after subscribe()](../../change_log/0047-fix-presence-after-subscribe.md)
+
+- **Summary** Stops the Render Error `cannot add 'presence' callbacks for realtime:trip:… after 'subscribe()'` when entering and leaving trips quickly on mobile (and the same race on web).
+- **Why** Supabase `client.channel(topic)` reuses an in-flight topic while async `removeChannel` has not finished. Remounts (Strict Mode, offline toggle, rapid navigation) re-bound `.on('presence')` on an already joined channel and threw.
+- **Architecture decisions** Refcount trip channel leases with a short dispose delay so remounts reclaim the live subscription. Before binding handlers, await removal of any zombie topic. Presence/broadcast handlers still register only before `subscribe()`.
+- **Edge cases** Concurrent subscribers share one channel. Dispose delay covers Strict Mode; the zombie wait covers leave→re-enter after teardown started. Typing still uses the active channel map.
+
 ### [0046 — Calendar ICS export and interactivity fixes](../../change_log/0046-calendar-ics-export-and-fixes.md)
 
 - **Summary** Ships F10.1 ICS export for trip itineraries on web and mobile, and fixes calendar interactivity gaps on the existing FullCalendar view plus a mobile day schedule.
@@ -129,17 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** P0 after auth — users need the same trip + itinerary surface as web before maps, chat, and places slices can attach.
 - **Architecture decisions** API clients live under &#96;mobile/src/lib/api/&#96; and call the same Supabase tables/RPCs as web (&#96;create&#95;trip&#96;, &#96;join&#95;trip&#96;, &#96;reorder&#95;itinerary&#96;) Reorder uses Up/Down buttons (no new native drag dependency /…
 - **Edge cases** Invalid invite → error state with link back to dashboard Unauthenticated join → stash code, redirect to login, resume on dashboard hydrate Delete trip restricted to owner (server RLS + UI)
-
-### [0028 — Mobile EAS, CI, and store packaging](../../change_log/0028-mobile-eas-ci-store-packaging.md)
-
-- **Summary** Adds EAS build profiles, iOS/Android application IDs, branded icon/splash assets, store listing scaffolding, and a Mobile CI workflow for the Expo app.
-- **Why** Store-ready beta needs bundle IDs, reproducible EAS profiles, and CI gates before TestFlight/Play internal tracks — independent of feature screens.
-- **Architecture decisions** Mobile CI does &#42;&#42;not&#42;&#42; call &#96;eas build&#96; (credentials live on Expo). No Vercel path; web staging remains Firebase App Hosting. &#96;extra.eas.projectId&#96; omitted until operators run &#96;eas init&#96; (see &#96;mobile/sto…
-- **Edge cases** Auth scheme/plugins from &#35;12 left intact; this PR only adds IDs + splash plugin options. &#96;expo-doctor&#96; is advisory in CI (needs Expo API / project link).
-
-### [0027 — Mobile Auth Shell](../../change_log/0027-mobile-auth-shell.md)
-
-- **Summary** Adds the first Supabase auth shell to the Expo app: SecureStore-backed sessions, passwordless email magic link, Google via the **existing Supabase Google provider** (same project as web), and an auth gate that routes between `/login` and home.
-- **Why** On-device collaboration needs the same verified Supabase identity as the web app before trips, realtime, or offline slices can land.
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** Undocumented in the PR.
