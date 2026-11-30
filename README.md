@@ -8,6 +8,8 @@ See also: [Google OAuth consent branding](./GOOGLE_OAUTH_CONSENT_BRANDING.md) (o
 
 ## Run locally
 
+**Full guide (every component):** [docs/LOCAL_DEV.md](./docs/LOCAL_DEV.md) — frontend, mobile, hosted vs local Supabase, Auth redirects, Maps, YouTube, Gemini, day-route, calendar, `env:pull`, App Hosting notes.
+
 Install Node.js 22, npm, and the [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) (`gcloud`). From the repository root:
 
 ```sh
@@ -15,21 +17,16 @@ gcloud auth login
 gcloud config set project travel-app-505913
 npm run env:pull
 npm run setup
-npm run dev
+npm run dev                 # http://localhost:3000
+npm run mobile:dev          # Expo (second terminal)
 ```
 
-`npm run env:pull` writes gitignored `frontend/.env.local` and `mobile/.env` from Secret Manager on GCP project `travel-app-505913`. You need project access with Secret Manager Secret Accessor (or Owner/Editor). It never prints secret values.
+`npm run env:pull` writes gitignored `frontend/.env.local` and `mobile/.env` from Secret Manager on `travel-app-505913` (needs Secret Accessor or broader). It never prints secret values. `npm run setup` installs frontend **and** mobile (`npm ci`).
 
-`npm run setup` installs **frontend** and **mobile** dependencies (`npm ci`). If env files are missing, it copies the `.env.example` placeholders and points you at `env:pull`.
-
-Then open `http://localhost:3000`. Mobile: `npm run mobile:dev` (Expo). When using a local Supabase stack instead of staging, apply the checked-in SQL migrations and use the URL and public key printed by its CLI.
-
-Optional Maps / YouTube / Gemini keys come from Secret Manager when present; without them those features degrade. Supabase Auth handles Google OAuth and email magic links. [Provider and callback setup](./supabase/README.md#social-sign-in).
-
-Seed a missing Secret Manager secret from a value already on your machine (does not overwrite existing secrets):
+Allowlist `http://localhost:3000/login/verify` (and `wandersync://login/callback` for mobile) under Supabase Auth redirect URLs if missing. [Auth setup](./supabase/README.md#social-sign-in) · [Local guide](./docs/LOCAL_DEV.md).
 
 ```sh
-npm run env:pull -- --seed-from-local
+npm run env:pull -- --seed-from-local   # create missing SM secrets from local values only
 ```
 
 ## Develop and test

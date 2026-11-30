@@ -6,26 +6,26 @@
 - **Affects**: infra | frontend | mobile
 
 ## Summary
-Adds `npm run env:pull` to load gitignored local env files from GCP
-Secret Manager (`travel-app-505913`), and extends `npm run setup` to
-install frontend + mobile deps.
+Adds `npm run env:pull` from GCP Secret Manager (`travel-app-505913`),
+extends `setup` for frontend + mobile installs, and ships
+`docs/LOCAL_DEV.md` for full local functionality (web, mobile, Auth,
+Maps, YouTube, Gemini, day-route, calendar, Supabase hosted vs CLI).
 
 ## Why
 New developers with GCP access should clone, pull secrets, and run
-without pasting keys by hand.
+every product surface without pasting keys by hand.
 
 ## How
-- `scripts/env-pull.mjs` — `gcloud secrets versions access`; writes
-  `frontend/.env.local` and `mobile/.env`; optional `--seed-from-local`.
-- Root `package.json` script `env:pull`; `setup.js` runs `npm ci` in
-  both packages and prefers env:pull over placeholders.
-- README documents `gcloud auth login`, IAM, and the command sequence.
+- `scripts/env-pull.mjs` — SM → `frontend/.env.local` + `mobile/.env`;
+  optional `--seed-from-local`.
+- Root `env:pull`; `setup.js` `npm ci` in both packages.
+- README short path + link to `docs/LOCAL_DEV.md`.
 
 ## Migration / Rollout
-Requires `gcloud` + Secret Accessor (or broader) on `travel-app-505913`.
-Pulls existing SM secrets used by App Hosting. Optional Maps key is
-documented when absent from SM. Never commit pulled env files.
+Needs `gcloud` + Secret Accessor on `travel-app-505913`. Allowlist
+`http://localhost:3000/login/verify` in Supabase Auth. Maps key still
+optional / may be absent from SM. Never commit pulled env files.
 
 ## Follow-ups
-Add `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` to Secret Manager when a restricted
-browser key is ready (`env:pull -- --seed-from-local`).
+Store Maps browser key in SM when ready; fix org GitHub Actions billing
+if PR CI jobs fail before a runner starts.

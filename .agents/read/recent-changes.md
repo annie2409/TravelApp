@@ -48,8 +48,8 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 ### [0053 — gcloud Secret Manager env:pull for local dev](../../change_log/0053-gcloud-secret-manager-env-pull.md)
 
-- **Summary** Adds `npm run env:pull` to load gitignored local env files from GCP Secret Manager (`travel-app-505913`), and extends `npm run setup` to install frontend + mobile deps.
-- **Why** New developers with GCP access should clone, pull secrets, and run without pasting keys by hand.
+- **Summary** Adds `npm run env:pull` from GCP Secret Manager (`travel-app-505913`), extends `setup` for frontend + mobile installs, and ships `docs/LOCAL_DEV.md` for full local functionality (web, mobile, Auth, Maps, YouTube, Gemini, day-route, calendar, Supab…
+- **Why** New developers with GCP access should clone, pull secrets, and run every product surface without pasting keys by hand.
 
 ### [0046 — Calendar ICS export and interactivity fixes](../../change_log/0046-calendar-ics-export-and-fixes.md)
 
