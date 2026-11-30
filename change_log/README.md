@@ -59,6 +59,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0049](./0049-fix-dashboard-nested-trip-card-button.md) | 2026-11-30 | Fix nested button in dashboard trip cards | fix |
 | [0050](./0050-wire-youtube-data-api-key-into-app-hosting-runtime.md) | 2026-11-30 | Wire YOUTUBE&#95;DATA&#95;API&#95;KEY into App Hosting runtime | change |
 | [0051](./0051-gemini-extract-and-plan-notes.md) | 2026-11-30 | Gemini extract and plan notes (free tier) | feat |
+| [0052](./0052-wire-gemini-api-key-into-app-hosting-runtime.md) | 2026-11-30 | Wire GEMINI_API_KEY into App Hosting runtime | change |
 
 ---
 
