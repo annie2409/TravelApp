@@ -189,9 +189,19 @@ function TripCard({
   const color = colors[index % colors.length];
 
   return (
-    <button
+    // Card must not be a <button>: the owner delete control is itself a button
+    // (nested interactive content causes React hydration warnings).
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
-      className="card text-left hover:border-[var(--border-light)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/20 group overflow-hidden"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick();
+        }
+      }}
+      className="card text-left hover:border-[var(--border-light)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/20 group overflow-hidden cursor-pointer"
       style={{ animationDelay: `${index * 60}ms` }}
     >
       <div className={`h-2 bg-gradient-to-r ${color} to-transparent`} />
@@ -204,6 +214,7 @@ function TripCard({
             <TripActivityBadge tripId={trip.id} />
             {isOwner && (
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   onDelete();
@@ -261,6 +272,6 @@ function TripCard({
           </div>
         </div>
       </div>
-    </button>
+    </div>
   );
 }
