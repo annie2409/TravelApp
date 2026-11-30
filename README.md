@@ -8,15 +8,29 @@ See also: [Google OAuth consent branding](./GOOGLE_OAUTH_CONSENT_BRANDING.md) (o
 
 ## Run locally
 
-Install Node.js 22 and npm. From the repository root:
+Install Node.js 22, npm, and the [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) (`gcloud`). From the repository root:
 
 ```sh
+gcloud auth login
+gcloud config set project travel-app-505913
+npm run env:pull
 npm run setup
+npm run dev
 ```
 
-Setup creates `frontend/.env`. Set the Supabase project URL and its publishable key there, then run `npm run dev` and open `http://localhost:3000`. When using a local Supabase stack, apply the checked-in SQL migrations and use the URL and public key printed by its CLI. A frontend pointed at the hosted project uses the same accounts and trips as staging.
+`npm run env:pull` writes gitignored `frontend/.env.local` and `mobile/.env` from Secret Manager on GCP project `travel-app-505913`. You need project access with Secret Manager Secret Accessor (or Owner/Editor). It never prints secret values.
 
-The optional Maps browser key enables the Google Maps JavaScript, Places and Directions APIs. Restrict the key to the intended website origins. Supabase Auth handles Google OAuth and email magic links. [Provider and callback setup](./supabase/README.md#social-sign-in).
+`npm run setup` installs **frontend** and **mobile** dependencies (`npm ci`). If env files are missing, it copies the `.env.example` placeholders and points you at `env:pull`.
+
+Then open `http://localhost:3000`. Mobile: `npm run mobile:dev` (Expo). When using a local Supabase stack instead of staging, apply the checked-in SQL migrations and use the URL and public key printed by its CLI.
+
+Optional Maps / YouTube / Gemini keys come from Secret Manager when present; without them those features degrade. Supabase Auth handles Google OAuth and email magic links. [Provider and callback setup](./supabase/README.md#social-sign-in).
+
+Seed a missing Secret Manager secret from a value already on your machine (does not overwrite existing secrets):
+
+```sh
+npm run env:pull -- --seed-from-local
+```
 
 ## Develop and test
 
