@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0051 — Gemini extract and plan notes](../../change_log/0051-gemini-extract-and-plan-notes.md)
+
+- **Summary** YouTube place extraction now prefers Firebase AI Logic / Gemini Developer API (`gemini-3.5-flash-lite`) for structured places + must-see notes, with heuristic fallback. Review UI edits notes; saves use `place_notes.body` and `itinerary_items.notes…
+- **Why** Travel videos often say *why* a place matters; bare place names lose that context. Free-tier Spark Gemini avoids Blaze prepaid while improving notes.
+- **Architecture decisions** Server-only &#96;GEMINI&#95;API&#95;KEY&#96; via Gemini Developer API REST from Next route handlers (same App Hosting runtime as YouTube extract). No client Firebase AI Logic SDK / no App Check required for this path. Algorithmic &#96;planDayRoute…
+- **Edge cases** Missing &#96;GEMINI&#95;API&#95;KEY&#96;, 429 rate limits, empty/malformed model JSON → heuristic extract or empty day notes. oEmbed-only videos (no description) still rely on title heuristics.
+
 ### [0050 — Wire YOUTUBE&#95;DATA&#95;API&#95;KEY into App Hosting runtime](../../change_log/0050-wire-youtube-data-api-key-into-app-hosting-runtime.md)
 
 - **Summary** Binds Secret Manager secret &#96;YOUTUBE&#95;DATA&#95;API&#95;KEY&#96; into Firebase App Hosting RUNTIME via &#96;frontend/apphosting.yaml&#96;, so &#96;/api/youtube/extract&#96; can use YouTube Data API v3 on staging after the next rollout.
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Vercel was still processing commits and sometimes rejected previews because it could not verify the author. Firebase App Hosting and Supabase already serve the team's shared staging environment.
 - **Architecture decisions** GitHub Actions tests incoming application changes, applies pending Supabase migrations after merge, deploys the frontend to Firebase and smoke-tests the release. The existing post-merge agent harness assigns this maintenance record its journal num…
 - **Edge cases** Disconnecting the project before removing its Git deployment opt-out prevented the cleanup itself from triggering a Vercel build. Other projects share the same Vercel GitHub App installation. The legacy custom domain can continue serving its last…
-
-### [0031 — Mobile Maps Shell](../../change_log/0031-mobile-maps-shell.md)
-
-- **Summary** Adds a read-only native trip map shell: category pins, sequence polyline, and a tappable stop list. Stub trip id `demo` supplies sample Tokyo pins until WS-Trips wires real itinerary rows.
-- **Why** Web already ships an interactive trip map; mobile beta needs the same pins + sequence surface on-device (parity gap P1).
-- **Architecture decisions** Chose &#96;react-native-maps&#96; (Expo Go–compatible) over &#96;expo-maps&#96;. Screens import maps only via &#96;lib/maps/nativeMap&#96; (Architecture §4.2). Standalone &#96;/map/&#91;tripId&#93;&#96; — does not touch auth/places/chat/trips feat…
-- **Edge cases** Web platform shows a non-map fallback. Explicit empty itinerary array → empty map; omitted items / &#96;demo&#96; → stub Tokyo sequence. Production Android Google Maps API key is a follow-up (plugin present; key not committed).
