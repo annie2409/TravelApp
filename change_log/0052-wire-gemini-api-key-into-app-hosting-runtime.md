@@ -23,3 +23,11 @@ Without the secret on a given rollout, extract/notes fall back to heuristics / s
 ## Migration / Rollout
 
 Staging needs a new App Hosting rollout so RUNTIME picks up `GEMINI_API_KEY`.
+
+## Sources
+
+[.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/5225f0a3b23d5af3eda9c5ecf40cc9456ceb4830/.agents/read/recent-changes.md) · [frontend/apphosting.yaml](https://github.com/annie2409/TravelApp/blob/5225f0a3b23d5af3eda9c5ecf40cc9456ceb4830/frontend/apphosting.yaml)
+
+<!-- merged-pr:38 -->
+- **Merged at** 2026-11-30T12:54:17.000Z
+- **Source** [PR #38](https://github.com/annie2409/TravelApp/pull/38) · [merge commit](https://github.com/annie2409/TravelApp/commit/5225f0a3b23d5af3eda9c5ecf40cc9456ceb4830)

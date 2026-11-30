@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0052 — Wire GEMINI_API_KEY into App Hosting runtime](../../change_log/0052-wire-gemini-api-key-into-app-hosting-runtime.md)
+
+- **Summary** Binds Secret Manager secret `GEMINI_API_KEY` into Firebase App Hosting RUNTIME via `frontend/apphosting.yaml`, so YouTube extract and day-stop notes can call Gemini Developer API free-tier `gemini-3.5-flash-lite` on staging after the next rollout.
+- **Why** PR #36 shipped Gemini free-tier extract/notes with heuristic fallback. The API key is created and stored; App Hosting needs this YAML binding (IAM granted to `wandersync-staging`).
+- **Architecture decisions** RUNTIME-only (server routes; never `NEXT_PUBLIC_*`). Key is a Gemini Developer API / AI Studio free-tier key (no Blaze prepaid Gemini path). Stored in Secret Manager on `travel-app-505913` for App Hosting; local uses gitignored `frontend/.env.local`.
+- **Edge cases** Without the secret on a given rollout, extract/notes fall back to heuristics / skip. Free-tier RPM/RPD → 429 → soft-fail.
+
 ### [0051 — Gemini extract and plan notes](../../change_log/0051-gemini-extract-and-plan-notes.md)
 
 - **Summary** YouTube place extraction now prefers Firebase AI Logic / Gemini Developer API (`gemini-3.5-flash-lite`) for structured places + must-see notes, with heuristic fallback. Review UI edits notes; saves use `place_notes.body` and `itinerary_items.notes…
@@ -38,13 +45,6 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Supabase `client.channel(topic)` reuses an in-flight topic while async `removeChannel` has not finished. Remounts (Strict Mode, offline toggle, rapid navigation) re-bound `.on('presence')` on an already joined channel and threw.
 - **Architecture decisions** Refcount trip channel leases with a short dispose delay so remounts reclaim the live subscription. Before binding handlers, await removal of any zombie topic. Presence/broadcast handlers still register only before `subscribe()`.
 - **Edge cases** Concurrent subscribers share one channel. Dispose delay covers Strict Mode; the zombie wait covers leave→re-enter after teardown started. Typing still uses the active channel map.
-
-### [0052 — Wire GEMINI_API_KEY into App Hosting runtime](../../change_log/0052-wire-gemini-api-key-into-app-hosting-runtime.md)
-
-- **Summary** Binds Secret Manager secret `GEMINI_API_KEY` into Firebase App Hosting RUNTIME via `frontend/apphosting.yaml`, so YouTube extract and day-stop notes can call Gemini Developer API free-tier `gemini-3.5-flash-lite` on staging after the next rollout.
-- **Why** PR #36 shipped Gemini free-tier extract/notes with heuristic fallback. The API key is created and stored; App Hosting needs this YAML binding (IAM granted to `wandersync-staging`).
-- **Architecture decisions** RUNTIME-only (server routes; never `NEXT_PUBLIC_*`). Key is a Gemini Developer API / AI Studio free-tier key (no Blaze prepaid Gemini path). Stored in Secret Manager on `travel-app-505913` for App Hosting; local uses gitignored `frontend/.env.local`.
-- **Edge cases** Without the secret on a given rollout, extract/notes fall back to heuristics / skip. Free-tier RPM/RPD → 429 → soft-fail.
 
 ### [0046 — Calendar ICS export and interactivity fixes](../../change_log/0046-calendar-ics-export-and-fixes.md)
 
