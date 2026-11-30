@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0047 — Fix trip presence callbacks after subscribe()](../../change_log/0047-fix-presence-after-subscribe.md)
+
+- **Summary** Stops the Render Error `cannot add 'presence' callbacks for realtime:trip:… after 'subscribe()'` when entering and leaving trips quickly on mobile (and the same race on web).
+- **Why** Supabase `client.channel(topic)` reuses an in-flight topic while async `removeChannel` has not finished. Remounts (Strict Mode, offline toggle, rapid navigation) re-bound `.on('presence')` on an already joined channel and threw.
+- **Architecture decisions** Refcount trip channel leases with a short dispose delay so remounts reclaim the live subscription. Before binding handlers, await removal of any zombie topic. Presence/broadcast handlers still register only before `subscribe()`.
+- **Edge cases** Concurrent subscribers share one channel. Dispose delay covers Strict Mode; the zombie wait covers leave→re-enter after teardown started. Typing still uses the active channel map.
+
 ### [0046 — Calendar ICS export and interactivity fixes](../../change_log/0046-calendar-ics-export-and-fixes.md)
 
 - **Summary** Ships F10.1 ICS export for trip itineraries on web and mobile, and fixes calendar interactivity gaps on the existing FullCalendar view plus a mobile day schedule.
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Store-ready beta needs bundle IDs, reproducible EAS profiles, and CI gates before TestFlight/Play internal tracks — independent of feature screens.
 - **Architecture decisions** Mobile CI does &#42;&#42;not&#42;&#42; call &#96;eas build&#96; (credentials live on Expo). No Vercel path; web staging remains Firebase App Hosting. &#96;extra.eas.projectId&#96; omitted until operators run &#96;eas init&#96; (see &#96;mobile/sto…
 - **Edge cases** Auth scheme/plugins from &#35;12 left intact; this PR only adds IDs + splash plugin options. &#96;expo-doctor&#96; is advisory in CI (needs Expo API / project link).
-
-### [0027 — Mobile Auth Shell](../../change_log/0027-mobile-auth-shell.md)
-
-- **Summary** Adds the first Supabase auth shell to the Expo app: SecureStore-backed sessions, passwordless email magic link, Google via the **existing Supabase Google provider** (same project as web), and an auth gate that routes between `/login` and home.
-- **Why** On-device collaboration needs the same verified Supabase identity as the web app before trips, realtime, or offline slices can land.
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** Undocumented in the PR.

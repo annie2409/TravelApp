@@ -41,3 +41,11 @@ None.
 
 `frontend/src/lib/supabaseRealtime.ts` · `mobile/src/lib/realtime/tripRealtime.ts` ·
 `frontend/src/__tests__/supabaseRealtime.test.ts`
+
+## Sources
+
+[frontend/src/&#95;&#95;tests&#95;&#95;/supabaseRealtime.test.ts](https://github.com/annie2409/TravelApp/blob/85c06af11759cd96bd9fade2f5bab14304cdde4a/frontend/src/__tests__/supabaseRealtime.test.ts) · [frontend/src/lib/supabaseRealtime.ts](https://github.com/annie2409/TravelApp/blob/85c06af11759cd96bd9fade2f5bab14304cdde4a/frontend/src/lib/supabaseRealtime.ts) · [mobile/src/lib/realtime/tripRealtime.ts](https://github.com/annie2409/TravelApp/blob/85c06af11759cd96bd9fade2f5bab14304cdde4a/mobile/src/lib/realtime/tripRealtime.ts)
+
+<!-- merged-pr:32 -->
+- **Merged at** 2026-11-30T10:07:05.000Z
+- **Source** [PR #32](https://github.com/annie2409/TravelApp/pull/32) · [merge commit](https://github.com/annie2409/TravelApp/commit/85c06af11759cd96bd9fade2f5bab14304cdde4a)
