@@ -9,7 +9,6 @@ env:
   - variable: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
     secret: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
     availability: [BUILD]
-  # After creating Secret Manager secret YOUTUBE_DATA_API_KEY, add:
-  # - variable: YOUTUBE_DATA_API_KEY
-  #   secret: YOUTUBE_DATA_API_KEY
-  #   availability: [RUNTIME]
+  - variable: YOUTUBE_DATA_API_KEY
+    secret: YOUTUBE_DATA_API_KEY
+    availability: [RUNTIME]
