@@ -12,6 +12,8 @@
     "lint": "next lint",
     "test": "jest",
     "test:ui": "playwright test",
+    "test:fuzz": "jest --ci --runInBand src/__tests__/supabaseRealtime.test.ts src/__tests__/supabaseRealtime.fuzz.test.ts",
+    "test:journeys": "jest --ci --runInBand src/__tests__/coreJourneyModules.test.ts && playwright test e2e/core-journey.browser.ts e2e/nav-fuzz.browser.ts",
     "test:watch": "jest --watch",
     "typecheck": "next typegen && tsc --noEmit"
   },

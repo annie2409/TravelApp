@@ -45,7 +45,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Foundation verification
+      - name: Foundation, core journeys, and realtime fuzz
         run: npm test
 
       - name: Expo doctor
