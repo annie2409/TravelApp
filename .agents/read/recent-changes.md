@@ -39,6 +39,13 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** Refcount trip channel leases with a short dispose delay so remounts reclaim the live subscription. Before binding handlers, await removal of any zombie topic. Presence/broadcast handlers still register only before `subscribe()`.
 - **Edge cases** Concurrent subscribers share one channel. Dispose delay covers Strict Mode; the zombie wait covers leave→re-enter after teardown started. Typing still uses the active channel map.
 
+### [0052 — Wire GEMINI_API_KEY into App Hosting runtime](../../change_log/0052-wire-gemini-api-key-into-app-hosting-runtime.md)
+
+- **Summary** Binds Secret Manager secret `GEMINI_API_KEY` into Firebase App Hosting RUNTIME via `frontend/apphosting.yaml`, so YouTube extract and day-stop notes can call Gemini Developer API free-tier `gemini-3.5-flash-lite` on staging after the next rollout.
+- **Why** PR #36 shipped Gemini free-tier extract/notes with heuristic fallback. The API key is created and stored; App Hosting needs this YAML binding (IAM granted to `wandersync-staging`).
+- **Architecture decisions** RUNTIME-only (server routes; never `NEXT_PUBLIC_*`). Key is a Gemini Developer API / AI Studio free-tier key (no Blaze prepaid Gemini path). Stored in Secret Manager on `travel-app-505913` for App Hosting; local uses gitignored `frontend/.env.local`.
+- **Edge cases** Without the secret on a given rollout, extract/notes fall back to heuristics / skip. Free-tier RPM/RPD → 429 → soft-fail.
+
 ### [0046 — Calendar ICS export and interactivity fixes](../../change_log/0046-calendar-ics-export-and-fixes.md)
 
 - **Summary** Ships F10.1 ICS export for trip itineraries on web and mobile, and fixes calendar interactivity gaps on the existing FullCalendar view plus a mobile day schedule.
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** P1 web-parity after the trips shell — groups need the same live chat, suggestion voting, and activity comments on device.
 - **Architecture decisions** Undocumented in the PR.
 - **Edge cases** Undocumented in the PR.
-
-### [0032 — chore: retire redundant Vercel frontend deployment config](../../change_log/0032-chore-retire-redundant-vercel-frontend-deployment-config.md)
-
-- **Summary** Disconnect the Vercel project from &#96;annie2409/TravelApp&#96; and remove &#96;frontend/vercel.json&#96;. Vercel confirmed the project has no connected repository. The release runbook now links to the revision served by Firebase.
-- **Why** Vercel was still processing commits and sometimes rejected previews because it could not verify the author. Firebase App Hosting and Supabase already serve the team's shared staging environment.
-- **Architecture decisions** GitHub Actions tests incoming application changes, applies pending Supabase migrations after merge, deploys the frontend to Firebase and smoke-tests the release. The existing post-merge agent harness assigns this maintenance record its journal num…
-- **Edge cases** Disconnecting the project before removing its Git deployment opt-out prevented the cleanup itself from triggering a Vercel build. Other projects share the same Vercel GitHub App installation. The legacy custom domain can continue serving its last…
