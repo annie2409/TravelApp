@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0050 — Wire YOUTUBE&#95;DATA&#95;API&#95;KEY into App Hosting runtime](../../change_log/0050-wire-youtube-data-api-key-into-app-hosting-runtime.md)
+
+- **Summary** Binds Secret Manager secret &#96;YOUTUBE&#95;DATA&#95;API&#95;KEY&#96; into Firebase App Hosting RUNTIME via &#96;frontend/apphosting.yaml&#96;, so &#96;/api/youtube/extract&#96; can use YouTube Data API v3 on staging after the next rollout.
+- **Why** PR &#35;28 shipped YouTube → itinerary extract with oEmbed fallback. The GCP key is created and stored; App Hosting needs this YAML binding (IAM already granted to &#96;wandersync-staging&#96;).
+- **Architecture decisions** RUNTIME-only availability (server extract route; never &#96;NEXT&#95;PUBLIC&#95;&#42;&#96;). No IP application restriction on the key: App Hosting egress IPs are not fixed; API restriction is YouTube Data API v3 only.
+- **Edge cases** Without the secret on a given rollout, extract still falls back to oEmbed. Local uses gitignored &#96;frontend/.env.local&#96; (not in this PR).
+
 ### [0049 — Fix nested button in dashboard trip cards](../../change_log/0049-fix-dashboard-nested-trip-card-button.md)
 
 - **Summary** Stops React hydration warnings (`<button>` cannot contain a nested `<button>`) on the web dashboard by making trip cards a `role="button"` container instead of a native `<button>`, so the owner delete control can remain a real button.
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Web already ships an interactive trip map; mobile beta needs the same pins + sequence surface on-device (parity gap P1).
 - **Architecture decisions** Chose &#96;react-native-maps&#96; (Expo Go–compatible) over &#96;expo-maps&#96;. Screens import maps only via &#96;lib/maps/nativeMap&#96; (Architecture §4.2). Standalone &#96;/map/&#91;tripId&#93;&#96; — does not touch auth/places/chat/trips feat…
 - **Edge cases** Web platform shows a non-map fallback. Explicit empty itinerary array → empty map; omitted items / &#96;demo&#96; → stub Tokyo sequence. Production Android Google Maps API key is a follow-up (plugin present; key not committed).
-
-### [0030 — Mobile Places Library](../../change_log/0030-mobile-places-library.md)
-
-- **Summary** Adds the Expo places library with list/search/add, per-place notes, and Google Maps URL import — parity with web `supabasePlacesApi` / `/places`.
-- **Why** P1 mobile parity (TRA-4 / WS-Places): capture places once on-device before trips and itinerary wiring.
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** Undocumented in the PR.
