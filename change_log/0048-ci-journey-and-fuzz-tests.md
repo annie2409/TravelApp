@@ -43,3 +43,11 @@ exist.
 
 `frontend/src/__tests__/supabaseRealtime*.ts` · `frontend/e2e/*` ·
 `mobile/scripts/test-*.mjs` · `.github/workflows/{deploy,mobile}.yml`
+
+## Sources
+
+[.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/84497fd16eb997e511dfb1ab7eda58a71e31c6f5/.agents/read/recent-changes.md) · [.github/workflows/deploy.yml](https://github.com/annie2409/TravelApp/blob/84497fd16eb997e511dfb1ab7eda58a71e31c6f5/.github/workflows/deploy.yml) · [.github/workflows/mobile.yml](https://github.com/annie2409/TravelApp/blob/84497fd16eb997e511dfb1ab7eda58a71e31c6f5/.github/workflows/mobile.yml)
+
+<!-- merged-pr:34 -->
+- **Merged at** 2026-11-30T10:21:14.000Z
+- **Source** [PR #34](https://github.com/annie2409/TravelApp/pull/34) · [merge commit](https://github.com/annie2409/TravelApp/commit/84497fd16eb997e511dfb1ab7eda58a71e31c6f5)
