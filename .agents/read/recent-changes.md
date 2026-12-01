@@ -46,6 +46,11 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** Refcount trip channel leases with a short dispose delay so remounts reclaim the live subscription. Before binding handlers, await removal of any zombie topic. Presence/broadcast handlers still register only before `subscribe()`.
 - **Edge cases** Concurrent subscribers share one channel. Dispose delay covers Strict Mode; the zombie wait covers leave→re-enter after teardown started. Typing still uses the active channel map.
 
+### [0053 — gcloud Secret Manager env:pull for local dev](../../change_log/0053-gcloud-secret-manager-env-pull.md)
+
+- **Summary** Adds `npm run env:pull` from GCP Secret Manager (`travel-app-505913`), extends `setup` for frontend + mobile installs, and ships `docs/LOCAL_DEV.md` for full local functionality (web, mobile, Auth, Maps, YouTube, Gemini, day-route, calendar, Supab…
+- **Why** New developers with GCP access should clone, pull secrets, and run every product surface without pasting keys by hand.
+
 ### [0046 — Calendar ICS export and interactivity fixes](../../change_log/0046-calendar-ics-export-and-fixes.md)
 
 - **Summary** Ships F10.1 ICS export for trip itineraries on web and mobile, and fixes calendar interactivity gaps on the existing FullCalendar view plus a mobile day schedule.
@@ -136,10 +141,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Places library (#15) and trips dashboard (#16) shipped separately; dashboard had no link into `/places`, so the library was hard to discover.
 - **Architecture decisions** Reuse existing sand caption nav affordances; no new chrome or tab bar.
 - **Edge cases** Places screen already returns to `/dashboard` via ← Trips.
-
-### [0033 — Mobile Collab Chat / Voting / Comments](../../change_log/0033-mobile-collab-chat.md)
-
-- **Summary** Adds mobile trip collaboration: chat + presence, voting/suggestions, comment threads with unread badges, and a dedicated realtime subscription layer mirroring web Supabase APIs.
-- **Why** P1 web-parity after the trips shell — groups need the same live chat, suggestion voting, and activity comments on device.
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** Undocumented in the PR.

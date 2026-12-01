@@ -8,15 +8,26 @@ See also: [Google OAuth consent branding](./GOOGLE_OAUTH_CONSENT_BRANDING.md) (o
 
 ## Run locally
 
-Install Node.js 22 and npm. From the repository root:
+**Full guide (every component):** [docs/LOCAL_DEV.md](./docs/LOCAL_DEV.md) — frontend, mobile, hosted vs local Supabase, Auth redirects, Maps, YouTube, Gemini, day-route, calendar, `env:pull`, App Hosting notes.
+
+Install Node.js 22, npm, and the [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) (`gcloud`). From the repository root:
 
 ```sh
+gcloud auth login
+gcloud config set project travel-app-505913
+npm run env:pull
 npm run setup
+npm run dev                 # http://localhost:3000
+npm run mobile:dev          # Expo (second terminal)
 ```
 
-Setup creates `frontend/.env`. Set the Supabase project URL and its publishable key there, then run `npm run dev` and open `http://localhost:3000`. When using a local Supabase stack, apply the checked-in SQL migrations and use the URL and public key printed by its CLI. A frontend pointed at the hosted project uses the same accounts and trips as staging.
+`npm run env:pull` writes gitignored `frontend/.env.local` and `mobile/.env` from Secret Manager on `travel-app-505913` (needs Secret Accessor or broader). It never prints secret values. `npm run setup` installs frontend **and** mobile (`npm ci`).
 
-The optional Maps browser key enables the Google Maps JavaScript, Places and Directions APIs. Restrict the key to the intended website origins. Supabase Auth handles Google OAuth and email magic links. [Provider and callback setup](./supabase/README.md#social-sign-in).
+Allowlist `http://localhost:3000/login/verify` (and `wandersync://login/callback` for mobile) under Supabase Auth redirect URLs if missing. [Auth setup](./supabase/README.md#social-sign-in) · [Local guide](./docs/LOCAL_DEV.md).
+
+```sh
+npm run env:pull -- --seed-from-local   # create missing SM secrets from local values only
+```
 
 ## Develop and test
 

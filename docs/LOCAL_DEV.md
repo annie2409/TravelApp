@@ -1,0 +1,209 @@
+# Local development guide
+
+One staging environment backs WanderSync. Most developers point local web and
+mobile at the **hosted Supabase** project and pull API keys from **GCP Secret
+Manager** (`travel-app-505913`). This guide covers full local functionality for
+every surface.
+
+Never commit real secrets. Prefer `npm run env:pull`. Do not paste keys into
+chat, PRs, or docs.
+
+## Prerequisites
+
+| Tool | Why |
+|---|---|
+| **Node.js 22** + npm | Frontend + mobile |
+| **Google Cloud SDK** (`gcloud`) | `npm run env:pull` from Secret Manager |
+| GCP IAM on `travel-app-505913` | At least **Secret Manager Secret Accessor** (`roles/secretmanager.secretAccessor`); Owner/Editor also works |
+| **Expo Go** or a dev client | Mobile |
+| **Docker** + **Supabase CLI ~3.4.0** | Only if you run a **local** Supabase stack (SQL tests / isolated DB) |
+| Chrome | Optional Playwright UI tests |
+
+```sh
+gcloud auth login
+gcloud config set project travel-app-505913
+```
+
+## Fast path (recommended — hosted staging data)
+
+```sh
+git clone https://github.com/annie2409/TravelApp.git && cd TravelApp
+npm run env:pull
+npm run setup
+npm run dev                 # http://localhost:3000
+npm run mobile:dev          # Expo Metro (second terminal)
+```
+
+`env:pull` writes gitignored `frontend/.env.local` and `mobile/.env` from Secret
+Manager. It never prints secret values. `setup` runs `npm ci` in **frontend**
+and **mobile**.
+
+Seed a secret that exists on your machine but not yet in Secret Manager (does
+**not** overwrite existing secrets):
+
+```sh
+npm run env:pull -- --seed-from-local
+```
+
+### What `env:pull` writes (names only)
+
+**`frontend/.env.local`**
+
+| Variable | SM secret | Need for full features? |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | same | **Required** to boot |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | same | **Required** to boot |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | same | Maps JS / Places / Directions; empty → maps degrade |
+| `YOUTUBE_DATA_API_KEY` | same | YouTube Data API v3; without it extract uses oEmbed |
+| `GEMINI_API_KEY` | same | Gemini free-tier place notes / day-stop notes; heuristic fallback without it |
+| `GEMINI_MODEL` | *(optional, not in SM)* | Defaults to `gemini-3.5-flash-lite` |
+
+**`mobile/.env`**
+
+| Variable | Source | Need for full features? |
+|---|---|---|
+| `EXPO_PUBLIC_SUPABASE_URL` | SM `NEXT_PUBLIC_SUPABASE_URL` | **Required** to boot |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | SM `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | **Required** to boot |
+| `EXPO_PUBLIC_WEB_ORIGIN` | SM if present, else staging App Hosting URL | YouTube extract + My Maps URL import (calls web API routes) |
+
+Implementation: [`scripts/env-pull.mjs`](../scripts/env-pull.mjs).
+
+## Frontend (Next.js)
+
+```sh
+npm run dev
+# or: npm --prefix frontend run dev -- --port 3000
+```
+
+Open [http://localhost:3000](http://localhost:3000). Sign-in callback is
+`/login/verify` on the **same origin** (`window.location.origin`).
+
+Useful checks:
+
+```sh
+npm --prefix frontend run typecheck
+npm --prefix frontend run lint
+npm --prefix frontend test -- --runInBand
+npm run build
+npm --prefix frontend run test:ui   # Chrome required
+```
+
+## Mobile (Expo)
+
+```sh
+npm run mobile:dev
+# iOS Simulator example (avoid clashing with other Metro apps on 8081):
+# cd mobile && npx expo start --port 8082 --localhost --go
+```
+
+- Auth uses Supabase Auth → Google (no separate mobile Google SDK).
+- Deep link callback: `wandersync://login/callback` (must be allowlisted — see Auth below).
+- YouTube / My Maps URL import posts to `${EXPO_PUBLIC_WEB_ORIGIN}/api/...`.
+  For imports against **your** local Next server, set
+  `EXPO_PUBLIC_WEB_ORIGIN=http://localhost:3000` in `mobile/.env` (and keep
+  web running). Default after `env:pull` is the staging hosted origin.
+
+Store / EAS builds are separate: [`mobile/store/README.md`](../mobile/store/README.md).
+
+## Auth / OAuth redirects
+
+Provider credentials live only in the **Supabase Auth** dashboard (never in
+repo env files). Staging GCP project for the Google Web client:
+`travel-app-505913`.
+
+**Google Cloud — Authorized redirect URI** (Supabase hosted callback):
+
+```text
+https://sbechhqaapdxqutrjtqt.supabase.co/auth/v1/callback
+```
+
+**Supabase → Authentication → URL Configuration → Redirect URLs** must include:
+
+```text
+https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login/verify
+http://localhost:3000/login/verify
+wandersync://login/callback
+```
+
+Add any other local origins you use (e.g. `http://127.0.0.1:3000/login/verify`).
+Flow: app `signInWithOAuth({ provider: 'google' })` → Google → Supabase
+`/auth/v1/callback` → allowlisted app URL. Details:
+[`supabase/README.md`](../supabase/README.md#social-sign-in). Consent screen
+branding: [`GOOGLE_OAUTH_CONSENT_BRANDING.md`](../GOOGLE_OAUTH_CONSENT_BRANDING.md).
+
+## Feature matrix (what each key unlocks)
+
+| Feature | Where | Needs | Without it |
+|---|---|---|---|
+| Auth, trips, chat, voting, places CRUD | Web + mobile | Supabase URL + publishable key | App will not authenticate / load data |
+| Google Maps map / Places / Directions | Web (browser key) | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Map UI / directions degrade |
+| Google Maps Takeout / KML / CSV import | Web (+ mobile uploads) | Auth + Supabase; no Maps key for file parse | File import still works |
+| My Maps public `mid=` URL import | Web route; mobile via `EXPO_PUBLIC_WEB_ORIGIN` | Auth + reachable web origin | URL import fails |
+| YouTube → place candidates | `POST /api/youtube/extract` | Optional `YOUTUBE_DATA_API_KEY`; optional `GEMINI_API_KEY` | oEmbed + heuristics |
+| Day-route planner | Web + mobile client solver | Coords on stops; Maps helps travel times | Algorithmic plan with estimates / warnings |
+| Day-stop AI notes | `POST /api/ai/day-stop-notes` | `GEMINI_API_KEY` | Soft-fail; empty notes |
+| Calendar + ICS export | Web FullCalendar + mobile day strip | Auth + itinerary data only | — (no extra env) |
+
+If `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is missing from Secret Manager, create a
+**browser-restricted** key (Maps JavaScript, Places, Directions), put it in
+`frontend/.env.local`, then `npm run env:pull -- --seed-from-local`. Restrict
+HTTP referrers to `http://localhost:3000/*` and the staging origin.
+
+## Supabase: hosted vs local CLI
+
+### Hosted (default)
+
+`env:pull` points both apps at the shared staging project. Same accounts and
+trips as [staging web](https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login).
+Do **not** run destructive SQL or test fixtures against hosted data.
+
+### Local CLI (isolated DB / SQL suites)
+
+Matches CI (Supabase CLI **3.4.0**, Docker required):
+
+```sh
+# Install CLI ~3.4.0, then from repo root:
+supabase start -x studio,postgres-meta,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,mailpit
+# CLI prints local API URL + anon/publishable key — put those into
+# frontend/.env.local and mobile/.env (do not commit).
+psql --dbname=postgresql://postgres:postgres@127.0.0.1:54322/postgres \
+  -X -v ON_ERROR_STOP=1 -f supabase/tests/<suite>.sql
+```
+
+`supabase/config.toml` sets local DB port **54322**. Seed is disabled. Local
+Auth will **not** share staging Google OAuth users unless you reconfigure
+providers and redirect URLs for that stack. Prefer hosted Supabase for
+day-to-day UI work; use local for migration/RLS verification.
+
+## Optional: Firebase App Hosting notes
+
+Staging frontend: backend `wandersync-staging`, project `travel-app-505913`,
+region `asia-southeast1`. Bindings in [`frontend/apphosting.yaml`](../frontend/apphosting.yaml):
+
+- Build: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- Runtime: `YOUTUBE_DATA_API_KEY`, `GEMINI_API_KEY`
+
+Local `env:pull` reuses those Secret Manager names. Maps browser key is **not**
+an App Hosting runtime secret (client-side). Releases and smoke tests:
+[`CI_CD.md`](../CI_CD.md).
+
+## Verify you have “full” local functionality
+
+1. Web login (Google or magic link) → dashboard → open a trip.
+2. Places library: add a place; optional Takeout/KML import.
+3. Map tab: pins render when Maps key is set.
+4. YouTube import: paste a public video URL; candidates appear (Gemini notes if key present).
+5. Plan day route on a day with coordinated stops; optional AI notes after apply.
+6. Calendar view + ICS export / share.
+7. Mobile: same account via Expo; trip workspace, calendar strip, imports via `EXPO_PUBLIC_WEB_ORIGIN`.
+
+## Related docs
+
+| Doc | Topic |
+|---|---|
+| [README.md](../README.md) | Short clone → run |
+| [supabase/README.md](../supabase/README.md) | Auth + schema |
+| [CI_CD.md](../CI_CD.md) | Staging release / App Hosting secrets |
+| [Architecture.md](../Architecture.md) | Runtime layers |
+| [mobile/store/README.md](../mobile/store/README.md) | EAS / store |
+| [GOOGLE_OAUTH_CONSENT_BRANDING.md](../GOOGLE_OAUTH_CONSENT_BRANDING.md) | Consent screen naming |
