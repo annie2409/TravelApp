@@ -25,6 +25,13 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** Local TF state by default. Secret *resources* only — versions out of band. Supabase provider off unless `enable_supabase` + token. App Hosting backend still Firebase/CI, not TF.
 - **Edge cases** Re-apply without import would try to recreate existing secrets/IAM — always import first. Empty Supabase token uses a non-API placeholder so GCP-only plan works. `prevent_destroy` blocks accidental secret deletes.
 
+### [0057 — Docs: complete tech stack](../../change_log/0057-docs-tech-stack.md)
+
+- **Summary** Adds `docs/TECH_STACK.md`: high-level system overview with Mermaid diagrams, then subsections for clients, backend boundary, Supabase data, AI/media, Terraform/CI/CD, and testing. Links from Architecture, README, LOCAL_DEV, and INFRA. Documents on…
+- **Why** New engineers need one accurate stack map; Architecture.md alone mixes behavior with inventory and lacked diagrams.
+- **Architecture decisions** Dedicated TECH_STACK.md instead of bloating Architecture.md; Architecture keeps behavioral design and points to the inventory.
+- **Edge cases** Terraform CI is plan-on-PR / apply-on-main (not fmt-only). Playwright includes mobile-layout viewport tests for the web app.
+
 ### [0053 — gcloud Secret Manager env:pull for local dev](../../change_log/0053-gcloud-secret-manager-env-pull.md)
 
 - **Summary** Adds `npm run env:pull` from GCP Secret Manager (`travel-app-505913`), extends `setup` for frontend + mobile installs, and ships `docs/LOCAL_DEV.md` for full local functionality (web, mobile, Auth, Maps, YouTube, Gemini, day-route, calendar, Supab…
@@ -134,12 +141,5 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Adds a minimal &#96;/profile&#96; screen showing the signed-in user's name, email, and avatar (or initials) from the existing auth store session. Moves sign-out off the dashboard nav into profile, with a confirm dialog that calls &#96;clearAuth&#9…
 - **Why** Undocumented in the PR.
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** Undocumented in the PR.
-
-### [0037 — Mobile Notifications Bell / Inbox](../../change_log/0037-mobile-notifications-inbox.md)
-
-- **Summary** Adds mobile notifications bell + inbox parity with web `supabaseNotificationsApi` / `NotificationBell`, including unread badge, mark-read, and deep-links into trip tabs.
-- **Why** P1 leftover after trips / places / maps / collab — travelers need the same activity inbox on device as on the web dashboard and trip header.
 - **Architecture decisions** Undocumented in the PR.
 - **Edge cases** Undocumented in the PR.

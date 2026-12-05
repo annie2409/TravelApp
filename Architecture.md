@@ -1,8 +1,10 @@
 # WanderSync architecture
 
+**Tech stack (inventory + diagrams):** [docs/TECH_STACK.md](./docs/TECH_STACK.md) — clients, Supabase, AI/Maps, Terraform/CI, and testing. This document focuses on runtime behavior and design.
+
 ## 1. Runtime and deployment
 
-WanderSync has one staging environment. Firebase App Hosting runs the Next.js frontend in `asia-southeast1`. The browser uses Supabase Auth, PostgreSQL via PostgREST and RPCs, and private Supabase Realtime channels. Google Maps supplies places, directions and maps. GCP project `travel-app-505913` APIs, Secret Manager secret shells, and App Hosting secret IAM are adopted via Terraform under [`infra/`](./infra/) (GCS remote state; PR plan / main apply via Actions WIF; values stay out of git). Schema remains SQL migrations. [Staging](https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login) · [Release workflow](./CI_CD.md) · [Infra guide](./docs/INFRA.md).
+WanderSync has one staging environment. Firebase App Hosting runs the Next.js frontend in `asia-southeast1`. The browser uses Supabase Auth, PostgreSQL via PostgREST and RPCs, and private Supabase Realtime channels. Google Maps supplies places, directions and maps. GCP project `travel-app-505913` APIs, Secret Manager secret shells, and App Hosting secret IAM are adopted via Terraform under [`infra/`](./infra/) (GCS remote state; PR plan / main apply via Actions WIF; values stay out of git). Schema remains SQL migrations. [Staging](https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login) · [Release workflow](./CI_CD.md) · [Infra guide](./docs/INFRA.md) · [Tech stack](./docs/TECH_STACK.md).
 
 ## 2. Backend and authorization
 

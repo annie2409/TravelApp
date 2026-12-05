@@ -202,6 +202,7 @@ an App Hosting runtime secret (client-side). Releases and smoke tests:
 | Doc | Topic |
 |---|---|
 | [README.md](../README.md) | Short clone → run |
+| [TECH_STACK.md](./TECH_STACK.md) | Full stack inventory + diagrams |
 | [supabase/README.md](../supabase/README.md) | Auth + schema |
 | [CI_CD.md](../CI_CD.md) | Staging release / App Hosting secrets |
 | [INFRA.md](./INFRA.md) | Terraform init/import/plan/apply (GCP + optional Supabase) |
