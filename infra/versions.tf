@@ -12,11 +12,10 @@ terraform {
     }
   }
 
-  # Default: local state (gitignored). To use GCS after creating a bucket:
-  #   1. Uncomment the backend block and set bucket/prefix.
-  #   2. terraform init -migrate-state
-  # backend "gcs" {
-  #   bucket = "travel-app-505913-terraform-state"
-  #   prefix = "infra"
-  # }
+  # Shared remote state for local operators and GitHub Actions apply.
+  # Bucket is created out-of-band (gcloud); do not destroy it from this stack.
+  backend "gcs" {
+    bucket = "travel-app-505913-terraform-state"
+    prefix = "infra"
+  }
 }

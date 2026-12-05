@@ -17,6 +17,7 @@ This guide covers the Terraform scaffold under [`infra/`](../infra/).
 | Firebase App Hosting backend | No | Created in Firebase console / CI deploy |
 | Supabase schema / RLS | No | SQL migrations |
 | Supabase Auth URLs | Optional | `enable_supabase=true` + PAT |
+| Terraform remote state bucket | Out of band | `gs://travel-app-505913-terraform-state` (gcloud) |
 
 Secret names (shells):
 
@@ -32,7 +33,8 @@ gcloud config set project travel-app-505913
 gcloud auth application-default login
 ```
 
-IAM needed: enable services, manage Secret Manager, set secret IAM bindings.
+IAM needed: enable services, manage Secret Manager, set secret IAM bindings,
+and read/write objects in the Terraform state bucket.
 
 ## Init / import / plan / apply
 
@@ -58,18 +60,69 @@ printf '%s' "$VALUE" | gcloud secrets versions add SECRET_NAME --project=travel-
 
 Local env files: [`LOCAL_DEV.md`](./LOCAL_DEV.md) · `npm run env:pull`.
 
-## Backend state
+## Backend state (GCS)
 
-**Default: local** — `infra/terraform.tfstate` is gitignored. Fine for a single
-operator laptop.
+Remote state is **required** for CI apply and multi-operator use:
 
-**Optional GCS** (shared team state):
+| Setting | Value |
+|---|---|
+| Bucket | `travel-app-505913-terraform-state` |
+| Prefix | `infra` |
+| Location | `asia-southeast1` |
+| Versioning | on |
+| Config | [`infra/versions.tf`](../infra/versions.tf) `backend "gcs"` |
 
-1. Create a private bucket (example name only): `travel-app-505913-terraform-state`
-2. Uncomment `backend "gcs"` in [`infra/versions.tf`](../infra/versions.tf)
-3. `terraform init -migrate-state`
+If the bucket is missing (bootstrap only):
+
+```sh
+gcloud storage buckets create gs://travel-app-505913-terraform-state \
+  --project=travel-app-505913 \
+  --location=asia-southeast1 \
+  --uniform-bucket-level-access \
+  --public-access-prevention
+gcloud storage buckets update gs://travel-app-505913-terraform-state --versioning
+```
+
+Then `cd infra && terraform init` (use `-migrate-state` only when moving an
+existing local `terraform.tfstate`). Prefer **import-first**; never destroy
+staging to “fix” state.
 
 Do not commit state files or `*.tfvars` that contain tokens.
+
+## CI/CD (GitHub Actions)
+
+Workflow: [`.github/workflows/terraform.yml`](../.github/workflows/terraform.yml)
+
+| Event | Paths | Actions |
+|---|---|---|
+| PR → `main` | `infra/**`, workflow file | `fmt -check`, `init`, `validate`, `plan` (no apply) |
+| Push → `main` | same | `fmt -check`, `init`, `validate`, `plan`, `apply -auto-approve` |
+
+Auth matches App Hosting deploy style: **Workload Identity Federation**
+(`google-github-actions/auth`) with `id-token: write`. Staging deploy still
+uses the `staging` WIF provider + deploy SA; Terraform uses a dedicated
+provider + SA on the same pool.
+
+| GitHub Actions variable | Purpose |
+|---|---|
+| `GCP_TERRAFORM_WORKLOAD_IDENTITY_PROVIDER` | WIF provider resource for `terraform.yml` (pool `travelapp-github`, provider `terraform`) |
+| `GCP_TERRAFORM_SERVICE_ACCOUNT` | Keyless SA `travelapp-terraform@travel-app-505913.iam.gserviceaccount.com` |
+
+Related (frontend deploy, unchanged): `GCP_WORKLOAD_IDENTITY_PROVIDER`,
+`GCP_DEPLOY_SERVICE_ACCOUNT` — see [`CI_CD.md`](./CI_CD.md).
+
+GCP side already provisioned for this repo:
+
+- Pool: `projects/222399970616/locations/global/workloadIdentityPools/travelapp-github`
+- Provider `terraform`: OIDC; allows `terraform.yml` on `pull_request` and on
+  `push` to `refs/heads/main` for repository id `1227306478`
+- SA roles: `roles/viewer`, `roles/serviceusage.serviceUsageAdmin`,
+  `roles/secretmanager.admin`, plus `roles/storage.objectAdmin` on the state
+  bucket; WIF user binding on `attribute.repository_id/1227306478`
+
+No extra GitHub **secrets** are required for GCP Terraform auth (vars only).
+Optional: `TF_VAR_supabase_access_token` as a secret only if CI should manage
+Supabase Auth URLs (`enable_supabase=true`).
 
 ## Supabase provider (optional)
 
@@ -89,9 +142,11 @@ secrets and database passwords stay out of Terraform.
 - API resources use `disable_on_destroy = false`
 - Prefer import → plan → apply; never destroy the staging project or App Hosting backend from this stack
 - CI continues to deploy the frontend via GitHub Actions + Firebase CLI ([`CI_CD.md`](../CI_CD.md)); Terraform does not replace that pipeline
+- Auto-apply on `main` still requires a reviewed PR plan; do not force-push infra changes
 
 ## Related
 
 - [`infra/README.md`](../infra/README.md) — short commands
 - [`LOCAL_DEV.md`](./LOCAL_DEV.md) — secrets for local web/mobile
 - [`Architecture.md`](../Architecture.md) — runtime topology
+- [`CI_CD.md`](./CI_CD.md) — staging web release pipeline

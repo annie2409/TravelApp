@@ -52,7 +52,16 @@ printf '%s' "$VALUE" | gcloud secrets versions add SECRET_NAME --data-file=-
 
 ## State
 
-Default is **local** state (`terraform.tfstate`, gitignored). For shared GCS state, create a bucket, uncomment `backend "gcs"` in `versions.tf`, then `terraform init -migrate-state`. See [`../docs/INFRA.md`](../docs/INFRA.md).
+Remote state uses GCS (`travel-app-505913-terraform-state` / prefix `infra`),
+configured in `versions.tf`. Local `terraform.tfstate` is gitignored leftover
+only. GitHub Actions plans/applies against the same backend. See
+[`../docs/INFRA.md`](../docs/INFRA.md).
+
+## CI
+
+PRs touching `infra/**` run `fmt -check`, `init`, `validate`, and `plan`.
+Merges to `main` auto-apply. Auth is WIF (same pattern as App Hosting deploy).
+Details and required GitHub variables: [`../docs/INFRA.md`](../docs/INFRA.md).
 
 ## Supabase (optional)
 

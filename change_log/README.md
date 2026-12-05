@@ -62,6 +62,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0052](./0052-wire-gemini-api-key-into-app-hosting-runtime.md) | 2026-11-30 | Wire GEMINI_API_KEY into App Hosting runtime | change |
 | [0053](./0053-gcloud-secret-manager-env-pull.md) | 2026-11-30 | gcloud Secret Manager env:pull for local dev | infra |
 | [0054](./0054-terraform-infra-scaffold.md) | 2026-12-05 | Terraform infra scaffold (GCP + optional Supabase) | infra |
+| [0055](./0055-terraform-ci-cd-gcs-state.md) | 2026-12-05 | Terraform CI/CD + GCS remote state | infra |
 
 ---
 
