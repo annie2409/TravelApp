@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0057 — Docs: complete tech stack](../../change_log/0057-docs-tech-stack.md)
+
+- **Summary** Adds `docs/TECH_STACK.md`: high-level system overview with Mermaid diagrams, then subsections for clients, backend boundary, Supabase data, AI/media, Terraform/CI/CD, and testing. Links from Architecture, README, LOCAL_DEV, and INFRA. Documents on…
+- **Why** New engineers need one accurate stack map; Architecture.md alone mixes behavior with inventory and lacked diagrams.
+- **Architecture decisions** Dedicated TECH_STACK.md instead of bloating Architecture.md; Architecture keeps behavioral design and points to the inventory.
+- **Edge cases** Terraform CI is plan-on-PR / apply-on-main (not fmt-only). Playwright includes mobile-layout viewport tests for the web app.
+
 ### [0056 — Web mobile browser layout](../../change_log/0056-web-mobile-browser-layout.md)
 
 - **Summary** Make the Next.js web app usable in a phone browser (~390px). Trip itinerary filters and day-route controls no longer clip off-screen; primary tap targets and modals work better on narrow viewports. Playwright asserts no horizontal overflow on key…
@@ -24,13 +31,6 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Staging secrets and IAM already exist in console; operators need import-first IaC without recreating or destroying live App Hosting.
 - **Architecture decisions** Local TF state by default. Secret *resources* only — versions out of band. Supabase provider off unless `enable_supabase` + token. App Hosting backend still Firebase/CI, not TF.
 - **Edge cases** Re-apply without import would try to recreate existing secrets/IAM — always import first. Empty Supabase token uses a non-API placeholder so GCP-only plan works. `prevent_destroy` blocks accidental secret deletes.
-
-### [0057 — Docs: complete tech stack](../../change_log/0057-docs-tech-stack.md)
-
-- **Summary** Adds `docs/TECH_STACK.md`: high-level system overview with Mermaid diagrams, then subsections for clients, backend boundary, Supabase data, AI/media, Terraform/CI/CD, and testing. Links from Architecture, README, LOCAL_DEV, and INFRA. Documents on…
-- **Why** New engineers need one accurate stack map; Architecture.md alone mixes behavior with inventory and lacked diagrams.
-- **Architecture decisions** Dedicated TECH_STACK.md instead of bloating Architecture.md; Architecture keeps behavioral design and points to the inventory.
-- **Edge cases** Terraform CI is plan-on-PR / apply-on-main (not fmt-only). Playwright includes mobile-layout viewport tests for the web app.
 
 ### [0053 — gcloud Secret Manager env:pull for local dev](../../change_log/0053-gcloud-secret-manager-env-pull.md)
 

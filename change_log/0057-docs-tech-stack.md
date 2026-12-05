@@ -36,3 +36,11 @@ includes mobile-layout viewport tests for the web app.
 
 ## Sources
 [`docs/TECH_STACK.md`](../docs/TECH_STACK.md) · [`Architecture.md`](../Architecture.md)
+
+## Sources
+
+[.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/06e3ab92d4ae94d394d67997db64f4db8cc88176/.agents/read/recent-changes.md) · [Architecture.md](https://github.com/annie2409/TravelApp/blob/06e3ab92d4ae94d394d67997db64f4db8cc88176/Architecture.md) · [README.md](https://github.com/annie2409/TravelApp/blob/06e3ab92d4ae94d394d67997db64f4db8cc88176/README.md)
+
+<!-- merged-pr:43 -->
+- **Merged at** 2026-12-05T21:50:03.000Z
+- **Source** [PR #43](https://github.com/annie2409/TravelApp/pull/43) · [merge commit](https://github.com/annie2409/TravelApp/commit/06e3ab92d4ae94d394d67997db64f4db8cc88176)
