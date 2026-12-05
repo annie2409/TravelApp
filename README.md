@@ -10,6 +10,8 @@ See also: [Google OAuth consent branding](./GOOGLE_OAUTH_CONSENT_BRANDING.md) (o
 
 **Full guide (every component):** [docs/LOCAL_DEV.md](./docs/LOCAL_DEV.md) — frontend, mobile, hosted vs local Supabase, Auth redirects, Maps, YouTube, Gemini, day-route, calendar, `env:pull`, App Hosting notes.
 
+**GCP / Terraform:** [docs/INFRA.md](./docs/INFRA.md) · [`infra/`](./infra/) — adopt Secret Manager shells + App Hosting IAM (import first; no secret values in git).
+
 Install Node.js 22, npm, and the [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) (`gcloud`). From the repository root:
 
 ```sh

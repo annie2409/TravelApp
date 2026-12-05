@@ -204,6 +204,7 @@ an App Hosting runtime secret (client-side). Releases and smoke tests:
 | [README.md](../README.md) | Short clone → run |
 | [supabase/README.md](../supabase/README.md) | Auth + schema |
 | [CI_CD.md](../CI_CD.md) | Staging release / App Hosting secrets |
+| [INFRA.md](./INFRA.md) | Terraform init/import/plan/apply (GCP + optional Supabase) |
 | [Architecture.md](../Architecture.md) | Runtime layers |
 | [mobile/store/README.md](../mobile/store/README.md) | EAS / store |
 | [GOOGLE_OAUTH_CONSENT_BRANDING.md](../GOOGLE_OAUTH_CONSENT_BRANDING.md) | Consent screen naming |
