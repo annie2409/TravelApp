@@ -147,6 +147,7 @@ secrets and database passwords stay out of Terraform.
 ## Related
 
 - [`infra/README.md`](../infra/README.md) — short commands
+- [`TECH_STACK.md`](./TECH_STACK.md) — stack inventory (GCP, Terraform CI, clients)
 - [`LOCAL_DEV.md`](./LOCAL_DEV.md) — secrets for local web/mobile
 - [`Architecture.md`](../Architecture.md) — runtime topology
-- [`CI_CD.md`](./CI_CD.md) — staging web release pipeline
+- [`CI_CD.md`](../CI_CD.md) — staging web release pipeline
