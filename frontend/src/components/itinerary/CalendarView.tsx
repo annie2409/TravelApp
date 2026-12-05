@@ -239,11 +239,26 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
         }
         .fc-theme .fc-header-toolbar {
           margin-bottom: 1rem !important;
+          flex-wrap: wrap !important;
+          gap: 0.5rem !important;
+        }
+        .fc-theme .fc-toolbar-chunk {
+          display: flex !important;
+          flex-wrap: wrap !important;
+          gap: 0.25rem !important;
         }
         .fc-theme .fc-toolbar-title {
           font-size: 1.1rem !important;
           font-weight: 700 !important;
           color: #2c3a37 !important;
+        }
+        @media (max-width: 640px) {
+          .fc-theme .fc-toolbar-title {
+            font-size: 0.95rem !important;
+          }
+          .fc-theme .fc-header-toolbar {
+            margin-bottom: 0.75rem !important;
+          }
         }
         .fc-theme .fc-button-primary {
           background-color: #f0eee8 !important;

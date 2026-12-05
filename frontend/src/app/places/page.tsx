@@ -120,7 +120,7 @@ export default function PlacesPage() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.push('/dashboard')}
-              className="flex items-center gap-2 text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
+              className="min-w-10 min-h-10 w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-ink-800 transition-colors"
               aria-label="Back to dashboard"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -141,7 +141,7 @@ export default function PlacesPage() {
 
       <main className="max-w-6xl mx-auto px-4 py-10">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <div className="flex flex-col gap-4 mb-8">
           <div>
             <h1 className="font-display text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
               My Saved Places
@@ -150,53 +150,55 @@ export default function PlacesPage() {
               {places.length} {places.length === 1 ? 'place' : 'places'} saved
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <select
-              value={activeListId}
-              onChange={(e) => void handleListChange(e.target.value)}
-              className="px-3 py-2 bg-[var(--bg-card)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)]"
-              aria-label="Filter by list"
-            >
-              <option value="all">All places</option>
-              {lists.map((list) => (
-                <option key={list.id} value={list.id}>
-                  {list.name}
-                </option>
-              ))}
-            </select>
-            {/* Search */}
-            <div className="relative">
-              <svg
-                width="14" height="14"
-                viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
+              <select
+                value={activeListId}
+                onChange={(e) => void handleListChange(e.target.value)}
+                className="px-3 py-2.5 min-h-11 bg-[var(--bg-card)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)] w-full sm:w-auto"
+                aria-label="Filter by list"
               >
-                <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-              </svg>
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search places…"
-                className="pl-9 pr-4 py-2 bg-[var(--bg-card)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500 w-48 sm:w-64"
-              />
+                <option value="all">All places</option>
+                {lists.map((list) => (
+                  <option key={list.id} value={list.id}>
+                    {list.name}
+                  </option>
+                ))}
+              </select>
+              <div className="relative w-full sm:w-auto sm:flex-1 sm:max-w-xs">
+                <svg
+                  width="14" height="14"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+                >
+                  <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+                </svg>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search places…"
+                  className="pl-9 pr-4 py-2.5 min-h-11 bg-[var(--bg-card)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500 w-full"
+                />
+              </div>
             </div>
-            <button
-              onClick={() => setShowMapsImport(true)}
-              className="btn-ghost whitespace-nowrap border border-[var(--border)]"
-            >
-              Import Maps
-            </button>
-            <button onClick={() => setShowYoutube(true)} className="btn-primary whitespace-nowrap !bg-ink-800">
-              YouTube
-            </button>
-            {/* Add button */}
-            <button onClick={() => setShowAdd(true)} className="btn-primary whitespace-nowrap">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <path d="M12 5v14M5 12h14"/>
-              </svg>
-              Add place
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setShowMapsImport(true)}
+                className="btn-ghost whitespace-nowrap border border-[var(--border)] min-h-11"
+              >
+                Import Maps
+              </button>
+              <button onClick={() => setShowYoutube(true)} className="btn-primary whitespace-nowrap !bg-ink-800 min-h-11">
+                YouTube
+              </button>
+              <button onClick={() => setShowAdd(true)} className="btn-primary whitespace-nowrap min-h-11">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <path d="M12 5v14M5 12h14"/>
+                </svg>
+                Add place
+              </button>
+            </div>
           </div>
         </div>
 

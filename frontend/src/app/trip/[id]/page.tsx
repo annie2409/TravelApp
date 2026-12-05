@@ -174,13 +174,14 @@ function TripPageContent() {
 
       {/* Tab bar */}
       <div className="border-b border-[var(--border)] bg-[var(--bg-secondary)] sticky top-14 z-30">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex gap-1">
+        <div className="max-w-7xl mx-auto px-2 sm:px-4">
+          <div className="flex gap-0.5 sm:gap-1">
             {tabs.map(tab => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative flex items-center gap-2 px-4 py-3 text-sm font-medium transition-all duration-200 border-b-2 ${
+                aria-label={tab.label}
+                className={`relative flex flex-1 sm:flex-none items-center justify-center gap-2 min-h-11 px-3 sm:px-4 py-3 text-sm font-medium transition-all duration-200 border-b-2 ${
                   activeTab === tab.id
                     ? 'border-sand-400 text-sand-300'
                     : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
@@ -219,7 +220,7 @@ function TripPageContent() {
 
       {/* Development Diagnostics Panel */}
       {process.env.NODE_ENV === 'development' && (
-        <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-xl border border-gray-700 bg-gray-900/95 p-3 text-[10px] text-gray-300 shadow-2xl backdrop-blur-md">
+        <div className="fixed bottom-4 right-4 z-50 max-w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-gray-700 bg-gray-900/95 p-3 text-[10px] text-gray-300 shadow-2xl backdrop-blur-md hidden sm:block">
           <div className="flex items-center justify-between border-b border-gray-800 pb-1.5 mb-1.5 font-bold text-gray-100">
             <span>⚙️ DEV DIAGNOSTICS</span>
             <button 

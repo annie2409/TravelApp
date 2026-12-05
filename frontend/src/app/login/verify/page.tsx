@@ -60,7 +60,7 @@ function VerifySignInContent() {
           </div>
           <button
             onClick={() => router.push('/login')}
-            className="btn-primary w-full justify-center text-xs py-2"
+            className="btn-primary w-full justify-center min-h-11"
           >
             Go Back to Sign In
           </button>

@@ -110,14 +110,6 @@ export default function MapComponent({ items, tripStartDate }: Props) {
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location || '')}`;
   };
 
-  if (!isLoaded) {
-    return (
-      <div className="w-full h-[520px] bg-[var(--bg-card)] rounded-2xl flex items-center justify-center border border-[var(--border)]">
-        <div className="w-8 h-8 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-4">
       {/* Controls */}
@@ -129,47 +121,53 @@ export default function MapComponent({ items, tripStartDate }: Props) {
       </div>
 
       {/* Map Container */}
-      <div className="relative rounded-2xl overflow-hidden border border-[var(--border)] h-[520px] bg-white">
-        <GoogleMap
-          mapContainerStyle={mapContainerStyle}
-          center={defaultCenter}
-          zoom={12}
-          onLoad={handleMapLoad}
-          options={{
-            disableDefaultUI: false,
-            zoomControl: true,
-            streetViewControl: false,
-            mapTypeControl: false,
-            fullscreenControl: false,
-          }}
-        >
-          {locatedItems.map(item => (
-            <Marker
-              key={item.id}
-              position={{ lat: item.lat!, lng: item.lng! }}
-              onClick={() => setSelectedMarker(item)}
-              icon={getMarkerIcon(item.category)}
-              title={item.title}
-            />
-          ))}
-
-          {selectedMarker && (
-            <InfoWindow
-              position={{ lat: selectedMarker.lat!, lng: selectedMarker.lng! }}
-              onCloseClick={() => setSelectedMarker(null)}
-            >
-              <InfoWindowContent
-                selectedMarker={selectedMarker}
-                tripStartDateObj={tripStartDateObj}
-                onViewInfo={setSelectedPlaceInfo}
+      <div className="relative rounded-2xl overflow-hidden border border-[var(--border)] h-[min(520px,65vh)] bg-white">
+        {!isLoaded ? (
+          <div className="w-full h-full bg-[var(--bg-card)] flex items-center justify-center">
+            <div className="w-8 h-8 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : (
+          <GoogleMap
+            mapContainerStyle={mapContainerStyle}
+            center={defaultCenter}
+            zoom={12}
+            onLoad={handleMapLoad}
+            options={{
+              disableDefaultUI: false,
+              zoomControl: true,
+              streetViewControl: false,
+              mapTypeControl: false,
+              fullscreenControl: false,
+            }}
+          >
+            {locatedItems.map(item => (
+              <Marker
+                key={item.id}
+                position={{ lat: item.lat!, lng: item.lng! }}
+                onClick={() => setSelectedMarker(item)}
+                icon={getMarkerIcon(item.category)}
+                title={item.title}
               />
-            </InfoWindow>
-          )}
-        </GoogleMap>
+            ))}
 
-        {locatedItems.length === 0 && (
-          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-white/95 backdrop-blur-sm border border-[var(--border)] px-4 py-2.5 rounded-xl shadow-lg pointer-events-none z-10 flex items-center gap-2">
-            <span className="text-sm">📍</span>
+            {selectedMarker && (
+              <InfoWindow
+                position={{ lat: selectedMarker.lat!, lng: selectedMarker.lng! }}
+                onCloseClick={() => setSelectedMarker(null)}
+              >
+                <InfoWindowContent
+                  selectedMarker={selectedMarker}
+                  tripStartDateObj={tripStartDateObj}
+                  onViewInfo={setSelectedPlaceInfo}
+                />
+              </InfoWindow>
+            )}
+          </GoogleMap>
+        )}
+
+        {isLoaded && locatedItems.length === 0 && (
+          <div className="absolute bottom-4 left-3 right-3 sm:left-1/2 sm:right-auto sm:transform sm:-translate-x-1/2 bg-white/95 backdrop-blur-sm border border-[var(--border)] px-4 py-2.5 rounded-xl shadow-lg pointer-events-none z-10 flex items-center gap-2 max-w-full sm:max-w-md">
+            <span className="text-sm shrink-0">📍</span>
             <p className="text-[11px] text-[#2c3a37] font-bold tracking-tight">No activity locations mapped yet. Add locations to see them here.</p>
           </div>
         )}
