@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0056 — Web mobile browser layout](../../change_log/0056-web-mobile-browser-layout.md)
+
+- **Summary** Make the Next.js web app usable in a phone browser (~390px). Trip itinerary filters and day-route controls no longer clip off-screen; primary tap targets and modals work better on narrow viewports. Playwright asserts no horizontal overflow on key…
+- **Why** Auditing the web app at iPhone width showed filter chips and “Plan day route” controls extending past the viewport (clipped by `overflow-x: hidden`), plus undersized back/invite controls and modals that were awkward on short screens.
+- **Architecture decisions** Undocumented in the PR.
+- **Edge cases** See changed files frontend/e2e/helpers/mobileAuth.ts · frontend/e2e/mobile-layout.browser.ts.
+
 ### [0055 — Terraform CI/CD + GCS remote state](../../change_log/0055-terraform-ci-cd-gcs-state.md)
 
 - **Summary** Adds GitHub Actions Terraform workflow for `infra/**`: PR runs `fmt -check`, `init`, `validate`, `plan`; merge to `main` runs `apply -auto-approve`. Enables GCS remote state and documents WIF auth.
@@ -17,11 +24,6 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Staging secrets and IAM already exist in console; operators need import-first IaC without recreating or destroying live App Hosting.
 - **Architecture decisions** Local TF state by default. Secret *resources* only — versions out of band. Supabase provider off unless `enable_supabase` + token. App Hosting backend still Firebase/CI, not TF.
 - **Edge cases** Re-apply without import would try to recreate existing secrets/IAM — always import first. Empty Supabase token uses a non-API placeholder so GCP-only plan works. `prevent_destroy` blocks accidental secret deletes.
-
-### [0056 — Web mobile browser layout](../../change_log/0056-web-mobile-browser-layout.md)
-
-- **Summary** Make the Next.js web app usable in a phone browser (~390px). Trip itinerary filters and day-route controls no longer clip off-screen; primary tap targets and modals work better on narrow viewports. Playwright asserts no horizontal overflow on key…
-- **Why** Auditing the web app at iPhone width showed filter chips and “Plan day route” controls extending past the viewport (clipped by `overflow-x: hidden`), plus undersized back/invite controls and modals that were awkward on short screens.
 
 ### [0053 — gcloud Secret Manager env:pull for local dev](../../change_log/0053-gcloud-secret-manager-env-pull.md)
 

@@ -29,3 +29,19 @@ None.
 
 ## Follow-ups
 Optional: harden FullCalendar phone layout further; visual baselines if needed.
+
+## Architecture decisions
+
+Undocumented in the PR.
+
+## Edge cases
+
+See changed files [frontend/e2e/helpers/mobileAuth.ts](https://github.com/annie2409/TravelApp/blob/bf1a7bc1a046c8cb56d097458c0abcfe1747c500/frontend/e2e/helpers/mobileAuth.ts) · [frontend/e2e/mobile-layout.browser.ts](https://github.com/annie2409/TravelApp/blob/bf1a7bc1a046c8cb56d097458c0abcfe1747c500/frontend/e2e/mobile-layout.browser.ts).
+
+## Sources
+
+[.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/bf1a7bc1a046c8cb56d097458c0abcfe1747c500/.agents/read/recent-changes.md) · [.github/workflows/deploy.yml](https://github.com/annie2409/TravelApp/blob/bf1a7bc1a046c8cb56d097458c0abcfe1747c500/.github/workflows/deploy.yml) · [frontend/e2e/helpers/mobileAuth.ts](https://github.com/annie2409/TravelApp/blob/bf1a7bc1a046c8cb56d097458c0abcfe1747c500/frontend/e2e/helpers/mobileAuth.ts)
+
+<!-- merged-pr:42 -->
+- **Merged at** 2026-12-05T11:28:23.000Z
+- **Source** [PR #42](https://github.com/annie2409/TravelApp/pull/42) · [merge commit](https://github.com/annie2409/TravelApp/commit/bf1a7bc1a046c8cb56d097458c0abcfe1747c500)
