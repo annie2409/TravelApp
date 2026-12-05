@@ -83,7 +83,7 @@ export default function DashboardPage() {
               <Avatar name={user.name} avatar={user.avatar} size="sm" />
               <span className="hidden sm:inline">{user.name}</span>
             </button>
-            <button onClick={clearAuth} className="btn-ghost text-xs px-3 py-1.5">
+            <button onClick={clearAuth} className="btn-ghost text-xs min-h-10 px-3 py-2">
               Sign out
             </button>
           </div>
@@ -92,7 +92,7 @@ export default function DashboardPage() {
 
       <main className="max-w-6xl mx-auto px-4 py-10">
         {/* Header */}
-        <div className="flex items-start justify-between mb-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-8">
           <div>
             <h1 className="font-display text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
               Your Trips
@@ -101,14 +101,14 @@ export default function DashboardPage() {
               {trips.length} {trips.length === 1 ? 'trip' : 'trips'} planned
             </p>
           </div>
-          <div className="flex gap-2">
-            <button onClick={() => setShowJoin(true)} className="btn-ghost">
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => setShowJoin(true)} className="btn-ghost min-h-11">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
               </svg>
               Join
             </button>
-            <button onClick={() => setShowCreate(true)} className="btn-primary">
+            <button onClick={() => setShowCreate(true)} className="btn-primary min-h-11">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <path d="M12 5v14M5 12h14"/>
               </svg>

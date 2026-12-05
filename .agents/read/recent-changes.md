@@ -18,6 +18,11 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** Local TF state by default. Secret *resources* only — versions out of band. Supabase provider off unless `enable_supabase` + token. App Hosting backend still Firebase/CI, not TF.
 - **Edge cases** Re-apply without import would try to recreate existing secrets/IAM — always import first. Empty Supabase token uses a non-API placeholder so GCP-only plan works. `prevent_destroy` blocks accidental secret deletes.
 
+### [0056 — Web mobile browser layout](../../change_log/0056-web-mobile-browser-layout.md)
+
+- **Summary** Make the Next.js web app usable in a phone browser (~390px). Trip itinerary filters and day-route controls no longer clip off-screen; primary tap targets and modals work better on narrow viewports. Playwright asserts no horizontal overflow on key…
+- **Why** Auditing the web app at iPhone width showed filter chips and “Plan day route” controls extending past the viewport (clipped by `overflow-x: hidden`), plus undersized back/invite controls and modals that were awkward on short screens.
+
 ### [0053 — gcloud Secret Manager env:pull for local dev](../../change_log/0053-gcloud-secret-manager-env-pull.md)
 
 - **Summary** Adds `npm run env:pull` from GCP Secret Manager (`travel-app-505913`), extends `setup` for frontend + mobile installs, and ships `docs/LOCAL_DEV.md` for full local functionality (web, mobile, Auth, Maps, YouTube, Gemini, day-route, calendar, Supab…
@@ -136,10 +141,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** P1 leftover after trips / places / maps / collab — travelers need the same activity inbox on device as on the web dashboard and trip header.
 - **Architecture decisions** Undocumented in the PR.
 - **Edge cases** Undocumented in the PR.
-
-### [0036 — Mobile trip map tab](../../change_log/0036-mobile-trip-map-tab.md)
-
-- **Summary** Wires the native maps shell into the trip workspace Map tab. Pins come from trip itinerary rows; missing coords are filled from the places library when `placeId` is set. `/map/demo` stays available for the stub sequence.
-- **Why** Maps (#17) and trips (#16) landed separately; collab (#18) temporarily routed Map to `/map/[tripId]`. Users need the map inside the trip workspace tab with real itinerary pins.
-- **Architecture decisions** Embedded &#96;TripMapScreen&#96; mode avoids nested &#96;Screen&#96;/SafeArea inside workspace chrome. Pin loading lives in &#96;useTripMapItems&#96; so the workspace tab and standalone route share one path. Explicit empty itinerary → empty map (n…
-- **Edge cases** Itinerary rows without coords and without a resolvable place stay off the map. Individual place lookup failures are skipped so one bad id does not blank the map.

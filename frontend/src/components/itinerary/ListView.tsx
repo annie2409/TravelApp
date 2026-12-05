@@ -311,14 +311,14 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
   return (
     <div className="space-y-6">
       {/* Filters bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 border border-[var(--border)] rounded-2xl bg-[var(--bg-primary)]/40">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-          <span className="text-xs font-bold text-[var(--text-muted)] mr-2">Filter:</span>
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 p-4 border border-[var(--border)] rounded-2xl bg-[var(--bg-primary)]/40">
+        <div className="min-w-0 w-full sm:flex-1 flex items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1 sm:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <span className="text-xs font-bold text-[var(--text-muted)] mr-1 shrink-0">Filter:</span>
           {['All', 'Attraction', 'Food', 'Hotel', 'Shopping', 'Transport', 'Other'].map(category => (
             <button
               key={category}
               onClick={() => setSelectedCategoryFilter(category)}
-              className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all border ${
+              className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
                 selectedCategoryFilter === category
                   ? 'bg-sand-400 text-ink-950 border-sand-500 shadow-sm'
                   : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-primary)]'
@@ -331,7 +331,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
 
         <button
           onClick={() => onAddItem(0)}
-          className="btn-primary text-xs px-3 py-1.5 rounded-xl shadow-sm"
+          className="btn-primary text-xs px-3 py-2 rounded-xl shadow-sm self-start sm:self-auto"
         >
           + Add Activity
         </button>
@@ -370,21 +370,22 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
               {/* Day Header Block */}
               <div
                 onClick={() => toggleCollapse(dayIndex)}
-                className="flex items-center justify-between p-4 cursor-pointer hover:bg-[var(--bg-primary)]/30 select-none border-b border-[var(--border)]/50"
+                className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-4 cursor-pointer hover:bg-[var(--bg-primary)]/30 select-none border-b border-[var(--border)]/50"
               >
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-[var(--text-muted)] transform transition-transform duration-200 font-bold">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-xs text-[var(--text-muted)] transform transition-transform duration-200 font-bold shrink-0">
                     {isCollapsed ? '▶' : '▼'}
                   </span>
-                  <span className="text-sm font-bold text-[#2c3a37] uppercase tracking-wider bg-sand-200/50 px-2.5 py-0.5 rounded-lg">
+                  <span className="text-sm font-bold text-[#2c3a37] uppercase tracking-wider bg-sand-200/50 px-2.5 py-0.5 rounded-lg shrink-0">
                     Day {dayIndex + 1}
                   </span>
-                  <span className="text-xs font-semibold text-[var(--text-muted)]">
-                    {format(dayDate, 'eeee, MMMM d, yyyy')}
+                  <span className="text-xs font-semibold text-[var(--text-muted)] truncate">
+                    <span className="sm:hidden">{format(dayDate, 'EEE, MMM d')}</span>
+                    <span className="hidden sm:inline">{format(dayDate, 'eeee, MMMM d, yyyy')}</span>
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
+                <div className="flex flex-wrap items-center gap-2" onClick={e => e.stopPropagation()}>
                   {dayItems.length >= 2 ? (
                     <>
                       <select
@@ -393,7 +394,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                         onChange={(e) =>
                           handleDayModeChange(dayIndex, e.target.value as TransportModeName)
                         }
-                        className="text-[11px] font-semibold border border-[var(--border)] rounded-lg px-1.5 py-1 bg-white text-[#2c3a37]"
+                        className="text-[11px] font-semibold border border-[var(--border)] rounded-lg px-2 py-1.5 bg-white text-[#2c3a37]"
                       >
                         {PLANNER_TRANSPORT_MODES.map((m) => (
                           <option key={m} value={m}>
@@ -407,7 +408,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                         onClick={() => {
                           void handlePlanDayRoute(dayIndex);
                         }}
-                        className="text-xs font-semibold text-[#2c3a37] bg-sand-200/70 hover:bg-sand-200 px-2.5 py-1 rounded-lg transition-all disabled:opacity-60"
+                        className="text-xs font-semibold text-[#2c3a37] bg-sand-200/70 hover:bg-sand-200 px-2.5 py-1.5 rounded-lg transition-all disabled:opacity-60"
                       >
                         {planningDay === dayIndex ? 'Planning…' : 'Plan day route'}
                       </button>
@@ -415,7 +416,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                   ) : null}
                   <button
                     onClick={() => onAddItem(dayIndex)}
-                    className="text-xs font-semibold text-sand-500 hover:bg-sand-100 px-2.5 py-1 rounded-lg transition-all"
+                    className="text-xs font-semibold text-sand-500 hover:bg-sand-100 px-2.5 py-1.5 rounded-lg transition-all"
                   >
                     + Add
                   </button>
@@ -533,26 +534,29 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                             <TripComments kind="activity" tripId={trip.id} targetId={item.id} />
                           </div>
 
-                          {/* Hover action menu */}
-                          <div className="absolute right-3 top-3 flex items-center gap-1 sm:opacity-0 group-hover:opacity-100 transition-opacity bg-white pl-2">
+                          {/* Action menu — always visible on touch; hover-reveal on desktop */}
+                          <div className="absolute right-2 top-2 flex items-center gap-0.5 sm:opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 pl-1 rounded-lg">
                             <button
                               onClick={() => onEditItem(item)}
-                              className="p-1 rounded-md text-[var(--text-muted)] hover:text-sand-500 hover:bg-gray-100 transition-colors"
+                              className="min-w-9 min-h-9 p-2 rounded-md text-[var(--text-muted)] hover:text-sand-500 hover:bg-gray-100 transition-colors"
                               title="Edit"
+                              aria-label="Edit activity"
                             >
                               ✎
                             </button>
                             <button
                               onClick={() => handleDuplicate(item)}
-                              className="p-1 rounded-md text-[var(--text-muted)] hover:text-sand-500 hover:bg-gray-100 transition-colors"
+                              className="min-w-9 min-h-9 p-2 rounded-md text-[var(--text-muted)] hover:text-sand-500 hover:bg-gray-100 transition-colors"
                               title="Duplicate"
+                              aria-label="Duplicate activity"
                             >
                               📋
                             </button>
                             <button
                               onClick={() => onDeleteItem(item.id)}
-                              className="p-1 rounded-md text-[var(--text-muted)] hover:text-red-500 hover:bg-gray-100 transition-colors"
+                              className="min-w-9 min-h-9 p-2 rounded-md text-[var(--text-muted)] hover:text-red-500 hover:bg-gray-100 transition-colors"
                               title="Delete"
+                              aria-label="Delete activity"
                             >
                               ✕
                             </button>

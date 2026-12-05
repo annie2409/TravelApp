@@ -56,7 +56,7 @@ jobs:
       - name: Jest unit, integration, journey inventory, and realtime fuzz
         run: npm test -- --ci --runInBand
       - run: npm run build
-      - name: Playwright sign-in, core journey smoke, and nav fuzz
+      - name: Playwright sign-in, core journey, nav fuzz, and mobile layout
         run: npm run test:ui
       - name: Test the staging release checks
         working-directory: .

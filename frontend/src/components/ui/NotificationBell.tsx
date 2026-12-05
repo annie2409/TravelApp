@@ -105,7 +105,7 @@ export default function NotificationBell() {
         aria-label="Notifications"
         aria-expanded={open}
         onClick={() => setOpen(v => !v)}
-        className="relative w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-ink-800 transition-all"
+        className="relative min-w-10 min-h-10 w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-ink-800 transition-all"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/>
@@ -118,7 +118,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-10 w-80 card shadow-xl shadow-black/40 overflow-hidden z-50 animate-slide-up">
+        <div className="absolute right-0 top-11 w-[min(20rem,calc(100vw-1.5rem))] card shadow-xl shadow-black/40 overflow-hidden z-50 animate-slide-up">
           <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
             <span className="text-sm font-semibold text-[var(--text-primary)]">Notifications</span>
             {unread > 0 && (
