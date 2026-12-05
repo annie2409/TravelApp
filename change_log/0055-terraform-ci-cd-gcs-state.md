@@ -39,3 +39,11 @@ state would recreate live secrets—always migrate/push known-good state.
 
 ## Sources
 [`docs/INFRA.md`](../docs/INFRA.md) · [`.github/workflows/terraform.yml`](../.github/workflows/terraform.yml)
+
+## Sources
+
+[.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/6c1f068ef54a8ebf42b02c35d9a46e670f524719/.agents/read/recent-changes.md) · [.github/workflows/terraform.yml](https://github.com/annie2409/TravelApp/blob/6c1f068ef54a8ebf42b02c35d9a46e670f524719/.github/workflows/terraform.yml) · [Architecture.md](https://github.com/annie2409/TravelApp/blob/6c1f068ef54a8ebf42b02c35d9a46e670f524719/Architecture.md)
+
+<!-- merged-pr:41 -->
+- **Merged at** 2026-12-05T09:25:03.000Z
+- **Source** [PR #41](https://github.com/annie2409/TravelApp/pull/41) · [merge commit](https://github.com/annie2409/TravelApp/commit/6c1f068ef54a8ebf42b02c35d9a46e670f524719)

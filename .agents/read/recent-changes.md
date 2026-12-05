@@ -4,19 +4,19 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
-### [0054 — Terraform infra scaffold (GCP + optional Supabase)](../../change_log/0054-terraform-infra-scaffold.md)
-
-- **Summary** Adds `infra/` Terraform to adopt GCP project `travel-app-505913` APIs, Secret Manager secret *shells*, and App Hosting secret IAM. Optional Supabase Auth URL settings; SQL migrations remain schema SoT. Docs cover local state and optional GCS backe…
-- **Why** Staging secrets and IAM already exist in console; operators need import-first IaC without recreating or destroying live App Hosting.
-- **Architecture decisions** Local TF state by default. Secret *resources* only — versions out of band. Supabase provider off unless `enable_supabase` + token. App Hosting backend still Firebase/CI, not TF.
-- **Edge cases** Re-apply without import would try to recreate existing secrets/IAM — always import first. Empty Supabase token uses a non-API placeholder so GCP-only plan works. `prevent_destroy` blocks accidental secret deletes.
-
 ### [0055 — Terraform CI/CD + GCS remote state](../../change_log/0055-terraform-ci-cd-gcs-state.md)
 
 - **Summary** Adds GitHub Actions Terraform workflow for `infra/**`: PR runs `fmt -check`, `init`, `validate`, `plan`; merge to `main` runs `apply -auto-approve`. Enables GCS remote state and documents WIF auth.
 - **Why** Local-only state is unsafe for CI apply. Staging deploy already uses OIDC/WIF; Terraform needed the same pattern with a dedicated provider/SA because the staging WIF provider is locked to `deploy.yml` on `main`.
 - **Architecture decisions** Separate WIF provider `terraform` (PR + main push) vs deploy `staging`. No GitHub secrets for GCP TF auth. Auto-apply only after PR plan review.
 - **Edge cases** Do not destroy state bucket from this stack. Import-first; empty remote state would recreate live secrets—always migrate/push known-good state.
+
+### [0054 — Terraform infra scaffold (GCP + optional Supabase)](../../change_log/0054-terraform-infra-scaffold.md)
+
+- **Summary** Adds `infra/` Terraform to adopt GCP project `travel-app-505913` APIs, Secret Manager secret *shells*, and App Hosting secret IAM. Optional Supabase Auth URL settings; SQL migrations remain schema SoT. Docs cover local state and optional GCS backe…
+- **Why** Staging secrets and IAM already exist in console; operators need import-first IaC without recreating or destroying live App Hosting.
+- **Architecture decisions** Local TF state by default. Secret *resources* only — versions out of band. Supabase provider off unless `enable_supabase` + token. App Hosting backend still Firebase/CI, not TF.
+- **Edge cases** Re-apply without import would try to recreate existing secrets/IAM — always import first. Empty Supabase token uses a non-API placeholder so GCP-only plan works. `prevent_destroy` blocks accidental secret deletes.
 
 ### [0053 — gcloud Secret Manager env:pull for local dev](../../change_log/0053-gcloud-secret-manager-env-pull.md)
 
