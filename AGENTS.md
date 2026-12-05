@@ -16,6 +16,7 @@ The Next.js frontend in `frontend/` deploys to Firebase App Hosting. Supabase pr
 | Data access, auth and subscriptions | `frontend/src/lib/supabase*.ts`, `frontend/src/lib/stores/` |
 | Database behavior and permissions | `supabase/migrations/`, `supabase/tests/` |
 | CI, deployment and context automation | `.github/workflows/`, `scripts/`, `docs/agent-harness/` |
+| GCP APIs, Secret Manager shells, App Hosting IAM (Terraform) | `infra/` · [docs/INFRA.md](./docs/INFRA.md) |
 
 ## Development and verification
 

@@ -83,6 +83,21 @@ __pycache__/
 **/secrets/
 **/.secrets/
 
+# --------------------------- Terraform ---------------------------------------
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfvars
+!**/*.tfvars.example
+**/crash.log
+**/crash.*.log
+**/override.tf
+**/override.tf.json
+**/*_override.tf
+**/*_override.tf.json
+# Keep provider lockfile tracked under infra/
+!/infra/.terraform.lock.hcl
+
 
 # --------------------------- Prisma ------------------------------------------
 # Generated client lives under node_modules and is already ignored.

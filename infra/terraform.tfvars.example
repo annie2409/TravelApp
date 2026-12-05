@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars (gitignored) only if you need overrides.
+# Prefer CLI -var / env TF_VAR_* for tokens.
+
+project_id = "travel-app-505913"
+region     = "asia-southeast1"
+
+# Leave false unless you intentionally manage Auth URLs via Supabase TF.
+enable_supabase = false
+# supabase_access_token = ""  # use: export TF_VAR_supabase_access_token=...

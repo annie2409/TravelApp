@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0054 — Terraform infra scaffold (GCP + optional Supabase)](../../change_log/0054-terraform-infra-scaffold.md)
+
+- **Summary** Adds `infra/` Terraform to adopt GCP project `travel-app-505913` APIs, Secret Manager secret *shells*, and App Hosting secret IAM. Optional Supabase Auth URL settings; SQL migrations remain schema SoT. Docs cover local state and optional GCS backe…
+- **Why** Staging secrets and IAM already exist in console; operators need import-first IaC without recreating or destroying live App Hosting.
+- **Architecture decisions** Local TF state by default. Secret *resources* only — versions out of band. Supabase provider off unless `enable_supabase` + token. App Hosting backend still Firebase/CI, not TF.
+- **Edge cases** Re-apply without import would try to recreate existing secrets/IAM — always import first. Empty Supabase token uses a non-API placeholder so GCP-only plan works. `prevent_destroy` blocks accidental secret deletes.
+
 ### [0053 — gcloud Secret Manager env:pull for local dev](../../change_log/0053-gcloud-secret-manager-env-pull.md)
 
 - **Summary** Adds `npm run env:pull` from GCP Secret Manager (`travel-app-505913`), extends `setup` for frontend + mobile installs, and ships `docs/LOCAL_DEV.md` for full local functionality (web, mobile, Auth, Maps, YouTube, Gemini, day-route, calendar, Supab…
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** GitHub previously displayed Vercel Preview and Production deployments alongside the shared staging environment, and its About website linked to the old provider. Developers need a reliable way to find the release serving requests.
 - **Architecture decisions** GitHub Actions records staging deployments for the Firebase frontend and shared Supabase backend. The runbook links to deployment history, main workflow runs, the Firebase console and the live revision. Native Expo builds retain their separate dis…
 - **Edge cases** A manual database verification can succeed without deploying the frontend, and documentation or mobile changes can advance main without a web rollout. Compare the served commit with the most recent successful Firebase deployment step.
-
-### [0034 — Mobile Places Nav](../../change_log/0034-mobile-places-nav.md)
-
-- **Summary** Adds Places entry points from the trips shell so `/places` is reachable after auth lands on the dashboard (home CTA alone was not enough).
-- **Why** Places library (#15) and trips dashboard (#16) shipped separately; dashboard had no link into `/places`, so the library was hard to discover.
-- **Architecture decisions** Reuse existing sand caption nav affordances; no new chrome or tab bar.
-- **Edge cases** Places screen already returns to `/dashboard` via ← Trips.
