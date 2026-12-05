@@ -30,7 +30,14 @@ Project `travel-app-505913` hosts backend `wandersync-staging` in `asia-southeas
 |---|---|
 | Variable `GCP_WORKLOAD_IDENTITY_PROVIDER` | Google workload identity provider resource for this repository's staging workflow on `main`. |
 | Variable `GCP_DEPLOY_SERVICE_ACCOUNT` | Keyless service account used to upload source and deploy App Hosting. |
+| Variable `GCP_TERRAFORM_WORKLOAD_IDENTITY_PROVIDER` | WIF provider for [`.github/workflows/terraform.yml`](./.github/workflows/terraform.yml) (PR plan + main apply). |
+| Variable `GCP_TERRAFORM_SERVICE_ACCOUNT` | Keyless SA for Terraform against project `travel-app-505913` and the GCS state bucket. |
 | Secret `SUPABASE_DB_URL` | PostgreSQL **Session pooler** URI from the existing staging project, port 5432, with the database password percent-encoded. Store it in Actions secrets. The deploy job needs database migration privileges. |
+
+Infra changes under `infra/**` use the Terraform workflow: PR runs
+`fmt` / `init` / `validate` / `plan`; merge to `main` runs
+`terraform apply -auto-approve`. Operator guide:
+[`docs/INFRA.md`](./docs/INFRA.md).
 
 In Firebase, grant the staging backend access to its existing Secret Manager references, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (build-time). Optionally add runtime secrets `YOUTUBE_DATA_API_KEY` (YouTube Data API v3; oEmbed works without it) and `GEMINI_API_KEY` (Gemini Developer API / Firebase AI Logic free Spark path for place+notes extract; heuristic fallback without it). The browser Maps key is restricted to the intended sites. The Google OAuth client secret belongs in Supabase Auth. [App Hosting configuration](https://firebase.google.com/docs/app-hosting/configure) · [Supabase connection options](https://supabase.com/docs/guides/database/connecting-to-postgres).
 

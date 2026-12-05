@@ -11,6 +11,13 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** Local TF state by default. Secret *resources* only — versions out of band. Supabase provider off unless `enable_supabase` + token. App Hosting backend still Firebase/CI, not TF.
 - **Edge cases** Re-apply without import would try to recreate existing secrets/IAM — always import first. Empty Supabase token uses a non-API placeholder so GCP-only plan works. `prevent_destroy` blocks accidental secret deletes.
 
+### [0055 — Terraform CI/CD + GCS remote state](../../change_log/0055-terraform-ci-cd-gcs-state.md)
+
+- **Summary** Adds GitHub Actions Terraform workflow for `infra/**`: PR runs `fmt -check`, `init`, `validate`, `plan`; merge to `main` runs `apply -auto-approve`. Enables GCS remote state and documents WIF auth.
+- **Why** Local-only state is unsafe for CI apply. Staging deploy already uses OIDC/WIF; Terraform needed the same pattern with a dedicated provider/SA because the staging WIF provider is locked to `deploy.yml` on `main`.
+- **Architecture decisions** Separate WIF provider `terraform` (PR + main push) vs deploy `staging`. No GitHub secrets for GCP TF auth. Auto-apply only after PR plan review.
+- **Edge cases** Do not destroy state bucket from this stack. Import-first; empty remote state would recreate live secrets—always migrate/push known-good state.
+
 ### [0053 — gcloud Secret Manager env:pull for local dev](../../change_log/0053-gcloud-secret-manager-env-pull.md)
 
 - **Summary** Adds `npm run env:pull` from GCP Secret Manager (`travel-app-505913`), extends `setup` for frontend + mobile installs, and ships `docs/LOCAL_DEV.md` for full local functionality (web, mobile, Auth, Maps, YouTube, Gemini, day-route, calendar, Supab…
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Maps (#17) and trips (#16) landed separately; collab (#18) temporarily routed Map to `/map/[tripId]`. Users need the map inside the trip workspace tab with real itinerary pins.
 - **Architecture decisions** Embedded &#96;TripMapScreen&#96; mode avoids nested &#96;Screen&#96;/SafeArea inside workspace chrome. Pin loading lives in &#96;useTripMapItems&#96; so the workspace tab and standalone route share one path. Explicit empty itinerary → empty map (n…
 - **Edge cases** Itinerary rows without coords and without a resolvable place stay off the map. Individual place lookup failures are skipped so one bad id does not blank the map.
-
-### [0035 — Document staging deployments and verified release links](../../change_log/0035-document-staging-deployments-and-verified-release-links.md)
-
-- **Summary** Link the README, release runbook, architecture and contributor guides to the active web release. The repository About website now opens Firebase staging. The mobile release guide links back to the web runbook.
-- **Why** GitHub previously displayed Vercel Preview and Production deployments alongside the shared staging environment, and its About website linked to the old provider. Developers need a reliable way to find the release serving requests.
-- **Architecture decisions** GitHub Actions records staging deployments for the Firebase frontend and shared Supabase backend. The runbook links to deployment history, main workflow runs, the Firebase console and the live revision. Native Expo builds retain their separate dis…
-- **Edge cases** A manual database verification can succeed without deploying the frontend, and documentation or mobile changes can advance main without a web rollout. Compare the served commit with the most recent successful Firebase deployment step.
