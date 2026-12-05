@@ -7,7 +7,11 @@ on:
       - "infra/**"
       - ".github/workflows/terraform.yml"
   push:
-    branches: [main]
+    branches:
+      - main
+      - "cursor/**"
+      - "feat/**"
+      - "fix/**"
     paths:
       - "infra/**"
       - ".github/workflows/terraform.yml"
