@@ -194,3 +194,10 @@ desktop.ini
 .tmp/
 .temp/
 tmp_rovodev_*
+
+# --------------------------- Terraform ---------------------------------------
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/terraform.tfvars
+**/backend-gcs.hcl

@@ -1,0 +1,20 @@
+# Copy to terraform.tfvars (gitignored) only if you need overrides.
+# Prefer CLI -var / env TF_VAR_* for tokens.
+
+project_id = "travel-app-505913"
+region     = "asia-southeast1"
+
+# Leave false unless you intentionally manage Auth URLs via Supabase TF.
+enable_supabase = false
+# supabase_access_token = ""  # use: export TF_VAR_supabase_access_token=...
+
+# Reel-to-pose backend deployment
+cloud_run_service_name  = "reel-to-pose-api"
+cloud_run_image         = "asia-southeast1-docker.pkg.dev/travel-app-505913/reel-to-pose/reel-to-pose:latest"
+cloud_run_min_instances = 0
+cloud_run_max_instances = 1
+
+# Cloudflare edge path (set values when Terraform should manage Cloudflare)
+cloudflare_zone_id      = "" # e.g. abcdef12345
+cloudflare_api_hostname = "" # e.g. api-staging.example.com
+# cloudflare_api_token via env: export TF_VAR_cloudflare_api_token='...'
