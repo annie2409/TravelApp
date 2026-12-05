@@ -43,3 +43,11 @@ GCP-only plan works. `prevent_destroy` blocks accidental secret deletes.
 ## Sources
 [`docs/INFRA.md`](../docs/INFRA.md) · [`infra/`](../infra/) ·
 [`Architecture.md`](../Architecture.md)
+
+## Sources
+
+[.agents/read/recent-changes.md](https://github.com/annie2409/TravelApp/blob/2a3dcef9a39177207cdeba5bc2539987f1b1f974/.agents/read/recent-changes.md) · [.gitignore](https://github.com/annie2409/TravelApp/blob/2a3dcef9a39177207cdeba5bc2539987f1b1f974/.gitignore) · [AGENTS.md](https://github.com/annie2409/TravelApp/blob/2a3dcef9a39177207cdeba5bc2539987f1b1f974/AGENTS.md)
+
+<!-- merged-pr:40 -->
+- **Merged at** 2026-12-05T04:57:48.000Z
+- **Source** [PR #40](https://github.com/annie2409/TravelApp/pull/40) · [merge commit](https://github.com/annie2409/TravelApp/commit/2a3dcef9a39177207cdeba5bc2539987f1b1f974)
