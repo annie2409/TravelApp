@@ -30,3 +30,19 @@ Operator: Supabase → Authentication → URL Configuration → add
 ## Follow-ups
 
 None.
+
+## Architecture decisions
+
+Keep a single Supabase Google provider; no native Google SDK. Compute the redirect at runtime with &#96;expo-auth-session&#96; &#96;makeRedirectUri&#96; (&#96;native: wandersync://login/callback&#96;). Pass the &#42;&#42;same&#42;&#42; &#96;redirectTo&#96; into &#96;signInWithOAuth&#96; and &#96;openAuthSessionAsync&#96;.
+
+## Edge cases
+
+Expo Go host varies (&#96;127.0.0.1&#96; via &#96;adb reverse&#96;, or LAN IP) — allowlist &#96;exp://&#42;&#42;/--/login/callback&#96; (or the exact Metro URL). Magic links in Expo Go also need the current &#96;exp://&#96; URL allowlisted; store builds still use &#96;wandersync://&#96;. Operator must update Supabase Redirect URLs; this PR cannot change dashboard config.
+
+## Sources
+
+[README.md](https://github.com/annie2409/TravelApp/blob/816ac9cca889f4fea8067c22d1fbf4f21e49d73f/README.md) · [docs/LOCAL&#95;DEV.md](https://github.com/annie2409/TravelApp/blob/816ac9cca889f4fea8067c22d1fbf4f21e49d73f/docs/LOCAL_DEV.md) · [docs/TECH&#95;STACK.md](https://github.com/annie2409/TravelApp/blob/816ac9cca889f4fea8067c22d1fbf4f21e49d73f/docs/TECH_STACK.md)
+
+<!-- merged-pr:45 -->
+- **Merged at** 2026-12-06T05:37:15.000Z
+- **Source** [PR #45](https://github.com/annie2409/TravelApp/pull/45) · [merge commit](https://github.com/annie2409/TravelApp/commit/816ac9cca889f4fea8067c22d1fbf4f21e49d73f)

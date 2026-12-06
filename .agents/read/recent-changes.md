@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0059 — Expo Go OAuth redirect](../../change_log/0059-expo-go-oauth-redirect.md)
+
+- **Summary** Google sign-in in Expo Go no longer redirects to `wandersync://login/callback` (which Expo Go cannot open). Mobile now uses `makeRedirectUri` so Custom Tabs return via `exp://…/--/login/callback`, while store/dev builds keep `wandersync://login/ca…
+- **Why** On a physical Pixel with Expo Go, Chrome Custom Tabs stuck after Google Continue because no app handled `wandersync://`.
+- **Architecture decisions** Keep a single Supabase Google provider; no native Google SDK. Compute the redirect at runtime with &#96;expo-auth-session&#96; &#96;makeRedirectUri&#96; (&#96;native: wandersync://login/callback&#96;). Pass the &#42;&#42;same&#42;&#42; &#96;redire…
+- **Edge cases** Expo Go host varies (&#96;127.0.0.1&#96; via &#96;adb reverse&#96;, or LAN IP) — allowlist &#96;exp://&#42;&#42;/--/login/callback&#96; (or the exact Metro URL). Magic links in Expo Go also need the current &#96;exp://&#96; URL allowlisted; store…
+
 ### [0058 — docs(local-dev): physical Android/iOS device loop for Expo](../../change_log/0058-docs-local-dev-physical-android-ios-device-loop-for-expo.md)
 
 - **Summary** Adds a short &#42;&#42;Physical devices&#42;&#42; subsection to &#96;docs/LOCAL&#95;DEV.md&#96; so local Expo work can target a USB Android phone and a physical iPhone.
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Store/EAS builds need a linked &#96;projectId&#96;, and local Expo Go &#96;.env&#96; must stay out of git.
 - **Architecture decisions** Created/linked &#96;&#64;bennyhwanggggg/wandersync-mobile&#96; (&#96;projectId&#96; &#96;5a2a0690-f96b-4424-8db1-085a3a872263&#96;). Public Supabase URL + publishable key live as EAS project env vars (development / preview / production), not in th…
 - **Edge cases** Root &#96;.gitignore&#96; already ignored &#96;&#42;&#42;/.env&#96;; &#96;mobile/.gitignore&#96; now also ignores &#96;.env&#96; / &#96;.env.&#42;&#96; while keeping examples.
-
-### [0039 — Mobile offline active-trip read](../../change_log/0039-mobile-offline-active-trip-read.md)
-
-- **Summary** Adds durable AsyncStorage cache of the active trip (itinerary + linked places) for read-only offline use, with AppState foreground refresh. Mobile leads on PRD F9.1 before web.
-- **Why** On-trip travelers need the plan without network. Web still lacks this; native should ship first with a clear offline ownership tree.
-- **Architecture decisions** One active-trip snapshot (not a full trip DB) keeps scope small and matches “active trip” offline. AsyncStorage reused (already present) instead of adding MMKV. Mutations disabled while serving cache.
-- **Edge cases** Expired/corrupt cache ignored. Unresolvable place ids skipped during sync. Opening a different trip online replaces the previous active snapshot.
