@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0064 — Patch expo-modules-jsi for Xcode 26.2+](../../change_log/0064-ios-expo-modules-jsi-xcode26.md)
+
+- **Summary** `expo run:ios` failed on Xcode 26.2/26.3 while building the ExpoModulesJSI xcframework: Swift rejected `withEncodedValue` with “sending 'slot' risks causing data races”. Apply the upstream fix from expo/expo#54073 via `patch-package` so the pointe…
+- **Why** SDK 58’s published `expo-modules-jsi@58.0.24` still uses `nonisolated(unsafe) let slot`, which Xcode 26.2+ flags when captured by `JavaScriptActor.assumeIsolated`.
+- **Architecture decisions** Prefer a narrow &#96;patch-package&#96; for the published SDK 58 package over disabling Swift concurrency checks. Prefer &#96;applicationId&#96; over &#96;expoGoConfig&#96; when both are present so native packaging wins.
+- **Edge cases** Expo Go (&#96;host.exp.exponent&#96; / &#96;host.exp.Exponent&#96;) still gets &#96;exp://&#96;. Physical iPhone native builds remain blocked without Apple signing/credentials. Terraform / Supabase Auth URL config is out of scope for this PR.
+
 ### [0063 — Auth redirect for four runtimes + callback route](../../change_log/0063-auth-redirect-four-runtimes.md)
 
 - **Summary** Google OAuth redirect selection covers Expo Go (`exp://`) and native (`wandersync://`) without mistaking bare native builds for Expo Go. A real `/login/callback` route exchanges the auth code so deep links no longer show Unmatched Route. Unit test…
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Segment travel chips existed, but there was no one-click optimal day order. Hours were display-only for planning.
 - **Architecture decisions** Client-side exhaustive ≤7 / NN+2-opt; hard hours in schedule simulation; mode cascade preferred → walking → shortest.
 - **Edge cases** Stops without coords left in place; infeasible hours surface warnings; Maps unavailable → estimates.
-
-### [0044 — Google Maps Takeout / list import (F1.1–F1.4)](../../change_log/0044-google-maps-takeout-import.md)
-
-- **Summary** Adds batch Google Maps data import into the Place Library on web and mobile: Takeout `Saved Places.json`, KML/CSV uploads, and public My Maps `mid=` URLs (server fetches KML). Extends F1.3 single-URL paste already shipped in Slice 1.
-- **Why** PRODUCT_SPEC F1.1–F1.2 are MVP MUST items for closing the capture-to-plan gap. Users already save places in Google Maps; Takeout/KML is the ToS-friendly path (no Saved Places scraping).
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** See changed files frontend/src/&#95;&#95;tests&#95;&#95;/mapsImport.test.ts.

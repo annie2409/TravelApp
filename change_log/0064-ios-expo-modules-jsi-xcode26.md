@@ -36,3 +36,19 @@ Treat `applicationId` as authoritative for Expo Go vs native so Metro-connected
 ## Follow-ups
 
 Drop the patch after a patched `expo-modules-jsi` release.
+
+## Architecture decisions
+
+Prefer a narrow &#96;patch-package&#96; for the published SDK 58 package over disabling Swift concurrency checks. Prefer &#96;applicationId&#96; over &#96;expoGoConfig&#96; when both are present so native packaging wins.
+
+## Edge cases
+
+Expo Go (&#96;host.exp.exponent&#96; / &#96;host.exp.Exponent&#96;) still gets &#96;exp://&#96;. Physical iPhone native builds remain blocked without Apple signing/credentials. Terraform / Supabase Auth URL config is out of scope for this PR.
+
+## Sources
+
+[mobile/package-lock.json](https://github.com/annie2409/TravelApp/blob/266089c124d6b989f52ce6e6b6f62de4383b2e8a/mobile/package-lock.json) · [mobile/package.json](https://github.com/annie2409/TravelApp/blob/266089c124d6b989f52ce6e6b6f62de4383b2e8a/mobile/package.json) · [mobile/patches/expo-modules-jsi+58.0.24.patch](https://github.com/annie2409/TravelApp/blob/266089c124d6b989f52ce6e6b6f62de4383b2e8a/mobile/patches/expo-modules-jsi%2B58.0.24.patch)
+
+<!-- merged-pr:49 -->
+- **Merged at** 2026-12-06T07:56:17.000Z
+- **Source** [PR #49](https://github.com/annie2409/TravelApp/pull/49) · [merge commit](https://github.com/annie2409/TravelApp/commit/266089c124d6b989f52ce6e6b6f62de4383b2e8a)
