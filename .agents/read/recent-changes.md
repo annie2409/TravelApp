@@ -4,6 +4,27 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0063 — Auth redirect for four runtimes + callback route](../../change_log/0063-auth-redirect-four-runtimes.md)
+
+- **Summary** Google OAuth redirect selection covers Expo Go (`exp://`) and native (`wandersync://`) without mistaking bare native builds for Expo Go. A real `/login/callback` route exchanges the auth code so deep links no longer show Unmatched Route. Unit test…
+- **Why** Benny’s Pixel returned `wandersync://login/callback?code=…` (native scheme) then Expo Router had no matching screen. Expo Go bare misreports still need `exp://`; native must keep `wandersync://`.
+- **Architecture decisions** Trust &#96;Linking.createURL&#96; (Expo Go → &#96;exp://&#96;, native → &#96;wandersync://&#96;). Drop &#96;isExpoGoRuntime&#96; / &#96;makeRedirectUri({ native })&#96;. Dev-log Constants ownership/environment for diagnosis.
+- **Edge cases** Undocumented in the PR.
+
+### [0062 — Force exp:// when Expo Go reports bare](../../change_log/0062-expo-go-bare-exp-oauth-redirect.md)
+
+- **Summary** On Pixel Expo Go, Constants reported `executionEnvironment=bare` and `appOwnership=null`, so `Linking.createURL` emitted `wandersync://login/callback`. Auth now detects Expo Go via `expoGoConfig` / `expoVersion` / `linkingUri` and builds `exp://<m…
+- **Why** PR #45–#47 still left Custom Tabs stuck; Metro logged wandersync redirect while Benny saw “Google sign in cancelled” after account pick.
+- **Architecture decisions** Trust &#96;Linking.createURL&#96; (Expo Go → &#96;exp://&#96;, native → &#96;wandersync://&#96;). Drop &#96;isExpoGoRuntime&#96; / &#96;makeRedirectUri({ native })&#96;. Dev-log Constants ownership/environment for diagnosis.
+- **Edge cases** Undocumented in the PR.
+
+### [0061 — Always Linking.createURL for OAuth redirect](../../change_log/0061-oauth-always-linking-createurl.md)
+
+- **Summary** Google OAuth still used `wandersync://login/callback` after PR #46 because Expo Go runtime detection (`appOwnership` / `storeClient`) returned false on device. `getAuthRedirectUrl()` now always calls `Linking.createURL`, which yields `exp://` in E…
+- **Why** Metro logged `redirectTo= wandersync://login/callback` while serving #46; Custom Tabs stayed stuck.
+- **Architecture decisions** Trust &#96;Linking.createURL&#96; (Expo Go → &#96;exp://&#96;, native → &#96;wandersync://&#96;). Drop &#96;isExpoGoRuntime&#96; / &#96;makeRedirectUri({ native })&#96;. Dev-log Constants ownership/environment for diagnosis.
+- **Edge cases** Undocumented in the PR.
+
 ### [0060 — Force Expo Go exp:// OAuth redirect](../../change_log/0060-expo-go-force-exp-oauth-redirect.md)
 
 - **Summary** Google OAuth in Expo Go still sent `redirect_to=wandersync://login/callback`, so Chrome Custom Tabs never returned after account selection. Auth redirects now detect Expo Go (`appOwnership` / `storeClient`) and always use `Linking.createURL('login…
@@ -122,24 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** PRODUCT_SPEC F1.1–F1.2 are MVP MUST items for closing the capture-to-plan gap. Users already save places in Google Maps; Takeout/KML is the ToS-friendly path (no Saved Places scraping).
 - **Architecture decisions** Undocumented in the PR.
 - **Edge cases** See changed files frontend/src/&#95;&#95;tests&#95;&#95;/mapsImport.test.ts.
-
-### [0043 — YouTube → itinerary MVP](../../change_log/0043-youtube-to-itinerary.md)
-
-- **Summary** Users can paste a YouTube watch / youtu.be / Shorts URL, review extracted locations, save them into multiple place lists (default **Want to go**), and seed an existing or new trip itinerary.
-- **Why** Inspiration import from travel videos was missing. The Place Library was a single flat list (tags only). PRODUCT_SPEC-adjacent to Maps list import.
-- **Architecture decisions** See changed files Architecture.md.
-- **Edge cases** See changed files frontend/src/&#95;&#95;tests&#95;&#95;/youtube.test.ts · supabase/tests/place&#95;lists.sql.
-
-### [0042 — docs: Google OAuth consent branding](../../change_log/0042-docs-google-oauth-consent-branding.md)
-
-- **Summary** Adds root `GOOGLE_OAUTH_CONSENT_BRANDING.md` explaining why Google consent shows `*.supabase.co`, how operators set App name in Google Cloud, and that WanderSync must not be hardcoded as final. Links from README, TestFlight runbook, and AGENTS.md…
-- **Why** Consent branding is Google Cloud Console work, not Expo/app code. Agents need a durable deferral so they do not treat WanderSync as the permanent OAuth App name.
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** Undocumented in the PR.
-
-### [0041 — docs: TestFlight and store operator steps](../../change_log/0041-docs-testflight-and-store-operator-steps.md)
-
-- **Summary** Adds root `TEST_FLIGHT_AND_STORE_STEPS.md` — thorough operator runbook for Apple TestFlight / App Store and Google Play via EAS. No secrets.
-- **Why** EAS project link, public env, preview verify, and Supabase `wandersync://login/callback` allowlist are done; operators still need a single checked path for ASC API key → `eas credentials`, TestFlight, and Play.
-- **Architecture decisions** None — documentation only. Points at existing &#96;mobile/eas.json&#96; / &#96;mobile/store/README.md&#96;.
-- **Edge cases** Re-verify steps included if Supabase project or Apple credentials are reset. Secrets stay out of git.
