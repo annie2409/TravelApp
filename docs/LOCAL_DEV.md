@@ -96,6 +96,11 @@ npm run mobile:dev
 # cd mobile && npx expo start --port 8082 --localhost --go
 ```
 
+Day-to-day local loop expects **Expo Go** (root scripts wrap `expo start`).
+A custom development build is optional via EAS (`mobile/eas.json` profile
+`development`) or local `npx expo run:ios|android` after native tooling is
+installed — not required for normal JS iteration.
+
 - Auth uses Supabase Auth → Google (no separate mobile Google SDK).
 - Deep link callback: `wandersync://login/callback` (must be allowlisted — see Auth below).
 - YouTube / My Maps URL import posts to `${EXPO_PUBLIC_WEB_ORIGIN}/api/...`.
@@ -104,6 +109,46 @@ npm run mobile:dev
   web running). Default after `env:pull` is the staging hosted origin.
 
 Store / EAS builds are separate: [`mobile/store/README.md`](../mobile/store/README.md).
+
+### Physical devices
+
+Keep phone Wi‑Fi on (not airplane mode) and on the **same LAN** as the Mac so
+Metro can reach the device; use `npx expo start --tunnel` only if LAN fails.
+
+**Android (USB + Expo Go) — yes**
+
+1. Enable **Developer options → USB debugging**; accept the “trust this computer”
+   prompt; install [Expo Go](https://expo.dev/go) on the phone.
+2. Install Android platform-tools so `adb` is on your `PATH`, then:
+
+```sh
+adb devices                          # expect device (not unauthorized)
+npm run mobile:dev                   # or: npm run mobile:android
+# npm run mobile:android → expo start --android (opens on a connected device)
+```
+
+Optional native install (generates `android/` via CNG; needs Android SDK):
+
+```sh
+cd mobile && npx expo run:android --device
+```
+
+**iOS (physical + Expo Go) — yes over Wi‑Fi**
+
+1. Install Expo Go from the App Store.
+2. `npm run mobile:dev`, then open the project in Expo Go (QR / recently
+   opened). Root `npm run mobile:ios` targets the **simulator**, not a phone.
+
+Optional native install on a cable-connected iPhone (Xcode + Apple Developer
+**team** / provisioning for `com.wandersync.mobile`; paid membership required
+for durable device installs — see [`TEST_FLIGHT_AND_STORE_STEPS.md`](../TEST_FLIGHT_AND_STORE_STEPS.md)):
+
+```sh
+cd mobile && npx expo run:ios --device
+```
+
+`expo-dev-client` is not a mobile dependency today; prefer Expo Go locally
+unless you deliberately add a development build.
 
 ## Auth / OAuth redirects
 
