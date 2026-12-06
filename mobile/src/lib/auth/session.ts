@@ -76,6 +76,23 @@ function queryFromUrl(url: string): Record<string, string> {
 
 export async function completeAuthCallback(url: string) {
   const params = queryFromUrl(url);
+  if (__DEV__) {
+    const host = (() => {
+      try {
+        return url.split('?')[0]?.split('#')[0] ?? url;
+      } catch {
+        return '(unparsed)';
+      }
+    })();
+    console.log('[auth] completeAuthCallback host=', host, {
+      hasCode: Boolean(params.code),
+      hasAccessToken: Boolean(params.access_token),
+      hasRefreshToken: Boolean(params.refresh_token),
+      error: params.error ?? null,
+      errorCode: params.error_code ?? null,
+      errorDescription: params.error_description ?? null,
+    });
+  }
 
   if (
     params.error === 'access_denied' ||
@@ -109,6 +126,9 @@ export async function completeAuthCallback(url: string) {
   }
 
   const { data, error } = await signIn;
+  if (__DEV__ && error) {
+    console.log('[auth] exchange/setSession error=', error.message);
+  }
   if (error || !data.session) throw new Error(invalidLink);
   return {
     user: await fetchProfile(),

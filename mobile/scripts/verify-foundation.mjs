@@ -77,8 +77,12 @@ assert(
   'Auth store is required.'
 );
 assert(
-  fs.existsSync(path.join(root, 'src/app/login.tsx')),
+  fs.existsSync(path.join(root, 'src/app/login/index.tsx')),
   'Expo Router /login route is required.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/app/login/callback.tsx')),
+  'Expo Router /login/callback route is required for OAuth deep links.'
 );
 assert(
   fs.existsSync(path.join(root, 'src/app/profile.tsx')),
@@ -96,16 +100,41 @@ assert(
   packageJson.dependencies?.['expo-auth-session'],
   'expo-auth-session is required for Expo Go–safe OAuth redirects.'
 );
+assert(
+  packageJson.dependencies?.['expo-application'],
+  'expo-application is required to detect Expo Go via applicationId.'
+);
 const supabaseClientSrc = fs.readFileSync(
   path.join(root, 'src/lib/supabase.ts'),
   'utf8'
 );
 assert(
-  supabaseClientSrc.includes('Linking.createURL') &&
-    supabaseClientSrc.includes('isExpoGoRuntime') &&
+  supabaseClientSrc.includes('resolveAuthRedirectUrl') &&
     supabaseClientSrc.includes('getAuthRedirectUrl') &&
     supabaseClientSrc.includes('wandersync://login/callback'),
-  'Auth redirect must use Linking.createURL in Expo Go with wandersync:// native fallback.'
+  'Auth redirect must use resolveAuthRedirectUrl (Expo Go exp:// vs native wandersync://).'
+);
+const authRedirectSrc = fs.readFileSync(
+  path.join(root, 'src/lib/auth/authRedirect.ts'),
+  'utf8'
+);
+assert(
+  authRedirectSrc.includes('isExpoGoRuntime') &&
+    authRedirectSrc.includes('resolveAuthRedirectUrl') &&
+    authRedirectSrc.includes('/--/login/callback') &&
+    authRedirectSrc.includes("executionEnvironment === 'storeClient'") &&
+    authRedirectSrc.includes('expoGoConfig') &&
+    !/\bexpoVersion\b/.test(
+      authRedirectSrc
+        .split('\n')
+        .filter((line) => !line.trim().startsWith('*') && !line.trim().startsWith('//'))
+        .join('\n')
+    ),
+  'Auth redirect helper must detect Expo Go via expoGoConfig/storeClient, not expoVersion.'
+);
+assert(
+  fs.existsSync(path.join(root, 'scripts/test-auth-redirect.mjs')),
+  'Auth redirect unit tests are required.'
 );
 assert(
   appConfig.ios?.bundleIdentifier === 'com.wandersync.mobile',

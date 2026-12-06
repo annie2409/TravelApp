@@ -1,17 +1,22 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import Constants, { ExecutionEnvironment } from 'expo-constants';
-import * as Linking from 'expo-linking';
+import * as Application from 'expo-application';
+import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+
+import {
+  nativeAuthRedirectUrl,
+  resolveAuthRedirectUrl,
+  type AuthRedirectEnv,
+} from '@/lib/auth/authRedirect';
+
+export { nativeAuthRedirectUrl } from '@/lib/auth/authRedirect';
 
 const ExpoSecureStoreAdapter = {
   getItem: (key: string) => SecureStore.getItemAsync(key),
   setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),
   removeItem: (key: string) => SecureStore.deleteItemAsync(key),
 };
-
-/** Store / development-build callback — keep allowlisted in Supabase Auth. */
-export const nativeAuthRedirectUrl = 'wandersync://login/callback';
 
 let client: SupabaseClient | undefined;
 
@@ -31,27 +36,44 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
-function isExpoGoRuntime(): boolean {
-  return (
-    Constants.appOwnership === 'expo' ||
-    Constants.executionEnvironment === ExecutionEnvironment.StoreClient
-  );
+function authRedirectEnvFromConstants(): AuthRedirectEnv {
+  return {
+    appOwnership: Constants.appOwnership,
+    executionEnvironment: Constants.executionEnvironment,
+    expoGoConfig: Constants.expoGoConfig,
+    linkingUri: Constants.linkingUri,
+    experienceUrl: Constants.experienceUrl,
+    hostUri: Constants.expoConfig?.hostUri,
+    applicationId: Application.applicationId,
+  };
 }
 
 /**
  * Auth redirect for magic-link + OAuth.
- *
- * Expo Go cannot open `wandersync://` (no intent filter). Always build an
- * `exp://…/--/login/callback` URI there via Linking.createURL. Store / native
- * builds keep `wandersync://login/callback`. Do not pass `native:` through
- * makeRedirectUri — that path was observed returning wandersync:// even while
- * running under Expo Go, which leaves Chrome Custom Tabs stuck after Google.
+ * Expo Go → `exp://<metro>/--/login/callback`; native → `wandersync://login/callback`.
  */
 export function getAuthRedirectUrl(): string {
-  if (isExpoGoRuntime()) {
-    return Linking.createURL('login/callback');
+  const env = authRedirectEnvFromConstants();
+  const redirectTo = resolveAuthRedirectUrl(env);
+  if (__DEV__) {
+    console.log(
+      '[auth] getAuthRedirectUrl=',
+      redirectTo,
+      'appOwnership=',
+      env.appOwnership,
+      'executionEnvironment=',
+      env.executionEnvironment,
+      'hasExpoGoConfig=',
+      env.expoGoConfig != null,
+      'applicationId=',
+      env.applicationId,
+      'linkingUri=',
+      env.linkingUri,
+      'hostUri=',
+      env.hostUri
+    );
   }
-  return nativeAuthRedirectUrl;
+  return redirectTo;
 }
 
 export function getSupabase(): SupabaseClient {

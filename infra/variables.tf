@@ -49,10 +49,11 @@ variable "supabase_site_url" {
 
 variable "supabase_additional_redirect_urls" {
   type        = list(string)
-  description = "Extra Auth redirect URLs when enable_supabase is true."
+  description = "Extra Auth redirect URLs when enable_supabase is true. Must list every live Redirect URL — applying a shorter list deletes the rest."
   default = [
     "https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login/verify",
     "http://localhost:3000/login/verify",
     "wandersync://login/callback",
+    "exp://**/--/login/callback",
   ]
 }
