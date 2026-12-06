@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { makeRedirectUri } from 'expo-auth-session';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
+import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
@@ -30,18 +31,27 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
+function isExpoGoRuntime(): boolean {
+  return (
+    Constants.appOwnership === 'expo' ||
+    Constants.executionEnvironment === ExecutionEnvironment.StoreClient
+  );
+}
+
 /**
  * Auth redirect for magic-link + OAuth.
- * Expo Go cannot claim `wandersync://` — use `makeRedirectUri` so Custom Tabs
- * return to `exp://…/--/login/callback`. Standalone / dev builds keep
- * `wandersync://login/callback`. Both must be allowlisted in Supabase Auth.
+ *
+ * Expo Go cannot open `wandersync://` (no intent filter). Always build an
+ * `exp://…/--/login/callback` URI there via Linking.createURL. Store / native
+ * builds keep `wandersync://login/callback`. Do not pass `native:` through
+ * makeRedirectUri — that path was observed returning wandersync:// even while
+ * running under Expo Go, which leaves Chrome Custom Tabs stuck after Google.
  */
 export function getAuthRedirectUrl(): string {
-  return makeRedirectUri({
-    scheme: 'wandersync',
-    path: 'login/callback',
-    native: nativeAuthRedirectUrl,
-  });
+  if (isExpoGoRuntime()) {
+    return Linking.createURL('login/callback');
+  }
+  return nativeAuthRedirectUrl;
 }
 
 export function getSupabase(): SupabaseClient {

@@ -126,6 +126,9 @@ export async function startGoogleOAuth(): Promise<{
   redirectTo: string;
 }> {
   const redirectTo = getAuthRedirectUrl();
+  if (__DEV__) {
+    console.log('[auth] Google OAuth redirectTo=', redirectTo);
+  }
   const { data, error } = await getSupabase().auth.signInWithOAuth({
     provider: 'google',
     options: {
@@ -137,6 +140,15 @@ export async function startGoogleOAuth(): Promise<{
     throw new Error(
       'Unable to start Google sign-in. Please try again or use an email magic link.'
     );
+  }
+  if (__DEV__) {
+    console.log('[auth] Google OAuth authorize url redirect_to=', (() => {
+      try {
+        return new URL(data.url).searchParams.get('redirect_to');
+      } catch {
+        return '(unparsed)';
+      }
+    })());
   }
   return { url: data.url, redirectTo };
 }
