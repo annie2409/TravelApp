@@ -101,10 +101,11 @@ const supabaseClientSrc = fs.readFileSync(
   'utf8'
 );
 assert(
-  supabaseClientSrc.includes('makeRedirectUri') &&
+  supabaseClientSrc.includes('Linking.createURL') &&
+    supabaseClientSrc.includes('isExpoGoRuntime') &&
     supabaseClientSrc.includes('getAuthRedirectUrl') &&
     supabaseClientSrc.includes('wandersync://login/callback'),
-  'Auth redirect must use makeRedirectUri (Expo Go) with wandersync:// native fallback.'
+  'Auth redirect must use Linking.createURL in Expo Go with wandersync:// native fallback.'
 );
 assert(
   appConfig.ios?.bundleIdentifier === 'com.wandersync.mobile',

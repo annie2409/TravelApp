@@ -172,9 +172,10 @@ exp://**/--/login/callback
 ```
 
 `wandersync://` is for store / `expo run:*` builds. **Expo Go** returns through
-`exp://<host>:8081/--/login/callback` (USB reverse often uses `127.0.0.1`).
-Without the `exp://` allowlist entry, Google OAuth completes in Chrome Custom
-Tabs but never returns to the app. Details:
+`exp://<host>:8081/--/login/callback` (USB reverse often uses `127.0.0.1`),
+built via `Linking.createURL` when `appOwnership === 'expo'`. Without the
+`exp://` allowlist entry, Google OAuth completes in Chrome Custom Tabs but
+never returns to the app. Details:
 [`supabase/README.md`](../supabase/README.md#social-sign-in). Consent screen
 branding: [`GOOGLE_OAUTH_CONSENT_BRANDING.md`](../GOOGLE_OAUTH_CONSENT_BRANDING.md).
 
