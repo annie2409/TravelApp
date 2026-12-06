@@ -49,6 +49,16 @@ export function LoginScreen() {
         authUrl,
         redirectTo
       );
+      if (__DEV__) {
+        console.log(
+          '[auth] openAuthSessionAsync result=',
+          result.type,
+          'urlHost=',
+          result.type === 'success' && 'url' in result && result.url
+            ? result.url.split('?')[0]?.split('#')[0]
+            : null
+        );
+      }
       if (result.type === 'success' && result.url) {
         await finishAuthUrl(result.url);
       } else if (result.type === 'cancel' || result.type === 'dismiss') {
