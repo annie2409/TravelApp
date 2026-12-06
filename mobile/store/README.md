@@ -23,7 +23,7 @@ out of scope here — this folder owns listing assets and release wiring only.
    app id; Play service-account JSON path via EAS secrets).
 4. Store public Supabase URL + publishable key as EAS env /
    `EXPO_PUBLIC_*` for preview/production profiles (never commit secrets).
-5. Supabase Auth URL allowlist must include `wandersync://login/callback`
+5. Supabase Auth URL allowlist must include `wandersync://login/callback` and, for Expo Go local testing, `exp://**/--/login/callback`
    (see `supabase/README.md`).
 
 ## Build profiles (`eas.json`)

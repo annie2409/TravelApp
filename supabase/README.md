@@ -12,14 +12,22 @@ Register this **Authorized redirect URI** in Google Cloud (Supabase’s hosted c
 https://sbechhqaapdxqutrjtqt.supabase.co/auth/v1/callback
 ```
 
-Add these exact app callbacks to **Authentication → URL Configuration → Redirect URLs**:
+Add these app callbacks to **Authentication → URL Configuration → Redirect URLs**:
 
 ```text
 https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login/verify
+http://localhost:3000/login/verify
 wandersync://login/callback
+exp://**/--/login/callback
 ```
 
-**Flow (web + mobile):** app calls `auth.signInWithOAuth({ provider: 'google' })` → Google returns to Supabase (`…/auth/v1/callback`) → Supabase redirects to the allowlisted app URL. Mobile opens the Supabase OAuth URL in an auth session, then completes PKCE on `wandersync://login/callback` via `exchangeCodeForSession`. Do not add a separate mobile Google client SDK. Magic links share the same redirect allowlist.
+`wandersync://login/callback` is for store / development builds. Expo Go cannot
+claim that scheme — local Expo Go uses `exp://<metro-host>:8081/--/login/callback`
+(and USB reverse often uses `127.0.0.1`). The `exp://**/--/login/callback`
+wildcard covers those hosts; if your Supabase project rejects wildcards, add the
+exact Metro URL shown in the Expo terminal instead.
+
+**Flow (web + mobile):** app calls `auth.signInWithOAuth({ provider: 'google' })` → Google returns to Supabase (`…/auth/v1/callback`) → Supabase redirects to the allowlisted app URL. Mobile opens the Supabase OAuth URL in an auth session (`expo-web-browser`), then completes PKCE via `exchangeCodeForSession`. Do not add a separate mobile Google client SDK. Magic links share the same redirect allowlist (Expo Go magic links need the current Metro `exp://` URL allowlisted).
 
 Existing installations may still use the previously configured Site URL. Supabase's built-in email service restricts recipients and rate-limits sends. Use a configured SMTP provider for general email delivery. Keep nonce and verified-email checks enabled. [Supabase Google configuration](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
 

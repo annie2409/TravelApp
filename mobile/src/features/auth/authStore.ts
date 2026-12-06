@@ -19,7 +19,7 @@ type AuthState = {
   clearAuth: () => Promise<void>;
   hydrate: () => Promise<void>;
   sendMagicLink: (email: string) => Promise<void>;
-  beginGoogleSignIn: () => Promise<string>;
+  beginGoogleSignIn: () => Promise<{ url: string; redirectTo: string }>;
   finishAuthUrl: (url: string) => Promise<void>;
 };
 

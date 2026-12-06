@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { makeRedirectUri } from 'expo-auth-session';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
@@ -7,6 +8,9 @@ const ExpoSecureStoreAdapter = {
   setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),
   removeItem: (key: string) => SecureStore.deleteItemAsync(key),
 };
+
+/** Store / development-build callback — keep allowlisted in Supabase Auth. */
+export const nativeAuthRedirectUrl = 'wandersync://login/callback';
 
 let client: SupabaseClient | undefined;
 
@@ -26,8 +30,19 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
-/** Auth redirect for magic-link + OAuth — must be allowlisted in Supabase Auth. */
-export const authRedirectUrl = 'wandersync://login/callback';
+/**
+ * Auth redirect for magic-link + OAuth.
+ * Expo Go cannot claim `wandersync://` — use `makeRedirectUri` so Custom Tabs
+ * return to `exp://…/--/login/callback`. Standalone / dev builds keep
+ * `wandersync://login/callback`. Both must be allowlisted in Supabase Auth.
+ */
+export function getAuthRedirectUrl(): string {
+  return makeRedirectUri({
+    scheme: 'wandersync',
+    path: 'login/callback',
+    native: nativeAuthRedirectUrl,
+  });
+}
 
 export function getSupabase(): SupabaseClient {
   if (client) return client;

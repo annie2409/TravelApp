@@ -9,7 +9,6 @@ import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { useAuthStore } from '@/features/auth/authStore';
-import { authRedirectUrl } from '@/lib/supabase';
 import { theme } from '@/theme/tokens';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -45,10 +44,10 @@ export function LoginScreen() {
     setInfo('');
     setLoading(true);
     try {
-      const authUrl = await beginGoogleSignIn();
+      const { url: authUrl, redirectTo } = await beginGoogleSignIn();
       const result = await WebBrowser.openAuthSessionAsync(
         authUrl,
-        authRedirectUrl
+        redirectTo
       );
       if (result.type === 'success' && result.url) {
         await finishAuthUrl(result.url);

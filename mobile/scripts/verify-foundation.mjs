@@ -93,6 +93,20 @@ assert(
   '@supabase/supabase-js must be installed for the auth shell.'
 );
 assert(
+  packageJson.dependencies?.['expo-auth-session'],
+  'expo-auth-session is required for Expo Go–safe OAuth redirects.'
+);
+const supabaseClientSrc = fs.readFileSync(
+  path.join(root, 'src/lib/supabase.ts'),
+  'utf8'
+);
+assert(
+  supabaseClientSrc.includes('makeRedirectUri') &&
+    supabaseClientSrc.includes('getAuthRedirectUrl') &&
+    supabaseClientSrc.includes('wandersync://login/callback'),
+  'Auth redirect must use makeRedirectUri (Expo Go) with wandersync:// native fallback.'
+);
+assert(
   appConfig.ios?.bundleIdentifier === 'com.wandersync.mobile',
   'iOS bundleIdentifier must be com.wandersync.mobile.'
 );

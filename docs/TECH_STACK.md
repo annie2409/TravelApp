@@ -127,7 +127,7 @@ Server-only route handlers (never expose secret keys to the browser):
 | Navigation | **Expo Router** (`mobile/app/` + feature screens) |
 | UI / motion | React Native 0.88, Reanimated 4, SVG, shared theme tokens |
 | State | Zustand 5 |
-| Auth | Supabase Auth + `expo-auth-session` / secure store; deep link `wandersync://login/callback` |
+| Auth | Supabase Auth + `expo-auth-session` / secure store; `wandersync://login/callback` (store/dev) or Expo Go `exp://…/--/login/callback` |
 | Maps | `react-native-maps` |
 | Offline | AsyncStorage-backed active-trip read (feature slice) |
 | Builds | EAS profiles in `mobile/eas.json`; store notes in `mobile/store/` |
