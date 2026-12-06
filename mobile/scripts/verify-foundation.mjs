@@ -101,11 +101,11 @@ const supabaseClientSrc = fs.readFileSync(
   'utf8'
 );
 assert(
-  supabaseClientSrc.includes('Linking.createURL') &&
+  supabaseClientSrc.includes('expoGoAuthRedirectUrl') &&
     supabaseClientSrc.includes('getAuthRedirectUrl') &&
     supabaseClientSrc.includes('wandersync://login/callback') &&
-    !supabaseClientSrc.includes('isExpoGoRuntime'),
-  'Auth redirect must always use Linking.createURL (not brittle Expo Go detection).'
+    supabaseClientSrc.includes('/--/login/callback'),
+  'Auth redirect must force exp:// in Expo Go and keep wandersync:// for native.'
 );
 assert(
   appConfig.ios?.bundleIdentifier === 'com.wandersync.mobile',

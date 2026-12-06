@@ -35,15 +35,45 @@ export function isSupabaseConfigured(): boolean {
 }
 
 /**
+ * Expo Go under SDK 58 has been observed reporting
+ * `executionEnvironment: "bare"` and `appOwnership: null`. In that state
+ * `Linking.createURL` emits `wandersync://…`, which Expo Go cannot open, so
+ * Chrome Custom Tabs never return after Google. Detect Expo Go via signals that
+ * still work and build an `exp://` / `exps://` callback manually.
+ */
+function expoGoAuthRedirectUrl(): string | null {
+  const linkingUri = Constants.linkingUri ?? '';
+  const experienceUrl = Constants.experienceUrl ?? '';
+  const inExpoGo = Boolean(
+    Constants.expoGoConfig ||
+      Constants.expoVersion ||
+      linkingUri.startsWith('exp://') ||
+      linkingUri.startsWith('exps://') ||
+      experienceUrl.startsWith('exp://') ||
+      experienceUrl.startsWith('exps://')
+  );
+  if (!inExpoGo) return null;
+
+  const fromLinking = linkingUri.match(/^(exp[s]?):\/\/([^/?#]+)/);
+  const fromExperience = experienceUrl.match(/^(exp[s]?):\/\/([^/?#]+)/);
+  const scheme = fromLinking?.[1] ?? fromExperience?.[1] ?? 'exp';
+  const host =
+    fromLinking?.[2] ??
+    fromExperience?.[2] ??
+    Constants.expoConfig?.hostUri ??
+    '127.0.0.1:8081';
+
+  return `${scheme}://${host.replace(/^\/+|\/+$/g, '')}/--/login/callback`;
+}
+
+/**
  * Auth redirect for magic-link + OAuth.
- *
- * Always use `Linking.createURL` so Expo Go gets `exp://…/--/login/callback`
- * and store / native builds get `wandersync://login/callback`. Do not hardcode
- * the native scheme for Expo Go — prior detection via appOwnership /
- * executionEnvironment still returned wandersync:// on device (PR #46).
+ * Expo Go → `exp://<metro>/--/login/callback`; native → scheme from Linking /
+ * `wandersync://login/callback`.
  */
 export function getAuthRedirectUrl(): string {
-  const redirectTo = Linking.createURL('login/callback');
+  const expoGo = expoGoAuthRedirectUrl();
+  const redirectTo = expoGo ?? Linking.createURL('login/callback');
   if (__DEV__) {
     console.log(
       '[auth] getAuthRedirectUrl=',
@@ -51,7 +81,13 @@ export function getAuthRedirectUrl(): string {
       'appOwnership=',
       Constants.appOwnership,
       'executionEnvironment=',
-      Constants.executionEnvironment
+      Constants.executionEnvironment,
+      'expoVersion=',
+      Constants.expoVersion,
+      'linkingUri=',
+      Constants.linkingUri,
+      'hostUri=',
+      Constants.expoConfig?.hostUri
     );
   }
   return redirectTo;

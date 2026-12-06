@@ -22,10 +22,11 @@ exp://**/--/login/callback
 ```
 
 `wandersync://login/callback` is for store / development builds. Expo Go cannot
-claim that scheme — local Expo Go uses `exp://<metro-host>:8081/--/login/callback`
-(and USB reverse often uses `127.0.0.1`). The `exp://**/--/login/callback`
-wildcard covers those hosts; if your Supabase project rejects wildcards, add the
-exact Metro URL shown in the Expo terminal instead.
+claim that scheme. Under Expo Go SDK 58, Constants may report
+`executionEnvironment: bare`, so the app builds
+`exp://<metro-host>/--/login/callback` explicitly (USB reverse often uses
+`127.0.0.1`). Keep `exp://**/--/login/callback` allowlisted; if wildcards are
+rejected, add the exact Metro URL from the Expo terminal instead.
 
 **Flow (web + mobile):** app calls `auth.signInWithOAuth({ provider: 'google' })` → Google returns to Supabase (`…/auth/v1/callback`) → Supabase redirects to the allowlisted app URL. Mobile opens the Supabase OAuth URL in an auth session (`expo-web-browser`), then completes PKCE via `exchangeCodeForSession`. Do not add a separate mobile Google client SDK. Magic links share the same redirect allowlist (Expo Go magic links need the current Metro `exp://` URL allowlisted).
 

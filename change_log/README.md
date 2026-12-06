@@ -69,6 +69,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0059](./0059-expo-go-oauth-redirect.md) | 2026-12-06 | Expo Go OAuth redirect | fix |
 | [0060](./0060-expo-go-force-exp-oauth-redirect.md) | 2026-12-06 | Force Expo Go exp:// OAuth redirect | fix |
 | [0061](./0061-oauth-always-linking-createurl.md) | 2026-12-06 | Always Linking.createURL for OAuth redirect | fix |
+| [0062](./0062-expo-go-bare-exp-oauth-redirect.md) | 2026-12-06 | Force exp:// when Expo Go reports bare | fix |
 
 ---
 
