@@ -1,6 +1,6 @@
 import * as Linking from 'expo-linking';
 
-import { authRedirectUrl, getSupabase } from '@/lib/supabase';
+import { getAuthRedirectUrl, getSupabase } from '@/lib/supabase';
 import type { User } from '@/types/user';
 
 async function result<T>(
@@ -53,7 +53,7 @@ export async function readSession() {
 export async function requestMagicLink(email: string) {
   const { error } = await getSupabase().auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: authRedirectUrl },
+    options: { emailRedirectTo: getAuthRedirectUrl() },
   });
   if (error) throw error;
 }
@@ -121,11 +121,15 @@ export async function completeAuthCallback(url: string) {
  * (`Authentication → Providers → Google`). Returns Supabase’s hosted OAuth URL;
  * the native layer opens it in an auth session — no separate Google client SDK.
  */
-export async function startGoogleOAuth(): Promise<string> {
+export async function startGoogleOAuth(): Promise<{
+  url: string;
+  redirectTo: string;
+}> {
+  const redirectTo = getAuthRedirectUrl();
   const { data, error } = await getSupabase().auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: authRedirectUrl,
+      redirectTo,
       skipBrowserRedirect: true,
     },
   });
@@ -134,7 +138,7 @@ export async function startGoogleOAuth(): Promise<string> {
       'Unable to start Google sign-in. Please try again or use an email magic link.'
     );
   }
-  return data.url;
+  return { url: data.url, redirectTo };
 }
 
 export async function signOut() {

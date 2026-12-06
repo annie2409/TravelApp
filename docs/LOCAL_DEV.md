@@ -168,11 +168,13 @@ https://sbechhqaapdxqutrjtqt.supabase.co/auth/v1/callback
 https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login/verify
 http://localhost:3000/login/verify
 wandersync://login/callback
+exp://**/--/login/callback
 ```
 
-Add any other local origins you use (e.g. `http://127.0.0.1:3000/login/verify`).
-Flow: app `signInWithOAuth({ provider: 'google' })` → Google → Supabase
-`/auth/v1/callback` → allowlisted app URL. Details:
+`wandersync://` is for store / `expo run:*` builds. **Expo Go** returns through
+`exp://<host>:8081/--/login/callback` (USB reverse often uses `127.0.0.1`).
+Without the `exp://` allowlist entry, Google OAuth completes in Chrome Custom
+Tabs but never returns to the app. Details:
 [`supabase/README.md`](../supabase/README.md#social-sign-in). Consent screen
 branding: [`GOOGLE_OAUTH_CONSENT_BRANDING.md`](../GOOGLE_OAUTH_CONSENT_BRANDING.md).
 

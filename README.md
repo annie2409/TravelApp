@@ -25,7 +25,7 @@ npm run mobile:dev          # Expo (second terminal)
 
 `npm run env:pull` writes gitignored `frontend/.env.local` and `mobile/.env` from Secret Manager on `travel-app-505913` (needs Secret Accessor or broader). It never prints secret values. `npm run setup` installs frontend **and** mobile (`npm ci`).
 
-Allowlist `http://localhost:3000/login/verify` (and `wandersync://login/callback` for mobile) under Supabase Auth redirect URLs if missing. [Auth setup](./supabase/README.md#social-sign-in) · [Local guide](./docs/LOCAL_DEV.md).
+Allowlist `http://localhost:3000/login/verify`, `wandersync://login/callback`, and `exp://**/--/login/callback` (Expo Go) under Supabase Auth redirect URLs if missing. [Auth setup](./supabase/README.md#social-sign-in) · [Local guide](./docs/LOCAL_DEV.md).
 
 ```sh
 npm run env:pull -- --seed-from-local   # create missing SM secrets from local values only
