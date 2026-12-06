@@ -46,6 +46,13 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Architecture decisions** Day-to-day mobile expects &#42;&#42;Expo Go&#42;&#42; (root &#96;mobile:dev&#96; / &#96;mobile:android&#96; / &#96;mobile:ios&#96; wrap &#96;expo start&#96;). Custom development builds remain optional (&#96;eas.json&#96; / &#96;npx expo run:ios&#1…
 - **Edge cases** Android USB needs platform-tools (&#96;adb&#96;) + USB debugging / trust computer. &#96;npm run mobile:ios&#96; targets the &#42;&#42;simulator&#42;&#42;, not a physical iPhone (Expo Go over Wi‑Fi for phones). Durable native &#96;run:ios --device&…
 
+### [0064 — Terraform manages Supabase Auth URLs](../../change_log/0064-terraform-supabase-auth-urls.md)
+
+- **Summary** Terraform now owns the Supabase Auth Site URL and Redirect URLs of project `sbechhqaapdxqutrjtqt`. `enable_supabase` defaults to true, the live settings are adopted with an `import` block, and CI refuses to apply a plan that would remove a live re…
+- **Why** Redirect URLs were edited by hand in the dashboard while the list in code drifted (it lacked `wandersync.hobi.com.au` and listed a localhost URL that was not live). Applying that list would have deleted a working redirect.
+- **Architecture decisions** Import instead of create, so the plan compares code with the live values. Unmanaged auth settings stay in the dashboard. A missing token fails the run instead of skipping Supabase.
+- **Edge cases** A URL added only in the dashboard is removed by the next apply unless the guard stops it. Intended removals need the Actions variable `SUPABASE_AUTH_ALLOW_DESTRUCTIVE=true`.
+
 ### [0057 — Docs: complete tech stack](../../change_log/0057-docs-tech-stack.md)
 
 - **Summary** Adds `docs/TECH_STACK.md`: high-level system overview with Mermaid diagrams, then subsections for clients, backend boundary, Supabase data, AI/media, Terraform/CI/CD, and testing. Links from Architecture, README, LOCAL_DEV, and INFRA. Documents on…
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Segment travel chips existed, but there was no one-click optimal day order. Hours were display-only for planning.
 - **Architecture decisions** Client-side exhaustive ≤7 / NN+2-opt; hard hours in schedule simulation; mode cascade preferred → walking → shortest.
 - **Edge cases** Stops without coords left in place; infeasible hours surface warnings; Maps unavailable → estimates.
-
-### [0044 — Google Maps Takeout / list import (F1.1–F1.4)](../../change_log/0044-google-maps-takeout-import.md)
-
-- **Summary** Adds batch Google Maps data import into the Place Library on web and mobile: Takeout `Saved Places.json`, KML/CSV uploads, and public My Maps `mid=` URLs (server fetches KML). Extends F1.3 single-URL paste already shipped in Slice 1.
-- **Why** PRODUCT_SPEC F1.1–F1.2 are MVP MUST items for closing the capture-to-plan gap. Users already save places in Google Maps; Takeout/KML is the ToS-friendly path (no Saved Places scraping).
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** See changed files frontend/src/&#95;&#95;tests&#95;&#95;/mapsImport.test.ts.

@@ -32,6 +32,7 @@ Project `travel-app-505913` hosts backend `wandersync-staging` in `asia-southeas
 | Variable `GCP_DEPLOY_SERVICE_ACCOUNT` | Keyless service account used to upload source and deploy App Hosting. |
 | Variable `GCP_TERRAFORM_WORKLOAD_IDENTITY_PROVIDER` | WIF provider for [`.github/workflows/terraform.yml`](./.github/workflows/terraform.yml) (PR plan + main apply). |
 | Variable `GCP_TERRAFORM_SERVICE_ACCOUNT` | Keyless SA for Terraform against project `travel-app-505913` and the GCS state bucket. |
+| Secret `SUPABASE_ACCESS_TOKEN` | Supabase access token for the Terraform workflow, which manages the Auth Site URL and Redirect URLs. Plan and apply fail without it. See [`docs/INFRA.md`](./docs/INFRA.md#supabase-auth-urls). |
 | Secret `SUPABASE_DB_URL` | PostgreSQL **Session pooler** URI from the existing staging project, port 5432, with the database password percent-encoded. Store it in Actions secrets. The deploy job needs database migration privileges. |
 
 Infra changes under `infra/**` use the Terraform workflow: PR runs

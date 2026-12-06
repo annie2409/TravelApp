@@ -30,30 +30,30 @@ variable "supabase_project_ref" {
 
 variable "enable_supabase" {
   type        = bool
-  description = "When true, manage selected Supabase project settings via the Supabase provider."
-  default     = false
-}
-
-variable "supabase_access_token" {
-  type        = string
-  description = "Supabase management API token. Prefer env TF_VAR_supabase_access_token; never commit."
-  default     = ""
-  sensitive   = true
+  description = "Manage Supabase Auth URL settings. Needs SUPABASE_ACCESS_TOKEN in the environment. Set false only for a GCP-only run on a stack that has never imported the Supabase settings."
+  default     = true
 }
 
 variable "supabase_site_url" {
   type        = string
-  description = "Auth Site URL when enable_supabase is true."
+  description = "Supabase Auth Site URL. Must equal the live value unless the change is intended."
   default     = "https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app"
 }
 
 variable "supabase_additional_redirect_urls" {
   type        = list(string)
-  description = "Extra Auth redirect URLs when enable_supabase is true. Must list every live Redirect URL — applying a shorter list deletes the rest."
+  description = "Supabase Auth Redirect URLs, in the order the API stores them. This is the whole list: a live URL missing here is deleted on apply."
   default = [
+    "https://wandersync.hobi.com.au/login/verify",
     "https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login/verify",
-    "http://localhost:3000/login/verify",
     "wandersync://login/callback",
     "exp://**/--/login/callback",
   ]
+
+  validation {
+    condition = alltrue([
+      for url in var.supabase_additional_redirect_urls : trimspace(url) != "" && !strcontains(url, ",")
+    ])
+    error_message = "Redirect URLs must be non-empty and must not contain a comma (the API stores them comma-separated)."
+  }
 }
