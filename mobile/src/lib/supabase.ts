@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import Constants, { ExecutionEnvironment } from 'expo-constants';
+import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
@@ -10,7 +10,10 @@ const ExpoSecureStoreAdapter = {
   removeItem: (key: string) => SecureStore.deleteItemAsync(key),
 };
 
-/** Store / development-build callback — keep allowlisted in Supabase Auth. */
+/**
+ * Canonical store / native-build callback (allowlist in Supabase Auth).
+ * Prefer `getAuthRedirectUrl()` at runtime — Expo Go cannot open this scheme.
+ */
 export const nativeAuthRedirectUrl = 'wandersync://login/callback';
 
 let client: SupabaseClient | undefined;
@@ -31,27 +34,27 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
-function isExpoGoRuntime(): boolean {
-  return (
-    Constants.appOwnership === 'expo' ||
-    Constants.executionEnvironment === ExecutionEnvironment.StoreClient
-  );
-}
-
 /**
  * Auth redirect for magic-link + OAuth.
  *
- * Expo Go cannot open `wandersync://` (no intent filter). Always build an
- * `exp://…/--/login/callback` URI there via Linking.createURL. Store / native
- * builds keep `wandersync://login/callback`. Do not pass `native:` through
- * makeRedirectUri — that path was observed returning wandersync:// even while
- * running under Expo Go, which leaves Chrome Custom Tabs stuck after Google.
+ * Always use `Linking.createURL` so Expo Go gets `exp://…/--/login/callback`
+ * and store / native builds get `wandersync://login/callback`. Do not hardcode
+ * the native scheme for Expo Go — prior detection via appOwnership /
+ * executionEnvironment still returned wandersync:// on device (PR #46).
  */
 export function getAuthRedirectUrl(): string {
-  if (isExpoGoRuntime()) {
-    return Linking.createURL('login/callback');
+  const redirectTo = Linking.createURL('login/callback');
+  if (__DEV__) {
+    console.log(
+      '[auth] getAuthRedirectUrl=',
+      redirectTo,
+      'appOwnership=',
+      Constants.appOwnership,
+      'executionEnvironment=',
+      Constants.executionEnvironment
+    );
   }
-  return nativeAuthRedirectUrl;
+  return redirectTo;
 }
 
 export function getSupabase(): SupabaseClient {

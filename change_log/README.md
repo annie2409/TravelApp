@@ -68,6 +68,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0058](./0058-docs-local-dev-physical-android-ios-device-loop-for-expo.md) | 2026-12-06 | docs(local-dev): physical Android/iOS device loop for Expo | docs |
 | [0059](./0059-expo-go-oauth-redirect.md) | 2026-12-06 | Expo Go OAuth redirect | fix |
 | [0060](./0060-expo-go-force-exp-oauth-redirect.md) | 2026-12-06 | Force Expo Go exp:// OAuth redirect | fix |
+| [0061](./0061-oauth-always-linking-createurl.md) | 2026-12-06 | Always Linking.createURL for OAuth redirect | fix |
 
 ---
 
