@@ -90,7 +90,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   beginGoogleSignIn: async () => startGoogleOAuth(),
 
   finishAuthUrl: async (url) => {
-    const session = await completeAuthCallback(url);
-    get().setAuth(session.user, session.token);
+    try {
+      const session = await completeAuthCallback(url);
+      get().setAuth(session.user, session.token);
+    } catch (err) {
+      // openAuthSessionAsync and the deep-link route can race on the same
+      // one-time code. If a session already landed, treat that as success.
+      try {
+        const existing = await readSession();
+        get().setAuth(existing.user, existing.token);
+      } catch {
+        throw err;
+      }
+    }
   },
 }));

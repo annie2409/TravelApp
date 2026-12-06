@@ -19,7 +19,8 @@ const JOURNEYS = [
     name: 'auth',
     files: [
       'src/features/auth/LoginScreen.tsx',
-      'src/app/login.tsx',
+      'src/app/login/index.tsx',
+      'src/app/login/callback.tsx',
       'src/features/auth/authStore.ts',
     ],
   },

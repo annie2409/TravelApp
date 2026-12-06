@@ -1,20 +1,22 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import * as Application from 'expo-application';
 import Constants from 'expo-constants';
-import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+
+import {
+  nativeAuthRedirectUrl,
+  resolveAuthRedirectUrl,
+  type AuthRedirectEnv,
+} from '@/lib/auth/authRedirect';
+
+export { nativeAuthRedirectUrl } from '@/lib/auth/authRedirect';
 
 const ExpoSecureStoreAdapter = {
   getItem: (key: string) => SecureStore.getItemAsync(key),
   setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),
   removeItem: (key: string) => SecureStore.deleteItemAsync(key),
 };
-
-/**
- * Canonical store / native-build callback (allowlist in Supabase Auth).
- * Prefer `getAuthRedirectUrl()` at runtime — Expo Go cannot open this scheme.
- */
-export const nativeAuthRedirectUrl = 'wandersync://login/callback';
 
 let client: SupabaseClient | undefined;
 
@@ -34,60 +36,41 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
-/**
- * Expo Go under SDK 58 has been observed reporting
- * `executionEnvironment: "bare"` and `appOwnership: null`. In that state
- * `Linking.createURL` emits `wandersync://…`, which Expo Go cannot open, so
- * Chrome Custom Tabs never return after Google. Detect Expo Go via signals that
- * still work and build an `exp://` / `exps://` callback manually.
- */
-function expoGoAuthRedirectUrl(): string | null {
-  const linkingUri = Constants.linkingUri ?? '';
-  const experienceUrl = Constants.experienceUrl ?? '';
-  const inExpoGo = Boolean(
-    Constants.expoGoConfig ||
-      Constants.expoVersion ||
-      linkingUri.startsWith('exp://') ||
-      linkingUri.startsWith('exps://') ||
-      experienceUrl.startsWith('exp://') ||
-      experienceUrl.startsWith('exps://')
-  );
-  if (!inExpoGo) return null;
-
-  const fromLinking = linkingUri.match(/^(exp[s]?):\/\/([^/?#]+)/);
-  const fromExperience = experienceUrl.match(/^(exp[s]?):\/\/([^/?#]+)/);
-  const scheme = fromLinking?.[1] ?? fromExperience?.[1] ?? 'exp';
-  const host =
-    fromLinking?.[2] ??
-    fromExperience?.[2] ??
-    Constants.expoConfig?.hostUri ??
-    '127.0.0.1:8081';
-
-  return `${scheme}://${host.replace(/^\/+|\/+$/g, '')}/--/login/callback`;
+function authRedirectEnvFromConstants(): AuthRedirectEnv {
+  return {
+    appOwnership: Constants.appOwnership,
+    executionEnvironment: Constants.executionEnvironment,
+    expoGoConfig: Constants.expoGoConfig,
+    linkingUri: Constants.linkingUri,
+    experienceUrl: Constants.experienceUrl,
+    hostUri: Constants.expoConfig?.hostUri,
+    applicationId: Application.applicationId,
+  };
 }
 
 /**
  * Auth redirect for magic-link + OAuth.
- * Expo Go → `exp://<metro>/--/login/callback`; native → scheme from Linking /
- * `wandersync://login/callback`.
+ * Expo Go → `exp://<metro>/--/login/callback`; native → `wandersync://login/callback`.
  */
 export function getAuthRedirectUrl(): string {
-  const expoGo = expoGoAuthRedirectUrl();
-  const redirectTo = expoGo ?? Linking.createURL('login/callback');
+  const env = authRedirectEnvFromConstants();
+  const redirectTo = resolveAuthRedirectUrl(env);
   if (__DEV__) {
     console.log(
       '[auth] getAuthRedirectUrl=',
       redirectTo,
       'appOwnership=',
-      Constants.appOwnership,
+      env.appOwnership,
       'executionEnvironment=',
-      Constants.executionEnvironment,
-      'expoVersion=',
-      Constants.expoVersion,
+      env.executionEnvironment,
+      'hasExpoGoConfig=',
+      env.expoGoConfig != null,
+      'applicationId=',
+      env.applicationId,
       'linkingUri=',
-      Constants.linkingUri,
+      env.linkingUri,
       'hostUri=',
-      Constants.expoConfig?.hostUri
+      env.hostUri
     );
   }
   return redirectTo;

@@ -19,6 +19,28 @@ SplashScreen.preventAutoHideAsync().catch(() => {
   // Splash may already be hidden in Expo Go / web.
 });
 
+function authCallbackParams(url: string): Record<string, string> {
+  const params: Record<string, string> = {};
+  try {
+    const parsed = Linking.parse(url);
+    for (const [key, value] of Object.entries(parsed.queryParams ?? {})) {
+      if (typeof value === 'string') params[key] = value;
+      else if (Array.isArray(value) && typeof value[0] === 'string') {
+        params[key] = value[0];
+      }
+    }
+  } catch {
+    // ignore malformed URLs
+  }
+  if (url.includes('#')) {
+    const hash = url.slice(url.indexOf('#') + 1);
+    for (const [key, value] of new URLSearchParams(hash).entries()) {
+      params[key] = value;
+    }
+  }
+  return params;
+}
+
 function parseJoinCode(url: string): string | null {
   try {
     const parsed = Linking.parse(url);
@@ -51,8 +73,15 @@ function AuthGate({ children }: { children: ReactNode }) {
     const handleUrl = (url: string | null) => {
       if (!url) return;
 
+      // Auth callbacks are owned by `/login/callback` (and LoginScreen's
+      // openAuthSessionAsync result). Do not exchange here — racing the route
+      // burns the one-time code. Forward query/hash params so the route can
+      // exchange even if getInitialURL was already consumed.
       if (url.includes('login/callback')) {
-        void finishAuthUrl(url).catch(() => undefined);
+        router.replace({
+          pathname: '/login/callback',
+          params: authCallbackParams(url),
+        });
         return;
       }
 
