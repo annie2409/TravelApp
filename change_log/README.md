@@ -65,6 +65,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0055](./0055-terraform-ci-cd-gcs-state.md) | 2026-12-05 | Terraform CI/CD + GCS remote state | infra |
 | [0056](./0056-web-mobile-browser-layout.md) | 2026-12-05 | Web mobile browser layout | fix |
 | [0057](./0057-docs-tech-stack.md) | 2026-12-05 | Docs: complete tech stack | docs |
+| [0058](./0058-docs-local-dev-physical-android-ios-device-loop-for-expo.md) | 2026-12-06 | docs(local-dev): physical Android/iOS device loop for Expo | docs |
 
 ---
 

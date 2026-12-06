@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0058 — docs(local-dev): physical Android/iOS device loop for Expo](../../change_log/0058-docs-local-dev-physical-android-ios-device-loop-for-expo.md)
+
+- **Summary** Adds a short &#42;&#42;Physical devices&#42;&#42; subsection to &#96;docs/LOCAL&#95;DEV.md&#96; so local Expo work can target a USB Android phone and a physical iPhone.
+- **Why** &#96;LOCAL&#95;DEV.md&#96; already pointed at Expo Go / Metro but did not list exact device commands, USB debugging / Wi‑Fi prerequisites, or iOS signing blockers for optional &#96;expo run:&#42;&#96;.
+- **Architecture decisions** Day-to-day mobile expects &#42;&#42;Expo Go&#42;&#42; (root &#96;mobile:dev&#96; / &#96;mobile:android&#96; / &#96;mobile:ios&#96; wrap &#96;expo start&#96;). Custom development builds remain optional (&#96;eas.json&#96; / &#96;npx expo run:ios&#1…
+- **Edge cases** Android USB needs platform-tools (&#96;adb&#96;) + USB debugging / trust computer. &#96;npm run mobile:ios&#96; targets the &#42;&#42;simulator&#42;&#42;, not a physical iPhone (Expo Go over Wi‑Fi for phones). Durable native &#96;run:ios --device&…
+
 ### [0057 — Docs: complete tech stack](../../change_log/0057-docs-tech-stack.md)
 
 - **Summary** Adds `docs/TECH_STACK.md`: high-level system overview with Mermaid diagrams, then subsections for clients, backend boundary, Supabase data, AI/media, Terraform/CI/CD, and testing. Links from Architecture, README, LOCAL_DEV, and INFRA. Documents on…
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** On-trip travelers need the plan without network. Web still lacks this; native should ship first with a clear offline ownership tree.
 - **Architecture decisions** One active-trip snapshot (not a full trip DB) keeps scope small and matches “active trip” offline. AsyncStorage reused (already present) instead of adding MMKV. Mutations disabled while serving cache.
 - **Edge cases** Expired/corrupt cache ignored. Unresolvable place ids skipped during sync. Opening a different trip online replaces the previous active snapshot.
-
-### [0038 — feat(mobile): profile screen + sign-out](../../change_log/0038-feat-mobile-profile-screen-sign-out.md)
-
-- **Summary** Adds a minimal &#96;/profile&#96; screen showing the signed-in user's name, email, and avatar (or initials) from the existing auth store session. Moves sign-out off the dashboard nav into profile, with a confirm dialog that calls &#96;clearAuth&#9…
-- **Why** Undocumented in the PR.
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** Undocumented in the PR.
