@@ -28,6 +28,11 @@ SDK 58’s published `expo-modules-jsi@58.0.24` still uses
 `npm install` in `mobile/` applies the patch. Remove when Expo publishes the
 fix on the SDK 58 line.
 
+## Also in this PR
+
+Treat `applicationId` as authoritative for Expo Go vs native so Metro-connected
+`expo run:*` builds (which still expose `expoGoConfig`) keep `wandersync://`.
+
 ## Follow-ups
 
 Drop the patch after a patched `expo-modules-jsi` release.
