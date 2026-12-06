@@ -16,7 +16,7 @@ This guide covers the Terraform scaffold under [`infra/`](../infra/).
 | App Hosting → secret IAM | Yes | Accessor / viewer / version manager |
 | Firebase App Hosting backend | No | Created in Firebase console / CI deploy |
 | Supabase schema / RLS | No | SQL migrations |
-| Supabase Auth URLs | Optional | `enable_supabase=true` + PAT |
+| Supabase Auth Site URL + Redirect URLs | Yes | `supabase_settings.auth`; needs `SUPABASE_ACCESS_TOKEN` |
 | Terraform remote state bucket | Out of band | `gs://travel-app-505913-terraform-state` (gcloud) |
 
 Secret names (shells):
@@ -120,21 +120,84 @@ GCP side already provisioned for this repo:
   `roles/secretmanager.admin`, plus `roles/storage.objectAdmin` on the state
   bucket; WIF user binding on `attribute.repository_id/1227306478`
 
-No extra GitHub **secrets** are required for GCP Terraform auth (vars only).
-Optional: `TF_VAR_supabase_access_token` as a secret only if CI should manage
-Supabase Auth URLs (`enable_supabase=true`).
+GCP Terraform auth needs no GitHub **secrets** (vars only). Supabase needs one:
 
-## Supabase provider (optional)
+| GitHub Actions secret | Purpose |
+|---|---|
+| `SUPABASE_ACCESS_TOKEN` | Supabase access token for the Management API. Plan and apply fail without it. |
+
+## Supabase Auth URLs
+
+Terraform owns two Auth settings of project `sbechhqaapdxqutrjtqt`
+([`infra/supabase.tf`](../infra/supabase.tf)):
+
+| Setting | Dashboard name | Source |
+|---|---|---|
+| `site_url` | Authentication → URL Configuration → Site URL | `var.supabase_site_url` |
+| `uri_allow_list` | Authentication → URL Configuration → Redirect URLs | `var.supabase_additional_redirect_urls` |
+
+The provider sends only these two keys (PATCH). Sign-in providers, OAuth
+client secrets, SMTP, rate limits and every other auth setting stay in the
+dashboard and are not read into state after the first apply.
+
+**Change redirect URLs in `infra/variables.tf`, not in the dashboard.** The
+list in code replaces the live list, so a URL added only in the dashboard is
+deleted by the next apply.
+
+### Token
+
+Create the token at <https://supabase.com/dashboard/account/tokens> from an
+account that can edit Auth settings of the project (organisation Owner or
+Administrator). Store it as the repository Actions secret:
 
 ```sh
-export TF_VAR_supabase_access_token='…'  # dashboard PAT; never commit
-cd infra
-terraform import 'supabase_settings.auth[0]' sbechhqaapdxqutrjtqt
-terraform apply -var='enable_supabase=true'
+gh secret set SUPABASE_ACCESS_TOKEN --repo annie2409/TravelApp   # paste at the prompt
 ```
 
-Only Auth URL fields (`site_url`, `uri_allow_list`) are set. OAuth client
-secrets and database passwords stay out of Terraform.
+Terraform reads it from the `SUPABASE_ACCESS_TOKEN` environment variable. It
+is not a Terraform variable, because saved plan files keep variable values in
+clear text and CI uploads the plan as an artifact. Rotate it by setting the
+secret again.
+
+### Plan guard
+
+After `terraform plan`, CI runs
+[`infra/scripts/supabase-auth-plan-guard.sh`](../infra/scripts/supabase-auth-plan-guard.sh).
+It prints the live and planned values of the managed keys in the job summary
+and fails the job (before apply on `main`) when the plan would:
+
+- remove a redirect URL that is live,
+- change the Site URL, or
+- write the settings without having read the live values.
+
+Adding a redirect URL passes. For an intended removal or Site URL change, set
+the Actions variable `SUPABASE_AUTH_ALLOW_DESTRUCTIVE` to `true`, merge, then
+delete the variable.
+
+### First import
+
+`infra/supabase.tf` has an `import` block, so the first plan adopts the live
+settings. That plan reads `1 to import, 0 to add, 1 to change`. The import
+reads every settings group (auth, API, database, network, storage, SSL), and
+the diff lists all unmanaged keys as removed. They leave Terraform state only;
+the apply sends `site_url` and `uri_allow_list`. Managed keys that match the
+live project appear as unchanged context lines, and the guard reports
+`unchanged`. Later plans read `No changes`.
+
+The first plan prints the non-secret auth, API, database, network and storage
+settings of the project in the job log. Secrets are not included: the API
+returns them hashed and the provider drops them on import.
+
+### Local runs
+
+```sh
+export SUPABASE_ACCESS_TOKEN='…'   # never commit
+cd infra && terraform plan
+```
+
+`-var enable_supabase=false` skips Supabase without a token. Use it only on a
+stack that has never imported the settings; once they are in state the
+resource has `prevent_destroy` and the plan fails.
 
 ## Safety
 
@@ -143,6 +206,7 @@ secrets and database passwords stay out of Terraform.
 - Prefer import → plan → apply; never destroy the staging project or App Hosting backend from this stack
 - CI continues to deploy the frontend via GitHub Actions + Firebase CLI ([`CI_CD.md`](../CI_CD.md)); Terraform does not replace that pipeline
 - Auto-apply on `main` still requires a reviewed PR plan; do not force-push infra changes
+- The Supabase plan guard stops an apply that would remove a live redirect URL or change the Site URL
 
 ## Related
 

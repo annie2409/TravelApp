@@ -4,6 +4,6 @@
 project_id = "travel-app-505913"
 region     = "asia-southeast1"
 
-# Leave false unless you intentionally manage Auth URLs via Supabase TF.
-enable_supabase = false
-# supabase_access_token = ""  # use: export TF_VAR_supabase_access_token=...
+# Supabase Auth URLs are managed by default and need the token in the
+# environment: export SUPABASE_ACCESS_TOKEN=...  (never in a tfvars file).
+# enable_supabase = false   # GCP-only run on a stack that never imported Supabase

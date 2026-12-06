@@ -12,11 +12,11 @@ Register this **Authorized redirect URI** in Google Cloud (Supabase’s hosted c
 https://sbechhqaapdxqutrjtqt.supabase.co/auth/v1/callback
 ```
 
-Add these app callbacks to **Authentication → URL Configuration → Redirect URLs**:
+Terraform manages the Site URL and the app callbacks under **Authentication → URL Configuration → Redirect URLs**. Edit the list in [`infra/variables.tf`](../infra/variables.tf) (`supabase_additional_redirect_urls`), not in the dashboard: the next apply deletes a URL that exists only in the dashboard. See [`docs/INFRA.md`](../docs/INFRA.md#supabase-auth-urls).
 
 ```text
+https://wandersync.hobi.com.au/login/verify
 https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login/verify
-http://localhost:3000/login/verify
 wandersync://login/callback
 exp://**/--/login/callback
 ```
@@ -26,7 +26,7 @@ claim that scheme. Under Expo Go SDK 58, Constants may report
 `executionEnvironment: bare`, so the app builds
 `exp://<metro-host>/--/login/callback` explicitly (USB reverse often uses
 `127.0.0.1`). Keep `exp://**/--/login/callback` allowlisted; if wildcards are
-rejected, add the exact Metro URL from the Expo terminal instead.
+rejected, add the exact Metro URL from the Expo terminal to that list instead.
 
 **Flow (web + mobile):** app calls `auth.signInWithOAuth({ provider: 'google' })` → Google returns to Supabase (`…/auth/v1/callback`) → Supabase redirects to the allowlisted app URL. Mobile opens the Supabase OAuth URL in an auth session (`expo-web-browser`), then completes PKCE via `exchangeCodeForSession`. Do not add a separate mobile Google client SDK. Magic links share the same redirect allowlist (Expo Go magic links need the current Metro `exp://` URL allowlisted).
 

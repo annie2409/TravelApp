@@ -3,9 +3,12 @@ provider "google" {
   region  = var.region
 }
 
-# Configured only so optional supabase_settings can be enabled later.
-# GCP-only plan/apply works without a real token: use a non-empty placeholder
-# when enable_supabase=false. Never commit a real PAT.
+# The token comes from the SUPABASE_ACCESS_TOKEN environment variable (a GitHub
+# Actions secret in CI). It is deliberately not a Terraform variable: saved plan
+# files keep variable values in clear text and CI uploads the plan as an
+# artifact. With enable_supabase=true and no token the plan fails instead of
+# skipping Supabase. The placeholder only lets a GCP-only run
+# (enable_supabase=false) configure the provider.
 provider "supabase" {
-  access_token = var.supabase_access_token != "" ? var.supabase_access_token : "disabled-not-used"
+  access_token = var.enable_supabase ? null : "disabled-not-used"
 }

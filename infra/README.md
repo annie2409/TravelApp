@@ -6,7 +6,7 @@ Manages **GCP project `travel-app-505913`** pieces that already back staging:
 - Secret Manager **secret resources** (names only — no values in git)
 - IAM so Firebase App Hosting can read App Hosting–bound secrets
 
-Optional: Supabase **Auth URL settings** via the Supabase provider (`enable_supabase=true`). Application schema stays in [`../supabase/migrations/`](../supabase/migrations/).
+It also manages the Supabase **Auth Site URL and Redirect URLs** of project `sbechhqaapdxqutrjtqt` through the Supabase provider. Application schema stays in [`../supabase/migrations/`](../supabase/migrations/).
 
 Full operator guide: [`../docs/INFRA.md`](../docs/INFRA.md).
 
@@ -63,11 +63,16 @@ PRs touching `infra/**` run `fmt -check`, `init`, `validate`, and `plan`.
 Merges to `main` auto-apply. Auth is WIF (same pattern as App Hosting deploy).
 Details and required GitHub variables: [`../docs/INFRA.md`](../docs/INFRA.md).
 
-## Supabase (optional)
+## Supabase Auth URLs
 
 ```sh
-export TF_VAR_supabase_access_token='…'   # dashboard PAT; never commit
-terraform apply -var='enable_supabase=true'
+export SUPABASE_ACCESS_TOKEN='…'   # Supabase access token; never commit
+terraform plan
 ```
+
+The redirect URL list in `variables.tf` replaces the live list, so edit it
+there and not in the dashboard. CI needs the `SUPABASE_ACCESS_TOKEN` Actions
+secret and runs `scripts/supabase-auth-plan-guard.sh` before apply. Token,
+guard and first import: [`../docs/INFRA.md`](../docs/INFRA.md#supabase-auth-urls).
 
 Google OAuth client secrets remain in the Supabase dashboard only.

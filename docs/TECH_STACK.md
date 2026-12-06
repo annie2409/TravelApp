@@ -23,7 +23,7 @@ WanderSync is a **collaborative trip planner** with:
 | AI / media helpers | Next.js route handlers on App Hosting | Gemini Developer API + optional YouTube Data API |
 | Maps | Google Maps JS / Places / Directions (web); `react-native-maps` (mobile) | Browser / native Maps keys |
 | Secrets | GCP Secret Manager | Project `travel-app-505913` |
-| IaC | Terraform ≥ 1.5 (Google + optional Supabase providers) | GCS state + Actions plan/apply |
+| IaC | Terraform ≥ 1.5 (Google + Supabase providers) | GCS state + Actions plan/apply |
 | CI | GitHub Actions | Frontend/SQL deploy, Mobile CI, Terraform, CodeQL, agent harness |
 
 One **staging** web environment is the shared release target. Local web and
@@ -192,8 +192,8 @@ flowchart TB
   PG -->|triggers| RT --> Client
 ```
 
-Terraform does **not** own schema. Optional `enable_supabase=true` may manage
-Auth site/redirect URLs only ([INFRA.md](./INFRA.md)).
+Terraform does **not** own schema. It manages the Auth Site URL and Redirect
+URLs only ([INFRA.md](./INFRA.md#supabase-auth-urls)).
 
 ---
 
@@ -250,7 +250,7 @@ Manages (import-first; never `destroy` staging):
 - Required Google APIs (`disable_on_destroy = false`)
 - Secret Manager secret resources (names only)
 - App Hosting compute/agent IAM on those secrets
-- Optional Supabase Auth URL settings
+- Supabase Auth Site URL and Redirect URLs
 
 **Remote state:** GCS bucket `travel-app-505913-terraform-state`, prefix `infra`.
 
@@ -317,7 +317,7 @@ PR CI.
 | `frontend/` | Next.js web app + App Hosting config + Playwright |
 | `mobile/` | Expo app + EAS + store packaging docs |
 | `supabase/` | Migrations, config, SQL tests, Auth notes |
-| `infra/` | Terraform (GCP secrets/IAM + optional Supabase Auth URLs) |
+| `infra/` | Terraform (GCP secrets/IAM + Supabase Auth URLs) |
 | `scripts/` | `env-pull`, staging release helpers, agent harness |
 | `.github/workflows/` | Deploy, mobile, terraform, CodeQL, harness |
 | `docs/` | LOCAL_DEV, INFRA, this TECH_STACK, agent-harness |
