@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0060 — Force Expo Go exp:// OAuth redirect](../../change_log/0060-expo-go-force-exp-oauth-redirect.md)
+
+- **Summary** Google OAuth in Expo Go still sent `redirect_to=wandersync://login/callback`, so Chrome Custom Tabs never returned after account selection. Auth redirects now detect Expo Go (`appOwnership` / `storeClient`) and always use `Linking.createURL('login…
+- **Why** PR #45 used `makeRedirectUri({ native: wandersync://… })`. On device the authorize Intent still carried `wandersync://`, which no app handles.
+- **Architecture decisions** Detect Expo Go via &#96;Constants.appOwnership === 'expo'&#96; or &#96;executionEnvironment === storeClient&#96;. Avoid &#96;makeRedirectUri({ native })&#96; for this callback. Dev &#96;console.log&#96; of &#96;redirectTo&#96; / authorize &#96;red…
+- **Edge cases** Supabase Redirect URLs must include &#96;exp://&#42;&#42;/--/login/callback&#96; (or the exact Metro URL). Store/dev builds still use &#96;wandersync://login/callback&#96;. Metro may warn WebCrypto missing (PKCE plain); separate follow-up.
+
 ### [0059 — Expo Go OAuth redirect](../../change_log/0059-expo-go-oauth-redirect.md)
 
 - **Summary** Google sign-in in Expo Go no longer redirects to `wandersync://login/callback` (which Expo Go cannot open). Mobile now uses `makeRedirectUri` so Custom Tabs return via `exp://…/--/login/callback`, while store/dev builds keep `wandersync://login/ca…
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** EAS project link, public env, preview verify, and Supabase `wandersync://login/callback` allowlist are done; operators still need a single checked path for ASC API key → `eas credentials`, TestFlight, and Play.
 - **Architecture decisions** None — documentation only. Points at existing &#96;mobile/eas.json&#96; / &#96;mobile/store/README.md&#96;.
 - **Edge cases** Re-verify steps included if Supabase project or Apple credentials are reset. Secrets stay out of git.
-
-### [0040 — chore(mobile): link EAS projectId and ignore .env](../../change_log/0040-chore-mobile-link-eas-projectid-and-ignore-env.md)
-
-- **Summary** Links the Expo/EAS project for WanderSync mobile and tightens local env gitignore. No secrets in this PR — EAS &#96;EXPO&#95;PUBLIC&#95;&#42;&#96; Supabase values were set on the Expo project via CLI only.
-- **Why** Store/EAS builds need a linked &#96;projectId&#96;, and local Expo Go &#96;.env&#96; must stay out of git.
-- **Architecture decisions** Created/linked &#96;&#64;bennyhwanggggg/wandersync-mobile&#96; (&#96;projectId&#96; &#96;5a2a0690-f96b-4424-8db1-085a3a872263&#96;). Public Supabase URL + publishable key live as EAS project env vars (development / preview / production), not in th…
-- **Edge cases** Root &#96;.gitignore&#96; already ignored &#96;&#42;&#42;/.env&#96;; &#96;mobile/.gitignore&#96; now also ignores &#96;.env&#96; / &#96;.env.&#42;&#96; while keeping examples.
