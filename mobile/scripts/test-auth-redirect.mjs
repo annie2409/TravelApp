@@ -105,6 +105,21 @@ const cases = [
     expectUrl: nativeAuthRedirectUrl,
   },
   {
+    name: caseName(
+      'Native with Metro expoGoConfig must still use wandersync://'
+    ),
+    env: {
+      appOwnership: null,
+      executionEnvironment: 'bare',
+      expoGoConfig: { debuggerHost: '127.0.0.1:8081' },
+      linkingUri: undefined,
+      hostUri: '127.0.0.1:8081',
+      applicationId: 'com.wandersync.mobile',
+    },
+    expectExpoGo: false,
+    expectUrl: nativeAuthRedirectUrl,
+  },
+  {
     name: caseName('Native standalone must not use exp://'),
     env: nativeStandalone,
     expectExpoGo: false,

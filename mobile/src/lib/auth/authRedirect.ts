@@ -45,14 +45,18 @@ function startsWithExp(uri: string): boolean {
 /**
  * True only when we are confident the process is Expo Go.
  * Native / bare `expo run:*` builds must return false.
+ *
+ * When `applicationId` is present it is authoritative: Metro-connected
+ * `expo run:*` builds still expose `expoGoConfig`, which must not force the
+ * Expo Go `exp://` path for `com.wandersync.mobile`.
  */
 export function isExpoGoRuntime(env: AuthRedirectEnv): boolean {
-  if (
-    env.applicationId &&
-    (EXPO_GO_APPLICATION_IDS as readonly string[]).includes(env.applicationId)
-  ) {
-    return true;
+  if (env.applicationId) {
+    return (EXPO_GO_APPLICATION_IDS as readonly string[]).includes(
+      env.applicationId
+    );
   }
+
   if (env.executionEnvironment === 'storeClient') return true;
   if (env.appOwnership === 'expo') return true;
   if (env.expoGoConfig != null) return true;
