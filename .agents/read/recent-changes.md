@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0065 — Mobile PKCE S256 via WebCrypto polyfill](../../change_log/0065-mobile-pkce-s256-webcrypto.md)
+
+- **Summary** Supabase auth-js fell back to PKCE `plain` on React Native because Hermes lacks `crypto.subtle`, logging “WebCrypto API is not supported”. Install an `expo-crypto` WebCrypto polyfill before auth so Google OAuth uses `code_challenge_method=s256` in…
+- **Why** S256 is the secure PKCE method. The plain fallback is weaker and noisy in the debugger; Expo Go and `expo run:*` both ship `expo-crypto`.
+- **Architecture decisions** Use &#96;expo-crypto&#96; (already available in Expo Go) rather than a custom native module or silencing the warning. Core helpers are injectable for Node unit tests; Expo wiring lives in &#96;webCryptoPolyfill.ts&#96;.
+- **Edge cases** If the runtime already has &#96;subtle.digest&#96; + &#96;getRandomValues&#96;, the polyfill is a no-op. Only SHA-256 is polyfilled (what auth-js needs for PKCE).
+
 ### [0064 — Patch expo-modules-jsi for Xcode 26.2+](../../change_log/0064-ios-expo-modules-jsi-xcode26.md)
 
 - **Summary** `expo run:ios` failed on Xcode 26.2/26.3 while building the ExpoModulesJSI xcframework: Swift rejected `withEncodedValue` with “sending 'slot' risks causing data races”. Apply the upstream fix from expo/expo#54073 via `patch-package` so the pointe…
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** PRODUCT_SPEC marks ICS export as MVP MUST, and empty itineraries could not use calendar slot-add. Mobile had list-only itinerary with no calendar parity.
 - **Architecture decisions** Web keeps FullCalendar; mobile adds a lightweight day-strip schedule (no new native calendar dependency). ICS is generated client-side; Google Calendar sync is via `.ics` import, not Calendar API OAuth.
 - **Edge cases** Drag/resize failures revert via FullCalendar `info.revert()`. Trip start dates parse as local midnight. Mobile share sheet currently sends ICS text (not a file attachment). Dev-only `/dev/calendar-preview` for unsigned local checks.
-
-### [0045 — feat: one-click day route planner](../../change_log/0045-feat-one-click-day-route-planner.md)
-
-- **Summary** Adds **Plan day route** (PRODUCT_SPEC F3.5 MVP): reorders a day’s stops using travel times and opening hours, with trip default + per-day transport mode override and fallbacks. Pure TypeScript solver (no OR-Tools yet).
-- **Why** Segment travel chips existed, but there was no one-click optimal day order. Hours were display-only for planning.
-- **Architecture decisions** Client-side exhaustive ≤7 / NN+2-opt; hard hours in schedule simulation; mode cascade preferred → walking → shortest.
-- **Edge cases** Stops without coords left in place; infeasible hours surface warnings; Maps unavailable → estimates.

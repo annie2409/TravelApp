@@ -29,3 +29,19 @@ No operator action. Reload Metro / rebuild native to pick up the polyfill.
 ## Follow-ups
 
 None.
+
+## Architecture decisions
+
+Use &#96;expo-crypto&#96; (already available in Expo Go) rather than a custom native module or silencing the warning. Core helpers are injectable for Node unit tests; Expo wiring lives in &#96;webCryptoPolyfill.ts&#96;.
+
+## Edge cases
+
+If the runtime already has &#96;subtle.digest&#96; + &#96;getRandomValues&#96;, the polyfill is a no-op. Only SHA-256 is polyfilled (what auth-js needs for PKCE).
+
+## Sources
+
+[mobile/package-lock.json](https://github.com/annie2409/TravelApp/blob/d4295736250dba3de661879cf0f0ba4724eacfb4/mobile/package-lock.json) · [mobile/package.json](https://github.com/annie2409/TravelApp/blob/d4295736250dba3de661879cf0f0ba4724eacfb4/mobile/package.json) · [mobile/scripts/test-webcrypto-pkce.mjs](https://github.com/annie2409/TravelApp/blob/d4295736250dba3de661879cf0f0ba4724eacfb4/mobile/scripts/test-webcrypto-pkce.mjs)
+
+<!-- merged-pr:51 -->
+- **Merged at** 2026-12-07T05:23:11.000Z
+- **Source** [PR #51](https://github.com/annie2409/TravelApp/pull/51) · [merge commit](https://github.com/annie2409/TravelApp/commit/d4295736250dba3de661879cf0f0ba4724eacfb4)
