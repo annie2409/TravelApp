@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0066 — Android standalone release for untethered testing](../../change_log/0066-android-standalone-untethered.md)
+
+- **Summary** Add `npm run mobile:android:release` to build/install a release APK with the JS bundle embedded so Pixel testing works without Metro or USB reverse. Document the debug red-screen cause and USB reverse / LAN bundler workarounds; keep a small `mobil…
+- **Why** Debug native installs die with “Unable to load script” when the cable or `adb reverse` drops. Benny needs an install-once, unplug-and-use path.
+- **Architecture decisions** &#96;assembleRelease&#96; with the existing local &#42;&#42;debug&#42;&#42; keystore (no new keys). Script passes &#96;-Pandroid.enableMinifyInReleaseBuilds=false&#96; — Expo’s default minify=true R8-stripped WorkManager and crashed on cold start.…
+- **Edge cases** &#96;install -r&#96; works when signing matches; script uninstalls/retries on mismatch. &#96;android/&#96; remains gitignored (CNG); minify override lives in the script.
+
 ### [0065 — Mobile PKCE S256 via WebCrypto polyfill](../../change_log/0065-mobile-pkce-s256-webcrypto.md)
 
 - **Summary** Supabase auth-js fell back to PKCE `plain` on React Native because Hermes lacks `crypto.subtle`, logging “WebCrypto API is not supported”. Install an `expo-crypto` WebCrypto polyfill before auth so Google OAuth uses `code_challenge_method=s256` in…
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Supabase `client.channel(topic)` reuses an in-flight topic while async `removeChannel` has not finished. Remounts (Strict Mode, offline toggle, rapid navigation) re-bound `.on('presence')` on an already joined channel and threw.
 - **Architecture decisions** Refcount trip channel leases with a short dispose delay so remounts reclaim the live subscription. Before binding handlers, await removal of any zombie topic. Presence/broadcast handlers still register only before `subscribe()`.
 - **Edge cases** Concurrent subscribers share one channel. Dispose delay covers Strict Mode; the zombie wait covers leave→re-enter after teardown started. Typing still uses the active channel map.
-
-### [0046 — Calendar ICS export and interactivity fixes](../../change_log/0046-calendar-ics-export-and-fixes.md)
-
-- **Summary** Ships F10.1 ICS export for trip itineraries on web and mobile, and fixes calendar interactivity gaps on the existing FullCalendar view plus a mobile day schedule.
-- **Why** PRODUCT_SPEC marks ICS export as MVP MUST, and empty itineraries could not use calendar slot-add. Mobile had list-only itinerary with no calendar parity.
-- **Architecture decisions** Web keeps FullCalendar; mobile adds a lightweight day-strip schedule (no new native calendar dependency). ICS is generated client-side; Google Calendar sync is via `.ics` import, not Calendar API OAuth.
-- **Edge cases** Drag/resize failures revert via FullCalendar `info.revert()`. Trip start dates parse as local midnight. Mobile share sheet currently sends ICS text (not a file attachment). Dev-only `/dev/calendar-preview` for unsigned local checks.
