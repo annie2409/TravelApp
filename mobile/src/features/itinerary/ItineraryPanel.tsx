@@ -15,6 +15,7 @@ import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { CalendarScheduleView } from '@/features/itinerary/CalendarScheduleView';
 import { ItemFormModal } from '@/features/itinerary/ItemFormModal';
+import { TripComments } from '@/features/comments/TripComments';
 import { useOfflineItinerary } from '@/features/offline/useOfflineItinerary';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { itineraryApi } from '@/lib/api/itinerary';
@@ -475,6 +476,13 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
                           </Text>
                         </Pressable>
                       </View>
+                    ) : null}
+                    {!readOnly ? (
+                      <TripComments
+                        kind="activity"
+                        tripId={tripId}
+                        targetId={item.id}
+                      />
                     ) : null}
                   </Card>
                 ))}
