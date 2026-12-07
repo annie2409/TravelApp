@@ -24,3 +24,19 @@ None. Uses the existing Supabase trip comment APIs and unread provider.
 
 ## Follow-ups
 - Consider surfacing activity comment counts in compact calendar rows.
+
+## Architecture decisions
+
+Undocumented in the PR.
+
+## Edge cases
+
+Undocumented in the PR.
+
+## Sources
+
+[mobile/src/features/itinerary/ItineraryPanel.tsx](https://github.com/annie2409/TravelApp/blob/3a5ebfa015a7042cbb484be123b81813453f94ab/mobile/src/features/itinerary/ItineraryPanel.tsx)
+
+<!-- merged-pr:54 -->
+- **Merged at** 2026-12-07T12:47:16.000Z
+- **Source** [PR #54](https://github.com/annie2409/TravelApp/pull/54) · [merge commit](https://github.com/annie2409/TravelApp/commit/3a5ebfa015a7042cbb484be123b81813453f94ab)

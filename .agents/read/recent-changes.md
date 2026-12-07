@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0068 — Mobile activity comments](../../change_log/0068-mobile-activity-comments.md)
+
+- **Summary** Wired mobile activity comment threads into itinerary activity cards. Mobile now uses the existing trip comment component for itinerary items, matching the web activity-comment workflow.
+- **Why** The parity audit found that suggestion comments were available on mobile, but activity comments were only exposed in the web itinerary UI.
+- **Architecture decisions** Undocumented in the PR.
+- **Edge cases** Undocumented in the PR.
+
 ### [0067 — Mobile Expo dependency alignment](../../change_log/0067-mobile-expo-dependency-alignment.md)
 
 - **Summary** Aligned the mobile Expo SDK 58 patch dependencies with Expo Doctor's expected versions. The update keeps the current SDK line while refreshing the lockfile.
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Owner trip cards wrapped the delete control inside a clickable `<button>` card. Browsers and React flag nested interactive content; journey/fuzz runs surfaced the hydration console error on every dashboard visit.
 - **Architecture decisions** Keep delete as `<button type="button">` for accessibility; promote the card to a focusable `div` with Enter/Space activation.
 - **Edge cases** Keyboard users can still open a trip with Enter/Space. Delete still stops propagation so it does not navigate into the trip.
-
-### [0048 — CI core journey and fuzz tests](../../change_log/0048-ci-journey-and-fuzz-tests.md)
-
-- **Summary** Adds durable journey inventory and trip-realtime fuzz coverage to PR/main CI so presence subscribe races and missing core surfaces fail before merge.
-- **Why** Rapid trip enter/leave crashed on the old presence-after-subscribe pattern. CI already ran Jest and a sign-in Playwright check, but not presence fuzz or broader journey smoke. Mobile CI only verified foundation files.
-- **Architecture decisions** Keep heavy Expo GUI / Maestro out of PR CI. Web: Jest lifecycle + randomized multi-trip fuzz, Playwright core-route smoke and nav thrashing (offline to hosted providers). Mobile: Node scripts for journey inventory and a lease/ zombie mock that rej…
-- **Edge cases** Unauthenticated web journeys only assert redirects/shell stability. Full authenticated e2e remains local/manual. Fuzz uses deterministic PRNG seeds.
