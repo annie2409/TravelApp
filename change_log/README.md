@@ -76,6 +76,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0066](./0066-android-standalone-untethered.md) | 2026-12-07 | Android standalone release for untethered testing | infra |
 | [0067](./0067-mobile-expo-dependency-alignment.md) | 2026-12-07 | Mobile Expo dependency alignment | fix / infra |
 | [0068](./0068-mobile-activity-comments.md) | 2026-12-07 | Mobile activity comments | feat |
+| [0069](./0069-mobile-invite-share.md) | 2026-12-07 | Mobile invite share | feat |
 
 ---
 
