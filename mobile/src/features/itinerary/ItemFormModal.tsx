@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -14,6 +14,10 @@ import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { itineraryApi } from '@/lib/api/itinerary';
+import {
+  buildItineraryPlaceFields,
+  parseGoogleMapsUrl,
+} from '@/lib/placeParser';
 import type { ItineraryItem } from '@/types/itinerary';
 import { theme } from '@/theme/tokens';
 
@@ -48,6 +52,9 @@ export function ItemFormModal({
   const editing = Boolean(item);
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
+  const [lat, setLat] = useState('');
+  const [lng, setLng] = useState('');
+  const [placeId, setPlaceId] = useState('');
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
@@ -55,11 +62,20 @@ export function ItemFormModal({
   const [category, setCategory] = useState<string>('Attraction');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const autoFilled = useRef<Record<'lat' | 'lng' | 'placeId' | 'title', string>>({
+    lat: '',
+    lng: '',
+    placeId: '',
+    title: '',
+  });
 
   useEffect(() => {
     if (!visible) return;
     setTitle(item?.title ?? '');
     setLocation(item?.location ?? '');
+    setLat(item?.lat != null ? String(item.lat) : '');
+    setLng(item?.lng != null ? String(item.lng) : '');
+    setPlaceId(item?.placeId ?? '');
     setDate(item?.date ? item.date.slice(0, 10) : '');
     setStartTime(item?.startTime ?? '');
     setEndTime(item?.endTime ?? '');
@@ -67,10 +83,33 @@ export function ItemFormModal({
     setCategory(item?.category ?? 'Attraction');
     setError('');
     setLoading(false);
+    autoFilled.current = { lat: '', lng: '', placeId: '', title: '' };
   }, [visible, item]);
 
   const handleClose = () => {
     onClose();
+  };
+
+  const handleLocationChange = (value: string) => {
+    setLocation(value);
+    const parsed = parseGoogleMapsUrl(value);
+    const autofill = (
+      key: keyof typeof autoFilled.current,
+      current: string,
+      next: string | undefined,
+      set: (value: string) => void,
+      clearStale = true
+    ) => {
+      if (current && current !== autoFilled.current[key]) return;
+      if (!next && !clearStale) return;
+      autoFilled.current[key] = next ?? '';
+      set(next ?? '');
+    };
+    const hasCoords = parsed.lat != null && parsed.lng != null;
+    autofill('lat', lat, hasCoords ? String(parsed.lat) : undefined, setLat);
+    autofill('lng', lng, hasCoords ? String(parsed.lng) : undefined, setLng);
+    autofill('placeId', placeId, parsed.googlePlaceId, setPlaceId);
+    autofill('title', title, parsed.name, setTitle, false);
   };
 
   const handleSubmit = async () => {
@@ -97,11 +136,21 @@ export function ItemFormModal({
       setError('Add a start time before an end time');
       return;
     }
+    const placeFields = buildItineraryPlaceFields({
+      location,
+      lat,
+      lng,
+      placeId,
+    });
+    if (placeFields.error) {
+      setError(placeFields.error);
+      return;
+    }
     setLoading(true);
     setError('');
     const payload = {
       title: title.trim(),
-      location: location.trim() || undefined,
+      ...placeFields.fields,
       date: dateValue || undefined,
       startTime: startValue || undefined,
       endTime: endValue || undefined,
@@ -162,9 +211,42 @@ export function ItemFormModal({
             />
             <TextField
               label="Location"
-              placeholder="Address or place name"
+              placeholder="Address, place name, or Google Maps link"
               value={location}
-              onChangeText={setLocation}
+              onChangeText={handleLocationChange}
+            />
+            <Text variant="caption" color={theme.colors.textMuted}>
+              Paste a Google Maps place link to auto-fill coordinates when
+              available.
+            </Text>
+            <View style={styles.row}>
+              <View style={styles.half}>
+                <TextField
+                  label="Latitude"
+                  placeholder="48.8584"
+                  value={lat}
+                  onChangeText={setLat}
+                  keyboardType="numbers-and-punctuation"
+                  autoCapitalize="none"
+                />
+              </View>
+              <View style={styles.half}>
+                <TextField
+                  label="Longitude"
+                  placeholder="2.2945"
+                  value={lng}
+                  onChangeText={setLng}
+                  keyboardType="numbers-and-punctuation"
+                  autoCapitalize="none"
+                />
+              </View>
+            </View>
+            <TextField
+              label="Google Place ID"
+              placeholder="Optional ChIJ..."
+              value={placeId}
+              onChangeText={setPlaceId}
+              autoCapitalize="none"
             />
             <TextField
               label="Date (YYYY-MM-DD)"

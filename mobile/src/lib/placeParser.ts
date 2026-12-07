@@ -7,6 +7,20 @@ export type ParsedPlace = {
   raw: string;
 };
 
+export type ItineraryPlaceFieldInput = {
+  location: string;
+  lat: string;
+  lng: string;
+  placeId: string;
+};
+
+export type ItineraryPlaceFields = {
+  location?: string;
+  lat?: number;
+  lng?: number;
+  placeId?: string;
+};
+
 /** Parse a Google Maps URL or Place ID string into a structured ParsedPlace. */
 export function parseGoogleMapsUrl(input: string): ParsedPlace {
   const raw = input.trim();
@@ -34,13 +48,65 @@ export function parseGoogleMapsUrl(input: string): ParsedPlace {
   );
   if (fullMapsMatch) {
     const encodedName = fullMapsMatch[1];
-    const name = decodeURIComponent(encodedName.replace(/\+/g, ' '));
+    const spaced = encodedName.replace(/\+/g, ' ');
+    let name = spaced;
+    try {
+      name = decodeURIComponent(spaced);
+    } catch {
+      name = spaced;
+    }
     const lat = parseFloat(fullMapsMatch[2]);
     const lng = parseFloat(fullMapsMatch[3]);
     return { kind: 'coords', name, lat, lng, raw };
   }
 
   return { kind: 'unknown', raw };
+}
+
+function parseCoordinate(
+  value: string,
+  label: string,
+  min: number,
+  max: number
+): { value?: number; error?: string } {
+  const trimmed = value.trim();
+  if (!trimmed) return {};
+
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) {
+    return { error: `${label} must be a number between ${min} and ${max}` };
+  }
+  return { value: parsed };
+}
+
+export function buildItineraryPlaceFields(
+  input: ItineraryPlaceFieldInput
+): { fields: ItineraryPlaceFields; error?: string } {
+  const location = input.location.trim();
+  const parsed = location ? parseGoogleMapsUrl(location) : null;
+  const lat = parseCoordinate(input.lat, 'Latitude', -90, 90);
+  const lng = parseCoordinate(input.lng, 'Longitude', -180, 180);
+  if (lat.error) return { fields: {}, error: lat.error };
+  if (lng.error) return { fields: {}, error: lng.error };
+
+  const latValue = lat.value ?? parsed?.lat;
+  const lngValue = lng.value ?? parsed?.lng;
+  if ((latValue == null) !== (lngValue == null)) {
+    return {
+      fields: {},
+      error: 'Add both latitude and longitude, or leave both blank',
+    };
+  }
+
+  const placeId = input.placeId.trim() || parsed?.googlePlaceId || '';
+  return {
+    fields: {
+      location: location || undefined,
+      lat: latValue,
+      lng: lngValue,
+      placeId: placeId || undefined,
+    },
+  };
 }
 
 /** Compute a stable deduplication key for a place. */
