@@ -97,19 +97,19 @@ export function ItemFormModal({
       key: keyof typeof autoFilled.current,
       current: string,
       next: string | undefined,
-      set: (value: string) => void
+      set: (value: string) => void,
+      clearStale = true
     ) => {
-      if (!next) return;
       if (current && current !== autoFilled.current[key]) return;
-      autoFilled.current[key] = next;
-      set(next);
+      if (!next && !clearStale) return;
+      autoFilled.current[key] = next ?? '';
+      set(next ?? '');
     };
-    if (parsed.lat != null && parsed.lng != null) {
-      autofill('lat', lat, String(parsed.lat), setLat);
-      autofill('lng', lng, String(parsed.lng), setLng);
-    }
+    const hasCoords = parsed.lat != null && parsed.lng != null;
+    autofill('lat', lat, hasCoords ? String(parsed.lat) : undefined, setLat);
+    autofill('lng', lng, hasCoords ? String(parsed.lng) : undefined, setLng);
     autofill('placeId', placeId, parsed.googlePlaceId, setPlaceId);
-    autofill('title', title, parsed.name, setTitle);
+    autofill('title', title, parsed.name, setTitle, false);
   };
 
   const handleSubmit = async () => {

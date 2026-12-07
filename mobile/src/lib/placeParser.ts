@@ -48,7 +48,13 @@ export function parseGoogleMapsUrl(input: string): ParsedPlace {
   );
   if (fullMapsMatch) {
     const encodedName = fullMapsMatch[1];
-    const name = decodeURIComponent(encodedName.replace(/\+/g, ' '));
+    const spaced = encodedName.replace(/\+/g, ' ');
+    let name = spaced;
+    try {
+      name = decodeURIComponent(spaced);
+    } catch {
+      name = spaced;
+    }
     const lat = parseFloat(fullMapsMatch[2]);
     const lng = parseFloat(fullMapsMatch[3]);
     return { kind: 'coords', name, lat, lng, raw };
