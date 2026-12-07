@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -62,6 +62,12 @@ export function ItemFormModal({
   const [category, setCategory] = useState<string>('Attraction');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const autoFilled = useRef<Record<'lat' | 'lng' | 'placeId' | 'title', string>>({
+    lat: '',
+    lng: '',
+    placeId: '',
+    title: '',
+  });
 
   useEffect(() => {
     if (!visible) return;
@@ -77,6 +83,7 @@ export function ItemFormModal({
     setCategory(item?.category ?? 'Attraction');
     setError('');
     setLoading(false);
+    autoFilled.current = { lat: '', lng: '', placeId: '', title: '' };
   }, [visible, item]);
 
   const handleClose = () => {
@@ -86,16 +93,23 @@ export function ItemFormModal({
   const handleLocationChange = (value: string) => {
     setLocation(value);
     const parsed = parseGoogleMapsUrl(value);
+    const autofill = (
+      key: keyof typeof autoFilled.current,
+      current: string,
+      next: string | undefined,
+      set: (value: string) => void
+    ) => {
+      if (!next) return;
+      if (current && current !== autoFilled.current[key]) return;
+      autoFilled.current[key] = next;
+      set(next);
+    };
     if (parsed.lat != null && parsed.lng != null) {
-      setLat((current) => current || String(parsed.lat));
-      setLng((current) => current || String(parsed.lng));
+      autofill('lat', lat, String(parsed.lat), setLat);
+      autofill('lng', lng, String(parsed.lng), setLng);
     }
-    if (parsed.googlePlaceId) {
-      setPlaceId((current) => current || parsed.googlePlaceId || '');
-    }
-    if (parsed.name) {
-      setTitle((current) => current || parsed.name || '');
-    }
+    autofill('placeId', placeId, parsed.googlePlaceId, setPlaceId);
+    autofill('title', title, parsed.name, setTitle);
   };
 
   const handleSubmit = async () => {
