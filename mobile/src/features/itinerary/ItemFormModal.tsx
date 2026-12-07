@@ -14,6 +14,10 @@ import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { itineraryApi } from '@/lib/api/itinerary';
+import {
+  buildItineraryPlaceFields,
+  parseGoogleMapsUrl,
+} from '@/lib/placeParser';
 import type { ItineraryItem } from '@/types/itinerary';
 import { theme } from '@/theme/tokens';
 
@@ -48,6 +52,9 @@ export function ItemFormModal({
   const editing = Boolean(item);
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
+  const [lat, setLat] = useState('');
+  const [lng, setLng] = useState('');
+  const [placeId, setPlaceId] = useState('');
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
@@ -60,6 +67,9 @@ export function ItemFormModal({
     if (!visible) return;
     setTitle(item?.title ?? '');
     setLocation(item?.location ?? '');
+    setLat(item?.lat != null ? String(item.lat) : '');
+    setLng(item?.lng != null ? String(item.lng) : '');
+    setPlaceId(item?.placeId ?? '');
     setDate(item?.date ? item.date.slice(0, 10) : '');
     setStartTime(item?.startTime ?? '');
     setEndTime(item?.endTime ?? '');
@@ -71,6 +81,21 @@ export function ItemFormModal({
 
   const handleClose = () => {
     onClose();
+  };
+
+  const handleLocationChange = (value: string) => {
+    setLocation(value);
+    const parsed = parseGoogleMapsUrl(value);
+    if (parsed.lat != null && parsed.lng != null) {
+      setLat((current) => current || String(parsed.lat));
+      setLng((current) => current || String(parsed.lng));
+    }
+    if (parsed.googlePlaceId) {
+      setPlaceId((current) => current || parsed.googlePlaceId || '');
+    }
+    if (parsed.name) {
+      setTitle((current) => current || parsed.name || '');
+    }
   };
 
   const handleSubmit = async () => {
@@ -97,11 +122,21 @@ export function ItemFormModal({
       setError('Add a start time before an end time');
       return;
     }
+    const placeFields = buildItineraryPlaceFields({
+      location,
+      lat,
+      lng,
+      placeId,
+    });
+    if (placeFields.error) {
+      setError(placeFields.error);
+      return;
+    }
     setLoading(true);
     setError('');
     const payload = {
       title: title.trim(),
-      location: location.trim() || undefined,
+      ...placeFields.fields,
       date: dateValue || undefined,
       startTime: startValue || undefined,
       endTime: endValue || undefined,
@@ -162,9 +197,42 @@ export function ItemFormModal({
             />
             <TextField
               label="Location"
-              placeholder="Address or place name"
+              placeholder="Address, place name, or Google Maps link"
               value={location}
-              onChangeText={setLocation}
+              onChangeText={handleLocationChange}
+            />
+            <Text variant="caption" color={theme.colors.textMuted}>
+              Paste a Google Maps place link to auto-fill coordinates when
+              available.
+            </Text>
+            <View style={styles.row}>
+              <View style={styles.half}>
+                <TextField
+                  label="Latitude"
+                  placeholder="48.8584"
+                  value={lat}
+                  onChangeText={setLat}
+                  keyboardType="numbers-and-punctuation"
+                  autoCapitalize="none"
+                />
+              </View>
+              <View style={styles.half}>
+                <TextField
+                  label="Longitude"
+                  placeholder="2.2945"
+                  value={lng}
+                  onChangeText={setLng}
+                  keyboardType="numbers-and-punctuation"
+                  autoCapitalize="none"
+                />
+              </View>
+            </View>
+            <TextField
+              label="Google Place ID"
+              placeholder="Optional ChIJ..."
+              value={placeId}
+              onChangeText={setPlaceId}
+              autoCapitalize="none"
             />
             <TextField
               label="Date (YYYY-MM-DD)"
