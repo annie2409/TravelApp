@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0067 — Mobile Expo dependency alignment](../../change_log/0067-mobile-expo-dependency-alignment.md)
+
+- **Summary** Aligned the mobile Expo SDK 58 patch dependencies with Expo Doctor's expected versions. The update keeps the current SDK line while refreshing the lockfile.
+- **Why** Mobile verification surfaced package-version drift for `expo` and `expo-router`, plus a fixable critical transitive `cross-spawn` advisory.
+- **Architecture decisions** Undocumented in the PR.
+- **Edge cases** Undocumented in the PR.
+
 ### [0066 — Android standalone release for untethered testing](../../change_log/0066-android-standalone-untethered.md)
 
 - **Summary** Add `npm run mobile:android:release` to build/install a release APK with the JS bundle embedded so Pixel testing works without Metro or USB reverse. Document the debug red-screen cause and USB reverse / LAN bundler workarounds; keep a small `mobil…
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Rapid trip enter/leave crashed on the old presence-after-subscribe pattern. CI already ran Jest and a sign-in Playwright check, but not presence fuzz or broader journey smoke. Mobile CI only verified foundation files.
 - **Architecture decisions** Keep heavy Expo GUI / Maestro out of PR CI. Web: Jest lifecycle + randomized multi-trip fuzz, Playwright core-route smoke and nav thrashing (offline to hosted providers). Mobile: Node scripts for journey inventory and a lease/ zombie mock that rej…
 - **Edge cases** Unauthenticated web journeys only assert redirects/shell stability. Full authenticated e2e remains local/manual. Fuzz uses deterministic PRNG seeds.
-
-### [0047 — Fix trip presence callbacks after subscribe()](../../change_log/0047-fix-presence-after-subscribe.md)
-
-- **Summary** Stops the Render Error `cannot add 'presence' callbacks for realtime:trip:… after 'subscribe()'` when entering and leaving trips quickly on mobile (and the same race on web).
-- **Why** Supabase `client.channel(topic)` reuses an in-flight topic while async `removeChannel` has not finished. Remounts (Strict Mode, offline toggle, rapid navigation) re-bound `.on('presence')` on an already joined channel and threw.
-- **Architecture decisions** Refcount trip channel leases with a short dispose delay so remounts reclaim the live subscription. Before binding handlers, await removal of any zombie topic. Presence/broadcast handlers still register only before `subscribe()`.
-- **Edge cases** Concurrent subscribers share one channel. Dispose delay covers Strict Mode; the zombie wait covers leave→re-enter after teardown started. Typing still uses the active channel map.

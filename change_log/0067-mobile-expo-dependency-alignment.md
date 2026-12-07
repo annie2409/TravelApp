@@ -24,3 +24,19 @@ None.
 
 ## Follow-ups
 - Re-run Expo Doctor when network access to `exp.host` is available.
+
+## Architecture decisions
+
+Undocumented in the PR.
+
+## Edge cases
+
+Undocumented in the PR.
+
+## Sources
+
+[mobile/package-lock.json](https://github.com/annie2409/TravelApp/blob/2e60729767f6d26ff4fd8df9d638624efe1f0ad0/mobile/package-lock.json) · [mobile/package.json](https://github.com/annie2409/TravelApp/blob/2e60729767f6d26ff4fd8df9d638624efe1f0ad0/mobile/package.json)
+
+<!-- merged-pr:53 -->
+- **Merged at** 2026-12-07T12:34:47.000Z
+- **Source** [PR #53](https://github.com/annie2409/TravelApp/pull/53) · [merge commit](https://github.com/annie2409/TravelApp/commit/2e60729767f6d26ff4fd8df9d638624efe1f0ad0)
