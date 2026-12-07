@@ -15,8 +15,12 @@ but no coordinates, leaving map pins and route planning empty for those stops.
 
 ## How
 - Added optional latitude, longitude, and Google Place ID fields.
-- Auto-fills coordinates or place IDs from pasted Google Maps links when
-  possible.
+- Validates that latitude and longitude are entered as a pair.
+- Auto-fills coordinates, place IDs and titles from pasted Google Maps links
+  when possible. A new link overwrites or clears earlier auto-filled values;
+  manually entered values are kept.
+- Preserves existing metadata when editing an item, and tolerates malformed
+  URL escapes in pasted links.
 - Added executable tests for the coordinate/place metadata normalizer.
 
 ## Migration / Rollout
