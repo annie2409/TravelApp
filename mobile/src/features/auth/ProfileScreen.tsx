@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Image,
@@ -11,9 +11,12 @@ import { useRouter } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Label } from '@/components/ui/Label';
 import { Text } from '@/components/ui/Text';
+import { TextField } from '@/components/ui/TextField';
 import { useAuthStore } from '@/features/auth/authStore';
+import { normalizeProfileForm } from '@/features/auth/profileForm';
+import { profileApi } from '@/lib/api/profile';
+import { getApiErrorMessage } from '@/lib/api/result';
 import { theme } from '@/theme/tokens';
 
 function initials(name: string): string {
@@ -26,8 +29,26 @@ function initials(name: string): string {
 export function ProfileScreen() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
+  const setUser = useAuthStore((s) => s.setUser);
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const [signingOut, setSigningOut] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    name: user?.name ?? '',
+    email: user?.email ?? '',
+    avatar: user?.avatar ?? '',
+  });
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  useEffect(() => {
+    if (!user) return;
+    setForm({
+      name: user.name,
+      email: user.email,
+      avatar: user.avatar ?? '',
+    });
+  }, [user]);
 
   const onSignOut = () => {
     Alert.alert('Sign out?', 'You can sign back in anytime.', [
@@ -51,6 +72,33 @@ export function ProfileScreen() {
         },
       },
     ]);
+  };
+
+  const onSave = async () => {
+    if (!user) return;
+    const normalized = normalizeProfileForm(form);
+    if (normalized.error || !normalized.data) {
+      setError(normalized.error ?? 'Check your profile details');
+      setSuccess('');
+      return;
+    }
+
+    setSaving(true);
+    setError('');
+    setSuccess('');
+    try {
+      const res = await profileApi.update(normalized.data);
+      setUser(res.data);
+      setSuccess(
+        normalized.data.email !== user.email.toLowerCase()
+          ? 'Profile saved. Check your email to confirm the new address.'
+          : 'Profile saved.'
+      );
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to update profile'));
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (!user) {
@@ -77,9 +125,9 @@ export function ProfileScreen() {
       <View style={styles.body}>
         <Card style={styles.card}>
           <View style={styles.identity}>
-            {user.avatar ? (
+            {form.avatar ? (
               <Image
-                source={{ uri: user.avatar }}
+                source={{ uri: form.avatar }}
                 style={styles.avatarImage}
                 accessibilityIgnoresInvertColors
               />
@@ -87,15 +135,15 @@ export function ProfileScreen() {
               <View
                 style={styles.avatarFallback}
                 accessibilityRole="image"
-                accessibilityLabel={`Avatar for ${user.name}`}
+                accessibilityLabel={`Avatar for ${form.name || 'user'}`}
               >
                 <Text variant="subheading" color={theme.colors.onAccent}>
-                  {initials(user.name)}
+                  {initials(form.name || user.name)}
                 </Text>
               </View>
             )}
             <View style={styles.identityText}>
-              <Text variant="title">{user.name}</Text>
+              <Text variant="title">{form.name || user.name}</Text>
               <Text variant="caption" color={theme.colors.textMuted}>
                 Signed in
               </Text>
@@ -103,14 +151,57 @@ export function ProfileScreen() {
           </View>
 
           <View style={styles.fields}>
-            <View>
-              <Label>Name</Label>
-              <Text variant="body">{user.name}</Text>
-            </View>
-            <View>
-              <Label>Email</Label>
-              <Text variant="body">{user.email}</Text>
-            </View>
+            <TextField
+              label="Name *"
+              value={form.name}
+              onChangeText={(name) => {
+                setForm((current) => ({ ...current, name }));
+                setError('');
+                setSuccess('');
+              }}
+              autoCapitalize="words"
+            />
+            <TextField
+              label="Email *"
+              value={form.email}
+              onChangeText={(email) => {
+                setForm((current) => ({ ...current, email }));
+                setError('');
+                setSuccess('');
+              }}
+              autoCapitalize="none"
+              keyboardType="email-address"
+            />
+            <TextField
+              label="Avatar URL"
+              placeholder="https://images.unsplash.com/..."
+              value={form.avatar}
+              onChangeText={(avatar) => {
+                setForm((current) => ({ ...current, avatar }));
+                setError('');
+                setSuccess('');
+              }}
+              autoCapitalize="none"
+              keyboardType="url"
+            />
+            {error ? (
+              <Text variant="caption" color="#dc2626">
+                {error}
+              </Text>
+            ) : null}
+            {success ? (
+              <Text variant="caption" color="#166534">
+                {success}
+              </Text>
+            ) : null}
+            <Button
+              label="Save changes"
+              loading={saving}
+              onPress={() => {
+                void onSave();
+              }}
+              accessibilityLabel="Save profile changes"
+            />
           </View>
         </Card>
 
