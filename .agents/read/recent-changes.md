@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0071 — Mobile profile editing](../../change_log/0071-mobile-profile-editing.md)
+
+- **Summary** Mobile users can now edit their profile name, email, and avatar URL from the profile screen, matching the web profile modal.
+- **Why** The parity audit found the mobile profile screen was read-only while web users could update account details.
+- **Architecture decisions** Undocumented in the PR.
+- **Edge cases** Undocumented in the PR.
+
 ### [0070 — Mobile itinerary place coordinates](../../change_log/0070-mobile-itinerary-place-coordinates.md)
 
 - **Summary** Mobile itinerary activity forms now preserve location metadata needed by maps and day-route planning: latitude, longitude, and Google Place IDs.
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** PR #36 shipped Gemini free-tier extract/notes with heuristic fallback. The API key is created and stored; App Hosting needs this YAML binding (IAM granted to `wandersync-staging`).
 - **Architecture decisions** RUNTIME-only (server routes; never `NEXT_PUBLIC_*`). Key is a Gemini Developer API / AI Studio free-tier key (no Blaze prepaid Gemini path). Stored in Secret Manager on `travel-app-505913` for App Hosting; local uses gitignored `frontend/.env.local`.
 - **Edge cases** Without the secret on a given rollout, extract/notes fall back to heuristics / skip. Free-tier RPM/RPD → 429 → soft-fail.
-
-### [0051 — Gemini extract and plan notes](../../change_log/0051-gemini-extract-and-plan-notes.md)
-
-- **Summary** YouTube place extraction now prefers Firebase AI Logic / Gemini Developer API (`gemini-3.5-flash-lite`) for structured places + must-see notes, with heuristic fallback. Review UI edits notes; saves use `place_notes.body` and `itinerary_items.notes…
-- **Why** Travel videos often say *why* a place matters; bare place names lose that context. Free-tier Spark Gemini avoids Blaze prepaid while improving notes.
-- **Architecture decisions** Server-only &#96;GEMINI&#95;API&#95;KEY&#96; via Gemini Developer API REST from Next route handlers (same App Hosting runtime as YouTube extract). No client Firebase AI Logic SDK / no App Check required for this path. Algorithmic &#96;planDayRoute…
-- **Edge cases** Missing &#96;GEMINI&#95;API&#95;KEY&#96;, 429 rate limits, empty/malformed model JSON → heuristic extract or empty day notes. oEmbed-only videos (no description) still rely on title heuristics.

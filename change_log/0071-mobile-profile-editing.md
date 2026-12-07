@@ -23,3 +23,19 @@ None. Email changes still follow Supabase confirmation rules.
 
 ## Follow-ups
 - Consider adding native image picking for avatar uploads.
+
+## Architecture decisions
+
+Undocumented in the PR.
+
+## Edge cases
+
+Undocumented in the PR.
+
+## Sources
+
+[mobile/package.json](https://github.com/annie2409/TravelApp/blob/09a0a24d36cc62a2243b9b3aee7789b28bc6fcc1/mobile/package.json) · [mobile/scripts/test-profile-form.mjs](https://github.com/annie2409/TravelApp/blob/09a0a24d36cc62a2243b9b3aee7789b28bc6fcc1/mobile/scripts/test-profile-form.mjs) · [mobile/src/features/auth/ProfileScreen.tsx](https://github.com/annie2409/TravelApp/blob/09a0a24d36cc62a2243b9b3aee7789b28bc6fcc1/mobile/src/features/auth/ProfileScreen.tsx)
+
+<!-- merged-pr:57 -->
+- **Merged at** 2026-12-07T13:30:17.000Z
+- **Source** [PR #57](https://github.com/annie2409/TravelApp/pull/57) · [merge commit](https://github.com/annie2409/TravelApp/commit/09a0a24d36cc62a2243b9b3aee7789b28bc6fcc1)
