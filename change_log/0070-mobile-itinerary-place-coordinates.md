@@ -29,3 +29,19 @@ None. Existing activities retain their current metadata.
 ## Follow-ups
 - Add a native place search picker when the mobile Google Places strategy is
   finalized.
+
+## Architecture decisions
+
+Undocumented in the PR.
+
+## Edge cases
+
+Undocumented in the PR.
+
+## Sources
+
+[mobile/package.json](https://github.com/annie2409/TravelApp/blob/34e542d1fa38d15f40324dd6ee8e684e6e4bc12b/mobile/package.json) · [mobile/scripts/test-itinerary-place-fields.mjs](https://github.com/annie2409/TravelApp/blob/34e542d1fa38d15f40324dd6ee8e684e6e4bc12b/mobile/scripts/test-itinerary-place-fields.mjs) · [mobile/src/features/itinerary/ItemFormModal.tsx](https://github.com/annie2409/TravelApp/blob/34e542d1fa38d15f40324dd6ee8e684e6e4bc12b/mobile/src/features/itinerary/ItemFormModal.tsx)
+
+<!-- merged-pr:56 -->
+- **Merged at** 2026-12-07T13:17:17.000Z
+- **Source** [PR #56](https://github.com/annie2409/TravelApp/pull/56) · [merge commit](https://github.com/annie2409/TravelApp/commit/34e542d1fa38d15f40324dd6ee8e684e6e4bc12b)

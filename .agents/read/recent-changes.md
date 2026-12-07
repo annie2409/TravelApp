@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0070 — Mobile itinerary place coordinates](../../change_log/0070-mobile-itinerary-place-coordinates.md)
+
+- **Summary** Mobile itinerary activity forms now preserve location metadata needed by maps and day-route planning: latitude, longitude, and Google Place IDs.
+- **Why** The parity audit found that mobile-created stops could have plain location text but no coordinates, leaving map pins and route planning empty for those stops.
+- **Architecture decisions** Undocumented in the PR.
+- **Edge cases** Undocumented in the PR.
+
 ### [0069 — Mobile invite share](../../change_log/0069-mobile-invite-share.md)
 
 - **Summary** Added a native share action beside the mobile trip invite code. Trip members can now send a `wandersync://join/{code}` link from the workspace header.
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Travel videos often say *why* a place matters; bare place names lose that context. Free-tier Spark Gemini avoids Blaze prepaid while improving notes.
 - **Architecture decisions** Server-only &#96;GEMINI&#95;API&#95;KEY&#96; via Gemini Developer API REST from Next route handlers (same App Hosting runtime as YouTube extract). No client Firebase AI Logic SDK / no App Check required for this path. Algorithmic &#96;planDayRoute…
 - **Edge cases** Missing &#96;GEMINI&#95;API&#95;KEY&#96;, 429 rate limits, empty/malformed model JSON → heuristic extract or empty day notes. oEmbed-only videos (no description) still rely on title heuristics.
-
-### [0050 — Wire YOUTUBE&#95;DATA&#95;API&#95;KEY into App Hosting runtime](../../change_log/0050-wire-youtube-data-api-key-into-app-hosting-runtime.md)
-
-- **Summary** Binds Secret Manager secret &#96;YOUTUBE&#95;DATA&#95;API&#95;KEY&#96; into Firebase App Hosting RUNTIME via &#96;frontend/apphosting.yaml&#96;, so &#96;/api/youtube/extract&#96; can use YouTube Data API v3 on staging after the next rollout.
-- **Why** PR &#35;28 shipped YouTube → itinerary extract with oEmbed fallback. The GCP key is created and stored; App Hosting needs this YAML binding (IAM already granted to &#96;wandersync-staging&#96;).
-- **Architecture decisions** RUNTIME-only availability (server extract route; never &#96;NEXT&#95;PUBLIC&#95;&#42;&#96;). No IP application restriction on the key: App Hosting egress IPs are not fixed; API restriction is YouTube Data API v3 only.
-- **Edge cases** Without the secret on a given rollout, extract still falls back to oEmbed. Local uses gitignored &#96;frontend/.env.local&#96; (not in this PR).
