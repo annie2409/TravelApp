@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -91,16 +91,12 @@ for (const journey of JOURNEYS) {
   );
 }
 
-const workspaceSource = read('src/features/trips/TripWorkspaceScreen.tsx');
-assert.match(
-  workspaceSource,
-  /Share\.share/,
-  'trip workspace should expose native invite sharing'
+const { buildInviteUrl, extractInviteCode } = await import(
+  pathToFileURL(path.join(root, 'src/features/trips/inviteLink.ts')).href
 );
-assert.match(
-  workspaceSource,
-  /wandersync:\/\/join\//,
-  'invite sharing should use the mobile join deep link'
-);
+assert.equal(buildInviteUrl('ABC123'), 'wandersync://join/ABC123');
+assert.equal(extractInviteCode(buildInviteUrl('ABC123')), 'ABC123');
+assert.equal(extractInviteCode(buildInviteUrl('a-b_c9')), 'a-b_c9');
+assert.equal(buildInviteUrl('A B/1'), 'wandersync://join/A%20B%2F1');
 
 console.log(`mobile core journey inventory passed (${JOURNEYS.length} journeys)`);

@@ -16,9 +16,4 @@ export async function clearPendingInvite(): Promise<void> {
   await AsyncStorage.removeItem(KEY);
 }
 
-/** Extract invite code from a path, URL, or raw code. */
-export function extractInviteCode(value: string): string {
-  const urlMatch = value.match(/\/join\/([A-Za-z0-9_-]+)/i);
-  if (urlMatch?.[1]) return urlMatch[1];
-  return value.trim();
-}
+export { extractInviteCode } from './inviteLink';

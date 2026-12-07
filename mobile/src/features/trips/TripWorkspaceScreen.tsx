@@ -21,6 +21,7 @@ import { TripMapPanel } from '@/features/map';
 import { OfflineBanner } from '@/features/offline';
 import { useActiveTripOffline } from '@/features/offline/useActiveTripOffline';
 import { formatTripDates } from '@/features/trips/formatTripDates';
+import { buildInviteUrl } from '@/features/trips/inviteLink';
 import { VotingPanel } from '@/features/voting/VotingPanel';
 import { useCollabStore } from '@/lib/realtime/collabStore';
 import { useTripRealtimeEnabled } from '@/lib/realtime/useTripRealtime';
@@ -101,7 +102,7 @@ export function TripWorkspaceScreen({
   }
 
   const dates = formatTripDates(trip.startDate, trip.endDate);
-  const inviteUrl = `wandersync://join/${encodeURIComponent(trip.inviteCode)}`;
+  const inviteUrl = buildInviteUrl(trip.inviteCode);
 
   const handleShareInvite = async () => {
     try {
