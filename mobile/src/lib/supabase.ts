@@ -1,3 +1,5 @@
+import '@/lib/crypto/webCryptoPolyfill';
+
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';

@@ -1,4 +1,5 @@
 import 'react-native-gesture-handler';
+import '@/lib/crypto/webCryptoPolyfill';
 
 import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
