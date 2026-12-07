@@ -15,8 +15,10 @@ share flow, while the web app exposes invite links more directly.
 
 ## How
 - Used React Native `Share.share` from the trip workspace header.
-- Kept the existing join deep-link format accepted by mobile join screens.
-- Added a core journey assertion so invite sharing remains wired.
+- Built the link in `inviteLink.ts` (`buildInviteUrl`), sharing `extractInviteCode`
+  with the pending-invite parser so both use the existing join deep-link format.
+- Added executable core journey assertions on the URL builder and round trip with
+  the code parser; `test:journeys` now runs with `--experimental-strip-types`.
 
 ## Migration / Rollout
 None. Uses existing invite codes and mobile deep-link handling.
