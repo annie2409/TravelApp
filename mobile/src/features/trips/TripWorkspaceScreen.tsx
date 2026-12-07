@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
+  Share,
   StyleSheet,
   View,
 } from 'react-native';
@@ -99,6 +101,18 @@ export function TripWorkspaceScreen({
   }
 
   const dates = formatTripDates(trip.startDate, trip.endDate);
+  const inviteUrl = `wandersync://join/${encodeURIComponent(trip.inviteCode)}`;
+
+  const handleShareInvite = async () => {
+    try {
+      await Share.share({
+        title: `Join ${trip.name} on WanderSync`,
+        message: `Join "${trip.name}" on WanderSync:\n${inviteUrl}`,
+      });
+    } catch {
+      Alert.alert('Share failed', 'Could not open the invite share sheet.');
+    }
+  };
 
   return (
     <TripCommentUnread tripId={tripId}>
@@ -141,9 +155,23 @@ export function TripWorkspaceScreen({
               {dates}
             </Text>
           ) : null}
-          <Text variant="caption" color={theme.colors.textMuted}>
-            Invite · {trip.inviteCode}
-          </Text>
+          <View style={styles.inviteRow}>
+            <Text variant="caption" color={theme.colors.textMuted}>
+              Invite · {trip.inviteCode}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Share invite link"
+              onPress={() => {
+                void handleShareInvite();
+              }}
+              hitSlop={8}
+            >
+              <Text variant="caption" color={theme.colors.sand[300]}>
+                Share
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
         {offline ? <OfflineBanner syncedAt={snapshot?.syncedAt} /> : null}
@@ -234,6 +262,11 @@ const styles = StyleSheet.create({
   },
   tripName: {
     marginTop: theme.spacing.sm,
+  },
+  inviteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
   },
   tabs: {
     flexDirection: 'row',

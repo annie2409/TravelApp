@@ -14,6 +14,10 @@ function exists(relativePath) {
   return fs.existsSync(path.join(root, relativePath));
 }
 
+function read(relativePath) {
+  return fs.readFileSync(path.join(root, relativePath), 'utf8');
+}
+
 const JOURNEYS = [
   {
     name: 'auth',
@@ -86,5 +90,17 @@ for (const journey of JOURNEYS) {
     `${journey.name} journey missing: ${missing.join(', ')}`
   );
 }
+
+const workspaceSource = read('src/features/trips/TripWorkspaceScreen.tsx');
+assert.match(
+  workspaceSource,
+  /Share\.share/,
+  'trip workspace should expose native invite sharing'
+);
+assert.match(
+  workspaceSource,
+  /wandersync:\/\/join\//,
+  'invite sharing should use the mobile join deep link'
+);
 
 console.log(`mobile core journey inventory passed (${JOURNEYS.length} journeys)`);
