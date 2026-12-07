@@ -16,6 +16,7 @@ type AuthState = {
   isLoading: boolean;
   configured: boolean;
   setAuth: (user: User, token: string) => void;
+  setUser: (user: User) => void;
   clearAuth: () => Promise<void>;
   hydrate: () => Promise<void>;
   sendMagicLink: (email: string) => Promise<void>;
@@ -35,6 +36,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   setAuth: (user, token) => {
     authRevision += 1;
     set({ user, token, isLoading: false });
+  },
+
+  setUser: (user) => {
+    set({ user });
   },
 
   clearAuth: async () => {

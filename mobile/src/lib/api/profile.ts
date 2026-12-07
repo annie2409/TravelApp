@@ -1,6 +1,10 @@
 import { result } from '@/lib/api/result';
+import { getAuthRedirectUrl } from '@/lib/supabase';
 import { getSupabase } from '@/lib/supabase';
+import type { ProfileUpdateInput } from '@/features/auth/profileForm';
 import type { User } from '@/types/user';
+
+const profileColumns = 'id,email,name,avatar';
 
 /** Same RPC web uses for createdById on itinerary inserts. */
 export async function supabaseProfile(): Promise<User> {
@@ -23,3 +27,25 @@ export async function supabaseProfile(): Promise<User> {
     avatar: profile.avatar,
   };
 }
+
+export const profileApi = {
+  update: async (data: ProfileUpdateInput) => {
+    const user = await supabaseProfile();
+    if (data.email !== user.email) {
+      const { error } = await getSupabase().auth.updateUser(
+        { email: data.email },
+        { emailRedirectTo: getAuthRedirectUrl() }
+      );
+      if (error) throw error;
+    }
+
+    return result(
+      getSupabase()
+        .from('users')
+        .update({ name: data.name, avatar: data.avatar })
+        .eq('id', user.id)
+        .select(profileColumns)
+        .single<User>()
+    );
+  },
+};
