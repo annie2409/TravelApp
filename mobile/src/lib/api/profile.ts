@@ -31,7 +31,7 @@ export async function supabaseProfile(): Promise<User> {
 export const profileApi = {
   update: async (data: ProfileUpdateInput) => {
     const user = await supabaseProfile();
-    if (data.email !== user.email) {
+    if (data.email !== user.email.toLowerCase()) {
       const { error } = await getSupabase().auth.updateUser(
         { email: data.email },
         { emailRedirectTo: getAuthRedirectUrl() }

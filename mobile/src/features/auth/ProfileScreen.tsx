@@ -90,7 +90,7 @@ export function ProfileScreen() {
       const res = await profileApi.update(normalized.data);
       setUser(res.data);
       setSuccess(
-        normalized.data.email !== user.email
+        normalized.data.email !== user.email.toLowerCase()
           ? 'Profile saved. Check your email to confirm the new address.'
           : 'Profile saved.'
       );
