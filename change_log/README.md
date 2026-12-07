@@ -72,6 +72,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0062](./0062-expo-go-bare-exp-oauth-redirect.md) | 2026-12-06 | Force exp:// when Expo Go reports bare | fix |
 | [0063](./0063-auth-redirect-four-runtimes.md) | 2026-12-06 | Auth redirect for four runtimes | fix |
 | [0064](./0064-ios-expo-modules-jsi-xcode26.md) | 2026-12-06 | Patch expo-modules-jsi for Xcode 26.2+ | fix |
+| [0065](./0065-mobile-pkce-s256-webcrypto.md) | 2026-12-07 | Mobile PKCE S256 via WebCrypto polyfill | fix |
 
 ---
 

@@ -162,11 +162,16 @@ export async function startGoogleOAuth(): Promise<{
     );
   }
   if (__DEV__) {
-    console.log('[auth] Google OAuth authorize url redirect_to=', (() => {
+    console.log('[auth] Google OAuth authorize url', (() => {
       try {
-        return new URL(data.url).searchParams.get('redirect_to');
+        const u = new URL(data.url);
+        return {
+          redirect_to: u.searchParams.get('redirect_to'),
+          code_challenge_method: u.searchParams.get('code_challenge_method'),
+          has_code_challenge: Boolean(u.searchParams.get('code_challenge')),
+        };
       } catch {
-        return '(unparsed)';
+        return { redirect_to: '(unparsed)', code_challenge_method: null, has_code_challenge: false };
       }
     })());
   }
