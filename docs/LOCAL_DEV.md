@@ -127,11 +127,46 @@ npm run mobile:dev                   # or: npm run mobile:android
 # npm run mobile:android → expo start --android (opens on a connected device)
 ```
 
-Optional native install (generates `android/` via CNG; needs Android SDK):
+Optional native **debug** install (generates `android/` via CNG; needs Android SDK):
 
 ```sh
 cd mobile && npx expo run:android --device
 ```
+
+**Android standalone release (untethered testing)**
+
+Debug native builds load JS from Metro. Unplugging USB (or losing
+`adb reverse`) shows the red **Unable to load script** screen because the app
+looks for `localhost:8081`.
+
+For cable-free testing, install a **release** APK with the JS bundle embedded
+(same `EXPO_PUBLIC_*` values from `mobile/.env` / `npm run env:pull`; no secrets
+are printed). Local release signing reuses the existing Android **debug**
+keystore already under `mobile/android/` — no new keys are created or committed:
+
+```sh
+npm run mobile:android:release -- --install --device <SERIAL>
+# or build only: npm run mobile:android:release
+```
+
+Then unplug, force-stop, and open **WanderSync**. It should cold-start to the
+login screen without Metro. OAuth still uses `wandersync://login/callback` and
+the same Supabase project as debug.
+
+**Android debug — keep Metro connected**
+
+1. **USB port forward** (preferred while cabled):
+
+```sh
+npm run mobile:android:reverse
+# or: npm run mobile:android:reverse -- --device <SERIAL>
+```
+
+Re-run after replug — `adb reverse` does not survive disconnects.
+
+2. **Same Wi‑Fi LAN**: phone and Mac on one network; in the app’s dev menu
+   (shake) set the bundler to `http://<mac-lan-ip>:8081` (Metro must be
+   listening, which `expo start` does on `0.0.0.0`).
 
 **iOS (physical + Expo Go) — yes over Wi‑Fi**
 

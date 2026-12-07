@@ -10,6 +10,8 @@
     "mobile:dev": "npm run dev --prefix mobile",
     "mobile:ios": "npm run ios --prefix mobile",
     "mobile:android": "npm run android --prefix mobile",
+    "mobile:android:release": "bash scripts/mobile-android-release.sh",
+    "mobile:android:reverse": "bash scripts/adb-reverse-metro.sh",
     "mobile:typecheck": "npm run typecheck --prefix mobile",
     "mobile:test": "npm test --prefix mobile",
     "mobile:test:journeys": "npm run test:journeys --prefix mobile",
