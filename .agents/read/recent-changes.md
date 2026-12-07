@@ -4,6 +4,13 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0069 — Mobile invite share](../../change_log/0069-mobile-invite-share.md)
+
+- **Summary** Added a native share action beside the mobile trip invite code. Trip members can now send a `wandersync://join/{code}` link from the workspace header.
+- **Why** The parity audit found mobile showed the invite code but did not provide an easy share flow, while the web app exposes invite links more directly.
+- **Architecture decisions** Undocumented in the PR.
+- **Edge cases** Undocumented in the PR.
+
 ### [0068 — Mobile activity comments](../../change_log/0068-mobile-activity-comments.md)
 
 - **Summary** Wired mobile activity comment threads into itinerary activity cards. Mobile now uses the existing trip comment component for itinerary items, matching the web activity-comment workflow.
@@ -136,10 +143,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** PR &#35;28 shipped YouTube → itinerary extract with oEmbed fallback. The GCP key is created and stored; App Hosting needs this YAML binding (IAM already granted to &#96;wandersync-staging&#96;).
 - **Architecture decisions** RUNTIME-only availability (server extract route; never &#96;NEXT&#95;PUBLIC&#95;&#42;&#96;). No IP application restriction on the key: App Hosting egress IPs are not fixed; API restriction is YouTube Data API v3 only.
 - **Edge cases** Without the secret on a given rollout, extract still falls back to oEmbed. Local uses gitignored &#96;frontend/.env.local&#96; (not in this PR).
-
-### [0049 — Fix nested button in dashboard trip cards](../../change_log/0049-fix-dashboard-nested-trip-card-button.md)
-
-- **Summary** Stops React hydration warnings (`<button>` cannot contain a nested `<button>`) on the web dashboard by making trip cards a `role="button"` container instead of a native `<button>`, so the owner delete control can remain a real button.
-- **Why** Owner trip cards wrapped the delete control inside a clickable `<button>` card. Browsers and React flag nested interactive content; journey/fuzz runs surfaced the hydration console error on every dashboard visit.
-- **Architecture decisions** Keep delete as `<button type="button">` for accessibility; promote the card to a focusable `div` with Enter/Space activation.
-- **Edge cases** Keyboard users can still open a trip with Enter/Space. Delete still stops propagation so it does not navigate into the trip.

@@ -25,3 +25,19 @@ None. Uses existing invite codes and mobile deep-link handling.
 
 ## Follow-ups
 - Consider adding universal app links once store domains are finalized.
+
+## Architecture decisions
+
+Undocumented in the PR.
+
+## Edge cases
+
+Undocumented in the PR.
+
+## Sources
+
+[mobile/package.json](https://github.com/annie2409/TravelApp/blob/3f9e3ec3ddafd9b5d95b0272b01a1a752c1ba951/mobile/package.json) · [mobile/scripts/test-core-journeys.mjs](https://github.com/annie2409/TravelApp/blob/3f9e3ec3ddafd9b5d95b0272b01a1a752c1ba951/mobile/scripts/test-core-journeys.mjs) · [mobile/src/features/trips/TripWorkspaceScreen.tsx](https://github.com/annie2409/TravelApp/blob/3f9e3ec3ddafd9b5d95b0272b01a1a752c1ba951/mobile/src/features/trips/TripWorkspaceScreen.tsx)
+
+<!-- merged-pr:55 -->
+- **Merged at** 2026-12-07T13:03:28.000Z
+- **Source** [PR #55](https://github.com/annie2409/TravelApp/pull/55) · [merge commit](https://github.com/annie2409/TravelApp/commit/3f9e3ec3ddafd9b5d95b0272b01a1a752c1ba951)
