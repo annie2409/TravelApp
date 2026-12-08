@@ -9,6 +9,7 @@ import {
 
 import { Text } from '@/components/ui/Text';
 import { useAuthStore } from '@/features/auth/authStore';
+import { useKeyboardBottomInset } from '@/hooks/useKeyboardBottomInset';
 import { chatApi } from '@/lib/api/chat';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { useCollabStore } from '@/lib/realtime/collabStore';
@@ -76,6 +77,7 @@ export function ChatPanel({ tripId }: Props) {
   const messages = useCollabStore((s) => s.messages);
   const typingUsers = useCollabStore((s) => s.typingUsers);
   const addMessage = useCollabStore((s) => s.addMessage);
+  const keyboardInset = useKeyboardBottomInset();
 
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -96,7 +98,7 @@ export function ChatPanel({ tripId }: Props) {
     requestAnimationFrame(() => {
       listRef.current?.scrollToEnd({ animated: true });
     });
-  }, [grouped.length, messages.length]);
+  }, [grouped.length, messages.length, keyboardInset]);
 
   const emitTyping = (next: boolean) => {
     if (!userId) return;
@@ -138,7 +140,12 @@ export function ChatPanel({ tripId }: Props) {
   };
 
   return (
-    <View style={styles.root}>
+    <View
+      style={[
+        styles.root,
+        keyboardInset > 0 ? { paddingBottom: keyboardInset } : null,
+      ]}
+    >
       <View style={styles.header}>
         <Text variant="heading">Chat</Text>
         <Text variant="caption" color={theme.colors.textMuted}>
@@ -153,6 +160,8 @@ export function ChatPanel({ tripId }: Props) {
           `${item.userId}-${item.messages[0]?.id ?? index}`
         }
         contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text variant="bodySmall" color={theme.colors.textMuted}>
@@ -212,7 +221,7 @@ export function ChatPanel({ tripId }: Props) {
         </Text>
       ) : null}
 
-      <View style={styles.composer}>
+      <View style={styles.composer} accessibilityLabel="Message composer">
         <TextInput
           accessibilityLabel="Message"
           value={input}

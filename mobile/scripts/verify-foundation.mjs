@@ -243,6 +243,25 @@ assert(
   'Chat panel is required.'
 );
 assert(
+  fs.existsSync(path.join(root, 'src/lib/keyboard/keyboardBottomInset.ts')),
+  'Keyboard bottom inset helpers are required for chat composer visibility.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/hooks/useKeyboardBottomInset.ts')),
+  'useKeyboardBottomInset hook is required.'
+);
+assert(
+  fs
+    .readFileSync(path.join(root, 'src/features/chat/ChatPanel.tsx'), 'utf8')
+    .includes('useKeyboardBottomInset'),
+  'ChatPanel must lift the composer above the software keyboard.'
+);
+assert(
+  JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8')).expo
+    ?.android?.softwareKeyboardLayoutMode === 'resize',
+  'Android softwareKeyboardLayoutMode must be resize for chat keyboard avoidance.'
+);
+assert(
   fs.existsSync(path.join(root, 'src/features/voting/VotingPanel.tsx')),
   'Voting panel is required.'
 );
