@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0075 — Chat composer keyboard gap](../../change_log/0075-chat-composer-keyboard-gap.md)
+
+- **Summary** Adds a 64px comfort gap above the software keyboard so the chat composer’s typed line stays fully visible while typing on Android.
+- **Why** After the first keyboard inset fix, Pixel chat still clipped about half the typed characters against the Gboard suggestion strip.
+
 ### [0074 — Android Maps env inline for MapView](../../change_log/0074-android-maps-env-inline.md)
 
 - **Summary** Release builds still showed the Map API-key fallback after the key was provisioned because the guard read `process.env[name]` dynamically. Expo only inlines static `process.env.EXPO_PUBLIC_*` accesses into the JS bundle.
@@ -130,10 +135,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Auditing the web app at iPhone width showed filter chips and “Plan day route” controls extending past the viewport (clipped by `overflow-x: hidden`), plus undersized back/invite controls and modals that were awkward on short screens.
 - **Architecture decisions** Undocumented in the PR.
 - **Edge cases** See changed files frontend/e2e/helpers/mobileAuth.ts · frontend/e2e/mobile-layout.browser.ts.
-
-### [0055 — Terraform CI/CD + GCS remote state](../../change_log/0055-terraform-ci-cd-gcs-state.md)
-
-- **Summary** Adds GitHub Actions Terraform workflow for `infra/**`: PR runs `fmt -check`, `init`, `validate`, `plan`; merge to `main` runs `apply -auto-approve`. Enables GCS remote state and documents WIF auth.
-- **Why** Local-only state is unsafe for CI apply. Staging deploy already uses OIDC/WIF; Terraform needed the same pattern with a dedicated provider/SA because the staging WIF provider is locked to `deploy.yml` on `main`.
-- **Architecture decisions** Separate WIF provider `terraform` (PR + main push) vs deploy `staging`. No GitHub secrets for GCP TF auth. Auto-apply only after PR plan review.
-- **Edge cases** Do not destroy state bucket from this stack. Import-first; empty remote state would recreate live secrets—always migrate/push known-good state.
