@@ -53,6 +53,10 @@ set -a
 source .env
 set +a
 
+# Sync Maps API key into the local AndroidManifest (gitignored). Without the
+# meta-data, mounting MapView kills the process. JS also guards when empty.
+node "$ROOT/scripts/ensure-android-maps-api-key.mjs"
+
 cd "$ANDROID"
 # Local untethered APKs embed JS in the release variant. Disable R8 minify for
 # this scripted build — Expo's default android.enableMinifyInReleaseBuilds=true

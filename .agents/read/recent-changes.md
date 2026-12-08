@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0072 — Android Maps API key guard](../../change_log/0072-android-maps-api-key-guard.md)
+
+- **Summary** Standalone Android builds crashed when the trip Map tab mounted `react-native-maps` without `com.google.android.geo.API_KEY` in the manifest. MapCanvas now skips native MapView until `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` is configured, and release/pre…
+- **Why** Pixel logcat showed `IllegalStateException: API key not found` from `com.rnmaps.maps.MapView` — a process-killing native crash on Map tab.
+
 ### [0071 — Mobile profile editing](../../change_log/0071-mobile-profile-editing.md)
 
 - **Summary** Mobile users can now edit their profile name, email, and avatar URL from the profile screen, matching the web profile modal.
@@ -136,10 +141,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** New developers with GCP access should clone, pull secrets, and run every product surface without pasting keys by hand.
 - **Architecture decisions** Pull via &#96;gcloud secrets versions access&#96;. Writes &#96;frontend/.env.local&#96; and &#96;mobile/.env&#96; (gitignored). Never prints secret values. Mobile Supabase vars map from the same SM secrets as web. &#96;EXPO&#95;PUBLIC&#95;WEB&#95;…
 - **Edge cases** Missing required SM secrets → exit with &#42;&#42;names&#42;&#42; only. &#96;NEXT&#95;PUBLIC&#95;GOOGLE&#95;MAPS&#95;API&#95;KEY&#96; may be absent from SM (maps degrade). Localhost OAuth needs &#96;http://localhost:3000/login/verify&#96; allowlis…
-
-### [0052 — Wire GEMINI_API_KEY into App Hosting runtime](../../change_log/0052-wire-gemini-api-key-into-app-hosting-runtime.md)
-
-- **Summary** Binds Secret Manager secret `GEMINI_API_KEY` into Firebase App Hosting RUNTIME via `frontend/apphosting.yaml`, so YouTube extract and day-stop notes can call Gemini Developer API free-tier `gemini-3.5-flash-lite` on staging after the next rollout.
-- **Why** PR #36 shipped Gemini free-tier extract/notes with heuristic fallback. The API key is created and stored; App Hosting needs this YAML binding (IAM granted to `wandersync-staging`).
-- **Architecture decisions** RUNTIME-only (server routes; never `NEXT_PUBLIC_*`). Key is a Gemini Developer API / AI Studio free-tier key (no Blaze prepaid Gemini path). Stored in Secret Manager on `travel-app-505913` for App Hosting; local uses gitignored `frontend/.env.local`.
-- **Edge cases** Without the secret on a given rollout, extract/notes fall back to heuristics / skip. Free-tier RPM/RPD → 429 → soft-fail.

@@ -62,6 +62,13 @@ const MOBILE_MAP = [
     required: false,
     fallback: DEFAULT_WEB_ORIGIN,
   },
+  {
+    // Same Maps browser/SDK key as web. Empty → Android MapView stays unmounted
+    // (avoids IllegalStateException) and native map UI degrades.
+    env: 'EXPO_PUBLIC_GOOGLE_MAPS_API_KEY',
+    secret: 'NEXT_PUBLIC_GOOGLE_MAPS_API_KEY',
+    required: false,
+  },
 ];
 
 function parseArgs(argv) {

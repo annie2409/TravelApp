@@ -65,6 +65,7 @@ npm run env:pull -- --seed-from-local
 | `EXPO_PUBLIC_SUPABASE_URL` | SM `NEXT_PUBLIC_SUPABASE_URL` | **Required** to boot |
 | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | SM `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | **Required** to boot |
 | `EXPO_PUBLIC_WEB_ORIGIN` | SM if present, else staging App Hosting URL | YouTube extract + My Maps URL import (calls web API routes) |
+| `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` | SM `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Android MapView; empty → map UI degrades (never mount without it) |
 
 Implementation: [`scripts/env-pull.mjs`](../scripts/env-pull.mjs).
 

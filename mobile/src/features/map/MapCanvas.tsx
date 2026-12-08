@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 
 import { colorForCategory, coordinatesForPins, regionForPins } from '@/lib/maps';
+import { canMountNativeMapView } from '@/lib/maps/androidMapsKey';
 import {
   Callout,
   MapView,
@@ -26,21 +27,38 @@ type MapCanvasProps = {
   style?: StyleProp<ViewStyle>;
 };
 
+function MapUnavailableFallback({
+  style,
+  message,
+}: {
+  style?: StyleProp<ViewStyle>;
+  message: string;
+}) {
+  return (
+    <View style={[styles.mapShell, styles.webFallback, style]}>
+      <Text variant="bodySmall" color={theme.colors.textSecondary}>
+        {message}
+      </Text>
+    </View>
+  );
+}
+
 export function MapCanvas({ pins, selectedId, onSelect, style }: MapCanvasProps) {
   const mapRef = useRef<MapViewRef | null>(null);
   const initialRegion = useMemo(() => regionForPins(pins), [pins]);
   const sequenceCoords = useMemo(() => coordinatesForPins(pins), [pins]);
+  const nativeMapSafe = canMountNativeMapView(Platform.OS);
 
   useEffect(() => {
-    if (pins.length === 0 || !mapRef.current) return;
+    if (!nativeMapSafe || pins.length === 0 || !mapRef.current) return;
     mapRef.current.fitToCoordinates(sequenceCoords, {
       edgePadding: { top: 48, right: 48, bottom: 48, left: 48 },
       animated: true,
     });
-  }, [pins, sequenceCoords]);
+  }, [nativeMapSafe, pins, sequenceCoords]);
 
   useEffect(() => {
-    if (!selectedId || !mapRef.current) return;
+    if (!nativeMapSafe || !selectedId || !mapRef.current) return;
     const pin = pins.find((p) => p.id === selectedId);
     if (!pin) return;
     mapRef.current.animateToRegion(
@@ -52,16 +70,24 @@ export function MapCanvas({ pins, selectedId, onSelect, style }: MapCanvasProps)
       },
       280
     );
-  }, [selectedId, pins]);
+  }, [nativeMapSafe, selectedId, pins]);
 
   if (Platform.OS === 'web') {
     return (
-      <View style={[styles.mapShell, styles.webFallback, style]}>
-        <Text variant="bodySmall" color={theme.colors.textSecondary}>
-          Native maps are available on iOS and Android. Open this screen in Expo
-          Go or a device build to preview pins and sequence.
-        </Text>
-      </View>
+      <MapUnavailableFallback
+        style={style}
+        message="Native maps are available on iOS and Android. Open this screen in Expo Go or a device build to preview pins and sequence."
+      />
+    );
+  }
+
+  // Android MapView crashes the process when the manifest API key is missing.
+  if (!nativeMapSafe) {
+    return (
+      <MapUnavailableFallback
+        style={style}
+        message="Map preview needs a Google Maps API key on this Android build. Trip stops still list below; open a stop in Google Maps for directions."
+      />
     );
   }
 
