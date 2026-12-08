@@ -79,6 +79,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0069](./0069-mobile-invite-share.md) | 2026-12-07 | Mobile invite share | feat |
 | [0070](./0070-mobile-itinerary-place-coordinates.md) | 2026-12-07 | Mobile itinerary place coordinates | feat |
 | [0071](./0071-mobile-profile-editing.md) | 2026-12-07 | Mobile profile editing | feat |
+| [0072](./0072-android-maps-api-key-guard.md) | 2026-12-08 | Android Maps API key guard (MapView crash) | fix |
 
 ---
 

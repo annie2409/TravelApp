@@ -274,6 +274,20 @@ assert(
   fs.existsSync(path.join(root, 'src/lib/maps/fromTripData.ts')),
   'Itinerary/place → map pin helpers are required.'
 );
+assert(
+  fs.existsSync(path.join(root, 'src/lib/maps/androidMapsKey.ts')),
+  'Android Maps API key guard helper is required.'
+);
+assert(
+  fs
+    .readFileSync(path.join(root, 'src/features/map/MapCanvas.tsx'), 'utf8')
+    .includes('canMountNativeMapView'),
+  'MapCanvas must guard native MapView when the Android Maps API key is missing.'
+);
+assert(
+  fs.existsSync(path.join(root, 'app.config.js')),
+  'app.config.js must wire react-native-maps androidGoogleMapsApiKey from env.'
+);
 const workspace = fs.readFileSync(
   path.join(root, 'src/features/trips/TripWorkspaceScreen.tsx'),
   'utf8'

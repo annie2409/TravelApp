@@ -6,6 +6,12 @@ export {
   type PlaceCoordSource,
 } from './fromTripData';
 export {
+  ANDROID_MAPS_API_KEY_ENV,
+  canMountNativeMapView,
+  hasAndroidGoogleMapsApiKey,
+  readAndroidGoogleMapsApiKey,
+} from './androidMapsKey';
+export {
   coordinatesForPins,
   DEFAULT_MAP_CENTER,
   isLocatedCandidate,
