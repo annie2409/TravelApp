@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0073 — Mobile chat keyboard avoidance](../../change_log/0073-mobile-chat-keyboard-avoidance.md)
+
+- **Summary** Keeps the trip chat composer visible while the software keyboard is open. Pads the chat panel from Keyboard metrics (minus safe-area bottom) and sets Android `softwareKeyboardLayoutMode` to `resize`.
+- **Why** Typing in Chat covered the input: nested workspace layout + Android edge-to-edge meant SoftInput adjustResize alone did not keep the composer above the keyboard.
+
 ### [0072 — Android Maps API key guard](../../change_log/0072-android-maps-api-key-guard.md)
 
 - **Summary** Standalone Android builds crashed when the trip Map tab mounted `react-native-maps` without `com.google.android.geo.API_KEY` in the manifest. MapCanvas now skips native MapView until `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` is configured, and release/pre…
@@ -134,10 +139,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Staging secrets and IAM already exist in console; operators need import-first IaC without recreating or destroying live App Hosting.
 - **Architecture decisions** Local TF state by default. Secret *resources* only — versions out of band. Supabase provider off unless `enable_supabase` + token. App Hosting backend still Firebase/CI, not TF.
 - **Edge cases** Re-apply without import would try to recreate existing secrets/IAM — always import first. Empty Supabase token uses a non-API placeholder so GCP-only plan works. `prevent_destroy` blocks accidental secret deletes.
-
-### [0053 — gcloud Secret Manager env:pull for local dev](../../change_log/0053-gcloud-secret-manager-env-pull.md)
-
-- **Summary** Adds `npm run env:pull` from GCP Secret Manager (`travel-app-505913`), extends `setup` for frontend + mobile installs, and ships `docs/LOCAL_DEV.md` for full local functionality (web, mobile, Auth, Maps, YouTube, Gemini, day-route, calendar, Supab…
-- **Why** New developers with GCP access should clone, pull secrets, and run every product surface without pasting keys by hand.
-- **Architecture decisions** Pull via &#96;gcloud secrets versions access&#96;. Writes &#96;frontend/.env.local&#96; and &#96;mobile/.env&#96; (gitignored). Never prints secret values. Mobile Supabase vars map from the same SM secrets as web. &#96;EXPO&#95;PUBLIC&#95;WEB&#95;…
-- **Edge cases** Missing required SM secrets → exit with &#42;&#42;names&#42;&#42; only. &#96;NEXT&#95;PUBLIC&#95;GOOGLE&#95;MAPS&#95;API&#95;KEY&#96; may be absent from SM (maps degrade). Localhost OAuth needs &#96;http://localhost:3000/login/verify&#96; allowlis…
