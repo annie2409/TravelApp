@@ -304,6 +304,12 @@ assert(
   'MapCanvas must guard native MapView when the Android Maps API key is missing.'
 );
 assert(
+  fs
+    .readFileSync(path.join(root, 'src/lib/maps/androidMapsKey.ts'), 'utf8')
+    .includes('process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY'),
+  'Maps key helper must statically read process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY for Expo inlining.'
+);
+assert(
   fs.existsSync(path.join(root, 'app.config.js')),
   'app.config.js must wire react-native-maps androidGoogleMapsApiKey from env.'
 );

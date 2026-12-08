@@ -81,6 +81,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0071](./0071-mobile-profile-editing.md) | 2026-12-07 | Mobile profile editing | feat |
 | [0072](./0072-android-maps-api-key-guard.md) | 2026-12-08 | Android Maps API key guard (MapView crash) | fix |
 | [0073](./0073-mobile-chat-keyboard-avoidance.md) | 2026-12-08 | Mobile chat keyboard avoidance | fix |
+| [0074](./0074-android-maps-env-inline.md) | 2026-12-08 | Android Maps env inline for MapView | fix |
 
 ---
 
