@@ -17,7 +17,8 @@
       },
       "env": {
         "APP_ENV": "development"
-      }
+      },
+      "environment": "development"
     },
     "preview": {
       "distribution": "internal",
@@ -25,12 +26,15 @@
         "simulator": false
       },
       "android": {
-        "buildType": "apk"
+        "buildType": "apk",
+        "gradleCommand": ":app:assembleRelease"
       },
       "env": {
         "APP_ENV": "preview"
       },
-      "channel": "preview"
+      "channel": "preview",
+      "developmentClient": false,
+      "environment": "preview"
     },
     "production": {
       "autoIncrement": true,
@@ -43,7 +47,9 @@
       "env": {
         "APP_ENV": "production"
       },
-      "channel": "production"
+      "channel": "production",
+      "developmentClient": false,
+      "environment": "production"
     }
   },
   "submit": {

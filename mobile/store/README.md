@@ -30,8 +30,8 @@ out of scope here — this folder owns listing assets and release wiring only.
 
 | Profile | Use |
 |---|---|
-| `development` | Dev client / iOS simulator; Android APK without credentials |
-| `preview` | Internal distribution (TestFlight-adjacent / sideload APK) |
+| `development` | Metro-connected dev client / iOS simulator; Android debug APK |
+| `preview` | Self-contained internal APK / iOS device build; bundles JavaScript |
 | `production` | Store binaries; remote auto-increment of build numbers |
 
 ```bash
@@ -41,10 +41,18 @@ npx eas-cli@latest build --profile preview --platform android
 npx eas-cli@latest build --profile production --platform all
 ```
 
-Mobile CI runs typecheck and foundation verification on `mobile/**` changes.
-Start native builds manually with the EAS profiles above. The web app deploys
-separately to Firebase staging. [Mobile CI runs](https://github.com/annie2409/TravelApp/actions/workflows/mobile.yml) · [Web release history and verification](../../CI_CD.md#verify-a-web-release).
+For Android phone testing, `npm run build:android:preview` from `mobile/`
+selects the preview profile and EAS preview environment. Download and install
+that APK from the build link. Close Metro and disconnect USB before checking
+that the app opens. Development builds require a running Metro connection;
+see [USB phone setup](../../docs/LOCAL_DEV.md#android-phone--native-development-client-usb).
+Local untethered builds without EAS use
+[`npm run mobile:android:release`](../../docs/LOCAL_DEV.md#android-standalone-release-untethered-testing).
 
+Mobile CI runs Android release JavaScript export, typecheck and foundation
+verification on `mobile/**` changes. Start native builds manually with the EAS
+profiles above. The web app deploys separately to Firebase staging.
+[Mobile CI runs](https://github.com/annie2409/TravelApp/actions/workflows/mobile.yml) · [Web release history and verification](../../CI_CD.md#verify-a-web-release).
 ## Brand assets
 
 | File | Role |

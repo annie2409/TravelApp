@@ -91,16 +91,18 @@ npm --prefix frontend run test:ui   # Chrome required
 
 ## Mobile (Expo)
 
+### Expo development server (Expo Go)
+
 ```sh
 npm run mobile:dev
 # iOS Simulator example (avoid clashing with other Metro apps on 8081):
 # cd mobile && npx expo start --port 8082 --localhost --go
 ```
 
-Day-to-day local loop expects **Expo Go** (root scripts wrap `expo start`).
+Day-to-day local loop uses **Expo Go** (root scripts wrap `expo start --go`).
 A custom development build is optional via EAS (`mobile/eas.json` profile
-`development`) or local `npx expo run:ios|android` after native tooling is
-installed — not required for normal JS iteration.
+`development`) or `npm --prefix mobile run android:device` after native tooling
+is installed — not required for normal JS iteration.
 
 - Auth uses Supabase Auth → Google (no separate mobile Google SDK).
 - Deep link callback: `wandersync://login/callback` (must be allowlisted — see Auth below).
@@ -114,7 +116,8 @@ Store / EAS builds are separate: [`mobile/store/README.md`](../mobile/store/READ
 ### Physical devices
 
 Keep phone Wi‑Fi on (not airplane mode) and on the **same LAN** as the Mac so
-Metro can reach the device; use `npx expo start --tunnel` only if LAN fails.
+the device can reach Metro; use `npx expo start --go --tunnel` only if LAN fails.
+The native Android USB workflow below uses `adb reverse` instead of LAN.
 
 **Android (USB + Expo Go) — yes**
 
@@ -125,14 +128,41 @@ Metro can reach the device; use `npx expo start --tunnel` only if LAN fails.
 ```sh
 adb devices                          # expect device (not unauthorized)
 npm run mobile:dev                   # or: npm run mobile:android
-# npm run mobile:android → expo start --android (opens on a connected device)
+# npm run mobile:android → expo start --android --go
 ```
 
-Optional native **debug** install (generates `android/` via CNG; needs Android SDK):
+**Android phone — native development client (USB)**
+
+An Android **debug** build loads JavaScript from Metro. It can work in a
+simulator and still show **Unable to load script** on a phone when Metro is
+stopped or the USB port is not forwarded. The development profile includes
+`expo-dev-client` for selecting and reconnecting to Metro.
+
+Use Node 22.13+ (matching CI), install Android SDK Platform-Tools, enable USB
+debugging on the phone, connect a data-capable USB cable, and accept the
+phone's USB debugging prompt. Then, from the repository root:
 
 ```sh
-cd mobile && npx expo run:android --device
+npm --prefix mobile ci
+npm run env:pull
+npm --prefix mobile run android:device
 ```
+
+Select the physical phone. This rebuilds and installs the native development
+client and starts Metro. Keep that terminal running. For an already installed
+development client, reconnect it explicitly:
+
+```sh
+adb devices                         # phone must show as device, not unauthorized
+npm run mobile:android:reverse      # or: adb -s PHONE_SERIAL reverse tcp:8081 tcp:8081
+cd mobile
+npx expo start --dev-client --localhost --port 8081 --clear
+```
+
+Open WanderSync and select the local development server. Repeat port forwarding
+after reconnecting USB. If Metro uses another port, forward that port and pass
+it to `expo start`. A phone's `localhost` points to the phone; `adb reverse`
+forwards it to Metro.
 
 **Android standalone release (untethered testing)**
 
@@ -153,6 +183,20 @@ npm run mobile:android:release -- --install --device <SERIAL>
 Then unplug, force-stop, and open **WanderSync**. It should cold-start to the
 login screen without Metro. OAuth still uses `wandersync://login/callback` and
 the same Supabase project as debug.
+
+For an EAS-hosted preview APK (self-contained, uses the EAS `preview`
+environment), from `mobile/`:
+
+```sh
+npm ci
+npm run build:android:preview
+```
+
+Install the APK from the build link. If Android reports a signing conflict with
+an old debug installation, uninstall that build and retry. Close Metro,
+disconnect USB, then launch the preview APK — it must reach login without the
+red bundle error. Preview uses `:app:assembleRelease` so JavaScript and assets
+are bundled.
 
 **Android debug — keep Metro connected**
 
@@ -183,8 +227,10 @@ for durable device installs — see [`TEST_FLIGHT_AND_STORE_STEPS.md`](../TEST_F
 cd mobile && npx expo run:ios --device
 ```
 
-`expo-dev-client` is not a mobile dependency today; prefer Expo Go locally
-unless you deliberately add a development build.
+`expo-dev-client` is included for native development builds. The normal
+`mobile:dev`, `mobile:android`, and `mobile:ios` commands explicitly select
+Expo Go. For the native USB workflow, use `android:device` and
+`expo start --dev-client` as described above.
 
 ## Auth / OAuth redirects
 

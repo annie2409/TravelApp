@@ -48,6 +48,9 @@ jobs:
       - name: Foundation, core journeys, and realtime fuzz
         run: npm test
 
+      - name: Bundle Android release JavaScript and assets
+        run: npm run test:android-bundle
+
       - name: Expo doctor
         # Advisory: doctor can warn about optional Expo account linking.
         continue-on-error: true
