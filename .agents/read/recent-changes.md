@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0076 — Android phone startup and preview builds](../../change_log/0076-android-phone-startup-preview.md)
+
+- **Summary** Adds `expo-dev-client`, an `android:device` install path, and preview APK packaging that bundles JavaScript so physical phones are not stuck on the Metro “Unable to load script” red screen when USB forwarding drops.
+- **Why** EAS `development` requested a development client without the dependency, and default start scripts did not force Expo Go once a custom client exists.
+
 ### [0075 — Chat composer keyboard gap](../../change_log/0075-chat-composer-keyboard-gap.md)
 
 - **Summary** Adds a 64px comfort gap above the software keyboard so the chat composer’s typed line stays fully visible while typing on Android.
@@ -128,10 +133,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** New engineers need one accurate stack map; Architecture.md alone mixes behavior with inventory and lacked diagrams.
 - **Architecture decisions** Dedicated TECH_STACK.md instead of bloating Architecture.md; Architecture keeps behavioral design and points to the inventory.
 - **Edge cases** Terraform CI is plan-on-PR / apply-on-main (not fmt-only). Playwright includes mobile-layout viewport tests for the web app.
-
-### [0056 — Web mobile browser layout](../../change_log/0056-web-mobile-browser-layout.md)
-
-- **Summary** Make the Next.js web app usable in a phone browser (~390px). Trip itinerary filters and day-route controls no longer clip off-screen; primary tap targets and modals work better on narrow viewports. Playwright asserts no horizontal overflow on key…
-- **Why** Auditing the web app at iPhone width showed filter chips and “Plan day route” controls extending past the viewport (clipped by `overflow-x: hidden`), plus undersized back/invite controls and modals that were awkward on short screens.
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** See changed files frontend/e2e/helpers/mobileAuth.ts · frontend/e2e/mobile-layout.browser.ts.

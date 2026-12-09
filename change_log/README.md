@@ -83,6 +83,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0073](./0073-mobile-chat-keyboard-avoidance.md) | 2026-12-08 | Mobile chat keyboard avoidance | fix |
 | [0074](./0074-android-maps-env-inline.md) | 2026-12-08 | Android Maps env inline for MapView | fix |
 | [0075](./0075-chat-composer-keyboard-gap.md) | 2026-12-08 | Chat composer keyboard gap | fix |
+| [0076](./0076-android-phone-startup-preview.md) | 2026-12-09 | Android phone startup and preview builds | fix |
 
 ---
 
