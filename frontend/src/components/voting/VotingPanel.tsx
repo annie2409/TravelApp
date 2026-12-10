@@ -258,7 +258,7 @@ function AddSuggestionModal({ tripId, onClose, onAdd }: {
         <div>
           <label className="label">Location</label>
           <PlaceSearch onSelect={handlePlaceSelect} value={form.location}
-            onChange={v => setForm(f => ({ ...f, location: v }))} />
+            onChange={v => setForm(f => ({ ...f, location: v, lat: undefined, lng: undefined, placeId: '' }))} />
         </div>
         <div>
           <label className="label">Why visit?</label>

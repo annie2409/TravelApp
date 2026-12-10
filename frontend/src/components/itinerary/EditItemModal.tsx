@@ -19,8 +19,8 @@ export default function EditItemModal({ item, onClose }: Props) {
   const [form, setForm] = useState({
     title: item.title,
     location: item.location || '',
-    lat: item.lat || undefined,
-    lng: item.lng || undefined,
+    lat: item.lat ?? null,
+    lng: item.lng ?? null,
     placeId: item.placeId || '',
     date: item.date ? format(new Date(item.date), 'yyyy-MM-dd') : '',
     startTime: item.startTime || '',
@@ -76,7 +76,7 @@ export default function EditItemModal({ item, onClose }: Props) {
           <PlaceSearch
             onSelect={handlePlaceSelect}
             value={form.location}
-            onChange={v => setForm(f => ({ ...f, location: v }))}
+            onChange={v => setForm(f => ({ ...f, location: v, lat: null, lng: null, placeId: '' }))}
           />
         </div>
 

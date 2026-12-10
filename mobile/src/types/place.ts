@@ -61,6 +61,9 @@ export type CreatePlacePayload = {
 };
 
 export type UpdatePlacePayload = {
+  lat?: number | null;
+  lng?: number | null;
+  googlePlaceId?: string | null;
   name?: string;
   address?: string | null;
   category?: string | null;

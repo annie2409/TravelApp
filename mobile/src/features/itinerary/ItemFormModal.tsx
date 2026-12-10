@@ -1,3 +1,4 @@
+import { LocationSearch } from '@/components/ui/LocationSearch';
 import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -209,11 +210,20 @@ export function ItemFormModal({
               onChangeText={setTitle}
               autoFocus
             />
-            <TextField
+            <LocationSearch
               label="Location"
               placeholder="Address, place name, or Google Maps link"
               value={location}
               onChangeText={handleLocationChange}
+              onSelect={place => {
+                setLat(String(place.lat));
+                setLng(String(place.lng));
+                setPlaceId(place.placeId);
+                autoFilled.current.lat = String(place.lat);
+                autoFilled.current.lng = String(place.lng);
+                autoFilled.current.placeId = place.placeId;
+                if (!title.trim()) { setTitle(place.name); autoFilled.current.title = place.name; }
+              }}
             />
             <Text variant="caption" color={theme.colors.textMuted}>
               Paste a Google Maps place link to auto-fill coordinates when

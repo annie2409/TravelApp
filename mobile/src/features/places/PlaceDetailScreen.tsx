@@ -1,3 +1,5 @@
+import type { LocationResult } from '@/lib/locationSearch';
+import { LocationSearch } from '@/components/ui/LocationSearch';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -47,6 +49,7 @@ export function PlaceDetailScreen() {
 
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState<LocationResult | null>(null);
   const [category, setCategory] = useState('');
   const [overrideHours, setOverrideHours] = useState(false);
   const [hours, setHours] = useState<Record<Weekday, HourRow>>(defaultHours());
@@ -61,6 +64,7 @@ export function PlaceDetailScreen() {
       setPlace(p);
       setName(p.name);
       setAddress(p.address ?? '');
+      setSelectedLocation(null);
       setCategory(p.category ?? '');
       setOverrideHours(!!p.hoursOverride);
       if (p.openingHours && p.openingHours.length > 0) {
@@ -89,6 +93,8 @@ export function PlaceDetailScreen() {
       const payload: UpdatePlacePayload = {
         name: name.trim(),
         address: address.trim() || null,
+        ...(selectedLocation ? { lat: selectedLocation.lat, lng: selectedLocation.lng, googlePlaceId: selectedLocation.placeId || null }
+          : address !== (place.address ?? '') ? { lat: null, lng: null, googlePlaceId: null } : {}),
         category: category || null,
       };
       if (overrideHours) {
@@ -212,10 +218,11 @@ export function PlaceDetailScreen() {
             Details
           </Text>
           <TextField label="Name *" value={name} onChangeText={setName} />
-          <TextField
+          <LocationSearch
             label="Address"
             value={address}
-            onChangeText={setAddress}
+            onChangeText={value => { setAddress(value); setSelectedLocation(null); }}
+            onSelect={setSelectedLocation}
           />
           <View>
             <Label>Category</Label>

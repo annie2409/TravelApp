@@ -5,6 +5,7 @@ import { addDays, format, parseISO } from 'date-fns';
 import { tripsApi } from '@/lib/api';
 import { Trip } from '@/types';
 import Modal from './Modal';
+import PlaceSearch from '@/components/map/PlaceSearch';
 
 interface Props {
   onClose: () => void;
@@ -61,11 +62,11 @@ export default function CreateTripModal({ onClose, onCreate }: Props) {
 
         <div>
           <label className="label">Destination</label>
-          <input
-            className="input"
+          <PlaceSearch
+            label="Destination"
             placeholder="e.g. Paris, France"
             value={form.destination}
-            onChange={e => setForm(f => ({ ...f, destination: e.target.value }))}
+            onChange={destination => setForm(f => ({ ...f, destination }))}
           />
         </div>
 

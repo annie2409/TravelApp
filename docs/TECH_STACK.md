@@ -334,3 +334,14 @@ PR CI.
 - [CI_CD.md](../CI_CD.md) — staging verify and recovery
 - [supabase/README.md](../supabase/README.md) — Auth redirects and schema
 - [mobile/store/README.md](../mobile/store/README.md) — EAS / store
+
+### Location suggestions
+
+Web destination, itinerary, suggestion, and saved-place address fields share
+`PlaceSearch`. It uses the Google Places Autocomplete Data API when configured
+and falls back to Photon worldwide OpenStreetMap search. Native forms share
+`LocationSearch` and use Photon. Queries are debounced and cached briefly,
+and results carry coordinates without inventing a Google Place ID. The UI
+shows the relevant Google or OpenStreetMap attribution. Photon requests go to
+`https://photon.komoot.io/api/`; its public endpoint permits moderate use and
+can throttle requests. Both clients preserve manual entry on lookup failure.

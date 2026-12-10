@@ -1,3 +1,4 @@
+import { LocationSearch } from '@/components/ui/LocationSearch';
 import { useState } from 'react';
 import {
   Modal,
@@ -111,7 +112,7 @@ export function CreateTripModal({
               onChangeText={setName}
               autoFocus
             />
-            <TextField
+            <LocationSearch
               label="Destination"
               placeholder="e.g. Paris, France"
               value={destination}

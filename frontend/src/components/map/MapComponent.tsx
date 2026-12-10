@@ -1,10 +1,11 @@
 'use client';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { ItineraryItem } from '@/types';
-import { GoogleMap, useJsApiLoader, Marker, InfoWindow } from '@react-google-maps/api';
+import { GoogleMap, Marker, InfoWindow } from '@react-google-maps/api';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { format, addDays } from 'date-fns';
 import GooglePlaceModal from './GooglePlaceModal';
+import { googleMapsLoader } from '@/lib/maps';
 
 interface Props {
   items: ItineraryItem[];
@@ -27,11 +28,12 @@ const mapContainerStyle = {
 };
 
 export default function MapComponent({ items, tripStartDate }: Props) {
-  const { isLoaded } = useJsApiLoader({
-    id: 'google-map-script',
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
-    libraries: ['places', 'geometry'] as any,
-  });
+  const [isLoaded, setIsLoaded] = useState(false);
+  useEffect(() => {
+    let active = true;
+    googleMapsLoader.load().then(() => { if (active) setIsLoaded(true); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   const mapRef = useRef<google.maps.Map | null>(null);
   const [selectedMarker, setSelectedMarker] = useState<ItineraryItem | null>(null);

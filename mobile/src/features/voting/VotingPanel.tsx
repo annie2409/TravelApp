@@ -1,6 +1,10 @@
+import type { LocationResult } from '@/lib/locationSearch';
+import { LocationSearch } from '@/components/ui/LocationSearch';
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Alert,
   Modal,
   Pressable,
@@ -255,6 +259,7 @@ function AddSuggestionModal({
 }) {
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState<LocationResult | null>(null);
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -262,6 +267,7 @@ function AddSuggestionModal({
   const reset = () => {
     setTitle('');
     setLocation('');
+    setSelectedLocation(null);
     setDescription('');
     setError('');
   };
@@ -275,6 +281,9 @@ function AddSuggestionModal({
         tripId,
         title: title.trim(),
         location: location.trim() || undefined,
+        lat: selectedLocation?.lat,
+        lng: selectedLocation?.lng,
+        placeId: selectedLocation?.placeId || undefined,
         description: description.trim() || undefined,
       });
       onAdd(res.data);
@@ -294,8 +303,8 @@ function AddSuggestionModal({
       transparent
       onRequestClose={onClose}
     >
-      <View style={styles.modalBackdrop}>
-        <View style={styles.modalCard}>
+      <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView style={styles.modalCard} contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled">
           <Text variant="subheading">Suggest a Place</Text>
           <TextField
             label="Name *"
@@ -303,10 +312,11 @@ function AddSuggestionModal({
             onChangeText={setTitle}
             placeholder="e.g. Louvre Museum"
           />
-          <TextField
+          <LocationSearch
             label="Location"
             value={location}
-            onChangeText={setLocation}
+            onChangeText={value => { setLocation(value); setSelectedLocation(null); }}
+            onSelect={setSelectedLocation}
             placeholder="Address or area"
           />
           <View>
@@ -343,8 +353,8 @@ function AddSuggestionModal({
               onPress={() => void submit()}
             />
           </View>
-        </View>
-      </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -446,9 +456,13 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalCard: {
+    maxHeight: '90%',
+    flexGrow: 0,
     backgroundColor: theme.colors.surface,
     borderTopLeftRadius: theme.radii.xl,
     borderTopRightRadius: theme.radii.xl,
+  },
+  modalContent: {
     padding: theme.spacing['2xl'],
     gap: theme.spacing.lg,
   },

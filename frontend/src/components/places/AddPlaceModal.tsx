@@ -2,8 +2,9 @@
 // src/components/places/AddPlaceModal.tsx
 import { useState } from 'react';
 import Modal from '@/components/ui/Modal';
+import PlaceSearch from '@/components/map/PlaceSearch';
 import { getApiErrorMessage, placesApi } from '@/lib/api';
-import { Place } from '@/types';
+import { Place, PlaceResult } from '@/types';
 
 interface Props {
   onClose: () => void;
@@ -30,6 +31,8 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
   const [address, setAddress] = useState('');
   const [lat, setLat] = useState('');
   const [lng, setLng] = useState('');
+  const [googlePlaceId, setGooglePlaceId] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState<PlaceResult | null>(null);
   const [category, setCategory] = useState('');
   const [tags, setTags] = useState('');
   const [manualError, setManualError] = useState('');
@@ -65,6 +68,7 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
       const res = await placesApi.create({
         name: name.trim(),
         address: address.trim() || undefined,
+        googlePlaceId: googlePlaceId || undefined,
         lat: lat ? parseFloat(lat) : undefined,
         lng: lng ? parseFloat(lng) : undefined,
         category: category || undefined,
@@ -171,13 +175,16 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
           </div>
           <div>
             <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Address</label>
-            <input
-              type="text"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="123 Main St, City, Country"
-              className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500"
-            />
+            <PlaceSearch value={address} label="Address" onChange={value => {
+                setAddress(value);
+                setGooglePlaceId('');
+                if (selectedLocation) {
+                  if (lat === String(selectedLocation.lat)) setLat('');
+                  if (lng === String(selectedLocation.lng)) setLng('');
+                  setSelectedLocation(null);
+                }
+              }}
+              onSelect={place => { setSelectedLocation(place); setLat(String(place.lat)); setLng(String(place.lng)); setGooglePlaceId(place.placeId); if (!name.trim()) setName(place.name); }} placeholder="Search for an address or place" />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>

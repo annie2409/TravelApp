@@ -1,4 +1,6 @@
 'use client';
+import PlaceSearch from '@/components/map/PlaceSearch';
+import type { PlaceResult } from '@/types';
 // src/components/places/PlaceDetailDrawer.tsx
 import { useState, useEffect } from 'react';
 import Modal from '@/components/ui/Modal';
@@ -37,6 +39,7 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
   // Editable fields
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState<PlaceResult | null>(null);
   const [category, setCategory] = useState('');
   const [overrideHours, setOverrideHours] = useState(false);
   const [hours, setHours] = useState<Record<Day, HourRow>>(defaultHours());
@@ -54,6 +57,7 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
       setPlace(p);
       setName(p.name);
       setAddress(p.address ?? '');
+      setSelectedLocation(null);
       setCategory(p.category ?? '');
       setOverrideHours(!!p.hoursOverride);
       if (p.openingHours && p.openingHours.length > 0) {
@@ -79,6 +83,8 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
       const payload: any = {
         name: name.trim(),
         address: address.trim() || null,
+        ...(selectedLocation ? { lat: selectedLocation.lat, lng: selectedLocation.lng, googlePlaceId: selectedLocation.placeId || null }
+          : address !== (place.address ?? '') ? { lat: null, lng: null, googlePlaceId: null } : {}),
         category: category || null,
       };
       if (overrideHours) {
@@ -148,12 +154,7 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Address</label>
-              <input
-                type="text"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-sand-500"
-              />
+              <PlaceSearch label="Address" value={address} onChange={value => { setAddress(value); setSelectedLocation(null); }} onSelect={setSelectedLocation} />
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Category</label>

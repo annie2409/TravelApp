@@ -1,3 +1,5 @@
+import type { LocationResult } from '@/lib/locationSearch';
+import { LocationSearch } from '@/components/ui/LocationSearch';
 import { useState } from 'react';
 import {
   Modal,
@@ -41,6 +43,7 @@ export function AddPlaceModal({
 
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState<LocationResult | null>(null);
   const [lat, setLat] = useState('');
   const [lng, setLng] = useState('');
   const [category, setCategory] = useState('');
@@ -57,6 +60,7 @@ export function AddPlaceModal({
     setUrlError('');
     setName('');
     setAddress('');
+    setSelectedLocation(null);
     setLat('');
     setLng('');
     setCategory('');
@@ -106,6 +110,7 @@ export function AddPlaceModal({
       const res = await placesApi.create({
         name: name.trim(),
         address: address.trim() || undefined,
+        googlePlaceId: selectedLocation?.placeId || undefined,
         lat: lat ? parseFloat(lat) : undefined,
         lng: lng ? parseFloat(lng) : undefined,
         category: category || undefined,
@@ -237,10 +242,18 @@ export function AddPlaceModal({
                 onChangeText={setName}
                 placeholder="Place name"
               />
-              <TextField
+              <LocationSearch
                 label="Address"
                 value={address}
-                onChangeText={setAddress}
+                onChangeText={value => {
+                  setAddress(value);
+                  if (selectedLocation) {
+                    if (lat === String(selectedLocation.lat)) setLat('');
+                    if (lng === String(selectedLocation.lng)) setLng('');
+                    setSelectedLocation(null);
+                  }
+                }}
+                onSelect={place => { setSelectedLocation(place); setLat(String(place.lat)); setLng(String(place.lng)); if (!name.trim()) setName(place.name); }}
                 placeholder="123 Main St, City, Country"
               />
               <View style={styles.row}>

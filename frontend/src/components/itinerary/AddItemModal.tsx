@@ -95,7 +95,7 @@ export default function AddItemModal({
           <PlaceSearch
             onSelect={handlePlaceSelect}
             value={form.location}
-            onChange={v => setForm(f => ({ ...f, location: v }))}
+            onChange={v => setForm(f => ({ ...f, location: v, lat: undefined, lng: undefined, placeId: '' }))}
           />
         </div>
 
