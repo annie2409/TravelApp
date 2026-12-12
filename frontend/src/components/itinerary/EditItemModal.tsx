@@ -6,7 +6,13 @@ import { itineraryApi } from '@/lib/api';
 import PlaceSearch from '@/components/map/PlaceSearch';
 import { isGoogleMapsAuthFailed } from '@/lib/maps';
 import { resolvePlaceFromInput } from '@/lib/placeOptions';
-import { isGoogleMapsUrlInput } from '@/lib/placeParser';
+import {
+  ACTIVITY_NAME_OR_LOCATION_REQUIRED_MESSAGE,
+  isGoogleMapsUrlInput,
+  parseGoogleMapsUrl,
+  resolveActivityTitle,
+  type SelectedPlaceSnapshot,
+} from '@/lib/placeParser';
 import { ItineraryItem, PlaceResult } from '@/types';
 import Modal from '@/components/ui/Modal';
 import { format } from 'date-fns';
@@ -33,14 +39,23 @@ export default function EditItemModal({ item, onClose }: Props) {
     budget: item.budget || 0,
     status: item.status || 'Planned',
   });
+  const [selectedPlace, setSelectedPlace] = useState<SelectedPlaceSnapshot | null>(
+    null
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const handlePlaceSelect = (place: PlaceResult) => {
+    const nextLocation = place.address || place.name;
+    setSelectedPlace({
+      name: place.name,
+      location: nextLocation,
+    });
+    setError('');
     setForm(f => ({
       ...f,
       title: f.title.trim() ? f.title : place.name,
-      location: place.address || place.name,
+      location: nextLocation,
       lat: Number.isFinite(place.lat) ? place.lat : null,
       lng: Number.isFinite(place.lng) ? place.lng : null,
       placeId: place.placeId || '',
@@ -49,23 +64,30 @@ export default function EditItemModal({ item, onClose }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form.title.trim() && !form.location.trim()) {
+      setError(ACTIVITY_NAME_OR_LOCATION_REQUIRED_MESSAGE);
+      return;
+    }
     setLoading(true);
     setError('');
     try {
       const nextForm = { ...form };
       const locTrimmed = nextForm.location.trim();
+      const isMapsLinkOrPlaceId =
+        Boolean(locTrimmed) &&
+        (isGoogleMapsUrlInput(locTrimmed) || /^ChIJ[\w-]+$/.test(locTrimmed));
+      let resolvedLinkName: string | undefined;
+
       if (
         locTrimmed &&
         (nextForm.lat == null ||
           nextForm.lng == null ||
-          isGoogleMapsUrlInput(locTrimmed))
+          isMapsLinkOrPlaceId)
       ) {
         const resolved = await resolvePlaceFromInput(locTrimmed).catch(() => null);
         if (resolved) {
-          if (!nextForm.title.trim() && resolved.name) {
-            nextForm.title = resolved.name;
-          }
-          if (isGoogleMapsUrlInput(locTrimmed)) {
+          if (isMapsLinkOrPlaceId) {
+            resolvedLinkName = resolved.name;
             nextForm.location = resolved.address || resolved.name;
           }
           if (resolved.lat != null && resolved.lng != null) {
@@ -75,8 +97,35 @@ export default function EditItemModal({ item, onClose }: Props) {
           if (!nextForm.placeId && resolved.placeId) {
             nextForm.placeId = resolved.placeId;
           }
+        } else if (isGoogleMapsUrlInput(locTrimmed)) {
+          const parsed = parseGoogleMapsUrl(locTrimmed);
+          if (parsed.name) {
+            resolvedLinkName = parsed.name;
+            nextForm.location = parsed.name;
+          }
+          if (parsed.lat != null && parsed.lng != null) {
+            nextForm.lat = parsed.lat;
+            nextForm.lng = parsed.lng;
+          }
+          if (!nextForm.placeId && parsed.googlePlaceId) {
+            nextForm.placeId = parsed.googlePlaceId;
+          }
         }
       }
+
+      const finalTitle = resolveActivityTitle({
+        title: nextForm.title,
+        location: nextForm.location,
+        selectedPlace,
+        resolvedLinkName,
+      });
+      if (!finalTitle) {
+        setError(ACTIVITY_NAME_OR_LOCATION_REQUIRED_MESSAGE);
+        setLoading(false);
+        return;
+      }
+
+      nextForm.title = finalTitle;
       const res = await itineraryApi.update(item.id, {
         ...nextForm,
         location: nextForm.location.trim() || null,
@@ -95,30 +144,44 @@ export default function EditItemModal({ item, onClose }: Props) {
     <Modal title="Edit Activity" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="label">Title *</label>
+          <div className="flex items-baseline justify-between gap-2 mb-1.5">
+            <label htmlFor="edit-activity-title" className="label !mb-0">
+              Activity Name
+            </label>
+            <span className="text-[11px] font-medium text-[var(--text-muted)]">
+              Optional with location
+            </span>
+          </div>
           <input
+            id="edit-activity-title"
             className="input"
+            placeholder="Defaults to location name if left blank"
             value={form.title}
-            onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-            required
+            onChange={e => {
+              setError('');
+              setForm(f => ({ ...f, title: e.target.value }));
+            }}
           />
         </div>
 
         <div>
-          <label className="label">Location</label>
+          <label htmlFor="edit-activity-location" className="label">Location</label>
           <PlaceSearch
+            id="edit-activity-location"
             label="Location"
             onSelect={handlePlaceSelect}
             value={form.location}
-            onChange={v =>
+            onChange={v => {
+              setSelectedPlace(null);
+              setError('');
               setForm(f => ({
                 ...f,
                 location: v,
                 lat: null,
                 lng: null,
                 placeId: '',
-              }))
-            }
+              }));
+            }}
           />
         </div>
 
@@ -202,7 +265,11 @@ export default function EditItemModal({ item, onClose }: Props) {
             onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
         </div>
 
-        {error && <p className="text-sm font-medium text-[var(--status-danger-fg)]">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm font-medium text-[var(--status-danger-fg)]">
+            {error}
+          </p>
+        )}
 
         <div className="flex gap-2 justify-end pt-2">
           <button type="button" onClick={onClose} className="btn-ghost">Cancel</button>

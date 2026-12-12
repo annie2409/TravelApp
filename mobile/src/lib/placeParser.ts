@@ -29,6 +29,23 @@ const SHORT_MAPS_URL_RE =
 const GOOGLE_MAPS_HOST_RE =
   /^(?:www\.|maps\.)?google\.(?:com|[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})$/i;
 
+const STREET_NUMBER_ONLY_RE = /^(?:no\.?\s*|#)?\d+(?:[\s./-]\d+)*[a-z]?$/i;
+
+export type SelectedPlaceSnapshot = {
+  name: string;
+  location: string;
+};
+
+export type ActivityTitleInput = {
+  title: string;
+  location: string;
+  selectedPlace?: SelectedPlaceSnapshot | null;
+  resolvedLinkName?: string | null;
+};
+
+export const ACTIVITY_NAME_OR_LOCATION_REQUIRED_MESSAGE =
+  'Enter an activity name or a location.';
+
 function safeDecode(value: string): string {
   const spaced = value.replace(/\+/g, ' ');
   try {
@@ -366,6 +383,75 @@ export function buildItineraryPlaceFields(
       placeId: placeId || undefined,
     },
   };
+}
+
+/**
+ * Extract a concise primary place/location name from a manual location or address string.
+ */
+export function extractPrimaryLocationName(location: string): string {
+  const raw = location.trim();
+  if (!raw) return '';
+
+  if (isGoogleMapsUrlInput(raw)) {
+    const parsed = parseGoogleMapsUrl(raw);
+    if (parsed.name?.trim()) return parsed.name.trim();
+    if (parsed.query?.trim()) return extractPrimaryLocationName(parsed.query);
+    return 'Pinned Location';
+  }
+
+  const normalized = raw.replace(/\s+/g, ' ').trim();
+  const coordPair = parseCoordPair(normalized);
+  if (coordPair) {
+    return coordPair.label || normalized;
+  }
+
+  const segments = normalized
+    .split(',')
+    .map((segment) => segment.trim())
+    .filter(Boolean);
+
+  if (segments.length === 0) return '';
+  if (segments.length === 1) return segments[0];
+
+  if (STREET_NUMBER_ONLY_RE.test(segments[0])) {
+    return `${segments[0]} ${segments[1]}`;
+  }
+
+  return segments[0];
+}
+
+/**
+ * Determine the activity title, falling back to the structured selected/resolved
+ * place name or the concise primary name extracted from the location string.
+ */
+export function resolveActivityTitle(input: ActivityTitleInput): string {
+  const explicitTitle = input.title.trim();
+  if (explicitTitle) {
+    return explicitTitle;
+  }
+
+  const locTrimmed = input.location.trim();
+  if (!locTrimmed) {
+    return '';
+  }
+
+  const linkName = input.resolvedLinkName?.trim();
+  if (linkName) {
+    return linkName;
+  }
+
+  const selectedName = input.selectedPlace?.name?.trim();
+  const selectedLoc = input.selectedPlace?.location?.trim();
+  if (selectedName && selectedLoc) {
+    const normCurrent = locTrimmed.replace(/\s+/g, ' ').toLowerCase();
+    const normSelectedLoc = selectedLoc.replace(/\s+/g, ' ').toLowerCase();
+    const normSelectedName = selectedName.replace(/\s+/g, ' ').toLowerCase();
+    if (normCurrent === normSelectedLoc || normCurrent === normSelectedName) {
+      return selectedName;
+    }
+  }
+
+  return extractPrimaryLocationName(locTrimmed);
 }
 
 /** Compute a stable deduplication key for a place. */

@@ -92,3 +92,27 @@ it('clears an optional activity date without sending an invalid SQL timestamp', 
   await supabaseItineraryApi.update('item', { title: 'Stop', date: '' });
   expect(update).toHaveBeenCalledWith({ title: 'Stop', date: null });
 });
+
+it('defaults blank activity title to the primary location name at the API boundary', async () => {
+  const single = jest.fn().mockResolvedValue({
+    data: { id: 'item-new', title: 'Shibuya Sky', location: 'Shibuya Sky, Tokyo' },
+    error: null,
+  });
+  const select = jest.fn().mockReturnValue({ single });
+  const insert = jest.fn().mockReturnValue({ select });
+  from.mockReturnValue({ insert });
+  await supabaseItineraryApi.create({
+    tripId: 'trip-1',
+    title: '   ',
+    location: 'Shibuya Sky, Tokyo',
+    dayIndex: 0,
+    order: 0,
+  });
+  expect(insert).toHaveBeenCalledWith(
+    expect.objectContaining({
+      title: 'Shibuya Sky',
+      location: 'Shibuya Sky, Tokyo',
+      createdById: user.id,
+    })
+  );
+});

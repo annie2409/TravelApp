@@ -1,5 +1,6 @@
 import { supabaseProfile } from '@/lib/api/profile';
 import { record, result } from '@/lib/api/result';
+import { resolveActivityTitle } from '@/lib/placeParser';
 import { getSupabase } from '@/lib/supabase';
 import type {
   ItineraryItem,
@@ -13,6 +14,17 @@ const itemColumns = `*,createdBy:users(${profileColumns})`;
 function itemData(data: unknown): Record<string, unknown> {
   const value = { ...record(data) };
   if (value.date === '') value.date = null;
+  if (
+    typeof value.title === 'string' &&
+    !value.title.trim() &&
+    typeof value.location === 'string' &&
+    value.location.trim()
+  ) {
+    value.title = resolveActivityTitle({
+      title: value.title,
+      location: value.location,
+    });
+  }
   return value;
 }
 

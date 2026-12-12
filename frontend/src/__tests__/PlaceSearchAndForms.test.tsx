@@ -155,7 +155,7 @@ describe('PlaceSearch & location forms across web', () => {
     });
 
     await waitFor(() => expect(locInput).toHaveValue(operaPlace.address));
-    expect(screen.getByPlaceholderText('e.g. Visit Eiffel Tower')).toHaveValue(
+    expect(screen.getByLabelText('Activity Name')).toHaveValue(
       operaPlace.name
     );
 
@@ -168,6 +168,148 @@ describe('PlaceSearch & location forms across web', () => {
           lat: operaPlace.lat,
           lng: operaPlace.lng,
           placeId: operaPlace.placeId,
+        })
+      )
+    );
+  });
+
+  it('uses location name when Activity Name is left blank or cleared in Add Activity, and blocks when both are empty', async () => {
+    jest.mocked(itineraryApi.create).mockImplementation(async (payload) => ({
+      data: {
+        id: 'act-fallback',
+        ...(payload as Record<string, unknown>),
+      } as never,
+    }));
+
+    const onClose = jest.fn();
+    const { unmount } = render(
+      <AddItemModal
+        tripId="trip-1"
+        dayIndex={0}
+        defaultOrder={0}
+        onClose={onClose}
+      />
+    );
+
+    // 1. Both Activity Name and Location empty -> blocks with clear alert
+    fireEvent.click(screen.getByRole('button', { name: 'Add Activity' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Enter an activity name or a location.'
+    );
+    expect(itineraryApi.create).not.toHaveBeenCalled();
+
+    // 2. Manual location with blank Activity Name -> uses concise primary location name
+    const locInput = screen.getByRole('combobox', { name: 'Location' });
+    fireEvent.change(locInput, {
+      target: { value: 'Tsukiji Outer Market, Chuo City, Tokyo' },
+    });
+    expect(screen.getByLabelText('Activity Name')).toHaveValue('');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Activity' }));
+    await waitFor(() =>
+      expect(itineraryApi.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Tsukiji Outer Market',
+          location: 'Tsukiji Outer Market, Chuo City, Tokyo',
+          lat: operaPlace.lat,
+          lng: operaPlace.lng,
+        })
+      )
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+
+    // 3. Selecting an autocomplete suggestion, then clearing Activity Name -> still saves structured place.name
+    jest.mocked(itineraryApi.create).mockClear();
+    const sensojiOption: PlaceOption = {
+      id: 'osm:W:555',
+      name: 'Senso-ji Temple',
+      label: '2-3-1 Asakusa, Taito City, Tokyo, Japan',
+      source: 'osm',
+      resolve: async () => ({
+        placeId: 'ChIJ8T1GpMGOGGARYGSgpooDWw4',
+        name: 'Senso-ji Temple',
+        address: '2-3-1 Asakusa, Taito City, Tokyo, Japan',
+        lat: 35.7148,
+        lng: 139.7967,
+      }),
+    };
+    mockSearch.mockResolvedValueOnce([sensojiOption]);
+
+    render(
+      <AddItemModal
+        tripId="trip-1"
+        dayIndex={0}
+        defaultOrder={1}
+        onClose={jest.fn()}
+      />
+    );
+    const loc2 = screen.getByRole('combobox', { name: 'Location' });
+    fireEvent.focus(loc2);
+    fireEvent.change(loc2, { target: { value: 'Senso-ji' } });
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: '2-3-1 Asakusa, Taito City, Tokyo, Japan',
+      })
+    );
+    await waitFor(() =>
+      expect(loc2).toHaveValue('2-3-1 Asakusa, Taito City, Tokyo, Japan')
+    );
+
+    // Clear Activity Name to whitespace and submit
+    fireEvent.change(screen.getByLabelText('Activity Name'), {
+      target: { value: '   ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Activity' }));
+
+    await waitFor(() =>
+      expect(itineraryApi.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Senso-ji Temple',
+          location: '2-3-1 Asakusa, Taito City, Tokyo, Japan',
+          lat: 35.7148,
+          lng: 139.7967,
+        })
+      )
+    );
+  });
+
+  it('falls back to location name when Activity Name is cleared in EditItemModal', async () => {
+    jest.mocked(itineraryApi.update).mockResolvedValue({
+      data: { id: 'item-edit-1', title: 'Ichiran Shibuya' } as never,
+    });
+    render(
+      <EditItemModal
+        item={{
+          id: 'item-edit-1',
+          tripId: 'trip-1',
+          createdById: 'u1',
+          title: 'Late Dinner',
+          location: 'Ichiran Shibuya, Jinnan, Tokyo',
+          lat: 35.661,
+          lng: 139.701,
+          placeId: 'ChIJichiran',
+          order: 0,
+          dayIndex: 0,
+          createdAt: '2026-01-01T00:00:00Z',
+          updatedAt: '2026-01-01T00:00:00Z',
+          createdBy: { id: 'u1', email: 'a@b.c', name: 'Tester' },
+        }}
+        onClose={jest.fn()}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText('Activity Name'), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() =>
+      expect(itineraryApi.update).toHaveBeenCalledWith(
+        'item-edit-1',
+        expect.objectContaining({
+          title: 'Ichiran Shibuya',
+          location: 'Ichiran Shibuya, Jinnan, Tokyo',
         })
       )
     );

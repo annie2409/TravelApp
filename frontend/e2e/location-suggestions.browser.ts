@@ -112,7 +112,7 @@ for (const viewport of [
     await activityLoc.fill('https://maps.app.goo.gl/sydneyOperaShort');
     await expect(activityLoc).toHaveValue(resolvedMapsLinkPlace.address);
     await expect(
-      page.getByPlaceholder('e.g. Visit Eiffel Tower')
+      page.getByLabel('Activity Name')
     ).toHaveValue(resolvedMapsLinkPlace.name);
     await expect(
       page.getByText('Location imported from Google Maps.')

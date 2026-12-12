@@ -1,8 +1,10 @@
 // src/__tests__/placeParser.test.ts
 import {
   dedupeKey,
+  extractPrimaryLocationName,
   isGoogleMapsUrlInput,
   parseGoogleMapsUrl,
+  resolveActivityTitle,
 } from '../lib/placeParser';
 
 describe('parseGoogleMapsUrl', () => {
@@ -146,5 +148,80 @@ describe('dedupeKey', () => {
       lng: 2.0,
     });
     expect(key).toBe('n:test|1.000,2.000');
+  });
+});
+
+describe('extractPrimaryLocationName & resolveActivityTitle', () => {
+  it('extracts concise primary names from manual places and multi-part addresses', () => {
+    expect(extractPrimaryLocationName('Shibuya Sky')).toBe('Shibuya Sky');
+    expect(
+      extractPrimaryLocationName('Tsukiji Outer Market, Chuo City, Tokyo')
+    ).toBe('Tsukiji Outer Market');
+    expect(extractPrimaryLocationName('123, Main St')).toBe('123 Main St');
+    expect(extractPrimaryLocationName('123, Main St, Melbourne')).toBe(
+      '123 Main St'
+    );
+    expect(extractPrimaryLocationName('2-3-1, Asakusa, Taito City, Tokyo')).toBe(
+      '2-3-1 Asakusa'
+    );
+    expect(extractPrimaryLocationName('7-Eleven, Shibuya, Tokyo')).toBe(
+      '7-Eleven'
+    );
+    expect(extractPrimaryLocationName('Pier 39, San Francisco')).toBe('Pier 39');
+    expect(extractPrimaryLocationName('48.8584, 2.2945 (Eiffel Tower)')).toBe(
+      'Eiffel Tower'
+    );
+    expect(extractPrimaryLocationName('-33.8568, 151.2153')).toBe(
+      '-33.8568, 151.2153'
+    );
+    expect(
+      extractPrimaryLocationName(
+        'https://www.google.com/maps/place/Senso-ji+Temple/@35.7148,139.7967,17z'
+      )
+    ).toBe('Senso-ji Temple');
+    expect(extractPrimaryLocationName('   ')).toBe('');
+    expect(extractPrimaryLocationName(', , ')).toBe('');
+  });
+
+  it('resolves activity title from explicit input, structured place, or manual location', () => {
+    expect(
+      resolveActivityTitle({
+        title: '  Morning Matcha  ',
+        location: 'Uji, Kyoto',
+      })
+    ).toBe('Morning Matcha');
+
+    expect(
+      resolveActivityTitle({
+        title: '   ',
+        location: '2-3-1 Asakusa, Taito City, Tokyo, Japan',
+        selectedPlace: {
+          name: 'Senso-ji Temple',
+          location: '2-3-1 Asakusa, Taito City, Tokyo, Japan',
+        },
+      })
+    ).toBe('Senso-ji Temple');
+
+    // Manual edit after selection derives from current location string
+    expect(
+      resolveActivityTitle({
+        title: '',
+        location: 'Ichiran Shibuya, Jinnan, Shibuya, Tokyo',
+        selectedPlace: {
+          name: 'Senso-ji Temple',
+          location: '2-3-1 Asakusa, Taito City, Tokyo, Japan',
+        },
+      })
+    ).toBe('Ichiran Shibuya');
+
+    expect(
+      resolveActivityTitle({
+        title: '',
+        location: 'https://maps.app.goo.gl/xyz',
+        resolvedLinkName: 'Senso-ji Temple',
+      })
+    ).toBe('Senso-ji Temple');
+
+    expect(resolveActivityTitle({ title: '  ', location: '  ' })).toBe('');
   });
 });

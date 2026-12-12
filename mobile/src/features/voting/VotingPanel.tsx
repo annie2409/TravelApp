@@ -24,7 +24,11 @@ import {
   resolveMobilePlaceInput,
   type LocationResult,
 } from '@/lib/locationSearch';
-import { isGoogleMapsUrlInput } from '@/lib/placeParser';
+import {
+  isGoogleMapsUrlInput,
+  parseGoogleMapsUrl,
+  resolveActivityTitle,
+} from '@/lib/placeParser';
 import { useCollabStore } from '@/lib/realtime/collabStore';
 import type { Suggestion } from '@/types/collab';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
@@ -309,10 +313,13 @@ function AddSuggestionModal({
 
   const submit = async () => {
     if (loading) return;
+    if (!title.trim() && !location.trim()) {
+      setError('Enter a place name or a location.');
+      return;
+    }
     setLoading(true);
     setError('');
     try {
-      let finalTitle = title.trim();
       let finalLocation = location.trim();
       let finalLat =
         selectedLocation && Number.isFinite(selectedLocation.lat)
@@ -323,19 +330,24 @@ function AddSuggestionModal({
           ? selectedLocation.lng
           : undefined;
       let finalPlaceId = selectedLocation?.placeId || undefined;
+      let resolvedLinkName: string | undefined;
+
+      const isMapsLinkOrPlaceId =
+        Boolean(finalLocation) &&
+        (isGoogleMapsUrlInput(finalLocation) || /^ChIJ[\w-]+$/.test(finalLocation));
 
       if (
         finalLocation &&
         (finalLat == null ||
           finalLng == null ||
-          isGoogleMapsUrlInput(finalLocation))
+          isMapsLinkOrPlaceId)
       ) {
         const resolved = await resolveMobilePlaceInput(finalLocation).catch(
           () => null
         );
         if (resolved) {
-          if (!finalTitle && resolved.name) finalTitle = resolved.name;
-          if (isGoogleMapsUrlInput(finalLocation)) {
+          if (isMapsLinkOrPlaceId) {
+            resolvedLinkName = resolved.name;
             finalLocation = resolved.address || resolved.name;
           }
           if (resolved.lat != null && resolved.lng != null) {
@@ -345,11 +357,36 @@ function AddSuggestionModal({
           if (!finalPlaceId && resolved.placeId) {
             finalPlaceId = resolved.placeId;
           }
+        } else if (isGoogleMapsUrlInput(finalLocation)) {
+          const parsed = parseGoogleMapsUrl(finalLocation);
+          if (parsed.name) {
+            resolvedLinkName = parsed.name;
+            finalLocation = parsed.name;
+          }
+          if (parsed.lat != null && parsed.lng != null) {
+            finalLat = parsed.lat;
+            finalLng = parsed.lng;
+          }
+          if (!finalPlaceId && parsed.googlePlaceId) {
+            finalPlaceId = parsed.googlePlaceId;
+          }
         }
       }
 
+      const finalTitle = resolveActivityTitle({
+        title,
+        location: finalLocation,
+        selectedPlace: selectedLocation
+          ? {
+              name: selectedLocation.name,
+              location: selectedLocation.address || selectedLocation.name,
+            }
+          : null,
+        resolvedLinkName,
+      });
+
       if (!finalTitle) {
-        setError('Name is required.');
+        setError('Enter a place name or a location.');
         setLoading(false);
         return;
       }
@@ -398,10 +435,14 @@ function AddSuggestionModal({
         >
           <Text variant="subheading">Suggest a Place</Text>
           <TextField
-            label="Name *"
+            label="Name"
+            hint="Optional with location"
             value={title}
-            onChangeText={setTitle}
-            placeholder="e.g. Louvre Museum"
+            onChangeText={(val) => {
+              setTitle(val);
+              setError('');
+            }}
+            placeholder="Defaults to location name if left blank"
           />
           <LocationSearch
             label="Location"
@@ -409,10 +450,12 @@ function AddSuggestionModal({
             onChangeText={(val) => {
               setLocation(val);
               setSelectedLocation(null);
+              setError('');
             }}
             onSelect={(place) => {
               setSelectedLocation(place);
               setLocation(place.address || place.name);
+              setError('');
               setTitle((prev) => (prev.trim() ? prev : place.name));
             }}
             placeholder="Search for a place or paste a Google Maps link"
@@ -448,7 +491,7 @@ function AddSuggestionModal({
             <Button
               label={loading ? 'Adding…' : 'Add Suggestion'}
               loading={loading}
-              disabled={!title.trim() && !isGoogleMapsUrlInput(location)}
+              disabled={loading}
               onPress={() => void submit()}
             />
           </View>

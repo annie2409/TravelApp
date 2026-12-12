@@ -89,6 +89,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0079](./0079-full-design-system-and-dark-mode.md) | 2026-12-12 | Full 3-tier design system adoption and Light/Dark Appearance settings | feat |
 | [0080](./0080-agent-guide-squash-merge-rule.md) | 2026-12-12 | Codify automatic squash-and-merge PR workflow rule | docs |
 | [0081](./0081-export-to-google-maps.md) | 2026-12-12 | Export to Google Maps and Google My Maps (.kml) | feat |
+| [0082](./0082-activity-name-location-fallback.md) | 2026-12-12 | Default blank activity name to location name | feat |
 
 ---
 

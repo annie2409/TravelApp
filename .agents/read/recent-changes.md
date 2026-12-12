@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0082 — Default blank activity name to location name](../../change_log/0082-activity-name-location-fallback.md)
+
+- **Summary** Adding or editing an activity (and suggesting a place) across Web (`frontend/`) and Mobile (`mobile/`) no longer blocks submission when Activity Name is left blank or cleared while a Location is provided. Instead, the activity title automatically…
+- **Why** Previously, `Title *` carried HTML `required` validation on web and hard `Title is required` checks on both web and mobile whenever coordinates were already resolved or background geocoding returned no match, forcing redundant manual typing when a…
+
 ### [0081 — Export to Google Maps and Google My Maps (.kml)](../../change_log/0081-export-to-google-maps.md)
 
 - **Summary** Replaced the itinerary `Export .ics` button with **Export to Google Maps** across Web (`frontend/`) and Mobile (`mobile/`). Travelers can open turn-by-turn multi-stop Google Maps routes (including per-day routes and >10-stop connected legs) or exp…
@@ -114,12 +119,5 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Google OAuth redirect selection covers Expo Go (`exp://`) and native (`wandersync://`) without mistaking bare native builds for Expo Go. A real `/login/callback` route exchanges the auth code so deep links no longer show Unmatched Route. Unit test…
 - **Why** Benny’s Pixel returned `wandersync://login/callback?code=…` (native scheme) then Expo Router had no matching screen. Expo Go bare misreports still need `exp://`; native must keep `wandersync://`.
-- **Architecture decisions** Trust &#96;Linking.createURL&#96; (Expo Go → &#96;exp://&#96;, native → &#96;wandersync://&#96;). Drop &#96;isExpoGoRuntime&#96; / &#96;makeRedirectUri({ native })&#96;. Dev-log Constants ownership/environment for diagnosis.
-- **Edge cases** Undocumented in the PR.
-
-### [0062 — Force exp:// when Expo Go reports bare](../../change_log/0062-expo-go-bare-exp-oauth-redirect.md)
-
-- **Summary** On Pixel Expo Go, Constants reported `executionEnvironment=bare` and `appOwnership=null`, so `Linking.createURL` emitted `wandersync://login/callback`. Auth now detects Expo Go via `expoGoConfig` / `expoVersion` / `linkingUri` and builds `exp://<m…
-- **Why** PR #45–#47 still left Custom Tabs stuck; Metro logged wandersync redirect while Benny saw “Google sign in cancelled” after account pick.
 - **Architecture decisions** Trust &#96;Linking.createURL&#96; (Expo Go → &#96;exp://&#96;, native → &#96;wandersync://&#96;). Drop &#96;isExpoGoRuntime&#96; / &#96;makeRedirectUri({ native })&#96;. Dev-log Constants ownership/environment for diagnosis.
 - **Edge cases** Undocumented in the PR.

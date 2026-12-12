@@ -14,11 +14,12 @@ import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { itineraryApi } from '@/lib/api/itinerary';
+import { prepareMobileActivitySubmission } from '@/features/itinerary/activityForm';
 import {
   resolveMobilePlaceInput,
   type LocationResult,
 } from '@/lib/locationSearch';
-import { isGoogleMapsUrlInput } from '@/lib/placeParser';
+import type { SelectedPlaceSnapshot } from '@/lib/placeParser';
 import type { ItineraryItem } from '@/types/itinerary';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
@@ -67,6 +68,8 @@ export function ItemFormModal({
     lng: null,
     placeId: '',
   });
+  const [selectedPlace, setSelectedPlace] =
+    useState<SelectedPlaceSnapshot | null>(null);
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
@@ -84,6 +87,7 @@ export function ItemFormModal({
       lng: item?.lng ?? null,
       placeId: item?.placeId ?? '',
     });
+    setSelectedPlace(null);
     setDate(item?.date ? item.date.slice(0, 10) : '');
     setStartTime(item?.startTime ?? '');
     setEndTime(item?.endTime ?? '');
@@ -99,11 +103,19 @@ export function ItemFormModal({
 
   const handleLocationChange = (value: string) => {
     setLocation(value);
+    setSelectedPlace(null);
+    setError('');
     setHiddenMeta({ lat: null, lng: null, placeId: '' });
   };
 
   const handlePlaceSelect = (place: LocationResult) => {
-    setLocation(place.address || place.name);
+    const nextLocation = place.address || place.name;
+    setLocation(nextLocation);
+    setSelectedPlace({
+      name: place.name,
+      location: nextLocation,
+    });
+    setError('');
     setHiddenMeta({
       lat: Number.isFinite(place.lat) ? place.lat : null,
       lng: Number.isFinite(place.lng) ? place.lng : null,
@@ -113,81 +125,36 @@ export function ItemFormModal({
   };
 
   const handleSubmit = async () => {
-    const dateValue = date.trim();
-    const startValue = startTime.trim();
-    const endValue = endTime.trim();
-    if (dateValue && !/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
-      setError('Date must be YYYY-MM-DD');
-      return;
-    }
-    if (startValue && !/^\d{1,2}:\d{2}$/.test(startValue)) {
-      setError('Start time must be HH:mm');
-      return;
-    }
-    if (endValue && !/^\d{1,2}:\d{2}$/.test(endValue)) {
-      setError('End time must be HH:mm');
-      return;
-    }
-    if (endValue && !startValue) {
-      setError('Add a start time before an end time');
-      return;
-    }
-
     setLoading(true);
     setError('');
 
-    let finalTitle = title.trim();
-    let finalLocation = location.trim();
-    let finalLat = hiddenMeta.lat;
-    let finalLng = hiddenMeta.lng;
-    let finalPlaceId = hiddenMeta.placeId;
+    const prepared = await prepareMobileActivitySubmission(
+      {
+        editing,
+        title,
+        location,
+        lat: hiddenMeta.lat,
+        lng: hiddenMeta.lng,
+        placeId: hiddenMeta.placeId,
+        selectedPlace,
+        date,
+        startTime,
+        endTime,
+        notes,
+        category,
+        status: item?.status ?? 'Planned',
+        budget: item?.budget ?? 0,
+      },
+      (input) => resolveMobilePlaceInput(input)
+    );
 
-    if (
-      finalLocation &&
-      (finalLat == null ||
-        finalLng == null ||
-        isGoogleMapsUrlInput(finalLocation))
-    ) {
-      const resolved = await resolveMobilePlaceInput(finalLocation).catch(
-        () => null
-      );
-      if (resolved) {
-        if (!finalTitle && resolved.name) {
-          finalTitle = resolved.name;
-        }
-        if (isGoogleMapsUrlInput(finalLocation)) {
-          finalLocation = resolved.address || resolved.name;
-        }
-        if (resolved.lat != null && resolved.lng != null) {
-          finalLat = resolved.lat;
-          finalLng = resolved.lng;
-        }
-        if (!finalPlaceId && resolved.placeId) {
-          finalPlaceId = resolved.placeId;
-        }
-      }
-    }
-
-    if (!finalTitle) {
-      setError('Title is required');
+    if (prepared.error || !prepared.payload) {
+      setError(prepared.error ?? 'Enter an activity name or a location.');
       setLoading(false);
       return;
     }
 
-    const payload = {
-      title: finalTitle,
-      location: editing ? finalLocation || null : finalLocation || undefined,
-      lat: editing ? finalLat : finalLat ?? undefined,
-      lng: editing ? finalLng : finalLng ?? undefined,
-      placeId: editing ? finalPlaceId || null : finalPlaceId || undefined,
-      date: dateValue || undefined,
-      startTime: startValue || undefined,
-      endTime: endValue || undefined,
-      notes: notes.trim() || undefined,
-      category,
-      status: item?.status ?? 'Planned',
-      budget: item?.budget ?? 0,
-    };
+    const payload = prepared.payload;
 
     try {
       const res =
@@ -234,10 +201,15 @@ export function ItemFormModal({
             contentContainerStyle={styles.form}
           >
             <TextField
-              label="Title *"
-              placeholder="e.g. Visit Eiffel Tower"
+              label="Activity Name"
+              hint="Optional with location"
+              accessibilityLabel="Activity Name"
+              placeholder="Defaults to location name if left blank"
               value={title}
-              onChangeText={setTitle}
+              onChangeText={(text) => {
+                setTitle(text);
+                setError('');
+              }}
               autoFocus
             />
             <LocationSearch
@@ -307,7 +279,11 @@ export function ItemFormModal({
               style={styles.notes}
             />
             {error ? (
-              <Text variant="caption" color={colors.status.danger.fg}>
+              <Text
+                variant="caption"
+                color={colors.status.danger.fg}
+                accessibilityRole="alert"
+              >
                 {error}
               </Text>
             ) : null}
