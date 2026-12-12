@@ -127,9 +127,9 @@ export default function ChatPanel({ tripId, userId, userName }: Props) {
         <div ref={bottomRef} />
       </div>
 
-      {sendError && <p role="alert" className="text-sm text-red-600">{sendError}</p>}
+      {sendError && <p role="alert" className="text-sm font-medium text-[var(--status-danger-fg)]">{sendError}</p>}
       {/* Input */}
-      <div className="mt-4 card p-3 flex items-end gap-3">
+      <div className="mt-4 card border-[var(--border)] p-3 flex items-end gap-3">
         <textarea
           className="flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] resize-none focus:outline-none max-h-32"
           placeholder="Type a message..."
@@ -142,7 +142,8 @@ export default function ChatPanel({ tripId, userId, userName }: Props) {
         <button
           onClick={sendMessage}
           disabled={!input.trim() || sending}
-          className="w-8 h-8 rounded-lg bg-sand-400 text-ink-950 flex items-center justify-center hover:bg-sand-300 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0"
+          aria-label="Send message"
+          className="w-9 h-9 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] flex items-center justify-center enabled:hover:bg-[var(--accent-primary-hover)] transition-colors disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] disabled:cursor-not-allowed flex-shrink-0"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
@@ -205,8 +206,8 @@ function MessageGroup({ group, currentUserId }: { group: MessageGroupType; curre
             key={msg.id}
             className={`px-3 py-2 rounded-2xl text-sm leading-relaxed ${
               isOwn
-                ? 'bg-sand-500 text-ink-950 rounded-br-sm'
-                : 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border)] rounded-bl-sm'
+                ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] rounded-br-sm'
+                : 'bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-bl-sm'
             } ${i === 0 ? '' : isOwn ? 'rounded-tr-2xl' : 'rounded-tl-2xl'}`}
           >
             {msg.content}

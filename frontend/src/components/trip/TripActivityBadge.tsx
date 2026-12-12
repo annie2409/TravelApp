@@ -12,7 +12,7 @@ export default function TripActivityBadge({ tripId }: { tripId: string }) {
     <span
       aria-label={`${count} unread trip updates`}
       title={`${count} unread trip updates`}
-      className="min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-xs font-bold inline-flex items-center justify-center animate-ping-once"
+      className="min-w-5 h-5 px-1.5 rounded-full bg-[var(--status-danger-solid)] text-white text-xs font-bold inline-flex items-center justify-center animate-ping-once"
     >
       {count > 99 ? '99+' : count}
     </span>

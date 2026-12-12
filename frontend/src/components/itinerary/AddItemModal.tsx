@@ -192,7 +192,7 @@ export default function AddItemModal({
           />
         </div>
 
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error && <p className="text-sm font-medium text-[var(--status-danger-fg)]">{error}</p>}
 
         <div className="flex gap-2 justify-end pt-2">
           <button type="button" onClick={onClose} className="btn-ghost">Cancel</button>

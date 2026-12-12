@@ -77,7 +77,7 @@ export function LoginScreen() {
     <Screen scroll>
       <View style={styles.hero}>
         <BrandMark size="lg" />
-        <Text variant="muted" color={theme.colors.textMuted}>
+        <Text variant="muted" color={theme.colors.textSecondary}>
           Plan trips. Together.
         </Text>
       </View>
@@ -86,13 +86,13 @@ export function LoginScreen() {
         <Text variant="subheading" style={styles.heading}>
           Welcome to WanderSync
         </Text>
-        <Text variant="caption" color={theme.colors.textMuted}>
+        <Text variant="caption" color={theme.colors.textMuted} style={styles.subheadingCopy}>
           Sign in or create a passwordless account below
         </Text>
 
         {!configured ? (
           <View style={styles.bannerError}>
-            <Text variant="caption" color="#b91c1c">
+            <Text variant="caption" color={theme.colors.status.danger.fg}>
               Supabase is not configured. Copy `mobile/.env.example` to
               `.env` and set the public URL + publishable key.
             </Text>
@@ -129,7 +129,7 @@ export function LoginScreen() {
 
         {error ? (
           <View style={styles.bannerError}>
-            <Text variant="caption" color="#b91c1c">
+            <Text variant="caption" color={theme.colors.status.danger.fg}>
               {error}
             </Text>
           </View>
@@ -137,7 +137,7 @@ export function LoginScreen() {
 
         {info ? (
           <View style={styles.bannerInfo}>
-            <Text variant="caption" color="#15803d">
+            <Text variant="caption" color={theme.colors.status.success.fg}>
               {info}
             </Text>
           </View>
@@ -168,6 +168,9 @@ const styles = StyleSheet.create({
   heading: {
     textAlign: 'center',
   },
+  subheadingCopy: {
+    textAlign: 'center',
+  },
   google: {
     marginTop: theme.spacing.sm,
   },
@@ -179,24 +182,24 @@ const styles = StyleSheet.create({
   },
   dividerLine: {
     flex: 1,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: theme.colors.border,
+    height: 1,
+    backgroundColor: theme.colors.borderSubtle,
   },
   submit: {
     marginTop: theme.spacing.sm,
   },
   bannerError: {
     borderWidth: 1,
-    borderColor: '#fecaca',
-    backgroundColor: '#fef2f2',
+    borderColor: theme.colors.status.danger.border,
+    backgroundColor: theme.colors.status.danger.bg,
     borderRadius: theme.radii.sm,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
   },
   bannerInfo: {
     borderWidth: 1,
-    borderColor: '#bbf7d0',
-    backgroundColor: '#f0fdf4',
+    borderColor: theme.colors.status.success.border,
+    backgroundColor: theme.colors.status.success.bg,
     borderRadius: theme.radii.sm,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,

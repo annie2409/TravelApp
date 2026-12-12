@@ -63,22 +63,22 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)]">
+    <div className="min-h-screen bg-[var(--canvas)]">
       {/* Nav */}
-      <nav className="border-b border-[var(--border)] bg-[var(--bg-primary)]/80 backdrop-blur-md sticky top-0 z-40">
+      <nav className="border-b border-[var(--border-subtle)] bg-[var(--canvas)] backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <svg width="24" height="24" viewBox="0 0 32 32" fill="none" className="text-sand-400">
+            <svg width="24" height="24" viewBox="0 0 32 32" fill="none" className="text-[var(--accent-primary)]">
               <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="1.5"/>
               <path d="M8 16 C8 10 16 6 16 6 C16 6 24 10 24 16 C24 22 16 26 16 26 C16 26 8 22 8 16Z" stroke="currentColor" strokeWidth="1.5" fill="none"/>
             </svg>
-            <span className="font-display font-semibold text-sand-300 tracking-tight">WanderSync</span>
+            <span className="font-display font-semibold text-[var(--accent-text)] tracking-tight">WanderSync</span>
           </div>
           <div className="flex items-center gap-3">
             <NotificationBell />
             <button
               onClick={() => setShowProfile(true)}
-              className="flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:opacity-85 transition-opacity"
+              className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             >
               <Avatar name={user.name} avatar={user.avatar} size="sm" />
               <span className="hidden sm:inline">{user.name}</span>
@@ -102,7 +102,7 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => setShowJoin(true)} className="btn-ghost min-h-11">
+            <button onClick={() => setShowJoin(true)} className="btn-secondary min-h-11">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
               </svg>
@@ -185,7 +185,7 @@ function TripCard({
   onDelete: () => void;
   isOwner: boolean;
 }) {
-  const colors = ['from-amber-900/40', 'from-blue-900/40', 'from-emerald-900/40', 'from-purple-900/40', 'from-rose-900/40'];
+  const colors = ['from-[#2F5D56]/70', 'from-[#8F5E0A]/60', 'from-[#1E56A0]/60', 'from-[#1F6A47]/60', 'from-[#9D2B63]/60'];
   const color = colors[index % colors.length];
 
   return (
@@ -201,13 +201,13 @@ function TripCard({
           onClick();
         }
       }}
-      className="card text-left hover:border-[var(--border-light)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/20 group overflow-hidden cursor-pointer"
+      className="card text-left hover:border-[var(--border)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md group overflow-hidden cursor-pointer"
       style={{ animationDelay: `${index * 60}ms` }}
     >
       <div className={`h-2 bg-gradient-to-r ${color} to-transparent`} />
       <div className="p-5">
         <div className="flex items-start justify-between mb-3">
-          <h3 className="font-display font-semibold text-[var(--text-primary)] text-lg leading-tight group-hover:text-sand-300 transition-colors line-clamp-1 pr-2">
+          <h3 className="font-display font-semibold text-[var(--text-primary)] text-lg leading-tight group-hover:text-[var(--accent-text)] transition-colors line-clamp-1 pr-2">
             {trip.name}
           </h3>
           <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -219,7 +219,7 @@ function TripCard({
                   e.stopPropagation();
                   onDelete();
                 }}
-                className="text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 p-1.5 rounded-md transition-colors"
+                className="text-[var(--text-muted)] hover:text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] p-1.5 rounded-md transition-colors"
                 title="Delete Trip"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -228,14 +228,14 @@ function TripCard({
               </button>
             )}
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-              className="text-[var(--text-muted)] group-hover:text-sand-400 transition-colors flex-shrink-0 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+              className="text-[var(--text-muted)] group-hover:text-[var(--accent-primary)] transition-colors flex-shrink-0 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
               <path d="M7 17L17 7M7 7h10v10"/>
             </svg>
           </div>
         </div>
 
         {trip.destination && (
-          <div className="flex items-center gap-1.5 text-sm text-[var(--text-muted)] mb-3">
+          <div className="flex items-center gap-1.5 text-sm text-[var(--text-secondary)] mb-3">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
             </svg>
@@ -251,13 +251,13 @@ function TripCard({
           </div>
         )}
 
-        <div className="flex items-center justify-between mt-4 pt-4 border-t border-[var(--border)]">
+        <div className="flex items-center justify-between mt-4 pt-4 border-t border-[var(--border-subtle)]">
           <div className="flex -space-x-2">
             {trip.members.slice(0, 4).map(m => (
-              <Avatar key={m.userId} name={m.user.name} size="xs" className="ring-2 ring-[var(--bg-card)]" />
+              <Avatar key={m.userId} name={m.user.name} size="xs" className="ring-2 ring-[var(--surface)]" />
             ))}
             {trip.members.length > 4 && (
-              <div className="w-6 h-6 rounded-full bg-ink-700 ring-2 ring-[var(--bg-card)] flex items-center justify-center text-[10px] text-[var(--text-muted)]">
+              <div className="w-6 h-6 rounded-full bg-[var(--surface-subtle)] ring-2 ring-[var(--surface)] flex items-center justify-center text-[10px] font-semibold text-[var(--text-secondary)]">
                 +{trip.members.length - 4}
               </div>
             )}

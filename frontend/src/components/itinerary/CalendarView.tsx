@@ -14,6 +14,8 @@ import type { DateSelectArg, EventClickArg, EventDropArg } from '@fullcalendar/c
 import type { EventResizeDoneArg } from '@fullcalendar/interaction';
 import ActivityDetailModal from './ActivityDetailModal';
 
+import { getCategorySolidColor } from '@/lib/designTokens';
+
 interface Props {
   trip: Trip;
   userId: string;
@@ -21,15 +23,6 @@ interface Props {
   onDeleteItem: (id: string) => void;
   onAddItem: (dayIndex: number, startTime?: string, endTime?: string, dateStr?: string) => void;
 }
-
-const CATEGORY_COLORS: Record<string, string> = {
-  Attraction: '#9d77f3',
-  Food: '#f38e4a',
-  Hotel: '#4a8df3',
-  Shopping: '#f36fa9',
-  Transport: '#2cbda1',
-  Other: '#6b7280',
-};
 
 function localDateString(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -90,7 +83,7 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
         }
       }
 
-      const backgroundColor = CATEGORY_COLORS[item.category || 'Attraction'] || CATEGORY_COLORS.Other;
+      const backgroundColor = getCategorySolidColor(item.category);
 
       return {
         id: item.id,
@@ -250,7 +243,7 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
         .fc-theme .fc-toolbar-title {
           font-size: 1.1rem !important;
           font-weight: 700 !important;
-          color: #2c3a37 !important;
+          color: #1E2B28 !important;
         }
         @media (max-width: 640px) {
           .fc-theme .fc-toolbar-title {
@@ -261,33 +254,34 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
           }
         }
         .fc-theme .fc-button-primary {
-          background-color: #f0eee8 !important;
-          border-color: #d6cbbf !important;
-          color: #2c3a37 !important;
+          background-color: #F8F7F4 !important;
+          border-color: #857D73 !important;
+          color: #1E2B28 !important;
           font-weight: 600 !important;
           font-size: 0.75rem !important;
           border-radius: 0.75rem !important;
           text-transform: capitalize !important;
         }
         .fc-theme .fc-button-primary:hover {
-          background-color: #d2e0d3 !important;
-          border-color: #97b3ae !important;
+          background-color: #DCEBE6 !important;
+          border-color: #2F5D56 !important;
+          color: #1B3935 !important;
         }
         .fc-theme .fc-button-active {
-          background-color: #97b3ae !important;
-          border-color: #97b3ae !important;
-          color: #ffffff !important;
+          background-color: #2F5D56 !important;
+          border-color: #2F5D56 !important;
+          color: #FFFFFF !important;
         }
         .fc-theme .fc-event {
           border-radius: 0.5rem !important;
           padding: 2px 4px !important;
-          box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+          box-shadow: 0 1px 2px rgba(30,43,40,0.08);
           font-size: 0.75rem !important;
           font-weight: 600 !important;
           cursor: pointer;
         }
         .fc-theme .fc-highlight {
-          background: rgba(151, 179, 174, 0.25) !important;
+          background: rgba(47, 93, 86, 0.16) !important;
         }
       `}</style>
 

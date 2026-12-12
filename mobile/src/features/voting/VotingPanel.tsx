@@ -158,7 +158,16 @@ function SuggestionCard({
             rank === 3 && styles.rank3,
           ]}
         >
-          <Text variant="button" color={theme.colors.textSecondary}>
+          <Text
+            variant="button"
+            color={
+              rank === 1
+                ? theme.colors.status.warning.fg
+                : rank === 3
+                  ? theme.colors.warmSoftFg
+                  : theme.colors.textPrimary
+            }
+          >
             {rank}
           </Text>
         </View>
@@ -209,9 +218,16 @@ function SuggestionCard({
                 ]}
               >
                 {isVoting && myVote?.value === -1 ? (
-                  <ActivityIndicator size="small" color={theme.colors.accent} />
+                  <ActivityIndicator size="small" color={theme.colors.status.danger.fg} />
                 ) : (
-                  <Text variant="caption" color={theme.colors.textSecondary}>
+                  <Text
+                    variant="caption"
+                    color={
+                      myVote?.value === -1
+                        ? theme.colors.status.danger.fg
+                        : theme.colors.textSecondary
+                    }
+                  >
                     ↓ {downCount}
                   </Text>
                 )}
@@ -227,9 +243,16 @@ function SuggestionCard({
                 ]}
               >
                 {isVoting && myVote?.value === 1 ? (
-                  <ActivityIndicator size="small" color={theme.colors.accent} />
+                  <ActivityIndicator size="small" color={theme.colors.accentPrimary} />
                 ) : (
-                  <Text variant="caption" color={theme.colors.textSecondary}>
+                  <Text
+                    variant="caption"
+                    color={
+                      myVote?.value === 1
+                        ? theme.colors.accentSoftFg
+                        : theme.colors.textSecondary
+                    }
+                  >
                     ↑ {upCount}
                   </Text>
                 )}
@@ -393,11 +416,22 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: theme.colors.ink[800],
+    borderWidth: 1,
+    borderColor: theme.colors.borderSubtle,
+    backgroundColor: theme.colors.canvas,
   },
-  rank1: { backgroundColor: 'rgba(234, 179, 8, 0.2)' },
-  rank2: { backgroundColor: 'rgba(148, 163, 184, 0.25)' },
-  rank3: { backgroundColor: 'rgba(194, 120, 60, 0.2)' },
+  rank1: {
+    backgroundColor: theme.colors.status.warning.bg,
+    borderColor: theme.colors.status.warning.border,
+  },
+  rank2: {
+    backgroundColor: theme.colors.surfaceSubtle,
+    borderColor: theme.colors.border,
+  },
+  rank3: {
+    backgroundColor: theme.colors.warmSoft,
+    borderColor: theme.colors.warmSoftBorder,
+  },
   cardBody: {
     flex: 1,
     gap: theme.spacing.xs,
@@ -415,7 +449,7 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+    borderTopColor: theme.colors.borderSubtle,
     gap: theme.spacing.sm,
   },
   votes: {
@@ -427,18 +461,18 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.md,
     borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: theme.colors.ink[850],
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.canvas,
     minWidth: 56,
     alignItems: 'center',
   },
   voteUpActive: {
-    backgroundColor: '#eef5f4',
-    borderColor: theme.colors.accent,
+    backgroundColor: theme.colors.accentSoft,
+    borderColor: theme.colors.accentPrimary,
   },
   voteDownActive: {
-    backgroundColor: '#fdf2f0',
-    borderColor: '#F2C3B9',
+    backgroundColor: theme.colors.status.danger.bg,
+    borderColor: theme.colors.status.danger.border,
   },
   modalBackdrop: {
     flex: 1,

@@ -12,17 +12,17 @@ interface Props {
 function SkeletonCard() {
   return (
     <div className="card p-5 animate-pulse">
-      <div className="h-5 bg-[var(--bg-card)] rounded w-2/3 mb-3" />
-      <div className="h-3 bg-[var(--bg-card)] rounded w-full mb-2" />
-      <div className="h-3 bg-[var(--bg-card)] rounded w-4/5 mb-4" />
+      <div className="h-5 bg-[var(--surface-subtle)] rounded w-2/3 mb-3" />
+      <div className="h-3 bg-[var(--surface-subtle)] rounded w-full mb-2" />
+      <div className="h-3 bg-[var(--surface-subtle)] rounded w-4/5 mb-4" />
       <div className="flex gap-2 mb-4">
-        <div className="h-4 bg-[var(--bg-card)] rounded-full w-12" />
-        <div className="h-4 bg-[var(--bg-card)] rounded-full w-16" />
+        <div className="h-4 bg-[var(--surface-subtle)] rounded-full w-12" />
+        <div className="h-4 bg-[var(--surface-subtle)] rounded-full w-16" />
       </div>
-      <div className="h-px bg-[var(--border)] mb-3" />
+      <div className="h-px bg-[var(--border-subtle)] mb-3" />
       <div className="flex justify-between">
-        <div className="h-3 bg-[var(--bg-card)] rounded w-16" />
-        <div className="h-3 bg-[var(--bg-card)] rounded w-20" />
+        <div className="h-3 bg-[var(--surface-subtle)] rounded w-16" />
+        <div className="h-3 bg-[var(--surface-subtle)] rounded w-20" />
       </div>
     </div>
   );

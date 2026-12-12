@@ -105,24 +105,24 @@ export default function NotificationBell() {
         aria-label="Notifications"
         aria-expanded={open}
         onClick={() => setOpen(v => !v)}
-        className="relative min-w-10 min-h-10 w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-ink-800 transition-all"
+        className="relative min-w-10 min-h-10 w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-all"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/>
         </svg>
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-sand-500 text-ink-950 text-[9px] font-bold rounded-full flex items-center justify-center animate-ping-once">
+          <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-[9px] font-bold rounded-full flex items-center justify-center animate-ping-once">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 top-11 w-[min(20rem,calc(100vw-1.5rem))] card shadow-xl shadow-black/40 overflow-hidden z-50 animate-slide-up">
-          <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+        <div className="absolute right-0 top-11 w-[min(20rem,calc(100vw-1.5rem))] card shadow-lg overflow-hidden z-50 animate-slide-up">
+          <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between">
             <span className="text-sm font-semibold text-[var(--text-primary)]">Notifications</span>
             {unread > 0 && (
-              <button onClick={handleMarkAllRead} className="text-xs text-[var(--text-muted)] hover:underline">
+              <button onClick={handleMarkAllRead} className="text-xs font-medium text-[var(--accent-text)] hover:underline">
                 Mark all read
               </button>
             )}
@@ -138,8 +138,8 @@ export default function NotificationBell() {
                 <div
                   key={n.id}
                   onClick={() => handleNotificationClick(n)}
-                  className={`flex items-start gap-3 px-4 py-3 border-b border-[var(--border)] last:border-0 hover:bg-ink-800/50 cursor-pointer transition-colors ${
-                    !n.read ? 'bg-sand-500/5' : ''
+                  className={`flex items-start gap-3 px-4 py-3 border-b border-[var(--border-subtle)] last:border-0 hover:bg-[var(--surface-subtle)] cursor-pointer transition-colors ${
+                    !n.read ? 'bg-[var(--accent-soft)]' : ''
                   }`}
                 >
                   <span className="text-base flex-shrink-0 mt-0.5">
@@ -152,7 +152,7 @@ export default function NotificationBell() {
                     </p>
                   </div>
                   {!n.read && (
-                    <div className="w-1.5 h-1.5 rounded-full bg-sand-400 flex-shrink-0 mt-1.5" />
+                    <div className="w-2 h-2 rounded-full bg-[var(--accent-primary)] flex-shrink-0 mt-1.5" />
                   )}
                 </div>
               ))

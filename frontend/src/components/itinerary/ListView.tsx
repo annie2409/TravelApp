@@ -21,6 +21,12 @@ import {
   writeTripDefaultMode,
 } from '@/lib/services/planDayRouteForItems';
 
+import {
+  CATEGORY_BADGE_CLASSES,
+  getCategoryBadgeClasses,
+  getStatusBadgeClasses,
+} from '@/lib/designTokens';
+
 interface Props {
   trip: Trip;
   userId: string;
@@ -28,15 +34,6 @@ interface Props {
   onDeleteItem: (id: string) => void;
   onAddItem: (dayIndex: number, startTime?: string, endTime?: string, dateStr?: string) => void;
 }
-
-const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  Attraction: { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200' },
-  Food: { bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200' },
-  Hotel: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' },
-  Shopping: { bg: 'bg-pink-50', text: 'text-pink-700', border: 'border-pink-200' },
-  Transport: { bg: 'bg-green-50', text: 'text-green-700', border: 'border-green-200' },
-  Other: { bg: 'bg-gray-50', text: 'text-gray-700', border: 'border-gray-200' },
-};
 
 export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAddItem }: Props) {
   const { items, setItems, addItem, setFocusedItemId, setActiveTab } = useTripStore();
@@ -311,17 +308,16 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
   return (
     <div className="space-y-6">
       {/* Filters bar */}
-      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 p-4 border border-[var(--border)] rounded-2xl bg-[var(--bg-primary)]/40">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 p-4 border border-[var(--border-subtle)] rounded-2xl bg-[var(--surface)] shadow-xs">
         <div className="min-w-0 w-full sm:flex-1 flex items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1 sm:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <span className="text-xs font-bold text-[var(--text-muted)] mr-1 shrink-0">Filter:</span>
-          {['All', 'Attraction', 'Food', 'Hotel', 'Shopping', 'Transport', 'Other'].map(category => (
+          <span className="text-xs font-bold text-[var(--text-secondary)] mr-1 shrink-0">Filter:</span>
+          {['All', ...Object.keys(CATEGORY_BADGE_CLASSES)].map(category => (
             <button
               key={category}
               onClick={() => setSelectedCategoryFilter(category)}
-              className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
-                selectedCategoryFilter === category
-                  ? 'bg-sand-400 text-ink-950 border-sand-500 shadow-sm'
-                  : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-primary)]'
+              aria-pressed={selectedCategoryFilter === category}
+              className={`chip shrink-0 ${
+                selectedCategoryFilter === category ? 'chip-active' : ''
               }`}
             >
               {category}
@@ -331,18 +327,18 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
 
         <button
           onClick={() => onAddItem(0)}
-          className="btn-primary text-xs px-3 py-2 rounded-xl shadow-sm self-start sm:self-auto"
+          className="btn-primary text-xs px-3.5 py-2 rounded-xl shadow-xs self-start sm:self-auto"
         >
           + Add Activity
         </button>
       </div>
 
       {planMessage ? (
-        <div className="text-xs text-[#2c3a37] bg-sand-100/80 border border-sand-200 rounded-xl px-3 py-2">
+        <div className="text-xs font-medium text-[var(--accent-soft-fg)] bg-[var(--accent-soft)] border border-[var(--accent-soft-border)] rounded-xl px-3 py-2">
           {planMessage}
           <button
             type="button"
-            className="ml-2 underline text-[var(--text-muted)]"
+            className="ml-2 underline font-semibold text-[var(--accent-text)]"
             onClick={() => setPlanMessage(null)}
           >
             Dismiss
@@ -350,7 +346,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
         </div>
       ) : null}
 
-      {/* Notion Days List */}
+      {/* Days List */}
       <div className="space-y-4">
         {Array.from({ length: maxDaysCount }).map((_, index) => {
           const dayIndex = index;
@@ -363,23 +359,23 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
               key={dayIndex}
               onDragOver={e => e.preventDefault()}
               onDrop={e => handleDrop(e, dayIndex)}
-              className={`border border-[var(--border)] rounded-2xl overflow-hidden transition-all bg-[var(--bg-card)] ${
-                dayItems.length === 0 ? 'border-dashed border-[var(--border)]/70' : ''
+              className={`border border-[var(--border-subtle)] rounded-2xl overflow-hidden transition-all bg-[var(--surface)] shadow-xs ${
+                dayItems.length === 0 ? 'border-dashed' : ''
               }`}
             >
               {/* Day Header Block */}
               <div
                 onClick={() => toggleCollapse(dayIndex)}
-                className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-4 cursor-pointer hover:bg-[var(--bg-primary)]/30 select-none border-b border-[var(--border)]/50"
+                className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-4 cursor-pointer hover:bg-[var(--input-bg)] select-none border-b border-[var(--border-subtle)]"
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-xs text-[var(--text-muted)] transform transition-transform duration-200 font-bold shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="text-xs text-[var(--text-secondary)] transform transition-transform duration-200 font-bold shrink-0">
                     {isCollapsed ? '▶' : '▼'}
                   </span>
-                  <span className="text-sm font-bold text-[#2c3a37] uppercase tracking-wider bg-sand-200/50 px-2.5 py-0.5 rounded-lg shrink-0">
+                  <span className="text-xs font-bold text-[var(--accent-soft-fg)] uppercase tracking-wider bg-[var(--accent-soft)] border border-[var(--accent-soft-border)] px-2.5 py-0.5 rounded-lg shrink-0">
                     Day {dayIndex + 1}
                   </span>
-                  <span className="text-xs font-semibold text-[var(--text-muted)] truncate">
+                  <span className="text-xs font-semibold text-[var(--text-secondary)] truncate">
                     <span className="sm:hidden">{format(dayDate, 'EEE, MMM d')}</span>
                     <span className="hidden sm:inline">{format(dayDate, 'eeee, MMMM d, yyyy')}</span>
                   </span>
@@ -394,7 +390,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                         onChange={(e) =>
                           handleDayModeChange(dayIndex, e.target.value as TransportModeName)
                         }
-                        className="text-[11px] font-semibold border border-[var(--border)] rounded-lg px-2 py-1.5 bg-white text-[#2c3a37]"
+                        className="text-[11px] font-semibold border border-[var(--border)] rounded-lg px-2.5 py-1.5 bg-[var(--surface)] text-[var(--text-primary)]"
                       >
                         {PLANNER_TRANSPORT_MODES.map((m) => (
                           <option key={m} value={m}>
@@ -408,7 +404,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                         onClick={() => {
                           void handlePlanDayRoute(dayIndex);
                         }}
-                        className="text-xs font-semibold text-[#2c3a37] bg-sand-200/70 hover:bg-sand-200 px-2.5 py-1.5 rounded-lg transition-all disabled:opacity-60"
+                        className="btn-soft text-xs px-2.5 py-1.5 rounded-lg"
                       >
                         {planningDay === dayIndex ? 'Planning…' : 'Plan day route'}
                       </button>
@@ -416,7 +412,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                   ) : null}
                   <button
                     onClick={() => onAddItem(dayIndex)}
-                    className="text-xs font-semibold text-sand-500 hover:bg-sand-100 px-2.5 py-1.5 rounded-lg transition-all"
+                    className="btn-ghost text-xs px-2.5 py-1.5 rounded-lg"
                   >
                     + Add
                   </button>
@@ -432,14 +428,15 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                     </p>
                   ) : (
                     dayItems.map((item, idx) => {
-                      const color = CATEGORY_COLORS[item.category || 'Attraction'] || CATEGORY_COLORS.Other;
+                      const categoryClasses = getCategoryBadgeClasses(item.category);
+                      const statusClasses = getStatusBadgeClasses(item.status);
                       const nextItem = dayItems[idx + 1];
                       return (
                         <React.Fragment key={item.id}>
                           <div
                             draggable
                             onDragStart={e => handleDragStart(e, item.id)}
-                            className="flex flex-col sm:flex-row items-start gap-4 p-4 border border-[var(--border)]/80 hover:border-[var(--border-light)] rounded-xl transition-all hover:shadow-sm bg-white relative group cursor-grab active:cursor-grabbing"
+                            className="flex flex-col sm:flex-row items-start gap-4 p-4 border border-[var(--border-subtle)] hover:border-[var(--border)] rounded-xl transition-all hover:shadow-xs bg-[var(--surface)] relative group cursor-grab active:cursor-grabbing"
                           >
                           {/* Checkbox status marker */}
                           <div className="flex items-center mt-1">
@@ -447,51 +444,46 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                               type="checkbox"
                               checked={item.status === 'Completed'}
                               onChange={() => handleToggleStatus(item)}
-                              className="w-4 h-4 rounded border-gray-300 text-sand-500 focus:ring-sand-400 cursor-pointer"
+                              aria-label={`Mark ${item.title} as ${item.status === 'Completed' ? 'planned' : 'completed'}`}
+                              className="w-4 h-4 rounded border-[var(--border)] cursor-pointer"
                             />
                           </div>
 
                           {/* Body */}
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                              <h4 className={`text-sm font-bold text-[#2c3a37] leading-snug truncate ${
-                                item.status === 'Completed' ? 'line-through opacity-50' : ''
+                              <h4 className={`text-sm font-bold text-[var(--text-primary)] leading-snug truncate ${
+                                item.status === 'Completed' ? 'line-through text-[var(--text-muted)]' : ''
                               }`}>
                                 {item.title}
                               </h4>
                               
                               {/* Category badge */}
-                              <span className={`text-[9px] font-bold px-2 py-0.5 rounded-md border ${color.bg} ${color.text} ${color.border}`}>
+                              <span className={`badge ${categoryClasses}`}>
                                 {item.category || 'Attraction'}
                               </span>
 
                               {/* Status badge */}
-                              <span className={`text-[9px] font-bold px-2 py-0.5 rounded-md border ${
-                                item.status === 'Completed'
-                                  ? 'bg-green-50 text-green-700 border-green-200'
-                                  : item.status === 'Booked'
-                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                  : 'bg-yellow-50 text-yellow-700 border-yellow-200'
-                              }`}>
+                              <span className={statusClasses}>
                                 {item.status || 'Planned'}
                               </span>
                             </div>
 
                             {/* Details list */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-1.5 text-xs text-[var(--text-muted)]">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-1.5 text-xs text-[var(--text-secondary)]">
                               {(item.startTime || item.endTime) && (
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-semibold text-[var(--text-secondary)]">Time:</span>
+                                  <span className="font-semibold text-[var(--text-primary)]">Time:</span>
                                   <span>{item.startTime || 'All Day'}{item.endTime ? ` – ${item.endTime}` : ''}</span>
                                 </div>
                               )}
 
                               {item.location && (
                                 <div className="flex items-center gap-1.5 min-w-0">
-                                  <span className="font-semibold text-[var(--text-secondary)]">Location:</span>
+                                  <span className="font-semibold text-[var(--text-primary)]">Location:</span>
                                   <span
                                     onClick={() => handleLocationClick(item)}
-                                    className="truncate cursor-pointer hover:underline hover:text-sand-500 transition-colors"
+                                    className="truncate cursor-pointer hover:underline hover:text-[var(--accent-text)] transition-colors"
                                     title="Show on map"
                                   >
                                     {item.location}
@@ -501,7 +493,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                                       e.stopPropagation();
                                       handleLocationClick(item);
                                     }}
-                                    className="inline-flex items-center gap-0.5 text-[10px] font-bold text-white bg-sand-400 hover:bg-sand-300 px-2 py-0.5 rounded-md transition-all ml-1.5 flex-shrink-0"
+                                    className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--accent-soft-fg)] bg-[var(--accent-soft)] hover:bg-[var(--accent-soft-hover)] border border-[var(--accent-soft-border)] px-2 py-0.5 rounded-md transition-all ml-1.5 flex-shrink-0"
                                   >
                                     📍 Open in Maps
                                   </button>
@@ -510,14 +502,14 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
 
                               {item.budget !== undefined && item.budget !== null && (
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-semibold text-[var(--text-secondary)]">Budget:</span>
+                                  <span className="font-semibold text-[var(--text-primary)]">Budget:</span>
                                   <span>${item.budget}</span>
                                 </div>
                               )}
                             </div>
 
                             {item.notes && (
-                              <p className="text-xs text-[var(--text-muted)] mt-2 italic border-l-2 border-sand-300 pl-2 bg-[#f0eee8]/35 py-1 pr-1 rounded-r-md">
+                              <p className="text-xs text-[var(--text-secondary)] mt-2 italic border-l-2 border-[var(--accent-primary)] pl-2.5 bg-[var(--input-bg)] py-1 pr-2 rounded-r-md">
                                 {item.notes}
                               </p>
                             )}
@@ -525,20 +517,20 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                             {/* Creator tag */}
                             {item.createdBy && (
                               <div className="flex items-center gap-1.5 mt-2.5">
-                                <div className="w-3.5 h-3.5 rounded-full bg-sand-700 flex items-center justify-center text-[8px] text-sand-200 font-bold">
+                                <div className="w-4 h-4 rounded-full bg-[var(--accent-primary)] flex items-center justify-center text-[9px] text-[var(--accent-primary-fg)] font-bold">
                                   {item.createdBy.name ? item.createdBy.name[0].toUpperCase() : '?'}
                                 </div>
-                                <span className="text-[10px] text-[var(--text-muted)]">Added by {item.createdBy.name || 'Unknown'}</span>
+                                <span className="text-[11px] text-[var(--text-muted)]">Added by {item.createdBy.name || 'Unknown'}</span>
                               </div>
                             )}
                             <TripComments kind="activity" tripId={trip.id} targetId={item.id} />
                           </div>
 
                           {/* Action menu — always visible on touch; hover-reveal on desktop */}
-                          <div className="absolute right-2 top-2 flex items-center gap-0.5 sm:opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 pl-1 rounded-lg">
+                          <div className="absolute right-2 top-2 flex items-center gap-0.5 sm:opacity-0 group-hover:opacity-100 transition-opacity bg-[var(--surface)] pl-1 rounded-lg">
                             <button
                               onClick={() => onEditItem(item)}
-                              className="min-w-9 min-h-9 p-2 rounded-md text-[var(--text-muted)] hover:text-sand-500 hover:bg-gray-100 transition-colors"
+                              className="min-w-9 min-h-9 p-2 rounded-md text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:bg-[var(--surface-subtle)] transition-colors"
                               title="Edit"
                               aria-label="Edit activity"
                             >
@@ -546,7 +538,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                             </button>
                             <button
                               onClick={() => handleDuplicate(item)}
-                              className="min-w-9 min-h-9 p-2 rounded-md text-[var(--text-muted)] hover:text-sand-500 hover:bg-gray-100 transition-colors"
+                              className="min-w-9 min-h-9 p-2 rounded-md text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:bg-[var(--surface-subtle)] transition-colors"
                               title="Duplicate"
                               aria-label="Duplicate activity"
                             >
@@ -554,7 +546,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                             </button>
                             <button
                               onClick={() => onDeleteItem(item.id)}
-                              className="min-w-9 min-h-9 p-2 rounded-md text-[var(--text-muted)] hover:text-red-500 hover:bg-gray-100 transition-colors"
+                              className="min-w-9 min-h-9 p-2 rounded-md text-[var(--text-secondary)] hover:text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] transition-colors"
                               title="Delete"
                               aria-label="Delete activity"
                             >
@@ -747,27 +739,27 @@ function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
   }
 
   return (
-    <div className="relative py-2.5 my-1.5 px-4 flex flex-col md:flex-row md:items-center justify-between gap-3 border-l-2 border-dashed border-sand-300 ml-6 pl-4 bg-slate-50/40 hover:bg-slate-50/80 rounded-r-xl transition-all">
+    <div className="relative py-2.5 my-1.5 px-4 flex flex-col md:flex-row md:items-center justify-between gap-3 border-l-2 border-dashed border-[var(--accent-soft-border)] ml-6 pl-4 bg-[var(--input-bg)] hover:bg-[var(--canvas)] rounded-r-xl transition-all">
       <div className="flex items-center gap-3 flex-wrap">
         {/* Dropdown container */}
         <div className="relative">
           <button
             onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="flex items-center gap-1.5 text-xs font-bold text-sand-700 hover:text-sand-800 bg-white hover:bg-sand-50 border border-sand-200 px-3 py-1.5 rounded-lg shadow-sm transition-all select-none"
+            className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] border border-[var(--border)] px-3 py-1.5 rounded-lg shadow-xs transition-all select-none"
           >
-            {modeOption.label} <span className="text-[10px] text-sand-400">▼</span>
+            {modeOption.label} <span className="text-[10px] text-[var(--text-muted)]">▼</span>
           </button>
           
           {dropdownOpen && (
             <>
               <div className="fixed inset-0 z-10" onClick={() => setDropdownOpen(false)} />
-              <div className="absolute left-0 mt-1.5 w-52 rounded-xl border border-[var(--border)] bg-white shadow-xl py-1 z-20">
+              <div className="absolute left-0 mt-1.5 w-52 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] shadow-lg py-1 z-20">
                 {TRANSPORT_MODES.map(mode => (
                   <button
                     key={mode.value}
                     onClick={() => handleModeChange(mode.value)}
-                    className={`w-full text-left px-3.5 py-2 text-xs transition-colors hover:bg-sand-50/60 flex items-center gap-2 ${
-                      selectedMode === mode.value ? 'font-bold text-sand-600 bg-sand-50/80' : 'text-[var(--text-secondary)]'
+                    className={`w-full text-left px-3.5 py-2 text-xs transition-colors hover:bg-[var(--accent-soft)] flex items-center gap-2 ${
+                      selectedMode === mode.value ? 'font-bold text-[var(--accent-soft-fg)] bg-[var(--accent-soft)]' : 'text-[var(--text-secondary)]'
                     }`}
                   >
                     {mode.label}
@@ -781,19 +773,19 @@ function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
         {/* Travel Info details */}
         {loading ? (
           <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-            <div className="w-3.5 h-3.5 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
+            <div className="w-3.5 h-3.5 border-2 border-[var(--accent-primary)] border-t-transparent rounded-full animate-spin" />
             <span>Calculating fastest route...</span>
           </div>
         ) : routeEstimate?.unavailable ? (
           <div className="flex items-center gap-2 text-xs flex-wrap">
-            <span className="text-[var(--text-muted)] text-[11px]">
+            <span className="text-[var(--text-secondary)] text-[11px]">
               {routeEstimate.fallbackMessage || 'Route estimate is unavailable for these locations.'}
             </span>
             <a
               href={routeEstimate.googleMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-sand-600 hover:text-sand-700 bg-white hover:bg-sand-100 border border-sand-200 px-2 py-0.5 rounded-md transition-colors text-[11px] shadow-xs"
+              className="inline-flex items-center gap-1 font-semibold text-[var(--accent-text)] hover:text-[var(--accent-soft-fg)] bg-[var(--surface)] hover:bg-[var(--accent-soft)] border border-[var(--border)] px-2 py-0.5 rounded-md transition-colors text-[11px] shadow-xs"
             >
               🧭 Open in Google Maps ↗
             </a>
@@ -802,7 +794,7 @@ function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
           routeEstimate && (
             <div className="flex items-center gap-2 text-xs flex-wrap">
               {routeEstimate.duration && (
-                <span className="font-bold text-slate-800 text-xs">
+                <span className="font-bold text-[var(--text-primary)] text-xs">
                   {routeEstimate.duration}
                 </span>
               )}
@@ -810,8 +802,8 @@ function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
               {routeEstimate.summary && (
                 <span className={`px-2 py-0.5 font-semibold text-[11px] rounded-md border ${
                   routeEstimate.isFallbackEstimate
-                    ? 'bg-amber-50 text-amber-800 border-amber-200'
-                    : 'bg-sand-100/70 text-sand-800 border-sand-200'
+                    ? 'bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] border-[var(--status-warning-border)]'
+                    : 'bg-[var(--accent-soft)] text-[var(--accent-soft-fg)] border-[var(--accent-soft-border)]'
                 }`}>
                   {routeEstimate.summary}
                 </span>
@@ -827,7 +819,7 @@ function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
                 href={routeEstimate.googleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-sand-600 hover:text-sand-700 bg-white hover:bg-sand-50 border border-sand-200 px-2 py-0.5 rounded-md transition-colors text-[11px] ml-1 shadow-xs"
+                className="inline-flex items-center gap-1 font-semibold text-[var(--accent-text)] hover:text-[var(--accent-soft-fg)] bg-[var(--surface)] hover:bg-[var(--accent-soft)] border border-[var(--border)] px-2 py-0.5 rounded-md transition-colors text-[11px] ml-1 shadow-xs"
               >
                 🧭 Open in Google Maps ↗
               </a>
@@ -840,8 +832,8 @@ function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
       {scheduleWarning && (
         <span className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border ${
           scheduleWarning.status === 'success'
-            ? 'bg-green-50/50 text-green-700 border-green-200/50'
-            : 'bg-amber-50/50 text-amber-700 border-amber-200/50'
+            ? 'bg-[var(--status-success-bg)] text-[var(--status-success-fg)] border-[var(--status-success-border)]'
+            : 'bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] border-[var(--status-warning-border)]'
         }`}>
           {scheduleWarning.message}
         </span>

@@ -109,13 +109,13 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
   const downvoters = s.votes.filter(v => v.value === -1).map(v => v.user);
 
   return (
-    <div className="card p-4 flex items-start gap-4 hover:border-[var(--border-light)] transition-all animate-slide-up">
+    <div className="card p-4 flex items-start gap-4 hover:border-[var(--border)] transition-all animate-slide-up">
       {/* Rank */}
-      <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold flex-shrink-0 ${
-        rank === 1 ? 'bg-yellow-500/20 text-yellow-400' :
-        rank === 2 ? 'bg-slate-500/20 text-slate-400' :
-        rank === 3 ? 'bg-orange-700/20 text-orange-600' :
-        'bg-ink-800 text-[var(--text-muted)]'
+      <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold flex-shrink-0 border ${
+        rank === 1 ? 'bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] border-[var(--status-warning-border)]' :
+        rank === 2 ? 'bg-[var(--surface-subtle)] text-[var(--text-primary)] border-[var(--border)]' :
+        rank === 3 ? 'bg-[var(--warm-soft)] text-[var(--warm-soft-fg)] border-[var(--warm-soft-border)]' :
+        'bg-[var(--canvas)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
       }`}>
         {rank}
       </div>
@@ -126,7 +126,7 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
           <div>
             <h4 className="text-sm font-semibold text-[var(--text-primary)]">{s.title}</h4>
             {s.location && (
-              <p className="text-xs text-[var(--text-muted)] mt-0.5 flex items-center gap-1">
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5 flex items-center gap-1">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
                 </svg>
@@ -138,7 +138,7 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
             )}
           </div>
           {isOwn && (
-            <button onClick={() => onDelete(s.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-[var(--text-muted)] hover:text-red-600 transition-colors">
+            <button onClick={() => onDelete(s.id)} className="p-1.5 rounded-lg hover:bg-[var(--status-danger-bg)] text-[var(--text-muted)] hover:text-[var(--status-danger-fg)] transition-colors">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/>
               </svg>
@@ -148,7 +148,7 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
 
         <TripComments kind="suggestion" tripId={s.tripId} targetId={s.id} />
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-4 pt-3 border-t border-[var(--border)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-4 pt-3 border-t border-[var(--border-subtle)]">
           <div className="flex items-center gap-1.5">
             <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Suggested by:</span>
             <Avatar name={s.user.name} avatar={s.user.avatar} size="xs" />
@@ -163,13 +163,13 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
               disabled={isVoting}
               className={`flex items-center gap-2 px-2.5 py-1 rounded-xl transition-all border text-xs font-semibold ${
                 myVote?.value === -1
-                  ? 'bg-[#fdf2f0] text-[#c96a59] border-[#F2C3B9]'
-                  : 'bg-ink-850 hover:bg-[#fdf2f0] text-[var(--text-muted)] hover:text-[#c96a59] border-transparent'
+                  ? 'bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)] border-[var(--status-danger-border)]'
+                  : 'bg-[var(--canvas)] hover:bg-[var(--status-danger-bg)] text-[var(--text-secondary)] hover:text-[var(--status-danger-fg)] border-[var(--border)]'
               }`}
             >
               <span className="text-sm font-semibold">↓</span>
               {downvoters.length > 0 && (
-                <div className="flex items-center gap-1.5 border-l border-[var(--border)] pl-1.5">
+                <div className="flex items-center gap-1.5 border-l border-[var(--border-subtle)] pl-1.5">
                   <span className="text-[11px] font-bold">{downvoters.length}</span>
                   <div className="flex -space-x-1 overflow-hidden">
                     {downvoters.map(user => (
@@ -178,7 +178,7 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
                         name={user.name}
                         avatar={user.avatar}
                         size="xs"
-                        className="ring-1 ring-[var(--bg-card)]"
+                        className="ring-1 ring-[var(--surface)]"
                       />
                     ))}
                   </div>
@@ -192,12 +192,12 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
               disabled={isVoting}
               className={`flex items-center gap-2 px-2.5 py-1 rounded-xl transition-all border text-xs font-semibold ${
                 myVote?.value === 1
-                  ? 'bg-[#eef5f4] text-[#557f79] border-[#97B3AE]'
-                  : 'bg-ink-850 hover:bg-[#eef5f4] text-[var(--text-muted)] hover:text-[#557f79] border-transparent'
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent-soft-fg)] border-[var(--accent-primary)]'
+                  : 'bg-[var(--canvas)] hover:bg-[var(--accent-soft)] text-[var(--text-secondary)] hover:text-[var(--accent-soft-fg)] border-[var(--border)]'
               }`}
             >
               {upvoters.length > 0 && (
-                <div className="flex items-center gap-1.5 border-r border-[var(--border)] pr-1.5">
+                <div className="flex items-center gap-1.5 border-r border-[var(--border-subtle)] pr-1.5">
                   <div className="flex -space-x-1 overflow-hidden">
                     {upvoters.map(user => (
                       <Avatar
@@ -205,7 +205,7 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
                         name={user.name}
                         avatar={user.avatar}
                         size="xs"
-                        className="ring-1 ring-[var(--bg-card)]"
+                        className="ring-1 ring-[var(--surface)]"
                       />
                     ))}
                   </div>

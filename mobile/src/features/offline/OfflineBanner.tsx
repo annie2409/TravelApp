@@ -26,7 +26,7 @@ export function OfflineBanner({ syncedAt }: OfflineBannerProps) {
       accessibilityLabel="Showing offline trip data"
       style={styles.banner}
     >
-      <Text variant="caption" color={theme.colors.sand[900]} style={styles.text}>
+      <Text variant="caption" color={theme.colors.accentSoftFg} style={styles.text}>
         Offline · last synced{' '}
         {syncedAt ? formatSyncedAt(syncedAt) : 'previously'}
       </Text>
@@ -36,11 +36,11 @@ export function OfflineBanner({ syncedAt }: OfflineBannerProps) {
 
 const styles = StyleSheet.create({
   banner: {
-    backgroundColor: theme.colors.sand[200],
+    backgroundColor: theme.colors.accentSoft,
     paddingVertical: theme.spacing.sm,
     paddingHorizontal: theme.spacing['2xl'],
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: theme.colors.accentSoftBorder,
   },
   text: {
     textAlign: 'center',

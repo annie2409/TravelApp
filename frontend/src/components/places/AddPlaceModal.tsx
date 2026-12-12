@@ -82,15 +82,13 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
   return (
     <Modal title="Add a Place" onClose={onClose} width="max-w-lg">
       {/* Tabs */}
-      <div className="flex gap-1 mb-5 bg-[var(--bg-primary)] rounded-lg p-1">
+      <div className="segmented flex w-full mb-5">
         {(['url', 'manual'] as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-all ${
-              tab === t
-                ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+            className={`segmented-item flex-1 py-1.5 text-sm ${
+              tab === t ? 'segmented-item-active' : ''
             }`}
           >
             {t === 'url' ? 'Paste URL' : 'Manual'}

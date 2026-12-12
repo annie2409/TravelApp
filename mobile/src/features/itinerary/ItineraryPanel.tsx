@@ -284,11 +284,11 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
             ]}
           >
             <Text
-              variant="caption"
+              variant={viewMode === 'list' ? 'button' : 'caption'}
               color={
                 viewMode === 'list'
-                  ? theme.colors.textPrimary
-                  : theme.colors.textMuted
+                  ? theme.colors.accentPrimaryFg
+                  : theme.colors.textSecondary
               }
             >
               List
@@ -304,11 +304,11 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
             ]}
           >
             <Text
-              variant="caption"
+              variant={viewMode === 'calendar' ? 'button' : 'caption'}
               color={
                 viewMode === 'calendar'
-                  ? theme.colors.textPrimary
-                  : theme.colors.textMuted
+                  ? theme.colors.accentPrimaryFg
+                  : theme.colors.textSecondary
               }
             >
               Calendar
@@ -317,7 +317,7 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
         </View>
         <Button
           label="Export .ics"
-          variant="ghost"
+          variant="secondary"
           onPress={() => {
             void handleExportIcs();
           }}
@@ -391,13 +391,13 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
                           onPress={() => cycleDayMode(dayIndex)}
                           style={styles.modeChip}
                         >
-                          <Text variant="caption" color={theme.colors.sand[300]}>
+                          <Text variant="caption" color={theme.colors.accentSoftFg}>
                             {dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE}
                           </Text>
                         </Pressable>
                         <Button
                           label={planningDay === dayIndex ? '…' : 'Plan route'}
-                          variant="ghost"
+                          variant="soft"
                           onPress={() => handlePlanDay(dayIndex)}
                         />
                       </>
@@ -544,9 +544,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     borderRadius: theme.radii.md,
     borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.background,
-    padding: 2,
+    borderColor: theme.colors.borderSubtle,
+    backgroundColor: theme.colors.surfaceSubtle,
+    padding: 3,
   },
   segmentBtn: {
     paddingHorizontal: theme.spacing.md,
@@ -554,7 +554,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.sm,
   },
   segmentBtnActive: {
-    backgroundColor: theme.colors.sand[400],
+    backgroundColor: theme.colors.accentPrimary,
   },
   content: {
     padding: theme.spacing['2xl'],
@@ -590,7 +590,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xs,
     borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.sand[100],
+    backgroundColor: theme.colors.accentSoft,
+    borderWidth: 1,
+    borderColor: theme.colors.accentSoftBorder,
   },
   item: {
     gap: theme.spacing.sm,

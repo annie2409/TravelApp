@@ -155,16 +155,16 @@ function TripPageContent() {
   ];
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] flex flex-col">
+    <div className="min-h-screen bg-[var(--canvas)] flex flex-col">
       <TripHeader trip={trip} onBack={() => router.push('/dashboard')} />
       {loadError && (
-        <div className="bg-amber-500/10 border-b border-amber-500/25 px-4 py-2 flex items-center justify-between text-xs text-amber-300">
+        <div className="bg-[var(--status-warning-bg)] border-b border-[var(--status-warning-border)] px-4 py-2 flex items-center justify-between text-xs font-medium text-[var(--status-warning-fg)]">
           <div className="flex items-center gap-2">
             <span>⚠️ {loadError}</span>
           </div>
           <button 
             onClick={loadAll}
-            className="text-amber-400 hover:text-amber-300 font-bold underline transition-colors"
+            className="text-[var(--status-warning-fg)] hover:underline font-bold transition-colors"
           >
             Retry
           </button>
@@ -173,7 +173,7 @@ function TripPageContent() {
       <PresenceBar users={store.onlineUsers} currentUserId={user!.id} />
 
       {/* Tab bar */}
-      <div className="border-b border-[var(--border)] bg-[var(--bg-secondary)] sticky top-14 z-30">
+      <div className="border-b border-[var(--border-subtle)] bg-[var(--surface)] sticky top-14 z-30">
         <div className="max-w-7xl mx-auto px-2 sm:px-4">
           <div className="flex gap-0.5 sm:gap-1">
             {tabs.map(tab => (
@@ -181,16 +181,14 @@ function TripPageContent() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 aria-label={tab.label}
-                className={`relative flex flex-1 sm:flex-none items-center justify-center gap-2 min-h-11 px-3 sm:px-4 py-3 text-sm font-medium transition-all duration-200 border-b-2 ${
-                  activeTab === tab.id
-                    ? 'border-sand-400 text-sand-300'
-                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                className={`tab-item flex-1 sm:flex-none ${
+                  activeTab === tab.id ? 'tab-item-active' : ''
                 }`}
               >
                 {tab.icon}
                 <span className="hidden sm:inline">{tab.label}</span>
                 {tab.badge && (
-                  <span className="inline-flex items-center justify-center w-4 h-4 text-[10px] bg-sand-500 text-ink-950 rounded-full font-bold">
+                  <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 text-[10px] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] rounded-full font-bold">
                     {tab.badge}
                   </span>
                 )}

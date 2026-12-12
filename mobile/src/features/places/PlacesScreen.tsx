@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 import { BrandMark } from '@/components/brand/BrandMark';
 import { Screen } from '@/components/Screen';
 import { Button } from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
 import { Text } from '@/components/ui/Text';
 import { AddPlaceModal } from '@/features/places/AddPlaceModal';
 import { MapsImportModal } from '@/features/places/MapsImportModal';
@@ -134,44 +135,18 @@ export function PlacesScreen() {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.listChips}
       >
-        <Pressable
+        <Chip
+          label="All"
+          selected={activeListId === 'all'}
           onPress={() => void handleListChange('all')}
-          style={[
-            styles.chip,
-            activeListId === 'all' && styles.chipActive,
-          ]}
-        >
-          <Text
-            variant="caption"
-            color={
-              activeListId === 'all'
-                ? theme.colors.textPrimary
-                : theme.colors.textMuted
-            }
-          >
-            All
-          </Text>
-        </Pressable>
+        />
         {lists.map((list) => (
-          <Pressable
+          <Chip
             key={list.id}
+            label={list.name}
+            selected={activeListId === list.id}
             onPress={() => void handleListChange(list.id)}
-            style={[
-              styles.chip,
-              activeListId === list.id && styles.chipActive,
-            ]}
-          >
-            <Text
-              variant="caption"
-              color={
-                activeListId === list.id
-                  ? theme.colors.textPrimary
-                  : theme.colors.textMuted
-              }
-            >
-              {list.name}
-            </Text>
-          </Pressable>
+          />
         ))}
       </ScrollView>
 
@@ -187,14 +162,14 @@ export function PlacesScreen() {
         />
         <Button
           label="Maps"
-          variant="ghost"
+          variant="secondary"
           onPress={() => setShowMapsImport(true)}
           style={styles.addBtn}
         />
         <Button
           label="YT"
           onPress={() => setShowYoutube(true)}
-          variant="ghost"
+          variant="warm"
           style={styles.addBtn}
         />
         <Button
@@ -206,7 +181,7 @@ export function PlacesScreen() {
 
       {error ? (
         <View style={styles.errorBox}>
-          <Text variant="caption" color="#9c3e2e">
+          <Text variant="caption" color={theme.colors.status.danger.fg}>
             {error}
           </Text>
         </View>
@@ -307,16 +282,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   chip: {
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    borderRadius: theme.radii.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    marginRight: theme.spacing.sm,
-  },
-  chipActive: {
-    borderColor: theme.colors.accent,
-    backgroundColor: theme.colors.surface,
+    display: 'none',
   },
   toolbar: {
     flexDirection: 'row',
@@ -367,9 +333,9 @@ const styles = StyleSheet.create({
   errorBox: {
     marginHorizontal: theme.spacing['2xl'],
     marginBottom: theme.spacing.sm,
-    backgroundColor: '#fdf2f0',
+    backgroundColor: theme.colors.status.danger.bg,
     borderWidth: 1,
-    borderColor: '#f2c3b9',
+    borderColor: theme.colors.status.danger.border,
     borderRadius: theme.radii.md,
     padding: theme.spacing.md,
   },

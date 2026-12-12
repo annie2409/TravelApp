@@ -157,16 +157,14 @@ export default function MapsImportModal({ onClose, onImported }: Props) {
             Import Takeout <code className="text-xs">Saved Places.json</code>, KML/CSV exports,
             or a public My Maps link into your place library.
           </p>
-          <div className="flex gap-1 mb-4 bg-[var(--bg-primary)] rounded-lg p-1">
+          <div className="segmented flex w-full mb-4">
             {(['file', 'url'] as Tab[]).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
-                className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-all ${
-                  tab === t
-                    ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                className={`segmented-item flex-1 py-1.5 text-sm ${
+                  tab === t ? 'segmented-item-active' : ''
                 }`}
               >
                 {t === 'file' ? 'File / paste' : 'My Maps URL'}

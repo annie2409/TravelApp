@@ -48,8 +48,8 @@ export default function JoinPage() {
           </>
         ) : (
           <>
-            <div className="w-12 h-12 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-4">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-red-500">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] flex items-center justify-center mx-auto mb-4">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-[var(--status-danger-fg)]">
                 <circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/>
               </svg>
             </div>

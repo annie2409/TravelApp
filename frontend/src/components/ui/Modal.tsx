@@ -24,11 +24,11 @@ export default function Modal({ title, onClose, children, width = 'max-w-md' }: 
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center px-0 sm:px-4 py-0 sm:py-6">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in"
+        className="absolute inset-0 bg-[#172320]/55 backdrop-blur-sm animate-fade-in"
         onClick={onClose}
       />
       {/* Panel */}
-      <div className={`relative w-full ${width} max-h-[92vh] sm:max-h-[90vh] overflow-y-auto card p-5 sm:p-6 shadow-2xl shadow-black/60 animate-slide-up rounded-b-none sm:rounded-2xl`}>
+      <div className={`relative w-full ${width} max-h-[92vh] sm:max-h-[90vh] overflow-y-auto card p-5 sm:p-6 shadow-lg animate-slide-up rounded-b-none sm:rounded-2xl`}>
         <div className="flex items-center justify-between mb-5 gap-3">
           <h3 className="font-display text-lg font-semibold text-[var(--text-primary)] tracking-tight min-w-0 truncate">
             {title}
@@ -36,7 +36,7 @@ export default function Modal({ title, onClose, children, width = 'max-w-md' }: 
           <button
             onClick={onClose}
             aria-label="Close"
-            className="min-w-10 min-h-10 w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-ink-800 transition-all shrink-0"
+            className="min-w-10 min-h-10 w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-all shrink-0"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M18 6L6 18M6 6l12 12"/>
