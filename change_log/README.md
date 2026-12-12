@@ -88,6 +88,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0078](./0078-location-suggestions-and-maps-import.md) | 2026-12-12 | Location suggestions and Google Maps link auto-fill | feat / fix |
 | [0079](./0079-full-design-system-and-dark-mode.md) | 2026-12-12 | Full 3-tier design system adoption and Light/Dark Appearance settings | feat |
 | [0080](./0080-agent-guide-squash-merge-rule.md) | 2026-12-12 | Codify automatic squash-and-merge PR workflow rule | docs |
+| [0081](./0081-export-to-google-maps.md) | 2026-12-12 | Export to Google Maps and Google My Maps (.kml) | feat |
 
 ---
 
