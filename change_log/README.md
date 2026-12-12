@@ -90,6 +90,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0080](./0080-agent-guide-squash-merge-rule.md) | 2026-12-12 | Codify automatic squash-and-merge PR workflow rule | docs |
 | [0081](./0081-export-to-google-maps.md) | 2026-12-12 | Export to Google Maps and Google My Maps (.kml) | feat |
 | [0082](./0082-activity-name-location-fallback.md) | 2026-12-12 | Default blank activity name to location name | feat |
+| [0083](./0083-custom-map-sdk-theme.md) | 2026-12-12 | Custom 5-layer WanderSync Map SDK theme and decluttered chrome | feat |
 
 ---
 

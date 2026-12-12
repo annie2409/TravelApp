@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { act } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import MapComponent from '@/components/map/MapComponent';
 import { useThemeStore } from '@/lib/stores/themeStore';
@@ -194,7 +194,9 @@ describe('MapComponent — WanderSync 5-Layer Map Theme & Decluttered Chrome', (
     expect(screen.getAllByTestId('gmap-polyline')).toHaveLength(2);
 
     // Switch live to Dark mode -> updates styles to Botanical Night Pine
-    useThemeStore.setState({ mode: 'dark', scheme: 'dark', hydrated: true });
+    act(() => {
+      useThemeStore.setState({ mode: 'dark', scheme: 'dark', hydrated: true });
+    });
     rerender(
       <MapComponent
         items={SAMPLE_ITEMS}

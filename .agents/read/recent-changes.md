@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0083 — Custom 5-layer WanderSync Map SDK theme and decluttered chrome](../../change_log/0083-custom-map-sdk-theme.md)
+
+- **Summary** Introduces a unified 5-layer WanderSync Map SDK Design System across Web (`frontend/src/lib/mapTheme.ts`) and Mobile (`mobile/src/theme/mapTheme.ts`) with instant Light (`Warm Linen & Coastal Sage`) and Dark (`Botanical Night Pine`) cartography, P…
+- **Why** Default Google/OS map palettes, noisy commercial POI icons, and stock bottom-right widgets (`Keyboard shortcuts`, Street View, camera/toolbar popups) clashed with WanderSync's 3-tier botanical-sage & warm-linen design system and competed visually…
+
 ### [0082 — Default blank activity name to location name](../../change_log/0082-activity-name-location-fallback.md)
 
 - **Summary** Adding or editing an activity (and suggesting a place) across Web (`frontend/`) and Mobile (`mobile/`) no longer blocks submission when Activity Name is left blank or cleared while a Location is provided. Instead, the activity title automatically…
@@ -114,10 +119,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** SDK 58’s published `expo-modules-jsi@58.0.24` still uses `nonisolated(unsafe) let slot`, which Xcode 26.2+ flags when captured by `JavaScriptActor.assumeIsolated`.
 - **Architecture decisions** Prefer a narrow &#96;patch-package&#96; for the published SDK 58 package over disabling Swift concurrency checks. Prefer &#96;applicationId&#96; over &#96;expoGoConfig&#96; when both are present so native packaging wins.
 - **Edge cases** Expo Go (&#96;host.exp.exponent&#96; / &#96;host.exp.Exponent&#96;) still gets &#96;exp://&#96;. Physical iPhone native builds remain blocked without Apple signing/credentials. Terraform / Supabase Auth URL config is out of scope for this PR.
-
-### [0063 — Auth redirect for four runtimes + callback route](../../change_log/0063-auth-redirect-four-runtimes.md)
-
-- **Summary** Google OAuth redirect selection covers Expo Go (`exp://`) and native (`wandersync://`) without mistaking bare native builds for Expo Go. A real `/login/callback` route exchanges the auth code so deep links no longer show Unmatched Route. Unit test…
-- **Why** Benny’s Pixel returned `wandersync://login/callback?code=…` (native scheme) then Expo Router had no matching screen. Expo Go bare misreports still need `exp://`; native must keep `wandersync://`.
-- **Architecture decisions** Trust &#96;Linking.createURL&#96; (Expo Go → &#96;exp://&#96;, native → &#96;wandersync://&#96;). Drop &#96;isExpoGoRuntime&#96; / &#96;makeRedirectUri({ native })&#96;. Dev-log Constants ownership/environment for diagnosis.
-- **Edge cases** Undocumented in the PR.
