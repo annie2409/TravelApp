@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  StyleSheet,
   TextInput,
   View,
 } from 'react-native';
@@ -11,13 +10,16 @@ import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { placeNotesApi } from '@/lib/api/places';
 import type { PlaceNote } from '@/types/place';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type NoteListProps = {
   placeId: string;
 };
 
 export function NoteList({ placeId }: NoteListProps) {
+  const { colors, isDark } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [notes, setNotes] = useState<PlaceNote[]>([]);
   const [loading, setLoading] = useState(true);
   const [body, setBody] = useState('');
@@ -91,7 +93,7 @@ export function NoteList({ placeId }: NoteListProps) {
 
   return (
     <View style={styles.wrap}>
-      <Text variant="label" color={theme.colors.textSecondary}>
+      <Text variant="label" color={colors.textSecondary}>
         Notes
       </Text>
 
@@ -100,7 +102,8 @@ export function NoteList({ placeId }: NoteListProps) {
           value={body}
           onChangeText={setBody}
           placeholder="Add a note…"
-          placeholderTextColor={theme.colors.textMuted}
+          placeholderTextColor={colors.textMuted}
+          keyboardAppearance={isDark ? 'dark' : 'light'}
           multiline
           numberOfLines={3}
           style={[styles.input, styles.multiline]}
@@ -109,7 +112,8 @@ export function NoteList({ placeId }: NoteListProps) {
           value={sourceUrl}
           onChangeText={setSourceUrl}
           placeholder="Source URL (optional)"
-          placeholderTextColor={theme.colors.textMuted}
+          placeholderTextColor={colors.textMuted}
+          keyboardAppearance={isDark ? 'dark' : 'light'}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
@@ -127,9 +131,9 @@ export function NoteList({ placeId }: NoteListProps) {
       </View>
 
       {loading ? (
-        <ActivityIndicator color={theme.colors.accent} />
+        <ActivityIndicator color={colors.accent} />
       ) : notes.length === 0 ? (
-        <Text variant="caption" color={theme.colors.textMuted}>
+        <Text variant="caption" color={colors.textMuted}>
           No notes yet.
         </Text>
       ) : (
@@ -141,6 +145,7 @@ export function NoteList({ placeId }: NoteListProps) {
                   <TextInput
                     value={editBody}
                     onChangeText={setEditBody}
+                    keyboardAppearance={isDark ? 'dark' : 'light'}
                     multiline
                     numberOfLines={3}
                     style={[styles.input, styles.multiline]}
@@ -149,7 +154,8 @@ export function NoteList({ placeId }: NoteListProps) {
                     value={editSourceUrl}
                     onChangeText={setEditSourceUrl}
                     placeholder="Source URL (optional)"
-                    placeholderTextColor={theme.colors.textMuted}
+                    placeholderTextColor={colors.textMuted}
+                    keyboardAppearance={isDark ? 'dark' : 'light'}
                     autoCapitalize="none"
                     style={styles.input}
                   />
@@ -175,7 +181,7 @@ export function NoteList({ placeId }: NoteListProps) {
                   {note.sourceUrl ? (
                     <Text
                       variant="caption"
-                      color={theme.colors.sand[600]}
+                      color={colors.accentText}
                       numberOfLines={1}
                       style={styles.source}
                     >
@@ -188,7 +194,7 @@ export function NoteList({ placeId }: NoteListProps) {
                       accessibilityRole="button"
                       accessibilityLabel="Edit note"
                     >
-                      <Text variant="caption" color={theme.colors.sand[300]}>
+                      <Text variant="caption" color={colors.accentText}>
                         Edit
                       </Text>
                     </Pressable>
@@ -199,7 +205,7 @@ export function NoteList({ placeId }: NoteListProps) {
                       accessibilityRole="button"
                       accessibilityLabel="Delete note"
                     >
-                      <Text variant="caption" color="#dc2626">
+                      <Text variant="caption" color={colors.status.danger.fg}>
                         Delete
                       </Text>
                     </Pressable>
@@ -214,7 +220,7 @@ export function NoteList({ placeId }: NoteListProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   wrap: {
     gap: theme.spacing.md,
   },
@@ -223,22 +229,22 @@ const styles = StyleSheet.create({
   },
   input: {
     ...theme.typography.bodySmall,
-    width: '100%',
+    width: '100%' as const,
     minHeight: 44,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: 10,
     borderRadius: theme.radii.md,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.inputBg,
     color: theme.colors.textPrimary,
   },
   multiline: {
     minHeight: 80,
-    textAlignVertical: 'top',
+    textAlignVertical: 'top' as const,
   },
   addBtn: {
-    alignSelf: 'flex-start',
+    alignSelf: 'flex-start' as const,
   },
   list: {
     gap: theme.spacing.md,
@@ -246,7 +252,7 @@ const styles = StyleSheet.create({
   note: {
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderSubtle,
     borderRadius: theme.radii.md,
     padding: theme.spacing.lg,
     gap: theme.spacing.sm,
@@ -255,13 +261,13 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   noteActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
+    flexDirection: 'row' as const,
+    justifyContent: 'flex-end' as const,
     gap: theme.spacing.lg,
     marginTop: theme.spacing.xs,
   },
   editActions: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: theme.spacing.sm,
   },
   flex: {

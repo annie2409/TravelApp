@@ -199,7 +199,7 @@ function EmptyState({
           <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2M12 12h.01M12 16h.01M8 12h.01M8 16h.01"/>
         </svg>
       </div>
-      <h3 className="font-display text-lg font-semibold text-[#2c3a37] mb-1">No activities planned</h3>
+      <h3 className="font-display text-lg font-semibold text-[var(--text-primary)] mb-1">No activities planned</h3>
       <p className="text-xs text-[var(--text-muted)] mb-5 max-w-sm mx-auto">
         Start scheduling sights, meals, and bookings to build your complete itinerary.
       </p>

@@ -518,7 +518,7 @@ export function OpeningHoursSection({
 
   if (loading) {
     return (
-      <div className="p-3 border border-dashed border-[var(--border)] rounded-xl bg-slate-50/50 flex items-center justify-center gap-2">
+      <div className="p-3 border border-dashed border-[var(--border)] rounded-xl bg-[var(--input-bg)] flex items-center justify-center gap-2">
         <div className="w-4 h-4 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
         <span className="text-[10px] text-[var(--text-muted)]">Loading opening hours...</span>
       </div>
@@ -527,7 +527,7 @@ export function OpeningHoursSection({
 
   if (error || !hours) {
     return (
-      <div className="p-3 border border-dashed border-[var(--border)] rounded-xl bg-slate-50/50">
+      <div className="p-3 border border-dashed border-[var(--border)] rounded-xl bg-[var(--input-bg)]">
         <p className="text-[10px] text-[var(--text-muted)] italic">
           📍 {error || 'Opening hours are not available for this location.'}
         </p>
@@ -538,17 +538,17 @@ export function OpeningHoursSection({
   const getValidationBg = (status: string) => {
     switch (status) {
       case 'success':
-        return 'bg-green-50 text-green-700 border-green-200';
+        return 'bg-[var(--status-success-bg)] text-[var(--status-success-fg)] border-[var(--status-success-border)]';
       case 'error':
-        return 'bg-red-50 text-red-700 border-red-200';
+        return 'bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)] border-[var(--status-danger-border)]';
       case 'warning':
       default:
-        return 'bg-amber-50 text-amber-700 border-amber-200';
+        return 'bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] border-[var(--status-warning-border)]';
     }
   };
 
   return (
-    <div className="p-3.5 border border-[var(--border)] rounded-2xl bg-slate-50/30 space-y-2.5">
+    <div className="p-3.5 border border-[var(--border)] rounded-2xl bg-[var(--input-bg)] space-y-2.5">
       {/* Header Status */}
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
@@ -561,21 +561,21 @@ export function OpeningHoursSection({
       {todayHours && (
         <div className="text-[11px] text-[var(--text-secondary)]">
           <span className="font-semibold">{"Today's Hours: "}</span>
-          <span className="font-bold text-[#2c3a37]">{todayHours}</span>
+          <span className="font-bold text-[var(--text-primary)]">{todayHours}</span>
         </div>
       )}
 
       {/* Weekly Hours Accordion */}
       {hours.weekdayText && (
         <details className="group">
-          <summary className="text-[10px] font-bold text-sand-500 cursor-pointer list-none flex items-center gap-1 select-none hover:text-sand-400">
+          <summary className="text-[10px] font-bold text-[var(--accent-text)] cursor-pointer list-none flex items-center gap-1 select-none hover:underline">
             <span>📅</span> View Weekly Opening Hours
           </summary>
           <div className="mt-2 space-y-1 pl-4 border-l border-[var(--border)] text-[10px] text-[var(--text-secondary)] transition-all">
             {hours.weekdayText.map((day, i) => (
               <div key={i} className="flex justify-between py-0.5 max-w-[220px]">
                 <span className="font-medium">{day.split(': ')[0]}</span>
-                <span className="font-semibold text-[#2c3a37]">{day.split(': ')[1]}</span>
+                <span className="font-semibold text-[var(--text-primary)]">{day.split(': ')[1]}</span>
               </div>
             ))}
           </div>

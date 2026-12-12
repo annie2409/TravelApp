@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   AppState,
   Pressable,
-  StyleSheet,
   TextInput,
   View,
 } from 'react-native';
@@ -18,7 +17,8 @@ import { commentsApi } from '@/lib/api/comments';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { useCollabStore } from '@/lib/realtime/collabStore';
 import type { CommentKind, TripComment } from '@/types/collab';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type Props = {
   tripId: string;
@@ -27,6 +27,8 @@ type Props = {
 };
 
 export function TripComments(props: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [open, setOpen] = useState(false);
   const unread = useUnreadComments(props.kind, props.targetId);
 
@@ -38,7 +40,7 @@ export function TripComments(props: Props) {
         onPress={() => setOpen((v) => !v)}
         style={styles.toggle}
       >
-        <Text variant="caption" color={theme.colors.sand[300]}>
+        <Text variant="caption" color={colors.accentText}>
           {open ? 'Hide comments' : 'Comments'}
         </Text>
         {unread > 0 ? (
@@ -46,7 +48,7 @@ export function TripComments(props: Props) {
             style={styles.badge}
             accessibilityLabel={`${unread} unread ${unread === 1 ? 'comment' : 'comments'}`}
           >
-            <Text variant="label" color="#ffffff" style={styles.badgeText}>
+            <Text variant="label" color={colors.status.danger.solidFg} style={styles.badgeText}>
               {unread > 99 ? '99+' : String(unread)}
             </Text>
           </View>
@@ -58,6 +60,8 @@ export function TripComments(props: Props) {
 }
 
 function CommentThread({ tripId, targetId, kind }: Props) {
+  const { colors, isDark } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const commentsRevision = useCollabStore((s) => s.commentsRevision);
   const [comments, setComments] = useState<TripComment[] | null>(null);
   const [draft, setDraft] = useState('');
@@ -129,22 +133,22 @@ function CommentThread({ tripId, targetId, kind }: Props) {
     <View style={styles.thread}>
       {loadError ? (
         <Pressable onPress={() => setRevision((v) => v + 1)}>
-          <Text variant="caption" color={theme.colors.danger}>
+          <Text variant="caption" color={colors.status.danger.fg}>
             {loadError} · Retry
           </Text>
         </Pressable>
       ) : null}
       {!loadError && !comments ? (
-        <ActivityIndicator color={theme.colors.accent} />
+        <ActivityIndicator color={colors.accent} />
       ) : null}
       {comments?.length === 0 ? (
-        <Text variant="caption" color={theme.colors.textMuted}>
+        <Text variant="caption" color={colors.textMuted}>
           No comments yet.
         </Text>
       ) : null}
       {comments?.map((comment) => (
         <View key={comment.id} style={styles.comment}>
-          <Text variant="caption" color={theme.colors.textSecondary}>
+          <Text variant="caption" color={colors.textSecondary}>
             {comment.user?.name ?? 'Trip member'}
           </Text>
           <Text variant="bodySmall">{comment.content}</Text>
@@ -155,14 +159,15 @@ function CommentThread({ tripId, targetId, kind }: Props) {
         value={draft}
         onChangeText={setDraft}
         placeholder="Write a comment…"
-        placeholderTextColor={theme.colors.textMuted}
+        placeholderTextColor={colors.textMuted}
+        keyboardAppearance={isDark ? 'dark' : 'light'}
         multiline
         maxLength={2000}
         editable={!sending}
         style={styles.input}
       />
       {postError ? (
-        <Text variant="caption" color="#b91c1c" accessibilityRole="alert">
+        <Text variant="caption" color={colors.status.danger.fg} accessibilityRole="alert">
           {postError}
         </Text>
       ) : null}
@@ -177,19 +182,19 @@ function CommentThread({ tripId, targetId, kind }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   wrap: {
     marginTop: theme.spacing.md,
     paddingTop: theme.spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+    borderTopColor: theme.colors.borderSubtle,
     gap: theme.spacing.sm,
   },
   toggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: theme.spacing.sm,
-    alignSelf: 'flex-start',
+    alignSelf: 'flex-start' as const,
     minHeight: 32,
   },
   badge: {
@@ -198,19 +203,21 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: theme.radii.full,
     backgroundColor: theme.colors.status.danger.solid,
-    alignItems: 'center',
+    alignItems: 'center' as const,
   },
   badgeText: {
     fontSize: 10,
     lineHeight: 12,
     letterSpacing: 0,
-    textTransform: 'none',
+    textTransform: 'none' as const,
   },
   thread: {
     gap: theme.spacing.sm,
   },
   comment: {
-    backgroundColor: theme.colors.backgroundSecondary,
+    backgroundColor: theme.colors.canvas,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSubtle,
     borderRadius: theme.radii.sm,
     padding: theme.spacing.sm,
     gap: 2,
@@ -223,12 +230,12 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.md,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.inputBg,
     color: theme.colors.textPrimary,
-    textAlignVertical: 'top',
+    textAlignVertical: 'top' as const,
   },
   postBtn: {
-    alignSelf: 'flex-start',
+    alignSelf: 'flex-start' as const,
     minHeight: 36,
     paddingHorizontal: theme.spacing.lg,
   },

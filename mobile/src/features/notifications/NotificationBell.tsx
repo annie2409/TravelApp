@@ -16,7 +16,8 @@ import { formatRelativeAgo } from '@/features/notifications/relativeTime';
 import { useUserNotifications } from '@/features/notifications/useUserNotifications';
 import { notificationsApi } from '@/lib/api/notifications';
 import type { Notification } from '@/types/notification';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 const TYPE_ICONS: Record<string, string> = {
   ACTIVITY_ADDED: '📍',
@@ -48,6 +49,8 @@ export function NotificationBell() {
   const notifications = useNotificationsStore((s) => s.notifications);
   const markRead = useNotificationsStore((s) => s.markRead);
   const markAllRead = useNotificationsStore((s) => s.markAllRead);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [open, setOpen] = useState(false);
 
   useUserNotifications();
@@ -87,12 +90,12 @@ export function NotificationBell() {
         onPress={() => setOpen((v) => !v)}
         style={styles.bellButton}
       >
-        <BellIcon color={theme.colors.textSecondary} />
+        <BellIcon color={colors.textSecondary} />
         {unread > 0 ? (
           <View style={styles.badge}>
             <Text
               variant="caption"
-              color={theme.colors.accentPrimaryFg}
+              color={colors.accentPrimaryFg}
               style={styles.badgeText}
             >
               {unread > 9 ? '9+' : String(unread)}
@@ -120,7 +123,7 @@ export function NotificationBell() {
                     void handleMarkAllRead();
                   }}
                 >
-                  <Text variant="caption" color={theme.colors.textMuted}>
+                  <Text variant="caption" color={colors.accentText}>
                     Mark all read
                   </Text>
                 </Pressable>
@@ -133,7 +136,7 @@ export function NotificationBell() {
             >
               {notifications.length === 0 ? (
                 <View style={styles.empty}>
-                  <Text variant="body" color={theme.colors.textMuted}>
+                  <Text variant="body" color={colors.textMuted}>
                     All caught up!
                   </Text>
                 </View>
@@ -151,10 +154,10 @@ export function NotificationBell() {
                       {TYPE_ICONS[n.type] || '🔔'}
                     </Text>
                     <View style={styles.rowBody}>
-                      <Text variant="body" color={theme.colors.textPrimary}>
+                      <Text variant="body" color={!n.read ? colors.accentSoftFg : colors.textPrimary}>
                         {n.message}
                       </Text>
-                      <Text variant="caption" color={theme.colors.textMuted}>
+                      <Text variant="caption" color={colors.textMuted}>
                         {formatRelativeAgo(n.createdAt)}
                       </Text>
                     </View>
@@ -170,58 +173,59 @@ export function NotificationBell() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   bellButton: {
     width: 32,
     height: 32,
     borderRadius: theme.radii.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    position: 'relative' as const,
   },
   badge: {
-    position: 'absolute',
+    position: 'absolute' as const,
     top: -2,
     right: -2,
     minWidth: 16,
     height: 16,
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.sand[500],
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: theme.colors.accentPrimary,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     paddingHorizontal: 3,
   },
   badgeText: {
     fontSize: 9,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     lineHeight: 12,
   },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(44, 58, 55, 0.35)',
-    justifyContent: 'flex-start',
-    alignItems: 'flex-end',
+    backgroundColor: theme.colors.scrim,
+    justifyContent: 'flex-start' as const,
+    alignItems: 'flex-end' as const,
     paddingTop: 72,
     paddingHorizontal: theme.spacing.lg,
   },
   sheet: {
-    width: '100%',
+    width: '100%' as const,
     maxWidth: 360,
-    maxHeight: '70%',
+    maxHeight: '70%' as const,
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.lg,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    overflow: 'hidden',
+    overflow: 'hidden' as const,
+    ...theme.shadows.md,
   },
   sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: theme.colors.borderSubtle,
   },
   list: {
     maxHeight: 360,
@@ -231,19 +235,19 @@ const styles = StyleSheet.create({
   },
   empty: {
     paddingVertical: theme.spacing['3xl'],
-    alignItems: 'center',
+    alignItems: 'center' as const,
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: 'row' as const,
+    alignItems: 'flex-start' as const,
     gap: theme.spacing.md,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.borderLight,
+    borderBottomColor: theme.colors.borderSubtle,
   },
   rowUnread: {
-    backgroundColor: 'rgba(151, 179, 174, 0.08)',
+    backgroundColor: theme.colors.accentSoft,
   },
   icon: {
     marginTop: 2,
@@ -256,7 +260,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.sand[400],
+    backgroundColor: theme.colors.accentPrimary,
     marginTop: 6,
   },
 });

@@ -3,12 +3,13 @@ import {
   Alert,
   Image,
   Pressable,
-  StyleSheet,
+  ScrollView,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Screen } from '@/components/Screen';
+import { AppearanceSelector } from '@/components/ui/AppearanceSelector';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
@@ -17,7 +18,8 @@ import { useAuthStore } from '@/features/auth/authStore';
 import { normalizeProfileForm } from '@/features/auth/profileForm';
 import { profileApi } from '@/lib/api/profile';
 import { getApiErrorMessage } from '@/lib/api/result';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -31,6 +33,9 @@ export function ProfileScreen() {
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
   const clearAuth = useAuthStore((s) => s.clearAuth);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   const [signingOut, setSigningOut] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
@@ -114,15 +119,19 @@ export function ProfileScreen() {
           onPress={() => router.replace('/dashboard')}
           hitSlop={8}
         >
-          <Text variant="body" color={theme.colors.sand[300]}>
+          <Text variant="body" color={colors.accentText}>
             ← Trips
           </Text>
         </Pressable>
-        <Text variant="subheading">Profile</Text>
+        <Text variant="subheading">Profile & Settings</Text>
         <View style={styles.navSpacer} />
       </View>
 
-      <View style={styles.body}>
+      <ScrollView
+        contentContainerStyle={styles.body}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <Card style={styles.card}>
           <View style={styles.identity}>
             {form.avatar ? (
@@ -137,14 +146,14 @@ export function ProfileScreen() {
                 accessibilityRole="image"
                 accessibilityLabel={`Avatar for ${form.name || 'user'}`}
               >
-                <Text variant="subheading" color={theme.colors.onAccent}>
+                <Text variant="subheading" color={colors.onAccent}>
                   {initials(form.name || user.name)}
                 </Text>
               </View>
             )}
             <View style={styles.identityText}>
               <Text variant="title">{form.name || user.name}</Text>
-              <Text variant="caption" color={theme.colors.textMuted}>
+              <Text variant="caption" color={colors.textMuted}>
                 Signed in
               </Text>
             </View>
@@ -185,12 +194,12 @@ export function ProfileScreen() {
               keyboardType="url"
             />
             {error ? (
-              <Text variant="caption" color={theme.colors.status.danger.fg}>
+              <Text variant="caption" color={colors.status.danger.fg}>
                 {error}
               </Text>
             ) : null}
             {success ? (
-              <Text variant="caption" color={theme.colors.status.success.fg}>
+              <Text variant="caption" color={colors.status.success.fg}>
                 {success}
               </Text>
             ) : null}
@@ -205,6 +214,16 @@ export function ProfileScreen() {
           </View>
         </Card>
 
+        <Card style={styles.appearanceCard}>
+          <View style={styles.appearanceHeader}>
+            <Text variant="subheading">Appearance</Text>
+            <Text variant="caption" color={colors.textMuted}>
+              Choose System, Light, or Dark across WanderSync.
+            </Text>
+          </View>
+          <AppearanceSelector />
+        </Card>
+
         <Button
           label="Sign out"
           variant="danger"
@@ -212,37 +231,44 @@ export function ProfileScreen() {
           onPress={onSignOut}
           accessibilityLabel="Sign out of WanderSync"
         />
-      </View>
+      </ScrollView>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   nav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: theme.spacing['2xl'],
     paddingVertical: theme.spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: theme.colors.borderSubtle,
     backgroundColor: theme.colors.background,
   },
   navSpacer: {
     width: 64,
   },
   body: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: theme.spacing['2xl'],
     paddingVertical: theme.spacing.xl,
+    paddingBottom: theme.spacing['4xl'],
     gap: theme.spacing.xl,
   },
   card: {
     gap: theme.spacing.xl,
   },
+  appearanceCard: {
+    gap: theme.spacing.md,
+  },
+  appearanceHeader: {
+    gap: theme.spacing.xs,
+  },
   identity: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: theme.spacing.lg,
   },
   identityText: {
@@ -253,20 +279,20 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.sand[100],
+    backgroundColor: theme.colors.accentSoft,
   },
   avatarFallback: {
     width: 64,
     height: 64,
     borderRadius: theme.radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.colors.sand[400],
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    backgroundColor: theme.colors.accentPrimary,
   },
   fields: {
     gap: theme.spacing.lg,
     borderTopWidth: 1,
-    borderTopColor: theme.colors.borderLight,
+    borderTopColor: theme.colors.borderSubtle,
     paddingTop: theme.spacing.xl,
   },
 });

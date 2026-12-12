@@ -105,7 +105,7 @@ export default function NotificationBell() {
         aria-label="Notifications"
         aria-expanded={open}
         onClick={() => setOpen(v => !v)}
-        className="relative min-w-10 min-h-10 w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-all"
+        className="relative min-w-9 min-h-9 w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-all shrink-0"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/>

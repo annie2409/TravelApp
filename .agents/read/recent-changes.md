@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0079 — Full 3-tier design system adoption and Light/Dark Appearance settings](../../change_log/0079-full-design-system-and-dark-mode.md)
+
+- **Summary** Completed 100% 3-tier semantic design-system adoption across every web (`frontend/`) and mobile (`mobile/`) screen and added full Light & Dark Mode support with `System` / `Light` / `Dark` Appearance settings. Both platforms default to `System`, r…
+- **Why** Remaining hardcoded light surfaces (`bg-white`, `bg-slate-50`, `text-[#2c3a37]`, `bg-red-50`) and static module-load React Native `StyleSheet.create` objects prevented cohesive dark-mode rendering and runtime theme switching.
+
 ### [0078 — Location suggestions and Google Maps link auto-fill](../../change_log/0078-location-suggestions-and-maps-import.md)
 
 - **Summary** Restores reliable worldwide location autocomplete across New Trip, New/Edit Activity, Suggest a Place, and Saved Places on both web and mobile. Adds direct Google Maps link auto-fill (including `maps.app.goo.gl` and `goo.gl/maps` short links) and…
@@ -122,10 +127,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** PR #45 used `makeRedirectUri({ native: wandersync://… })`. On device the authorize Intent still carried `wandersync://`, which no app handles.
 - **Architecture decisions** Detect Expo Go via &#96;Constants.appOwnership === 'expo'&#96; or &#96;executionEnvironment === storeClient&#96;. Avoid &#96;makeRedirectUri({ native })&#96; for this callback. Dev &#96;console.log&#96; of &#96;redirectTo&#96; / authorize &#96;red…
 - **Edge cases** Supabase Redirect URLs must include &#96;exp://&#42;&#42;/--/login/callback&#96; (or the exact Metro URL). Store/dev builds still use &#96;wandersync://login/callback&#96;. Metro may warn WebCrypto missing (PKCE plain); separate follow-up.
-
-### [0059 — Expo Go OAuth redirect](../../change_log/0059-expo-go-oauth-redirect.md)
-
-- **Summary** Google sign-in in Expo Go no longer redirects to `wandersync://login/callback` (which Expo Go cannot open). Mobile now uses `makeRedirectUri` so Custom Tabs return via `exp://…/--/login/callback`, while store/dev builds keep `wandersync://login/ca…
-- **Why** On a physical Pixel with Expo Go, Chrome Custom Tabs stuck after Google Continue because no app handled `wandersync://`.
-- **Architecture decisions** Keep a single Supabase Google provider; no native Google SDK. Compute the redirect at runtime with &#96;expo-auth-session&#96; &#96;makeRedirectUri&#96; (&#96;native: wandersync://login/callback&#96;). Pass the &#42;&#42;same&#42;&#42; &#96;redire…
-- **Edge cases** Expo Go host varies (&#96;127.0.0.1&#96; via &#96;adb reverse&#96;, or LAN IP) — allowlist &#96;exp://&#42;&#42;/--/login/callback&#96; (or the exact Metro URL). Magic links in Expo Go also need the current &#96;exp://&#96; URL allowlisted; store…

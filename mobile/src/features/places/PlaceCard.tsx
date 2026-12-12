@@ -1,11 +1,12 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { formatUpdatedAgo } from '@/features/places/relativeTime';
 import type { Place } from '@/types/place';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type PlaceCardProps = {
   place: Place;
@@ -13,6 +14,8 @@ type PlaceCardProps = {
 };
 
 export function PlaceCard({ place, onPress }: PlaceCardProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const noteCount = place._count?.notes ?? place.notes?.length ?? 0;
 
   return (
@@ -35,7 +38,7 @@ export function PlaceCard({ place, onPress }: PlaceCardProps) {
         {place.address ? (
           <Text
             variant="caption"
-            color={theme.colors.textSecondary}
+            color={colors.textSecondary}
             numberOfLines={1}
             style={styles.address}
           >
@@ -57,10 +60,10 @@ export function PlaceCard({ place, onPress }: PlaceCardProps) {
         ) : null}
 
         <View style={styles.footer}>
-          <Text variant="caption" color={theme.colors.textMuted}>
+          <Text variant="caption" color={colors.textMuted}>
             {noteCount} {noteCount === 1 ? 'note' : 'notes'}
           </Text>
-          <Text variant="caption" color={theme.colors.textMuted}>
+          <Text variant="caption" color={colors.textMuted}>
             Updated {formatUpdatedAgo(place.updatedAt)}
           </Text>
         </View>
@@ -69,7 +72,7 @@ export function PlaceCard({ place, onPress }: PlaceCardProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   pressed: {
     opacity: 0.92,
     transform: [{ scale: 0.99 }],
@@ -78,9 +81,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'flex-start' as const,
+    justifyContent: 'space-between' as const,
     gap: theme.spacing.sm,
   },
   name: {
@@ -92,13 +95,13 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   tags: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     gap: theme.spacing.xs,
   },
   footer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
     marginTop: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     borderTopWidth: 1,

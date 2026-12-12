@@ -4,7 +4,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  StyleSheet,
   View,
 } from 'react-native';
 
@@ -14,7 +13,8 @@ import { TextField } from '@/components/ui/TextField';
 import { extractInviteCode } from '@/features/trips/pendingInvite';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { tripsApi } from '@/lib/api/trips';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type JoinTripModalProps = {
   visible: boolean;
@@ -27,6 +27,8 @@ export function JoinTripModal({
   onClose,
   onJoined,
 }: JoinTripModalProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -74,7 +76,7 @@ export function JoinTripModal({
           </Text>
           <Text
             variant="caption"
-            color={theme.colors.textMuted}
+            color={colors.textMuted}
             style={styles.hint}
           >
             Paste an invite link or code from someone in the trip.
@@ -91,7 +93,7 @@ export function JoinTripModal({
             autoFocus
           />
           {error ? (
-            <Text variant="caption" color="#dc2626" style={styles.error}>
+            <Text variant="caption" color={colors.status.danger.fg} style={styles.error}>
               {error}
             </Text>
           ) : null}
@@ -111,11 +113,11 @@ export function JoinTripModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   backdrop: {
     flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(44, 58, 55, 0.35)',
+    justifyContent: 'flex-end' as const,
+    backgroundColor: theme.colors.scrim,
   },
   dismiss: {
     flex: 1,
@@ -124,6 +126,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderTopLeftRadius: theme.radii.xl,
     borderTopRightRadius: theme.radii.xl,
+    borderTopWidth: 1,
+    borderColor: theme.colors.borderSubtle,
     paddingHorizontal: theme.spacing['2xl'],
     paddingTop: theme.spacing['2xl'],
     paddingBottom: theme.spacing['3xl'],
@@ -139,8 +143,8 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.xs,
   },
   actions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
+    flexDirection: 'row' as const,
+    justifyContent: 'flex-end' as const,
     gap: theme.spacing.sm,
     marginTop: theme.spacing.md,
   },

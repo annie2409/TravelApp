@@ -4,7 +4,6 @@ import {
   Alert,
   Pressable,
   Share,
-  StyleSheet,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -25,7 +24,8 @@ import { buildInviteUrl } from '@/features/trips/inviteLink';
 import { VotingPanel } from '@/features/voting/VotingPanel';
 import { useCollabStore } from '@/lib/realtime/collabStore';
 import { useTripRealtimeEnabled } from '@/lib/realtime/useTripRealtime';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type Tab = 'itinerary' | 'map' | 'voting' | 'chat';
 
@@ -64,6 +64,8 @@ export function TripWorkspaceScreen({
   const { trip, snapshot, loading, error, source } = useActiveTripOffline(tripId);
   const [tab, setTab] = useState<Tab>(() => normalizeTab(initialTab));
   const offline = source === 'cache';
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   useTripRealtimeEnabled(tripId, !offline);
 
@@ -75,7 +77,7 @@ export function TripWorkspaceScreen({
     return (
       <Screen>
         <View style={styles.center}>
-          <ActivityIndicator color={theme.colors.accent} size="large" />
+          <ActivityIndicator color={colors.accent} size="large" />
         </View>
       </Screen>
     );
@@ -85,14 +87,14 @@ export function TripWorkspaceScreen({
     return (
       <Screen>
         <View style={styles.center}>
-          <Text variant="subheading" color={theme.colors.textSecondary}>
+          <Text variant="subheading" color={colors.textSecondary}>
             Trip unavailable
           </Text>
-          <Text variant="caption" color={theme.colors.textMuted}>
+          <Text variant="caption" color={colors.textMuted}>
             {error || 'This trip could not be loaded.'}
           </Text>
           <Pressable onPress={() => router.replace('/dashboard')}>
-            <Text variant="caption" color={theme.colors.sand[300]}>
+            <Text variant="caption" color={colors.accentText}>
               Back to dashboard
             </Text>
           </Pressable>
@@ -125,7 +127,7 @@ export function TripWorkspaceScreen({
               onPress={() => router.replace('/dashboard')}
               hitSlop={8}
             >
-              <Text variant="caption" color={theme.colors.sand[300]}>
+              <Text variant="caption" color={colors.accentText}>
                 ← Trips
               </Text>
             </Pressable>
@@ -136,28 +138,38 @@ export function TripWorkspaceScreen({
                 onPress={() => router.push('/places')}
                 hitSlop={8}
               >
-                <Text variant="caption" color={theme.colors.sand[300]}>
+                <Text variant="caption" color={colors.accentText}>
                   Places
                 </Text>
               </Pressable>
               <NotificationBell />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Profile and settings"
+                onPress={() => router.push('/profile')}
+                hitSlop={8}
+              >
+                <Text variant="caption" color={colors.accentText}>
+                  Settings
+                </Text>
+              </Pressable>
             </View>
           </View>
           <Text variant="heading" style={styles.tripName}>
             {trip.name}
           </Text>
           {trip.destination ? (
-            <Text variant="caption" color={theme.colors.textSecondary}>
+            <Text variant="caption" color={colors.textSecondary}>
               {trip.destination}
             </Text>
           ) : null}
           {dates ? (
-            <Text variant="caption" color={theme.colors.textMuted}>
+            <Text variant="caption" color={colors.textMuted}>
               {dates}
             </Text>
           ) : null}
           <View style={styles.inviteRow}>
-            <Text variant="caption" color={theme.colors.textMuted}>
+            <Text variant="caption" color={colors.textMuted}>
               Invite · {trip.inviteCode}
             </Text>
             <Pressable
@@ -168,7 +180,7 @@ export function TripWorkspaceScreen({
               }}
               hitSlop={8}
             >
-              <Text variant="caption" color={theme.colors.sand[300]}>
+              <Text variant="caption" color={colors.accentText}>
                 Share
               </Text>
             </Pressable>
@@ -193,9 +205,7 @@ export function TripWorkspaceScreen({
               <Text
                 variant={tab === t.id ? 'button' : 'caption'}
                 color={
-                  tab === t.id
-                    ? theme.colors.accentText
-                    : theme.colors.textSecondary
+                  tab === t.id ? colors.accentText : colors.textSecondary
                 }
               >
                 {t.label}
@@ -227,20 +237,22 @@ export function TripWorkspaceScreen({
 }
 
 function OfflineTabHint({ label }: { label: string }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.center}>
-      <Text variant="caption" color={theme.colors.textMuted}>
+      <Text variant="caption" color={colors.textMuted}>
         {label}
       </Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   center: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: theme.spacing.md,
   },
   header: {
@@ -249,28 +261,28 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing.lg,
     gap: theme.spacing.xs,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: theme.colors.borderSubtle,
   },
   headerNav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
   },
   headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: theme.spacing.md,
   },
   tripName: {
     marginTop: theme.spacing.sm,
   },
   inviteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: theme.spacing.md,
   },
   tabs: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     paddingHorizontal: theme.spacing.lg,
     gap: theme.spacing.sm,
     backgroundColor: theme.colors.surface,

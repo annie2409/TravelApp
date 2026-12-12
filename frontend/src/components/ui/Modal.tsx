@@ -24,7 +24,7 @@ export default function Modal({ title, onClose, children, width = 'max-w-md' }: 
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center px-0 sm:px-4 py-0 sm:py-6">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-[#172320]/55 backdrop-blur-sm animate-fade-in"
+        className="absolute inset-0 bg-[var(--scrim)] backdrop-blur-sm animate-fade-in"
         onClick={onClose}
       />
       {/* Panel */}

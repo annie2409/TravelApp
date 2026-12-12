@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import Modal from './Modal';
 import Avatar from './Avatar';
+import AppearanceControl from './AppearanceControl';
 import { useAuthStore } from '@/lib/stores/authStore';
 import { authApi, getApiErrorMessage } from '@/lib/api';
 
@@ -93,7 +94,10 @@ export default function ProfileModal({ onClose }: Props) {
           />
         </div>
 
-
+        <div className="pt-2 border-t border-[var(--border-subtle)]">
+          <label className="label">Appearance</label>
+          <AppearanceControl variant="segmented" />
+        </div>
 
         <div className="flex gap-2 justify-end pt-2 border-t border-[var(--border)]">
           <button type="button" onClick={onClose} className="btn-ghost">Close</button>

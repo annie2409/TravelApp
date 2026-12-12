@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { parseTripStartLocal } from '@/lib/ics';
 import type { ItineraryItem } from '@/types/itinerary';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type CalendarScheduleViewProps = {
   items: ItineraryItem[];
@@ -46,6 +47,9 @@ export function CalendarScheduleView({
   onAdd,
   onEdit,
 }: CalendarScheduleViewProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   const start = useMemo(
     () => parseTripStartLocal(tripStartDate),
     [tripStartDate]
@@ -99,21 +103,19 @@ export function CalendarScheduleView({
             >
               <Text
                 variant="button"
-                color={
-                  active ? theme.colors.accentSoftFg : theme.colors.textPrimary
-                }
+                color={active ? colors.accentSoftFg : colors.textPrimary}
               >
                 Day {dayIndex + 1}
               </Text>
               <Text
                 variant="caption"
-                color={active ? theme.colors.accentSoftFg : theme.colors.textSecondary}
+                color={active ? colors.accentSoftFg : colors.textSecondary}
               >
                 {formatDayLabel(date)}
               </Text>
               <Text
                 variant="caption"
-                color={active ? theme.colors.accentSoftFg : theme.colors.textMuted}
+                color={active ? colors.accentSoftFg : colors.textMuted}
               >
                 {count} {count === 1 ? 'stop' : 'stops'}
               </Text>
@@ -138,10 +140,10 @@ export function CalendarScheduleView({
       <ScrollView contentContainerStyle={styles.list}>
         {dayItems.length === 0 ? (
           <View style={styles.empty}>
-            <Text variant="body" color={theme.colors.textSecondary}>
+            <Text variant="body" color={colors.textSecondary}>
               Nothing scheduled this day
             </Text>
-            <Text variant="caption" color={theme.colors.textMuted}>
+            <Text variant="caption" color={colors.textMuted}>
               {readOnly
                 ? 'Switch days to browse the cached schedule'
                 : 'Add a stop or switch days with the strip above'}
@@ -161,7 +163,7 @@ export function CalendarScheduleView({
                 disabled={readOnly}
                 accessibilityRole="button"
               >
-                <Text variant="caption" color={theme.colors.sand[300]}>
+                <Text variant="caption" color={colors.accentText}>
                   {[item.startTime, item.endTime].filter(Boolean).join(' – ') ||
                     'All day'}
                 </Text>
@@ -171,14 +173,14 @@ export function CalendarScheduleView({
                 {item.location ? (
                   <Text
                     variant="caption"
-                    color={theme.colors.textSecondary}
+                    color={colors.textSecondary}
                     numberOfLines={2}
                   >
                     {item.location}
                   </Text>
                 ) : null}
                 {item.category ? (
-                  <Text variant="caption" color={theme.colors.textMuted}>
+                  <Text variant="caption" color={colors.textMuted}>
                     {item.category}
                   </Text>
                 ) : null}
@@ -191,7 +193,7 @@ export function CalendarScheduleView({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   root: {
     flex: 1,
   },
@@ -216,9 +218,9 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.accentPrimary,
   },
   dayHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: theme.spacing['2xl'],
     paddingVertical: theme.spacing.sm,
   },
@@ -228,7 +230,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
   },
   empty: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     gap: theme.spacing.md,
     paddingVertical: theme.spacing['3xl'],
   },

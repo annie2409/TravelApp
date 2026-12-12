@@ -3,7 +3,6 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  StyleSheet,
   Switch,
   TextInput,
   View,
@@ -20,7 +19,8 @@ import {
   type MapsImportCandidate,
 } from '@/lib/mapsImport';
 import type { CreatePlacePayload, Place } from '@/types/place';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type Tab = 'paste' | 'url';
 type Step = 'input' | 'review' | 'done';
@@ -33,6 +33,8 @@ type Props = {
 };
 
 export function MapsImportModal({ visible, onClose, onImported }: Props) {
+  const { colors, isDark } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [tab, setTab] = useState<Tab>('paste');
   const [step, setStep] = useState<Step>('input');
   const [paste, setPaste] = useState('');
@@ -160,7 +162,7 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
         <View style={styles.header}>
           <Text variant="heading">Import Google Maps</Text>
           <Pressable onPress={handleClose} hitSlop={8} accessibilityRole="button">
-            <Text variant="body" color={theme.colors.sand[300]}>
+            <Text variant="body" color={colors.accentText}>
               Close
             </Text>
           </Pressable>
@@ -169,7 +171,7 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {step === 'input' ? (
             <View style={styles.section}>
-              <Text variant="caption" color={theme.colors.textMuted}>
+              <Text variant="caption" color={colors.textMuted}>
                 Paste Takeout Saved Places.json, KML/CSV, or a public My Maps URL.
               </Text>
               <View style={styles.tabs}>
@@ -180,12 +182,8 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
                     style={[styles.tab, tab === t && styles.tabActive]}
                   >
                     <Text
-                      variant="caption"
-                      color={
-                        tab === t
-                          ? theme.colors.textPrimary
-                          : theme.colors.textMuted
-                      }
+                      variant={tab === t ? 'button' : 'caption'}
+                      color={tab === t ? colors.accentPrimaryFg : colors.textSecondary}
                     >
                       {t === 'paste' ? 'Paste file' : 'My Maps URL'}
                     </Text>
@@ -195,7 +193,7 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
 
               {error ? (
                 <View style={styles.errorBox}>
-                  <Text variant="caption" color="#9c3e2e">
+                  <Text variant="caption" color={colors.status.danger.fg}>
                     {error}
                   </Text>
                 </View>
@@ -210,7 +208,8 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
                     autoCapitalize="none"
                     autoCorrect={false}
                     placeholder='{"type":"FeatureCollection",…}'
-                    placeholderTextColor={theme.colors.textMuted}
+                    placeholderTextColor={colors.textMuted}
+                    keyboardAppearance={isDark ? 'dark' : 'light'}
                     style={styles.textarea}
                   />
                   <Button
@@ -227,10 +226,11 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
                     autoCapitalize="none"
                     autoCorrect={false}
                     placeholder="https://www.google.com/maps/d/viewer?mid=…"
-                    placeholderTextColor={theme.colors.textMuted}
+                    placeholderTextColor={colors.textMuted}
+                    keyboardAppearance={isDark ? 'dark' : 'light'}
                     style={styles.input}
                   />
-                  <Text variant="caption" color={theme.colors.textMuted}>
+                  <Text variant="caption" color={colors.textMuted}>
                     Saved list share links need Takeout or KML export.
                   </Text>
                   <Button
@@ -250,13 +250,13 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
                 {sourceLabel ? ` · ${sourceLabel}` : ''}
               </Text>
               {warnings.length > 0 ? (
-                <Text variant="caption" color="#8a5a00">
+                <Text variant="caption" color={colors.status.warning.fg}>
                   {warnings.slice(0, 2).join(' · ')}
                 </Text>
               ) : null}
               {error ? (
                 <View style={styles.errorBox}>
-                  <Text variant="caption" color="#9c3e2e">
+                  <Text variant="caption" color={colors.status.danger.fg}>
                     {error}
                   </Text>
                 </View>
@@ -266,6 +266,11 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
                 <View key={row.id} style={styles.row}>
                   <Switch
                     value={row.selected}
+                    trackColor={{
+                      false: colors.borderSubtle,
+                      true: colors.accentPrimary,
+                    }}
+                    thumbColor={colors.surface}
                     onValueChange={() =>
                       setRows((prev) =>
                         prev.map((r) =>
@@ -277,6 +282,7 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
                   <View style={styles.rowBody}>
                     <TextInput
                       value={row.editedName}
+                      keyboardAppearance={isDark ? 'dark' : 'light'}
                       onChangeText={(text) =>
                         setRows((prev) =>
                           prev.map((r) =>
@@ -286,7 +292,7 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
                       }
                       style={styles.rowName}
                     />
-                    <Text variant="caption" color={theme.colors.textMuted}>
+                    <Text variant="caption" color={colors.textMuted}>
                       {row.address ||
                         (row.lat != null && row.lng != null
                           ? `${row.lat}, ${row.lng}`
@@ -334,20 +340,20 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   shell: {
     flex: 1,
     backgroundColor: theme.colors.background,
     paddingTop: theme.spacing['3xl'],
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: theme.spacing['2xl'],
     paddingBottom: theme.spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: theme.colors.borderSubtle,
   },
   body: {
     padding: theme.spacing['2xl'],
@@ -358,29 +364,32 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
   },
   tabs: {
-    flexDirection: 'row',
-    gap: theme.spacing.sm,
-    backgroundColor: theme.colors.surface,
+    flexDirection: 'row' as const,
+    gap: theme.spacing.xs,
+    backgroundColor: theme.colors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSubtle,
     borderRadius: theme.radii.md,
     padding: 4,
   },
   tab: {
     flex: 1,
-    alignItems: 'center',
+    alignItems: 'center' as const,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.sm,
   },
   tabActive: {
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.accentPrimary,
   },
   textarea: {
     minHeight: 180,
     borderWidth: 1,
     borderColor: theme.colors.border,
+    backgroundColor: theme.colors.inputBg,
     borderRadius: theme.radii.md,
     padding: theme.spacing.md,
     color: theme.colors.textPrimary,
-    textAlignVertical: 'top',
+    textAlignVertical: 'top' as const,
     fontFamily: 'Courier',
     fontSize: 13,
   },
@@ -388,24 +397,25 @@ const styles = StyleSheet.create({
     minHeight: 44,
     borderWidth: 1,
     borderColor: theme.colors.border,
+    backgroundColor: theme.colors.inputBg,
     borderRadius: theme.radii.md,
     paddingHorizontal: theme.spacing.md,
     color: theme.colors.textPrimary,
   },
   errorBox: {
-    backgroundColor: '#fdf2f0',
+    backgroundColor: theme.colors.status.danger.bg,
     borderWidth: 1,
-    borderColor: '#f2c3b9',
+    borderColor: theme.colors.status.danger.border,
     borderRadius: theme.radii.md,
     padding: theme.spacing.md,
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: 'row' as const,
+    alignItems: 'flex-start' as const,
     gap: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: theme.colors.borderSubtle,
   },
   rowBody: {
     flex: 1,
@@ -417,8 +427,8 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   actions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
     gap: theme.spacing.md,
     marginTop: theme.spacing.md,
   },

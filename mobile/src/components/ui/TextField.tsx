@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
+import { TextInput, type TextInputProps, View } from 'react-native';
 
 import { Label } from '@/components/ui/Label';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type TextFieldProps = TextInputProps & {
   label: string;
@@ -16,14 +17,17 @@ export function TextField({
   onBlur,
   ...rest
 }: TextFieldProps) {
+  const { colors, isDark } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [focused, setFocused] = useState(false);
 
   return (
     <View style={styles.wrap}>
       <Label>{label}</Label>
       <TextInput
-        placeholderTextColor={theme.colors.textMuted}
-        selectionColor={theme.colors.accentPrimary}
+        placeholderTextColor={colors.textMuted}
+        selectionColor={colors.accentPrimary}
+        keyboardAppearance={isDark ? 'dark' : 'light'}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);
@@ -39,13 +43,13 @@ export function TextField({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   wrap: {
-    width: '100%',
+    width: '100%' as const,
   },
   input: {
     ...theme.typography.bodySmall,
-    width: '100%',
+    width: '100%' as const,
     minHeight: 44,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: 10,

@@ -224,11 +224,17 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
   };
 
   return (
-    <div className="flex flex-col bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm h-[80vh] p-4 fc-theme relative">
+    <div className="flex flex-col bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm h-[80vh] p-4 fc-theme relative">
       <style jsx global>{`
         .fc-theme .fc {
           height: 100%;
           font-family: inherit;
+          --fc-border-color: var(--border-subtle);
+          --fc-page-bg-color: var(--surface);
+          --fc-neutral-bg-color: var(--surface-subtle);
+          --fc-list-event-hover-bg-color: var(--accent-soft);
+          --fc-today-bg-color: var(--accent-dim);
+          color: var(--text-primary);
         }
         .fc-theme .fc-header-toolbar {
           margin-bottom: 1rem !important;
@@ -243,7 +249,12 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
         .fc-theme .fc-toolbar-title {
           font-size: 1.1rem !important;
           font-weight: 700 !important;
-          color: #1E2B28 !important;
+          color: var(--text-primary) !important;
+        }
+        .fc-theme .fc-col-header-cell-cushion,
+        .fc-theme .fc-timegrid-slot-label-cushion,
+        .fc-theme .fc-daygrid-day-number {
+          color: var(--text-secondary) !important;
         }
         @media (max-width: 640px) {
           .fc-theme .fc-toolbar-title {
@@ -254,39 +265,39 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
           }
         }
         .fc-theme .fc-button-primary {
-          background-color: #F8F7F4 !important;
-          border-color: #857D73 !important;
-          color: #1E2B28 !important;
+          background-color: var(--input-bg) !important;
+          border-color: var(--border) !important;
+          color: var(--text-primary) !important;
           font-weight: 600 !important;
           font-size: 0.75rem !important;
           border-radius: 0.75rem !important;
           text-transform: capitalize !important;
         }
         .fc-theme .fc-button-primary:hover {
-          background-color: #DCEBE6 !important;
-          border-color: #2F5D56 !important;
-          color: #1B3935 !important;
+          background-color: var(--accent-soft) !important;
+          border-color: var(--accent-primary) !important;
+          color: var(--accent-soft-fg) !important;
         }
         .fc-theme .fc-button-active {
-          background-color: #2F5D56 !important;
-          border-color: #2F5D56 !important;
-          color: #FFFFFF !important;
+          background-color: var(--accent-primary) !important;
+          border-color: var(--accent-primary) !important;
+          color: var(--accent-primary-fg) !important;
         }
         .fc-theme .fc-event {
           border-radius: 0.5rem !important;
           padding: 2px 4px !important;
-          box-shadow: 0 1px 2px rgba(30,43,40,0.08);
+          box-shadow: var(--shadow-xs);
           font-size: 0.75rem !important;
           font-weight: 600 !important;
           cursor: pointer;
         }
         .fc-theme .fc-highlight {
-          background: rgba(47, 93, 86, 0.16) !important;
+          background: var(--accent-dim) !important;
         }
       `}</style>
 
       {(copiedItem || pasteError) && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[#f0eee8]/60 px-3 py-2 text-xs">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs">
           <p className="text-[var(--text-secondary)]">
             {pasteError
               ? pasteError

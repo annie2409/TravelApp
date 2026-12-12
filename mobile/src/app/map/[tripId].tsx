@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import { Screen } from '@/components/Screen';
@@ -6,7 +6,8 @@ import { Text } from '@/components/ui/Text';
 import { TripMapScreen } from '@/features/map';
 import { useTripMapItems } from '@/features/map/useTripMapItems';
 import { STUB_TRIP_ID } from '@/lib/maps';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 /**
  * Standalone map route. `/map/demo` uses stub pins; real trip ids load
@@ -27,12 +28,14 @@ export default function TripMapRoute() {
 
 function LiveTripMapRoute({ tripId }: { tripId: string }) {
   const { items, loading, error } = useTripMapItems(tripId);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   if (loading) {
     return (
       <Screen>
         <View style={styles.center}>
-          <ActivityIndicator color={theme.colors.accent} size="large" />
+          <ActivityIndicator color={colors.accent} size="large" />
         </View>
       </Screen>
     );
@@ -42,10 +45,10 @@ function LiveTripMapRoute({ tripId }: { tripId: string }) {
     return (
       <Screen>
         <View style={styles.center}>
-          <Text variant="subheading" color={theme.colors.textSecondary}>
+          <Text variant="subheading" color={colors.textSecondary}>
             Map unavailable
           </Text>
-          <Text variant="caption" color={theme.colors.textMuted}>
+          <Text variant="caption" color={colors.textMuted}>
             {error}
           </Text>
         </View>
@@ -56,11 +59,11 @@ function LiveTripMapRoute({ tripId }: { tripId: string }) {
   return <TripMapScreen tripId={tripId} items={items ?? []} />;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   center: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: theme.spacing.md,
     padding: theme.spacing['2xl'],
   },

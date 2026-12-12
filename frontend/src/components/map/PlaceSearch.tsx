@@ -7,6 +7,7 @@ import {
   type PlaceOption,
 } from '@/lib/placeOptions';
 import { isGoogleMapsUrlInput } from '@/lib/placeParser';
+import { useThemeStore } from '@/lib/stores/themeStore';
 import type { PlaceResult } from '@/types';
 
 interface Props {
@@ -27,6 +28,7 @@ export default function PlaceSearch({
   label = 'Location',
 }: Props) {
   const listId = useId();
+  const scheme = useThemeStore((s) => s.scheme);
   const containerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<PlaceOption[]>([]);
@@ -331,7 +333,11 @@ export default function PlaceSearch({
           <div className="px-3.5 py-1.5 bg-[var(--input-bg)] border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] flex items-center justify-between">
             {options[0].source === 'google' ? (
               <Image
-                src="https://maps.gstatic.com/mapfiles/api-3/images/powered-by-google-on-white3.png"
+                src={
+                  scheme === 'dark'
+                    ? 'https://maps.gstatic.com/mapfiles/api-3/images/powered-by-google-on-non-white3.png'
+                    : 'https://maps.gstatic.com/mapfiles/api-3/images/powered-by-google-on-white3.png'
+                }
                 width={110}
                 height={16}
                 alt="Powered by Google"

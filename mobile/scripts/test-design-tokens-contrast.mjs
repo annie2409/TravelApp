@@ -1,5 +1,5 @@
 /**
- * Automated WCAG 2.1 AA contrast & cross-platform parity tests for mobile design tokens.
+ * Automated WCAG 2.1 AA contrast & cross-platform parity tests for mobile Light & Dark design tokens.
  */
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
@@ -12,15 +12,24 @@ const webTokensUrl = pathToFileURL(
 ).href;
 
 const {
+  DARK_CONTRAST_PAIRS,
+  LIGHT_CONTRAST_PAIRS,
   SEMANTIC_CONTRAST_PAIRS,
   colors,
   contrastRatio,
+  darkColors,
+  darkSemantic: mobileDarkSemantic,
+  lightSemantic: mobileLightSemantic,
   primitives,
   relativeLuminance,
-  semantic: mobileSemantic,
+  semanticThemes: mobileSemanticThemes,
 } = await import(mobileTokensUrl);
 
-const { semantic: webSemantic } = await import(webTokensUrl);
+const {
+  darkSemantic: webDarkSemantic,
+  lightSemantic: webLightSemantic,
+  semanticThemes: webSemanticThemes,
+} = await import(webTokensUrl);
 
 assert.equal(Math.round(relativeLuminance('#000000') * 1000), 0);
 assert.equal(Math.round(relativeLuminance('#FFFFFF') * 1000), 1000);
@@ -32,8 +41,10 @@ assert.ok(
   'Expected raw pastel sage (#97B3AE) with white foreground to fail AA so semantic tokens are required'
 );
 
-assert.equal(mobileSemantic.canvas, '#F0EEEA');
+assert.equal(mobileLightSemantic.canvas, '#F0EEEA');
+assert.equal(mobileDarkSemantic.canvas, '#111A18');
 assert.equal(primitives.sage[300], '#97B3AE');
+assert.equal(LIGHT_CONTRAST_PAIRS.length, DARK_CONTRAST_PAIRS.length);
 
 for (const pair of SEMANTIC_CONTRAST_PAIRS) {
   const ratio = contrastRatio(pair.fg, pair.bg);
@@ -43,28 +54,46 @@ for (const pair of SEMANTIC_CONTRAST_PAIRS) {
   );
 }
 
-// Legacy aliases on mobile (`colors.sand[400]` + `colors.onAccent`, `colors.sand[300]` on `colors.background`)
-// must also meet >= 4.5:1 so older screens or concurrent merges never regress to white-on-light-green.
-assert.ok(
-  contrastRatio(colors.onAccent, colors.sand[400]) >= 4.5,
-  'colors.onAccent on colors.sand[400] must remain >= 4.5:1'
-);
-assert.ok(
-  contrastRatio(colors.sand[300], colors.background) >= 4.5,
-  'colors.sand[300] on colors.background must remain >= 4.5:1'
-);
-assert.ok(
-  contrastRatio(colors.disabledFg, colors.disabledBg) >= 3.5,
-  'Disabled button text should remain readable against disabled background'
-);
+// Legacy aliases on mobile must meet >= 4.5:1 in BOTH Light and Dark schemes.
+for (const [schemeName, palette] of [
+  ['light', colors],
+  ['dark', darkColors],
+]) {
+  assert.ok(
+    contrastRatio(palette.onAccent, palette.sand[400]) >= 4.5,
+    `[${schemeName}] colors.onAccent on colors.sand[400] must remain >= 4.5:1`
+  );
+  assert.ok(
+    contrastRatio(palette.sand[300], palette.background) >= 4.5,
+    `[${schemeName}] colors.sand[300] on colors.background must remain >= 4.5:1`
+  );
+  assert.ok(
+    contrastRatio(palette.sand[900], palette.sand[100]) >= 4.5,
+    `[${schemeName}] colors.sand[900] on colors.sand[100] must remain >= 4.5:1`
+  );
+  assert.ok(
+    contrastRatio(palette.disabledFg, palette.disabledBg) >= 3.5,
+    `[${schemeName}] Disabled button text should remain readable against disabled background`
+  );
+}
 
-// Cross-platform parity: mobile Tier 2 semantic tokens must match web Tier 2 semantic tokens 1:1.
+// Cross-platform parity: mobile Tier 2 Light & Dark semantic tokens must match web 1:1.
 assert.deepEqual(
-  mobileSemantic,
-  webSemantic,
-  'Mobile semantic tokens drifted from frontend/src/lib/designTokens.ts'
+  mobileLightSemantic,
+  webLightSemantic,
+  'Mobile lightSemantic tokens drifted from frontend/src/lib/designTokens.ts'
+);
+assert.deepEqual(
+  mobileDarkSemantic,
+  webDarkSemantic,
+  'Mobile darkSemantic tokens drifted from frontend/src/lib/designTokens.ts'
+);
+assert.deepEqual(
+  mobileSemanticThemes,
+  webSemanticThemes,
+  'Mobile semanticThemes drifted from frontend/src/lib/designTokens.ts'
 );
 
 console.log(
-  `test-design-tokens-contrast: ok (${SEMANTIC_CONTRAST_PAIRS.length} semantic pairs verified + web parity matched)`
+  `test-design-tokens-contrast: ok (${SEMANTIC_CONTRAST_PAIRS.length} light+dark semantic pairs verified + web parity matched)`
 );

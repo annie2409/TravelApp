@@ -173,7 +173,7 @@ export default function MapsImportModal({ onClose, onImported }: Props) {
           </div>
 
           {error && (
-            <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-3">
+            <div className="text-sm text-[var(--status-danger-fg)] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg px-3 py-2 mb-3">
               {error}
             </div>
           )}
@@ -191,7 +191,7 @@ export default function MapsImportModal({ onClose, onImported }: Props) {
                     const file = e.target.files?.[0];
                     if (file) void handleFile(file);
                   }}
-                  className="block w-full text-sm text-[var(--text-secondary)] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-sand-100 file:text-sand-900"
+                  className="block w-full text-sm text-[var(--text-secondary)] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[var(--accent-soft-border)] file:bg-[var(--accent-soft)] file:text-[var(--accent-soft-fg)] file:font-semibold"
                 />
               </div>
               <div>
@@ -265,7 +265,7 @@ export default function MapsImportModal({ onClose, onImported }: Props) {
                 ) : null}
               </p>
               {warnings.length > 0 && (
-                <p className="text-xs text-amber-800 mt-1">
+                <p className="text-xs text-[var(--status-warning-fg)] mt-1">
                   {warnings.slice(0, 3).join(' · ')}
                   {warnings.length > 3 ? ` · +${warnings.length - 3} more` : ''}
                 </p>
@@ -288,7 +288,7 @@ export default function MapsImportModal({ onClose, onImported }: Props) {
           </div>
 
           {error && (
-            <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <div className="text-sm text-[var(--status-danger-fg)] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg px-3 py-2">
               {error}
             </div>
           )}

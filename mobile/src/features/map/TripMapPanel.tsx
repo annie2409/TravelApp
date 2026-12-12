@@ -1,7 +1,8 @@
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 import { TripMapScreen } from './TripMapScreen';
 import { useTripMapItems } from './useTripMapItems';
@@ -17,11 +18,13 @@ type TripMapPanelProps = {
  */
 export function TripMapPanel({ tripId, tripStartDate }: TripMapPanelProps) {
   const { items, loading, error, reload } = useTripMapItems(tripId);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={theme.colors.accent} size="large" />
+        <ActivityIndicator color={colors.accent} size="large" />
       </View>
     );
   }
@@ -29,14 +32,14 @@ export function TripMapPanel({ tripId, tripStartDate }: TripMapPanelProps) {
   if (error && !items) {
     return (
       <View style={styles.center}>
-        <Text variant="subheading" color={theme.colors.textSecondary}>
+        <Text variant="subheading" color={colors.textSecondary}>
           Map unavailable
         </Text>
-        <Text variant="caption" color={theme.colors.textMuted}>
+        <Text variant="caption" color={colors.textMuted}>
           {error}
         </Text>
         <Pressable accessibilityRole="button" onPress={reload} hitSlop={8}>
-          <Text variant="caption" color={theme.colors.sand[300]}>
+          <Text variant="caption" color={colors.accentText}>
             Retry
           </Text>
         </Pressable>
@@ -54,11 +57,11 @@ export function TripMapPanel({ tripId, tripStartDate }: TripMapPanelProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   center: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: theme.spacing.md,
     padding: theme.spacing['2xl'],
   },

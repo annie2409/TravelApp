@@ -18,7 +18,8 @@ import {
 } from '@/lib/maps/nativeMap';
 import type { MapPin } from '@/lib/maps';
 import { Text } from '@/components/ui/Text';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type MapCanvasProps = {
   pins: MapPin[];
@@ -34,9 +35,12 @@ function MapUnavailableFallback({
   style?: StyleProp<ViewStyle>;
   message: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={[styles.mapShell, styles.webFallback, style]}>
-      <Text variant="bodySmall" color={theme.colors.textSecondary}>
+      <Text variant="bodySmall" color={colors.textSecondary}>
         {message}
       </Text>
     </View>
@@ -44,6 +48,8 @@ function MapUnavailableFallback({
 }
 
 export function MapCanvas({ pins, selectedId, onSelect, style }: MapCanvasProps) {
+  const { colors, scheme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const mapRef = useRef<MapViewRef | null>(null);
   const initialRegion = useMemo(() => regionForPins(pins), [pins]);
   const sequenceCoords = useMemo(() => coordinatesForPins(pins), [pins]);
@@ -97,6 +103,7 @@ export function MapCanvas({ pins, selectedId, onSelect, style }: MapCanvasProps)
         ref={mapRef}
         style={StyleSheet.absoluteFill}
         initialRegion={initialRegion}
+        userInterfaceStyle={scheme}
         showsUserLocation={false}
         showsCompass={false}
         toolbarEnabled={false}
@@ -105,7 +112,7 @@ export function MapCanvas({ pins, selectedId, onSelect, style }: MapCanvasProps)
         {pins.length > 1 ? (
           <Polyline
             coordinates={sequenceCoords}
-            strokeColor={theme.colors.sand[500]}
+            strokeColor={colors.accentPrimary}
             strokeWidth={3}
             lineDashPattern={[8, 6]}
           />
@@ -129,14 +136,14 @@ export function MapCanvas({ pins, selectedId, onSelect, style }: MapCanvasProps)
             >
               <Callout tooltip={false}>
                 <View style={styles.callout}>
-                  <Text variant="label" color={theme.colors.sand[500]}>
+                  <Text variant="label" color={colors.accentText}>
                     {index + 1}. {pin.category || 'Attraction'}
                   </Text>
                   <Text variant="bodySmall" style={styles.calloutTitle}>
                     {pin.title}
                   </Text>
                   {pin.location ? (
-                    <Text variant="caption" color={theme.colors.textMuted}>
+                    <Text variant="caption" color={colors.textMuted}>
                       {pin.location}
                     </Text>
                   ) : null}
@@ -149,7 +156,7 @@ export function MapCanvas({ pins, selectedId, onSelect, style }: MapCanvasProps)
 
       {pins.length === 0 ? (
         <View style={styles.emptyBanner} pointerEvents="none">
-          <Text variant="caption" color={theme.colors.textPrimary}>
+          <Text variant="caption" color={colors.textPrimary}>
             No activity locations mapped yet. Add locations to see them here.
           </Text>
         </View>
@@ -158,18 +165,18 @@ export function MapCanvas({ pins, selectedId, onSelect, style }: MapCanvasProps)
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   mapShell: {
     height: 360,
     borderRadius: theme.radii.lg,
-    overflow: 'hidden',
+    overflow: 'hidden' as const,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.surface,
   },
   webFallback: {
     padding: theme.spacing.lg,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
   },
   callout: {
     maxWidth: 220,
@@ -180,15 +187,16 @@ const styles = StyleSheet.create({
     fontFamily: theme.fontFamilies.bodyBold,
   },
   emptyBanner: {
-    position: 'absolute',
+    position: 'absolute' as const,
     left: theme.spacing.lg,
     right: theme.spacing.lg,
     bottom: theme.spacing.lg,
-    backgroundColor: 'rgba(255,255,255,0.95)',
+    backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.md,
     borderWidth: 1,
     borderColor: theme.colors.border,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
+    ...theme.shadows.sm,
   },
 });

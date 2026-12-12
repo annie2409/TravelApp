@@ -3,7 +3,6 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  StyleSheet,
   TextInput,
   View,
 } from 'react-native';
@@ -21,7 +20,8 @@ import {
 } from '@/lib/locationSearch';
 import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import type { Place } from '@/types/place';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type Tab = 'url' | 'manual';
 
@@ -36,6 +36,8 @@ export function AddPlaceModal({
   onClose,
   onCreated,
 }: AddPlaceModalProps) {
+  const { colors, isDark } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [tab, setTab] = useState<Tab>('url');
 
   const [url, setUrl] = useState('');
@@ -197,7 +199,7 @@ export function AddPlaceModal({
         <View style={styles.sheetHeader}>
           <Text variant="heading">Add a Place</Text>
           <Pressable onPress={handleClose} accessibilityRole="button">
-            <Text variant="body" color={theme.colors.sand[300]}>
+            <Text variant="body" color={colors.accentText}>
               Close
             </Text>
           </Pressable>
@@ -212,11 +214,7 @@ export function AddPlaceModal({
             >
               <Text
                 variant="button"
-                color={
-                  tab === t
-                    ? theme.colors.textPrimary
-                    : theme.colors.textMuted
-                }
+                color={tab === t ? colors.accentPrimaryFg : colors.textSecondary}
               >
                 {t === 'url' ? 'Paste URL' : 'Manual'}
               </Text>
@@ -232,7 +230,7 @@ export function AddPlaceModal({
             <View style={styles.fields}>
               {urlError ? (
                 <View style={styles.errorBox}>
-                  <Text variant="caption" color="#9c3e2e">
+                  <Text variant="caption" color={colors.status.danger.fg}>
                     {urlError}
                   </Text>
                 </View>
@@ -243,7 +241,8 @@ export function AddPlaceModal({
                   value={url}
                   onChangeText={setUrl}
                   placeholder="https://www.google.com/maps/place/… or https://maps.app.goo.gl/…"
-                  placeholderTextColor={theme.colors.textMuted}
+                  placeholderTextColor={colors.textMuted}
+                  keyboardAppearance={isDark ? 'dark' : 'light'}
                   multiline
                   numberOfLines={3}
                   autoCapitalize="none"
@@ -253,7 +252,7 @@ export function AddPlaceModal({
                 {resolvedPreviewAddress ? (
                   <Text
                     variant="caption"
-                    color={theme.colors.textMuted}
+                    color={colors.textMuted}
                     style={styles.preview}
                   >
                     Resolved: {resolvedPreviewAddress}
@@ -279,7 +278,7 @@ export function AddPlaceModal({
             <View style={styles.fields}>
               {manualError ? (
                 <View style={styles.errorBox}>
-                  <Text variant="caption" color="#9c3e2e">
+                  <Text variant="caption" color={colors.status.danger.fg}>
                     {manualError}
                   </Text>
                 </View>
@@ -322,8 +321,8 @@ export function AddPlaceModal({
                         variant="caption"
                         color={
                           category === c
-                            ? theme.colors.accentSoftFg
-                            : theme.colors.textSecondary
+                            ? colors.accentSoftFg
+                            : colors.textSecondary
                         }
                       >
                         {c}
@@ -355,37 +354,37 @@ export function AddPlaceModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   sheet: {
     flex: 1,
     backgroundColor: theme.colors.background,
   },
   sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: theme.spacing['2xl'],
     paddingTop: theme.spacing['2xl'],
     paddingBottom: theme.spacing.md,
   },
   tabs: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     marginHorizontal: theme.spacing['2xl'],
-    padding: theme.spacing.xs,
+    padding: 4,
     borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.surfaceSubtle,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderSubtle,
     gap: theme.spacing.xs,
   },
   tab: {
     flex: 1,
-    alignItems: 'center',
+    alignItems: 'center' as const,
     paddingVertical: 10,
     borderRadius: theme.radii.sm,
   },
   tabActive: {
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.accentPrimary,
   },
   form: {
     padding: theme.spacing['2xl'],
@@ -396,33 +395,33 @@ const styles = StyleSheet.create({
   },
   input: {
     ...theme.typography.bodySmall,
-    width: '100%',
+    width: '100%' as const,
     minHeight: 44,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: 10,
     borderRadius: theme.radii.md,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.inputBg,
     color: theme.colors.textPrimary,
   },
   multiline: {
     minHeight: 88,
-    textAlignVertical: 'top',
+    textAlignVertical: 'top' as const,
   },
   preview: {
     marginTop: 6,
   },
   errorBox: {
-    backgroundColor: '#fdf2f0',
+    backgroundColor: theme.colors.status.danger.bg,
     borderWidth: 1,
-    borderColor: '#f2c3b9',
+    borderColor: theme.colors.status.danger.border,
     borderRadius: theme.radii.md,
     padding: theme.spacing.md,
   },
   categoryWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     gap: theme.spacing.sm,
   },
   categoryChip: {

@@ -7,6 +7,19 @@ import { format, addDays } from 'date-fns';
 import GooglePlaceModal from './GooglePlaceModal';
 import { getCategorySolidColor, getStatusBadgeClasses } from '@/lib/designTokens';
 import { googleMapsLoader, isGoogleMapsAuthFailed } from '@/lib/maps';
+import { useThemeStore } from '@/lib/stores/themeStore';
+
+const DARK_MAP_STYLES: google.maps.MapTypeStyle[] = [
+  { elementType: 'geometry', stylers: [{ color: '#182421' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#111A18' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#98ABA5' }] },
+  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#8AC4B9' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#1D332D' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#243632' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#141F1C' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0E1920' }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#6F9690' }] },
+];
 
 interface Props {
   items: ItineraryItem[];
@@ -20,6 +33,7 @@ const mapContainerStyle = {
 };
 
 export default function MapComponent({ items, tripStartDate }: Props) {
+  const scheme = useThemeStore((s) => s.scheme);
   const [isLoaded, setIsLoaded] = useState(false);
   const [mapKeyUnavailable, setMapKeyUnavailable] = useState(false);
 
@@ -128,7 +142,7 @@ export default function MapComponent({ items, tripStartDate }: Props) {
     <div className="space-y-4">
       {/* Controls */}
       <div>
-        <h2 className="text-xl font-bold text-[#2c3a37] tracking-tight">Interactive Trip Map</h2>
+        <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">Interactive Trip Map</h2>
         <p className="text-xs text-[var(--text-muted)] mt-0.5">
           {locatedItems.length} activity location{locatedItems.length !== 1 ? 's' : ''} mapped
         </p>
@@ -163,6 +177,7 @@ export default function MapComponent({ items, tripStartDate }: Props) {
               streetViewControl: false,
               mapTypeControl: false,
               fullscreenControl: false,
+              styles: scheme === 'dark' ? DARK_MAP_STYLES : undefined,
             }}
           >
             {locatedItems.map(item => (
@@ -191,9 +206,9 @@ export default function MapComponent({ items, tripStartDate }: Props) {
         )}
 
         {isLoaded && locatedItems.length === 0 && (
-          <div className="absolute bottom-4 left-3 right-3 sm:left-1/2 sm:right-auto sm:transform sm:-translate-x-1/2 bg-white/95 backdrop-blur-sm border border-[var(--border)] px-4 py-2.5 rounded-xl shadow-lg pointer-events-none z-10 flex items-center gap-2 max-w-full sm:max-w-md">
+          <div className="absolute bottom-4 left-3 right-3 sm:left-1/2 sm:right-auto sm:transform sm:-translate-x-1/2 bg-[var(--surface)]/95 backdrop-blur-sm border border-[var(--border)] px-4 py-2.5 rounded-xl shadow-lg pointer-events-none z-10 flex items-center gap-2 max-w-full sm:max-w-md">
             <span className="text-sm shrink-0">📍</span>
-            <p className="text-[11px] text-[#2c3a37] font-bold tracking-tight">No activity locations mapped yet. Add locations to see them here.</p>
+            <p className="text-[11px] text-[var(--text-primary)] font-bold tracking-tight">No activity locations mapped yet. Add locations to see them here.</p>
           </div>
         )}
       </div>

@@ -1,13 +1,14 @@
 import { Stack } from 'expo-router';
 
-import { theme } from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export default function PlacesLayout() {
+  const { colors } = useTheme();
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: theme.colors.background },
+        contentStyle: { backgroundColor: colors.background },
       }}
     />
   );

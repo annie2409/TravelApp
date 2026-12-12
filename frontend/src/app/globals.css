@@ -1,12 +1,12 @@
+@import url('https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&f[]=satoshi@400,500,700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&f[]=satoshi@400,500,700&display=swap');
-
 :root {
   /* ==========================================================================
-   * Tier 1: Primitive Scales (Raw botanical sage, warm linen, pine, clay, type, space, radii, shadows)
+   * Tier 1: Primitive Scales (Raw botanical sage, warm linen, pine, night, clay, type, space, radii, shadows)
    * ========================================================================== */
   --font-clash: 'Clash Display', 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-satoshi: 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -35,10 +35,23 @@
   --linen-500: #857D73;
   --linen-600: #665E55;
 
-  /* Pine charcoal ramp (text hierarchy) */
+  /* Pine charcoal ramp (light text hierarchy) */
   --pine-500: #516560;
   --pine-700: #384B47;
   --pine-900: #1E2B28;
+
+  /* Botanical Night ramp (dark surfaces & mist hierarchy) */
+  --night-950: #111A18;
+  --night-900: #141F1C;
+  --night-850: #182421;
+  --night-800: #21312D;
+  --night-750: #2A3D38;
+  --night-700: #2B3E39;
+  --night-500: #6F8580;
+  --night-400: #8DA39D;
+  --night-300: #98ABA5;
+  --night-200: #C8D4D0;
+  --night-100: #F2EFE9;
 
   /* Warm Clay / Terracotta-sand secondary ramp */
   --clay-50: #FAF0EC;
@@ -81,36 +94,37 @@
   --shadow-lg: 0 18px 40px rgba(30, 43, 40, 0.18);
 
   /* ==========================================================================
-   * Tier 2: Semantic Tokens (WCAG 2.1 AA guaranteed contrast pairs)
+   * Tier 2: Semantic Tokens — Light Mode (WCAG 2.1 AA guaranteed contrast pairs)
    * ========================================================================== */
   --canvas: var(--linen-100);
   --surface: var(--linen-0);
   --surface-subtle: var(--linen-200);
   --surface-muted: #DDD7CE;
   --input-bg: var(--linen-50);
+  --scrim: rgba(23, 35, 32, 0.55);
 
-  --text-primary: var(--pine-900);     /* 12.66:1 on canvas, 14.67:1 on surface */
-  --text-secondary: var(--pine-700);   /* 8.00:1 on canvas, 9.27:1 on surface */
-  --text-muted: var(--pine-500);       /* 5.36:1 on canvas, 6.21:1 on surface */
+  --text-primary: var(--pine-900);
+  --text-secondary: var(--pine-700);
+  --text-muted: var(--pine-500);
 
-  --accent-primary: var(--sage-700);       /* #2F5D56 — solid CTA / active fill */
-  --accent-primary-hover: var(--sage-800); /* #244A44 */
-  --accent-primary-fg: var(--linen-0);     /* #FFFFFF — 7.44:1 on accent-primary */
-  --accent-text: #28524C;                  /* 7.55:1 on canvas, 8.74:1 on surface */
-  --accent-soft: var(--sage-100);          /* #DCEBE6 — pastel sage chip/pill surface */
+  --accent-primary: var(--sage-700);
+  --accent-primary-hover: var(--sage-800);
+  --accent-primary-fg: var(--linen-0);
+  --accent-text: #28524C;
+  --accent-soft: var(--sage-100);
   --accent-soft-hover: #C8DFD8;
-  --accent-soft-fg: var(--sage-900);       /* #1B3935 — 10.14:1 on accent-soft */
-  --accent-soft-border: #577E77;           /* 3.67:1 on accent-soft, 4.51:1 on surface */
+  --accent-soft-fg: var(--sage-900);
+  --accent-soft-border: #577E77;
 
-  --warm-soft: var(--clay-100);            /* #F3E1DA — warm travel secondary surface */
+  --warm-soft: var(--clay-100);
   --warm-soft-hover: #E8CEC4;
-  --warm-soft-fg: var(--clay-800);         /* #5C2E23 — 8.87:1 on warm-soft */
+  --warm-soft-fg: var(--clay-800);
   --warm-soft-border: #A66F60;
 
-  --border: var(--linen-500);              /* #857D73 — >= 3.50:1 UI control boundary */
-  --border-subtle: var(--linen-300);       /* #CFC7BC — card & structural dividers */
-  --border-strong: var(--linen-600);       /* #665E55 — hover/emphasized control border */
-  --focus-ring: var(--sage-700);           /* #2F5D56 — >= 6.42:1 focus indicator */
+  --border: var(--linen-500);
+  --border-subtle: var(--linen-300);
+  --border-strong: var(--linen-600);
+  --focus-ring: var(--sage-700);
   --focus-ring-alpha: rgba(47, 93, 86, 0.22);
 
   --disabled-bg: #DDD8D0;
@@ -122,21 +136,51 @@
   --status-success-fg: #1B5138;
   --status-success-border: #528C6F;
   --status-success-solid: #1F6A47;
+  --status-success-solid-fg: #FFFFFF;
 
   --status-warning-bg: #F9EBC8;
   --status-warning-fg: #694509;
   --status-warning-border: #946A17;
   --status-warning-solid: #8F5E0A;
+  --status-warning-solid-fg: #FFFFFF;
 
   --status-danger-bg: #FBE4E0;
+  --status-danger-bg-hover: #F5CFC8;
   --status-danger-fg: #8F261B;
   --status-danger-border: #B84C40;
   --status-danger-solid: #B42318;
+  --status-danger-solid-fg: #FFFFFF;
 
   --status-info-bg: #E0ECF8;
   --status-info-fg: #1D4B7A;
   --status-info-border: #4B79AC;
   --status-info-solid: #1E56A0;
+  --status-info-solid-fg: #FFFFFF;
+
+  /* Category soft badge pairs */
+  --cat-attraction-bg: #EDE7FA;
+  --cat-attraction-fg: #432889;
+  --cat-attraction-border: #8B72CE;
+
+  --cat-food-bg: #FCE9DC;
+  --cat-food-fg: #7C340B;
+  --cat-food-border: #BE6E3E;
+
+  --cat-hotel-bg: #E0ECF8;
+  --cat-hotel-fg: #1D4B7A;
+  --cat-hotel-border: #4D82B8;
+
+  --cat-shopping-bg: #F9E3EE;
+  --cat-shopping-fg: #7D1E4D;
+  --cat-shopping-border: #BA5C89;
+
+  --cat-transport-bg: #DCEBE6;
+  --cat-transport-fg: #1B3935;
+  --cat-transport-border: #577E77;
+
+  --cat-other-bg: #E7E3DC;
+  --cat-other-fg: #384B47;
+  --cat-other-border: #857D73;
 
   /* Backwards-compatible aliases (mapped to accessible semantic equivalents) */
   --bg-primary: var(--canvas);
@@ -146,7 +190,7 @@
   --border-light: var(--border-strong);
   --accent: var(--accent-primary);
   --accent-hover: var(--accent-primary-hover);
-  --accent-dim: rgba(47, 93, 86, 0.12);
+  --accent-dim: rgba(47, 93, 86, 0.14);
   --ocean: var(--accent-primary);
   --danger: var(--status-danger-solid);
   --success: var(--status-success-solid);
@@ -165,21 +209,135 @@
   --ink-900: var(--input-bg);
   --ink-950: var(--surface);
 
-  /* Sand aliases — mapped so legacy sand-400/500 interactive fills stay contrast-safe */
+  /* Sand aliases */
   --sand-50: var(--sage-50);
-  --sand-100: var(--sage-100);
-  --sand-200: var(--sage-200);
+  --sand-100: var(--accent-soft);
+  --sand-200: var(--accent-soft-hover);
   --sand-300: var(--accent-text);
   --sand-400: var(--accent-primary);
   --sand-500: var(--accent-primary);
   --sand-600: var(--sage-600);
   --sand-700: var(--sage-800);
   --sand-800: var(--sage-900);
-  --sand-900: var(--sage-950);
+  --sand-900: var(--accent-soft-fg);
+}
+
+/* ==========================================================================
+ * Tier 2: Semantic Tokens — Botanical-Night Dark Mode
+ * ========================================================================== */
+[data-theme="dark"] {
+  --shadow-xs: 0 1px 2px rgba(5, 10, 9, 0.32);
+  --shadow-sm: 0 2px 8px rgba(5, 10, 9, 0.42);
+  --shadow-md: 0 10px 24px rgba(5, 10, 9, 0.54);
+  --shadow-lg: 0 20px 44px rgba(5, 10, 9, 0.68);
+
+  --canvas: #111A18;
+  --surface: #182421;
+  --surface-subtle: #21312D;
+  --surface-muted: #2A3D38;
+  --input-bg: #141F1C;
+  --scrim: rgba(6, 11, 10, 0.72);
+
+  --text-primary: #F2EFE9;
+  --text-secondary: #C8D4D0;
+  --text-muted: #98ABA5;
+
+  --accent-primary: #78B3A8;
+  --accent-primary-hover: #8FC3B9;
+  --accent-primary-fg: #0E221F;
+  --accent-text: #8AC4B9;
+  --accent-soft: #1D3833;
+  --accent-soft-hover: #254640;
+  --accent-soft-fg: #CFEAE3;
+  --accent-soft-border: #68A59A;
+
+  --warm-soft: #3A241E;
+  --warm-soft-hover: #492E27;
+  --warm-soft-fg: #F7DDD4;
+  --warm-soft-border: #BA7D6C;
+
+  --border: #6F8580;
+  --border-subtle: #2B3E39;
+  --border-strong: #8DA39D;
+  --focus-ring: #78B3A8;
+  --focus-ring-alpha: rgba(120, 179, 168, 0.28);
+
+  --disabled-bg: #22302D;
+  --disabled-fg: #829691;
+  --disabled-border: #3A4E49;
+
+  --status-success-bg: #153125;
+  --status-success-fg: #BDEFD4;
+  --status-success-border: #559E7B;
+  --status-success-solid: #1F6A47;
+  --status-success-solid-fg: #FFFFFF;
+
+  --status-warning-bg: #362810;
+  --status-warning-fg: #FBE0A6;
+  --status-warning-border: #B0842B;
+  --status-warning-solid: #8F5E0A;
+  --status-warning-solid-fg: #FFFFFF;
+
+  --status-danger-bg: #3B1D1B;
+  --status-danger-bg-hover: #4D2421;
+  --status-danger-fg: #FCCAC3;
+  --status-danger-border: #C8645A;
+  --status-danger-solid: #B42318;
+  --status-danger-solid-fg: #FFFFFF;
+
+  --status-info-bg: #162C42;
+  --status-info-fg: #C4E0FA;
+  --status-info-border: #588FC6;
+  --status-info-solid: #1E56A0;
+  --status-info-solid-fg: #FFFFFF;
+
+  --cat-attraction-bg: #282042;
+  --cat-attraction-fg: #DDD2FC;
+  --cat-attraction-border: #8D76D1;
+
+  --cat-food-bg: #3B2214;
+  --cat-food-fg: #FAD4BC;
+  --cat-food-border: #C47B4E;
+
+  --cat-hotel-bg: #162C42;
+  --cat-hotel-fg: #C4E0FA;
+  --cat-hotel-border: #588FC6;
+
+  --cat-shopping-bg: #3B1A2C;
+  --cat-shopping-fg: #FAD0E4;
+  --cat-shopping-border: #C26893;
+
+  --cat-transport-bg: #1D3833;
+  --cat-transport-fg: #CFEAE3;
+  --cat-transport-border: #68A59A;
+
+  --cat-other-bg: #24322F;
+  --cat-other-fg: #D5DFDC;
+  --cat-other-border: #788C87;
+
+  --accent-dim: rgba(120, 179, 168, 0.18);
+
+  --ink-50: #F2EFE9;
+  --ink-400: #7E938E;
+  --ink-500: #657A75;
+  --ink-600: #465B56;
+  --ink-950: var(--accent-primary-fg);
+
+  --sand-50: var(--surface-subtle);
+  --sand-100: var(--accent-soft);
+  --sand-200: var(--accent-soft-hover);
+  --sand-300: var(--accent-text);
+  --sand-400: var(--accent-primary);
+  --sand-500: var(--accent-primary);
+  --sand-600: var(--accent-text);
+  --sand-700: var(--accent-text);
+  --sand-800: var(--accent-soft-fg);
+  --sand-900: var(--accent-soft-fg);
 }
 
 @media (forced-colors: active) {
-  :root {
+  :root,
+  [data-theme="dark"] {
     --border: ButtonBorder;
     --border-subtle: CanvasText;
     --focus-ring: Highlight;
@@ -193,6 +351,10 @@
 html {
   scroll-behavior: smooth;
   color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 body {
@@ -210,7 +372,7 @@ body {
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--linen-400); border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--border); }
 
 /* Focus */
@@ -224,6 +386,48 @@ body {
 ::selection {
   background: var(--accent-soft);
   color: var(--accent-soft-fg);
+}
+
+/* Google Maps InfoWindow & Places Autocomplete dark-mode-aware surfaces */
+.gm-style .gm-style-iw-c {
+  background-color: var(--surface) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 1rem !important;
+  box-shadow: var(--shadow-md) !important;
+}
+
+.gm-style .gm-style-iw-d {
+  overflow: auto !important;
+  color: var(--text-primary) !important;
+}
+
+.gm-style .gm-style-iw-tc::after {
+  background: var(--surface) !important;
+}
+
+.pac-container {
+  background-color: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 0.75rem !important;
+  box-shadow: var(--shadow-md) !important;
+  font-family: var(--font-satoshi) !important;
+}
+
+.pac-item {
+  border-top: 1px solid var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+  padding: 6px 12px !important;
+}
+
+.pac-item:hover,
+.pac-item-selected {
+  background-color: var(--accent-soft) !important;
+  color: var(--accent-soft-fg) !important;
+}
+
+.pac-item-query {
+  color: var(--text-primary) !important;
 }
 
 /* ==========================================================================
@@ -273,7 +477,7 @@ body {
   .btn-danger {
     @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm
            bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)] border border-[var(--status-danger-border)]
-           enabled:hover:bg-[#F5CFC8]
+           enabled:hover:bg-[var(--status-danger-bg-hover)]
            transition-all duration-200 enabled:active:scale-[0.98]
            disabled:opacity-60 disabled:cursor-not-allowed;
   }
