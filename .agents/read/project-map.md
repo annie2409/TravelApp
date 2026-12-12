@@ -38,4 +38,7 @@ WanderSync is a TypeScript monorepo for collaborative travel planning.
 - Meaningful changes require a `change_log/NNNN-*.md` entry under 300 words.
 - Index and link authored entries in the PR. After merge, the harness records each PR, using its reviewed description and changed paths when no entry was supplied.
 - Update `Architecture.md` when adding a new layer, external system, or workflow surface.
-- Put harness changes through `npm run agent:check`.
+- Put harness changes through `npm run agent:context && npm run agent:check`.
+- Before merging, sync/rebase onto `origin/main` and re-run required checks (`npm run agent:context && npm run agent:check`, plus relevant `frontend` / `mobile` typecheck, lint, test, and build checks).
+- Never bypass failing code or Vercel/deployment checks — fix legitimate failures first (note 0-step hosted GitHub Actions billing/spending-limit failures in the PR verification summary when all local checks pass).
+- Once synced with `origin/main` and verified green, **always squash and merge** (`--squash --delete-branch`) onto `main` automatically without waiting for manual merge confirmation.
