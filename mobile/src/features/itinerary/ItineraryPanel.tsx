@@ -6,7 +6,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Share,
   View,
 } from 'react-native';
 
@@ -14,12 +13,12 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { CalendarScheduleView } from '@/features/itinerary/CalendarScheduleView';
+import { GoogleMapsExportModal } from '@/features/itinerary/GoogleMapsExportModal';
 import { ItemFormModal } from '@/features/itinerary/ItemFormModal';
 import { TripComments } from '@/features/comments/TripComments';
 import { useOfflineItinerary } from '@/features/offline/useOfflineItinerary';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { itineraryApi } from '@/lib/api/itinerary';
-import { buildTripIcs, tripIcsFilename } from '@/lib/ics';
 import { googleMapsSearchUrl } from '@/lib/maps';
 import {
   DEFAULT_TRANSPORT_MODE,
@@ -54,6 +53,7 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
 
   const [refreshing, setRefreshing] = useState(false);
   const [formVisible, setFormVisible] = useState(false);
+  const [exportVisible, setExportVisible] = useState(false);
   const [editItem, setEditItem] = useState<ItineraryItem | null>(null);
   const [addDayIndex, setAddDayIndex] = useState(0);
   const [planningDay, setPlanningDay] = useState<number | null>(null);
@@ -244,29 +244,6 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
     }
   };
 
-  const handleExportIcs = async () => {
-    if (!trip) {
-      Alert.alert('Export unavailable', 'Trip details are still loading.');
-      return;
-    }
-    if (items.length === 0) {
-      Alert.alert('Nothing to export', 'Add at least one activity first.');
-      return;
-    }
-    try {
-      const ics = buildTripIcs(trip, items);
-      await Share.share({
-        title: tripIcsFilename(trip),
-        message: ics,
-      });
-    } catch (err) {
-      Alert.alert(
-        'Export failed',
-        getApiErrorMessage(err, 'Could not share calendar file')
-      );
-    }
-  };
-
   if (loading) {
     return (
       <View style={styles.center}>
@@ -321,11 +298,10 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
           </Pressable>
         </View>
         <Button
-          label="Export .ics"
+          label="Export to Google Maps"
           variant="secondary"
-          onPress={() => {
-            void handleExportIcs();
-          }}
+          disabled={!trip}
+          onPress={() => setExportVisible(true)}
         />
       </View>
 
@@ -558,6 +534,15 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
           }}
         />
       ) : null}
+
+      <GoogleMapsExportModal
+        visible={exportVisible}
+        trip={trip}
+        items={items}
+        readOnly={readOnly}
+        onClose={() => setExportVisible(false)}
+        onAddActivity={() => openAdd(0)}
+      />
     </View>
   );
 }
@@ -568,6 +553,7 @@ const createStyles = (theme: AppTheme) => ({
   },
   toolbar: {
     flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
     paddingHorizontal: theme.spacing['2xl'],

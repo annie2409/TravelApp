@@ -41,8 +41,10 @@ const JOURNEYS = [
     name: 'itinerary',
     files: [
       'src/features/itinerary/ItineraryPanel.tsx',
+      'src/features/itinerary/GoogleMapsExportModal.tsx',
       'src/app/trip/[id]/index.tsx',
       'src/lib/dayRoutePlanner.ts',
+      'src/lib/googleMapsExport.ts',
     ],
   },
   {
