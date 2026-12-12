@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0084 — Trip read-only share, join requests, and collaborator invite flow](../../change_log/0084-trip-share-and-invite-flow.md)
+
+- **Summary** Replaced exposed raw invite codes (`Invite · <code/ID>`) across web and mobile with two separate 3-tier semantic actions: **Share** (read-only `/share/[shareToken]` preview with **Request to Join**) and **Invite** (direct edit-access `/join/[invit…
+- **Why** Displaying raw invite codes cluttered trip headers and conflated read-only itinerary previews with full collaborator edit access, while logged-out visitors lost their trip destination after completing authentication.
+
 ### [0083 — Custom 5-layer WanderSync Map SDK theme and decluttered chrome](../../change_log/0083-custom-map-sdk-theme.md)
 
 - **Summary** Introduces a unified 5-layer WanderSync Map SDK Design System across Web (`frontend/src/lib/mapTheme.ts`) and Mobile (`mobile/src/theme/mapTheme.ts`) with instant Light (`Warm Linen & Coastal Sage`) and Dark (`Botanical Night Pine`) cartography, P…
@@ -112,10 +117,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** S256 is the secure PKCE method. The plain fallback is weaker and noisy in the debugger; Expo Go and `expo run:*` both ship `expo-crypto`.
 - **Architecture decisions** Use &#96;expo-crypto&#96; (already available in Expo Go) rather than a custom native module or silencing the warning. Core helpers are injectable for Node unit tests; Expo wiring lives in &#96;webCryptoPolyfill.ts&#96;.
 - **Edge cases** If the runtime already has &#96;subtle.digest&#96; + &#96;getRandomValues&#96;, the polyfill is a no-op. Only SHA-256 is polyfilled (what auth-js needs for PKCE).
-
-### [0064 — Patch expo-modules-jsi for Xcode 26.2+](../../change_log/0064-ios-expo-modules-jsi-xcode26.md)
-
-- **Summary** `expo run:ios` failed on Xcode 26.2/26.3 while building the ExpoModulesJSI xcframework: Swift rejected `withEncodedValue` with “sending 'slot' risks causing data races”. Apply the upstream fix from expo/expo#54073 via `patch-package` so the pointe…
-- **Why** SDK 58’s published `expo-modules-jsi@58.0.24` still uses `nonisolated(unsafe) let slot`, which Xcode 26.2+ flags when captured by `JavaScriptActor.assumeIsolated`.
-- **Architecture decisions** Prefer a narrow &#96;patch-package&#96; for the published SDK 58 package over disabling Swift concurrency checks. Prefer &#96;applicationId&#96; over &#96;expoGoConfig&#96; when both are present so native packaging wins.
-- **Edge cases** Expo Go (&#96;host.exp.exponent&#96; / &#96;host.exp.Exponent&#96;) still gets &#96;exp://&#96;. Physical iPhone native builds remain blocked without Apple signing/credentials. Terraform / Supabase Auth URL config is out of scope for this PR.
