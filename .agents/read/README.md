@@ -21,7 +21,7 @@ This is the fast context pack for WanderSync agents. Read this directory after `
 | Product behavior | `PRODUCT_SPEC.md`, then the touched feature components/routes |
 | CI/CD | `CI_CD.md`, `.github/workflows/`, `Architecture.md` section 5.6 |
 | Agent harness | `docs/agent-harness/`, `scripts/update-agent-context.mjs`, `scripts/check-agent-harness.mjs` |
-| PR prep | `change_log/README.md`, `docs/agent-harness/automation-playbooks.md` |
+| PR prep and merge | `AGENTS.md`, `change_log/README.md`, `docs/agent-harness/automation-playbooks.md` |
 
 ## Rules
 

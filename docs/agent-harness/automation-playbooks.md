@@ -21,17 +21,19 @@ npm run agent:check
 
 The generator reads the 20 newest numbered entries in the working tree. Use `npm run agent:context -- --ref <ref>` or `AGENT_CONTEXT_REF=<ref>` to render entries from a specific Git ref.
 
-## PR Self-Review Loop
+## PR Self-Review and Squash-Merge Loop
 
-Purpose: make each agent-authored PR easier to review.
+Purpose: keep every agent-authored PR verified, rebased, and landed cleanly onto `main`.
 
 Steps:
 
 1. Read `.agents/read/README.md`.
-2. Run targeted tests for changed backend or frontend code.
-3. Run `npm run agent:check` when harness files changed.
+2. Sync/rebase the PR branch onto the latest `origin/main`. If `origin/main` advanced and claimed your `change_log/NNNN-*.md` ID, bump the entry number and index row.
+3. Run `npm run agent:context && npm run agent:check`, plus required `frontend` / `mobile` typecheck, lint, test, and build checks (and local SQL tests if `supabase/` changed).
 4. Review the diff for user-safe errors, auth boundaries, private Realtime channel policies, database grants, and changelog compliance.
-5. Review the PR description for rationale, architecture decisions, edge cases and verification evidence. Link any authored journal entries.
+5. Review the PR description for rationale, architecture decisions, edge cases, and verification evidence. Link any authored journal entries.
+6. Never bypass or ignore failing code or Vercel/deployment checks — fix legitimate failures first. If hosted GitHub Actions jobs fail at 0 steps solely due to account billing/spending limits while all local checks pass, document that in the PR verification summary.
+7. Once synced with `origin/main` and verified green, **always squash and merge** (`gh pr merge --squash --delete-branch`) onto `main` automatically without waiting for manual merge confirmation each time.
 
 ## Subagent Research Loop
 
@@ -64,5 +66,5 @@ Automations should pause for humans before:
 - Deleting or rewriting git history.
 - Changing secrets, auth policy, or production deployment behavior.
 - Adding new paid services or external dependencies.
-- Merging PRs.
+- Bypassing failing code, test, or deployment checks.
 - Making product-scope decisions not already captured in `PRODUCT_SPEC.md`.

@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0080 — Codify automatic squash-and-merge PR workflow rule](../../change_log/0080-agent-guide-squash-merge-rule.md)
+
+- **Summary** Codified the repository-wide PR merge workflow in `AGENTS.md`, `.agents/read/`, and `docs/agent-harness/`: agents must sync/rebase onto `origin/main`, pass all required local and deployment checks, and automatically squash-and-merge (`--squash --d…
+- **Why** Leaving verified PRs open awaiting routine merge confirmation slowed parallel iteration and created unnecessary rebase churn across concurrent branches.
+
 ### [0079 — Full 3-tier design system adoption and Light/Dark Appearance settings](../../change_log/0079-full-design-system-and-dark-mode.md)
 
 - **Summary** Completed 100% 3-tier semantic design-system adoption across every web (`frontend/`) and mobile (`mobile/`) screen and added full Light & Dark Mode support with `System` / `Light` / `Dark` Appearance settings. Both platforms default to `System`, r…
@@ -120,10 +125,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Metro logged `redirectTo= wandersync://login/callback` while serving #46; Custom Tabs stayed stuck.
 - **Architecture decisions** Trust &#96;Linking.createURL&#96; (Expo Go → &#96;exp://&#96;, native → &#96;wandersync://&#96;). Drop &#96;isExpoGoRuntime&#96; / &#96;makeRedirectUri({ native })&#96;. Dev-log Constants ownership/environment for diagnosis.
 - **Edge cases** Undocumented in the PR.
-
-### [0060 — Force Expo Go exp:// OAuth redirect](../../change_log/0060-expo-go-force-exp-oauth-redirect.md)
-
-- **Summary** Google OAuth in Expo Go still sent `redirect_to=wandersync://login/callback`, so Chrome Custom Tabs never returned after account selection. Auth redirects now detect Expo Go (`appOwnership` / `storeClient`) and always use `Linking.createURL('login…
-- **Why** PR #45 used `makeRedirectUri({ native: wandersync://… })`. On device the authorize Intent still carried `wandersync://`, which no app handles.
-- **Architecture decisions** Detect Expo Go via &#96;Constants.appOwnership === 'expo'&#96; or &#96;executionEnvironment === storeClient&#96;. Avoid &#96;makeRedirectUri({ native })&#96; for this callback. Dev &#96;console.log&#96; of &#96;redirectTo&#96; / authorize &#96;red…
-- **Edge cases** Supabase Redirect URLs must include &#96;exp://&#42;&#42;/--/login/callback&#96; (or the exact Metro URL). Store/dev builds still use &#96;wandersync://login/callback&#96;. Metro may warn WebCrypto missing (PKCE plain); separate follow-up.

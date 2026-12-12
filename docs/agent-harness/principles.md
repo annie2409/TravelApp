@@ -28,7 +28,7 @@ Different agents need different entry points. Builders read implementation maps,
 
 ## 7. Human Judgment Stays Visible
 
-Automations can refresh context, run checks, and propose PRs. They should escalate decisions that change product direction, security posture, secrets, destructive git operations, billing, or production deploy behavior.
+Automations can refresh context, run checks, open PRs, and squash-merge verified PRs onto `main` after syncing with `origin/main`. They should escalate decisions that change product direction, security posture, secrets, destructive git operations, billing, or production deploy behavior.
 
 ## 8. Continuous Garbage Collection
 

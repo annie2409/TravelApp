@@ -25,7 +25,13 @@ The Next.js frontend in `frontend/` deploys to Firebase App Hosting. Supabase pr
 - Use private trip and user channels for realtime events. Release subscriptions when the user or trip changes.
 - Use Jest and React Testing Library to assert user-visible behavior. The recommended frontend coverage target is 60%. Run typecheck, lint, tests and the build for frontend changes. Exercise migrations and SQL tests on a local database before deploying to the shared project.
 - Run `npm run agent:context` after editing the journal and `npm run agent:check` before opening a PR.
-- Document architectural changes and verification in the PR. PR checks must pass before merge.
+- Document architectural changes and verification in the PR. Required checks must pass before merge.
+
+## Pull request and merge workflow (mandatory)
+
+1. **Sync with `origin/main` and verify:** Before merging any PR, fetch and rebase/sync the branch onto the latest `origin/main`, then re-run required verification (`npm run agent:context && npm run agent:check`, plus relevant `frontend` / `mobile` typecheck, lint, test, and build checks, and local SQL suites when `supabase/` changes). If `origin/main` advances before merge completes, rebase again, bump any colliding `change_log/NNNN-*.md` entry number, refresh agent context, and re-verify.
+2. **Never bypass legitimate check failures:** Never ignore or bypass failing code, test, or Vercel / deployment checks — fix legitimate failures first. If hosted GitHub Actions jobs fail at 0 steps solely due to account billing/spending limits while all local checks pass, note that explicitly in the PR verification summary.
+3. **Always squash and merge onto `main`:** Once synced with `origin/main` and verified green, **always squash and merge** onto `main` (`gh pr merge --squash --delete-branch`) automatically without waiting for manual merge confirmation each time.
 
 ## Change log workflow (mandatory)
 
