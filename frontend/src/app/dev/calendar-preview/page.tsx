@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useTripStore } from '@/lib/stores/tripStore';
 import AppearanceControl from '@/components/ui/AppearanceControl';
-import { downloadTripIcs } from '@/lib/ics';
+import GoogleMapsExportModal from '@/components/itinerary/GoogleMapsExportModal';
 import type { ItineraryItem, Trip } from '@/types';
 
 const CalendarView = dynamic(
@@ -85,11 +85,12 @@ const previewItems: ItineraryItem[] = [
 ];
 
 /**
- * Local-only preview for calendar + ICS without auth.
+ * Local-only preview for calendar + Google Maps export without auth.
  * Available whenever NODE_ENV is development (npm run dev).
  */
 export default function CalendarPreviewPage() {
   const setItems = useTripStore((s) => s.setItems);
+  const [showExport, setShowExport] = useState(false);
 
   useEffect(() => {
     setItems(previewItems);
@@ -110,7 +111,7 @@ export default function CalendarPreviewPage() {
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)]">Calendar preview</h1>
           <p className="text-xs text-[var(--text-muted)]">
-            Dev-only mock trip — exercises FullCalendar + Export .ics
+            Dev-only mock trip — exercises FullCalendar + Export to Google Maps
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -118,9 +119,9 @@ export default function CalendarPreviewPage() {
           <button
             type="button"
             className="btn-secondary text-xs px-3 py-1.5"
-            onClick={() => downloadTripIcs(trip, previewItems)}
+            onClick={() => setShowExport(true)}
           >
-            Export .ics
+            Export to Google Maps
           </button>
         </div>
       </div>
@@ -133,6 +134,13 @@ export default function CalendarPreviewPage() {
           onAddItem={() => undefined}
         />
       </div>
+      {showExport && (
+        <GoogleMapsExportModal
+          trip={trip}
+          items={previewItems}
+          onClose={() => setShowExport(false)}
+        />
+      )}
     </main>
   );
 }

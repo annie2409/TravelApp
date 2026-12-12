@@ -4,12 +4,15 @@ import { addDays } from 'date-fns';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { ItineraryItem, Trip } from '@/types';
 import { itineraryApi } from '@/lib/api';
-import { downloadTripIcs } from '@/lib/ics';
+import { parseTripStartLocal } from '@/lib/googleMapsExport';
 import AddItemModal from './AddItemModal';
 import EditItemModal from './EditItemModal';
+import GoogleMapsExportModal from './GoogleMapsExportModal';
 import dynamic from 'next/dynamic';
 const CalendarView = dynamic(() => import('./CalendarView'), { ssr: false });
 import ListView from './ListView';
+
+export { parseTripStartLocal };
 
 interface Props {
   tripId: string;
@@ -21,26 +24,16 @@ function localDateString(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Parse trip start as a local calendar day (avoid UTC date-only shift). */
-export function parseTripStartLocal(startDate?: string | null): Date {
-  const raw = startDate?.substring(0, 10);
-  if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    return new Date(`${raw}T00:00:00`);
-  }
-  const d = new Date();
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
-}
-
 export default function ItineraryPanel({ tripId, userId, trip }: Props) {
   const { items, deleteItem } = useTripStore();
   const [showAdd, setShowAdd] = useState(false);
+  const [showMapsExport, setShowMapsExport] = useState(false);
   const [editItem, setEditItem] = useState<ItineraryItem | null>(null);
   const [addDayIndex, setAddDayIndex] = useState(0);
   const [prefilledStartTime, setPrefilledStartTime] = useState<string | undefined>(undefined);
   const [prefilledEndTime, setPrefilledEndTime] = useState<string | undefined>(undefined);
   const [prefilledDate, setPrefilledDate] = useState<string | undefined>(undefined);
   const [viewMode, setViewMode] = useState<'calendar' | 'list'>('list');
-  const [icsMessage, setIcsMessage] = useState<string | null>(null);
 
   const tripStartDate = useMemo(
     () => parseTripStartLocal(trip?.startDate),
@@ -71,21 +64,6 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
     setShowAdd(true);
   };
 
-  const handleExportIcs = () => {
-    if (!trip) return;
-    if (items.length === 0) {
-      setIcsMessage('Add at least one activity before exporting.');
-      return;
-    }
-    try {
-      downloadTripIcs(trip, items);
-      setIcsMessage('Calendar file downloaded.');
-    } catch (err) {
-      console.error(err);
-      setIcsMessage('Could not export calendar file.');
-    }
-  };
-
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Title & View Selector */}
@@ -98,12 +76,24 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={handleExportIcs}
+            onClick={() => setShowMapsExport(true)}
             disabled={!trip}
             className="btn-secondary text-xs px-3 py-1.5"
-            title="Download itinerary as .ics for Google Calendar, Apple Calendar, Outlook"
+            title="Open trip route in Google Maps or download a Google My Maps (.kml) file"
           >
-            Export .ics
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M12 21s-7-5.686-7-11a7 7 0 1114 0c0 5.314-7 11-7 11z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+            Export to Google Maps
           </button>
 
           <div className="segmented">
@@ -128,12 +118,6 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
           </div>
         </div>
       </div>
-
-      {icsMessage && (
-        <p className="text-xs text-[var(--text-muted)]" role="status">
-          {icsMessage}
-        </p>
-      )}
 
       {viewMode === 'calendar' && trip ? (
         <CalendarView
@@ -179,6 +163,18 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
         <EditItemModal
           item={editItem}
           onClose={() => setEditItem(null)}
+        />
+      )}
+
+      {showMapsExport && trip && (
+        <GoogleMapsExportModal
+          trip={trip}
+          items={items}
+          onClose={() => setShowMapsExport(false)}
+          onAddActivity={() => {
+            setShowMapsExport(false);
+            openAdd(0);
+          }}
         />
       )}
     </div>

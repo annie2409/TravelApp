@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0081 — Export to Google Maps and Google My Maps (.kml)](../../change_log/0081-export-to-google-maps.md)
+
+- **Summary** Replaced the itinerary `Export .ics` button with **Export to Google Maps** across Web (`frontend/`) and Mobile (`mobile/`). Travelers can open turn-by-turn multi-stop Google Maps routes (including per-day routes and >10-stop connected legs) or exp…
+- **Why** Travelers wanted direct one-tap handoff of planned trip stops into Google Maps and Google My Maps rather than downloading `.ics` calendar files from the itinerary toolbar.
+
 ### [0080 — Codify automatic squash-and-merge PR workflow rule](../../change_log/0080-agent-guide-squash-merge-rule.md)
 
 - **Summary** Codified the repository-wide PR merge workflow in `AGENTS.md`, `.agents/read/`, and `docs/agent-harness/`: agents must sync/rebase onto `origin/main`, pass all required local and deployment checks, and automatically squash-and-merge (`--squash --d…
@@ -116,12 +121,5 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** On Pixel Expo Go, Constants reported `executionEnvironment=bare` and `appOwnership=null`, so `Linking.createURL` emitted `wandersync://login/callback`. Auth now detects Expo Go via `expoGoConfig` / `expoVersion` / `linkingUri` and builds `exp://<m…
 - **Why** PR #45–#47 still left Custom Tabs stuck; Metro logged wandersync redirect while Benny saw “Google sign in cancelled” after account pick.
-- **Architecture decisions** Trust &#96;Linking.createURL&#96; (Expo Go → &#96;exp://&#96;, native → &#96;wandersync://&#96;). Drop &#96;isExpoGoRuntime&#96; / &#96;makeRedirectUri({ native })&#96;. Dev-log Constants ownership/environment for diagnosis.
-- **Edge cases** Undocumented in the PR.
-
-### [0061 — Always Linking.createURL for OAuth redirect](../../change_log/0061-oauth-always-linking-createurl.md)
-
-- **Summary** Google OAuth still used `wandersync://login/callback` after PR #46 because Expo Go runtime detection (`appOwnership` / `storeClient`) returned false on device. `getAuthRedirectUrl()` now always calls `Linking.createURL`, which yields `exp://` in E…
-- **Why** Metro logged `redirectTo= wandersync://login/callback` while serving #46; Custom Tabs stayed stuck.
 - **Architecture decisions** Trust &#96;Linking.createURL&#96; (Expo Go → &#96;exp://&#96;, native → &#96;wandersync://&#96;). Drop &#96;isExpoGoRuntime&#96; / &#96;makeRedirectUri({ native })&#96;. Dev-log Constants ownership/environment for diagnosis.
 - **Edge cases** Undocumented in the PR.

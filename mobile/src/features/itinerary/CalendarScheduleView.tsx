@@ -4,7 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
-import { parseTripStartLocal } from '@/lib/ics';
+import { parseTripStartLocal } from '@/lib/googleMapsExport';
 import type { ItineraryItem } from '@/types/itinerary';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';

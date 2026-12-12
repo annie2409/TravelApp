@@ -18,8 +18,15 @@ const JOURNEYS: Array<{ name: string; files: string[] }> = [
     name: 'itinerary',
     files: ['app/trip/[id]/page.tsx', 'lib/services/dayRoutePlanner.ts'],
   },
-  { name: 'calendar', files: ['components/itinerary/CalendarView.tsx', 'lib/ics.ts'] },
-  { name: 'map', files: ['components/map/MapComponent.tsx'] },
+  { name: 'calendar', files: ['components/itinerary/CalendarView.tsx'] },
+  {
+    name: 'map',
+    files: [
+      'components/map/MapComponent.tsx',
+      'components/itinerary/GoogleMapsExportModal.tsx',
+      'lib/googleMapsExport.ts',
+    ],
+  },
   { name: 'places', files: ['app/places/page.tsx', 'lib/placeParser.ts'] },
   {
     name: 'collab',
