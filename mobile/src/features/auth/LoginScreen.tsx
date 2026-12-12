@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 
@@ -10,6 +10,10 @@ import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { useAuthStore } from '@/features/auth/authStore';
+import {
+  readPendingDestination,
+  type PendingDestination,
+} from '@/features/trips/pendingInvite';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
 
@@ -27,6 +31,19 @@ export function LoginScreen() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pendingDest, setPendingDest] = useState<PendingDestination | null>(
+    null
+  );
+
+  useEffect(() => {
+    let active = true;
+    void readPendingDestination().then((dest) => {
+      if (active) setPendingDest(dest);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const onMagicLink = useCallback(async () => {
     if (!email.trim()) return;
@@ -87,6 +104,25 @@ export function LoginScreen() {
       </View>
 
       <Card style={styles.card}>
+        {pendingDest ? (
+          <View style={styles.tripContextBanner}>
+            <Text variant="eyebrow" color={colors.accentSoftFg}>
+              {pendingDest.kind === 'invite'
+                ? 'Collaborator Invite'
+                : 'Request Edit Access'}
+            </Text>
+            <Text variant="caption" color={colors.accentSoftFg}>
+              {pendingDest.tripName
+                ? pendingDest.kind === 'invite'
+                  ? `Sign in or create an account to join “${pendingDest.tripName}” with edit access.`
+                  : `Sign in or create an account to request edit access to “${pendingDest.tripName}”.`
+                : pendingDest.kind === 'invite'
+                  ? 'Sign in or create an account to join this trip with edit access.'
+                  : 'Sign in or create an account to request edit access to this trip.'}
+            </Text>
+          </View>
+        ) : null}
+
         <Text variant="subheading" style={styles.heading}>
           Welcome to WanderSync
         </Text>
@@ -172,6 +208,15 @@ const createStyles = (theme: AppTheme) => ({
   },
   card: {
     gap: theme.spacing.md,
+  },
+  tripContextBanner: {
+    borderWidth: 1,
+    borderColor: theme.colors.accentSoftBorder,
+    backgroundColor: theme.colors.accentSoft,
+    borderRadius: theme.radii.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    gap: 2,
   },
   heading: {
     textAlign: 'center' as const,

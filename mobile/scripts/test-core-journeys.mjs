@@ -34,6 +34,10 @@ const JOURNEYS = [
       'src/features/trips/DashboardScreen.tsx',
       'src/app/dashboard.tsx',
       'src/app/join/[code].tsx',
+      'src/app/share/[token].tsx',
+      'src/features/trips/ShareTripModal.tsx',
+      'src/features/trips/CollaboratorInviteModal.tsx',
+      'src/features/trips/SharedTripScreen.tsx',
       'src/lib/api/trips.ts',
     ],
   },
@@ -93,12 +97,88 @@ for (const journey of JOURNEYS) {
   );
 }
 
-const { buildInviteUrl, extractInviteCode } = await import(
+const {
+  buildInviteUrl,
+  buildShareUrl,
+  buildWebInviteUrl,
+  buildWebShareUrl,
+  decodeFallbackShareToken,
+  encodeFallbackShareToken,
+  extractInviteCode,
+  extractShareToken,
+  parseTripLinkInput,
+} = await import(
   pathToFileURL(path.join(root, 'src/features/trips/inviteLink.ts')).href
 );
 assert.equal(buildInviteUrl('ABC123'), 'wandersync://join/ABC123');
 assert.equal(extractInviteCode(buildInviteUrl('ABC123')), 'ABC123');
 assert.equal(extractInviteCode(buildInviteUrl('a-b_c9')), 'a-b_c9');
 assert.equal(buildInviteUrl('A B/1'), 'wandersync://join/A%20B%2F1');
+
+assert.equal(buildShareUrl('SHARE999'), 'wandersync://share/SHARE999');
+assert.equal(
+  buildWebShareUrl('SHARE999', 'https://wandersync.example'),
+  'https://wandersync.example/share/SHARE999'
+);
+assert.equal(
+  buildWebInviteUrl('INV999', 'https://wandersync.example'),
+  'https://wandersync.example/join/INV999'
+);
+assert.equal(
+  extractShareToken('https://wandersync.example/share/SHARE999?requestJoin=1'),
+  'SHARE999'
+);
+assert.deepEqual(
+  parseTripLinkInput('https://wandersync.example/share/SHARE999'),
+  { kind: 'share', token: 'SHARE999' }
+);
+assert.deepEqual(
+  parseTripLinkInput('https://wandersync.example/join/INV999'),
+  { kind: 'invite', code: 'INV999' }
+);
+
+const snapToken = encodeFallbackShareToken(
+  {
+    id: 'trip-1',
+    name: 'Kyoto Trip',
+    destination: 'Kyoto, Japan',
+    startDate: '2026-11-10',
+    endDate: '2026-11-12',
+    inviteCode: 'SECRET-CODE-DO-NOT-LEAK',
+    ownerId: 'u1',
+    createdAt: '',
+    updatedAt: '',
+    owner: { id: 'u1', email: 'secret@example.test', name: 'Alice' },
+    members: [],
+  },
+  [
+    {
+      id: 'item-1',
+      tripId: 'trip-1',
+      createdById: 'u1',
+      title: 'Kiyomizu-dera',
+      location: 'Higashiyama',
+      order: 0,
+      dayIndex: 0,
+      createdAt: '',
+      updatedAt: '',
+      createdBy: { id: 'u1', email: 'secret@example.test', name: 'Alice' },
+    },
+  ]
+);
+const snapDecoded = decodeFallbackShareToken(snapToken);
+assert.ok(snapDecoded);
+assert.equal(snapDecoded.name, 'Kyoto Trip');
+assert.equal(snapDecoded.itineraryItems.length, 1);
+assert.equal(JSON.stringify(snapDecoded).includes('SECRET-CODE-DO-NOT-LEAK'), false);
+assert.equal(JSON.stringify(snapDecoded).includes('secret@example.test'), false);
+
+// Ensure raw inviteCode text is never rendered in TripWorkspaceScreen
+const workspaceSrc = read('src/features/trips/TripWorkspaceScreen.tsx');
+assert.equal(
+  workspaceSrc.includes('Invite · {trip.inviteCode}'),
+  false,
+  'TripWorkspaceScreen must never render raw inviteCode in the UI'
+);
 
 console.log(`mobile core journey inventory passed (${JOURNEYS.length} journeys)`);

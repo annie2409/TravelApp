@@ -47,6 +47,7 @@ const trip = {
   startDate: '2026-04-01',
   endDate: '2026-04-10',
   inviteCode: 'TOK123',
+  shareToken: 'SHARE-TOK-123',
   ownerId: FIXTURE_USER_ID,
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-02T00:00:00Z',
@@ -215,6 +216,7 @@ async function fulfillApi(route: Route): Promise<void> {
       return route.fulfill(json('list-want-to-go'));
     }
     if (p.endsWith('/rpc/unread_trip_comments')) return route.fulfill(json([]));
+    if (p.endsWith('/rpc/list_trip_join_requests')) return route.fulfill(json([]));
     if (p.includes('/rpc/')) return route.fulfill(json(null));
     if (p.includes('/trips')) {
       const idEq = url.searchParams.get('id');

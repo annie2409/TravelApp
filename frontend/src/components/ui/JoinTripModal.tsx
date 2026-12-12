@@ -1,7 +1,9 @@
 'use client';
 // src/components/ui/JoinTripModal.tsx
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { getApiErrorMessage, tripsApi } from '@/lib/api';
+import { parseTripLinkInput } from '@/lib/shareSnapshot';
 import Modal from './Modal';
 
 interface Props {
@@ -10,45 +12,56 @@ interface Props {
 }
 
 export default function JoinTripModal({ onClose, onJoined }: Props) {
+  const router = useRouter();
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const extractCode = (value: string): string => {
-    // Accept full URL or just the code
-    const urlMatch = value.match(/\/join\/([a-f0-9-]+)/i);
-    return urlMatch ? urlMatch[1] : value.trim();
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const code = extractCode(input);
-    if (!code) return setError('Please enter an invite code or link');
+    const parsed = parseTripLinkInput(input);
+    if (!parsed) {
+      setError('Please paste an invite or share link');
+      return;
+    }
+    if (parsed.kind === 'share') {
+      onClose();
+      router.push(`/share/${encodeURIComponent(parsed.token)}`);
+      return;
+    }
     setLoading(true);
+    setError('');
     try {
-      const res = await tripsApi.join(code);
+      const res = await tripsApi.join(parsed.code);
       onJoined(res.data.tripId);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Invalid invite code'));
+      setError(getApiErrorMessage(err, 'Invalid or expired invite link'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Modal title="Join a Trip" onClose={onClose}>
+    <Modal title="Open or Join a Trip" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <p className="text-sm text-[var(--text-muted)]">
-          Paste an invite link or code from someone in the trip.
+          Paste a collaborator invite link to join with edit access, or a shared trip link to view
+          and request access.
         </p>
 
         <div>
-          <label className="label">Invite Link or Code</label>
+          <label htmlFor="join-trip-link-input" className="label">
+            Invite or Share Link
+          </label>
           <input
+            id="join-trip-link-input"
             className="input"
-            placeholder="https://wandersync.app/join/abc-123... or just the code"
+            placeholder="Paste trip invite or share link"
             value={input}
-            onChange={e => { setInput(e.target.value); setError(''); }}
+            onChange={(e) => {
+              setInput(e.target.value);
+              setError('');
+            }}
             required
             autoFocus
           />
@@ -57,9 +70,11 @@ export default function JoinTripModal({ onClose, onJoined }: Props) {
         {error && <p className="text-sm font-medium text-[var(--status-danger-fg)]">{error}</p>}
 
         <div className="flex gap-2 justify-end pt-1">
-          <button type="button" onClick={onClose} className="btn-ghost">Cancel</button>
+          <button type="button" onClick={onClose} className="btn-ghost">
+            Cancel
+          </button>
           <button type="submit" disabled={loading} className="btn-primary">
-            {loading ? 'Joining...' : 'Join Trip'}
+            {loading ? 'Opening…' : 'Continue'}
           </button>
         </div>
       </form>

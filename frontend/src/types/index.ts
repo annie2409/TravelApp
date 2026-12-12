@@ -25,12 +25,73 @@ export interface Trip {
   endDate?: string | null;
   coverImage?: string | null;
   inviteCode: string;
+  shareToken?: string | null;
   ownerId: string;
   createdAt: string;
   updatedAt: string;
   owner: User;
   members: TripMember[];
   _count?: { itineraryItems: number; messages: number };
+}
+
+export interface SharedTripItem {
+  id: string;
+  tripId: string;
+  title: string;
+  location?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  placeId?: string | null;
+  date?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  notes?: string | null;
+  order: number;
+  dayIndex: number;
+  category?: string | null;
+  status?: string | null;
+  transportMode?: string | null;
+}
+
+export interface SharedTripPreview {
+  id: string;
+  name: string;
+  description?: string | null;
+  destination?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  coverImage?: string | null;
+  ownerName: string;
+  memberCount: number;
+  isMember: boolean;
+  requestStatus: 'PENDING' | 'APPROVED' | 'DECLINED' | null;
+  itineraryItems: SharedTripItem[];
+  isSnapshotFallback?: boolean;
+}
+
+export interface TripInvitePreview {
+  id: string;
+  name: string;
+  description?: string | null;
+  destination?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  coverImage?: string | null;
+  ownerName: string;
+  memberCount: number;
+  isMember: boolean;
+}
+
+export interface TripJoinRequest {
+  id: string;
+  tripId: string;
+  userId: string;
+  status: 'PENDING' | 'APPROVED' | 'DECLINED';
+  note?: string | null;
+  createdAt: string;
+  userName: string;
+  userEmail: string;
+  userAvatar?: string | null;
 }
 
 export interface ItineraryItem {
@@ -94,7 +155,8 @@ export interface Notification {
   userId: string;
   tripId?: string | null;
   type: 'ACTIVITY_ADDED' | 'ITINERARY_EDITED' | 'NEW_MESSAGE' | 'MEMBER_JOINED'
-    | 'TRIP_EDITED' | 'SUGGESTION_CHANGED' | 'ACTIVITY_COMMENT' | 'SUGGESTION_COMMENT';
+    | 'TRIP_EDITED' | 'SUGGESTION_CHANGED' | 'ACTIVITY_COMMENT' | 'SUGGESTION_COMMENT'
+    | 'JOIN_REQUESTED' | 'JOIN_REQUEST_APPROVED' | 'JOIN_REQUEST_DECLINED';
   message: string;
   read: boolean;
   createdAt: string;

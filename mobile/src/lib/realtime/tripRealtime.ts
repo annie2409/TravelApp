@@ -2,6 +2,7 @@ import { AppState, type AppStateStatus, DeviceEventEmitter } from 'react-native'
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { chatApi } from '@/lib/api/chat';
+import { tripsApi } from '@/lib/api/trips';
 import { votingApi } from '@/lib/api/voting';
 import { useCollabStore } from '@/lib/realtime/collabStore';
 import { getSupabase } from '@/lib/supabase';
@@ -99,14 +100,17 @@ export function subscribeTripRealtime(
     }
     refreshing = true;
     try {
-      const [messages, suggestions] = await Promise.all([
+      const [messages, suggestions, joinRequests] = await Promise.all([
         chatApi.messages(tripId),
         votingApi.list(tripId),
+        tripsApi.listJoinRequests?.(tripId)?.catch(() => ({ data: [] })) ??
+          Promise.resolve({ data: [] }),
       ]);
       if (!disposed) {
         const store = useCollabStore.getState();
         store.setMessages(messages.data);
         store.setSuggestions(suggestions.data);
+        store.setJoinRequests?.(joinRequests.data);
       }
     } catch (error) {
       if (!disposed) onError(error);

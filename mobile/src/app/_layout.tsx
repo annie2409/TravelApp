@@ -12,7 +12,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useAuthStore } from '@/features/auth/authStore';
 import { ActiveTripRefresh } from '@/features/offline';
-import { extractInviteCode } from '@/features/trips/pendingInvite';
+import {
+  extractInviteCode,
+  extractShareToken,
+  readPendingDestination,
+  clearPendingDestination,
+} from '@/features/trips/pendingInvite';
 import { useAppFonts } from '@/theme/fonts';
 import {
   ThemeProvider,
@@ -63,6 +68,22 @@ function parseJoinCode(url: string): string | null {
   return null;
 }
 
+function parseShareToken(url: string): string | null {
+  try {
+    const parsed = Linking.parse(url);
+    const path = parsed.path ?? '';
+    if (path.includes('share/')) {
+      return extractShareToken(path.startsWith('/') ? path : `/${path}`);
+    }
+    if (url.includes('share/')) {
+      return extractShareToken(url);
+    }
+  } catch {
+    // ignore malformed URLs
+  }
+  return null;
+}
+
 function AuthGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const segments = useSegments();
@@ -93,6 +114,12 @@ function AuthGate({ children }: { children: ReactNode }) {
         return;
       }
 
+      const shareToken = parseShareToken(url);
+      if (shareToken) {
+        router.push(`/share/${encodeURIComponent(shareToken)}`);
+        return;
+      }
+
       const joinCode = parseJoinCode(url);
       if (joinCode) {
         router.push(`/join/${encodeURIComponent(joinCode)}`);
@@ -109,11 +136,24 @@ function AuthGate({ children }: { children: ReactNode }) {
     const root = segments[0];
     const onLogin = root === 'login';
     const onJoin = root === 'join';
+    const onShare = root === 'share';
 
-    if (!user && !onLogin && !onJoin) {
+    if (!user && !onLogin && !onJoin && !onShare) {
       router.replace('/login');
     } else if (user && onLogin) {
-      router.replace('/dashboard');
+      void (async () => {
+        const pending = await readPendingDestination();
+        if (pending) {
+          await clearPendingDestination();
+          if (pending.kind === 'share') {
+            router.replace(`/share/${encodeURIComponent(pending.token)}?requestJoin=1`);
+            return;
+          }
+          router.replace(`/join/${encodeURIComponent(pending.code)}`);
+          return;
+        }
+        router.replace('/dashboard');
+      })();
     }
   }, [isLoading, router, segments, user]);
 

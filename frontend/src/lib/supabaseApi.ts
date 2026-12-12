@@ -1,7 +1,23 @@
 import { getMagicLinkSender, getSupabase } from './supabase';
 import { resolvePlaceFromInput } from './placeOptions';
 import { parseGoogleMapsUrl, resolveActivityTitle } from './placeParser';
-import type { User, Trip, TripMember, ItineraryItem, Message, Suggestion, Notification, TripComment, Place, PlaceNote, PlaceList } from '@/types';
+import { decodeFallbackShareToken, isFallbackShareToken } from './shareSnapshot';
+import type {
+  User,
+  Trip,
+  TripMember,
+  ItineraryItem,
+  Message,
+  Suggestion,
+  Notification,
+  TripComment,
+  Place,
+  PlaceNote,
+  PlaceList,
+  SharedTripPreview,
+  TripInvitePreview,
+  TripJoinRequest,
+} from '@/types';
 
 const profileColumns = 'id,email,name,avatar';
 const tripColumns = `*,owner:users!trips_ownerId_fkey(${profileColumns}),members:trip_members(*,user:users(${profileColumns})),itineraryItems:itinerary_items(count),messages:messages(count)`;
@@ -121,6 +137,96 @@ export const supabaseTripsApi = {
     return { data: { tripId: data } };
   },
   members: (id: string) => result(getSupabase().from('trip_members').select(`*,user:users(${profileColumns})`).eq('tripId', id).returns<TripMember[]>()),
+  getShared: async (shareToken: string): Promise<{ data: SharedTripPreview }> => {
+    if (isFallbackShareToken(shareToken)) {
+      const decoded = decodeFallbackShareToken(shareToken);
+      if (!decoded) throw new Error('Invalid or expired share link');
+      try {
+        const { data: sessionData } = await getSupabase().auth.getSession();
+        if (sessionData.session) {
+          const tripRes = await supabaseTripsApi.get(decoded.id);
+          if (tripRes.data?.id) {
+            return { data: { ...decoded, isMember: true } };
+          }
+        }
+      } catch {
+        // Non-members cannot read private trip rows; keep read-only snapshot.
+      }
+      return { data: decoded };
+    }
+    const { data } = await result<SharedTripPreview>(
+      getSupabase().rpc('get_shared_trip', { share_token: shareToken })
+    );
+    if (!data || typeof data.id !== 'string' || typeof data.name !== 'string') {
+      throw new Error('Invalid or expired share link');
+    }
+    return {
+      data: {
+        ...data,
+        itineraryItems: Array.isArray(data.itineraryItems) ? data.itineraryItems : [],
+      },
+    };
+  },
+  previewInvite: async (inviteCode: string): Promise<{ data: TripInvitePreview | null }> => {
+    const { data, error } = await getSupabase().rpc('preview_trip_invite', {
+      invite_code: inviteCode,
+    });
+    if (error) {
+      if (error.code === 'PGRST202') return { data: null };
+      throw new Error(error.message || 'Invalid or expired invite link');
+    }
+    return { data: (data ?? null) as TripInvitePreview | null };
+  },
+  requestToJoin: async (
+    shareToken: string,
+    note?: string
+  ): Promise<{ data: { tripId: string; requestId?: string; status: 'PENDING' | 'ALREADY_MEMBER' } }> => {
+    if (isFallbackShareToken(shareToken)) {
+      throw new Error('Trip join requests require the latest database update.');
+    }
+    const { data, error } = await getSupabase().rpc('request_to_join_trip', {
+      share_token: shareToken,
+      request_note: note?.trim() ? note.trim() : null,
+    });
+    if (error) {
+      if (error.code === 'PGRST202') {
+        throw new Error('Trip join requests require the latest database update.');
+      }
+      if (error.code === '42501') {
+        throw new Error('Please sign in to request edit access.');
+      }
+      throw new Error(error.message || 'Could not send join request.');
+    }
+    return {
+      data: data as { tripId: string; requestId?: string; status: 'PENDING' | 'ALREADY_MEMBER' },
+    };
+  },
+  listJoinRequests: async (tripId: string): Promise<{ data: TripJoinRequest[] }> => {
+    const { data, error } = await getSupabase().rpc('list_trip_join_requests', {
+      trip_id: tripId,
+    });
+    if (error) {
+      if (error.code === 'PGRST202') return { data: [] };
+      await result(Promise.resolve({ data, error }));
+    }
+    return { data: Array.isArray(data) ? (data as TripJoinRequest[]) : [] };
+  },
+  respondJoinRequest: async (
+    requestId: string,
+    decision: 'APPROVE' | 'DECLINE'
+  ): Promise<{ data: { tripId: string; requestId: string; status: 'APPROVED' | 'DECLINED' } }> => {
+    const { data } = await result<{
+      tripId: string;
+      requestId: string;
+      status: 'APPROVED' | 'DECLINED';
+    }>(
+      getSupabase().rpc('respond_trip_join_request', {
+        request_id: requestId,
+        decision,
+      })
+    );
+    return { data };
+  },
 };
 
 function record(data: unknown): Record<string, unknown> {

@@ -18,6 +18,9 @@ const typeIcons: Record<string, string> = {
   SUGGESTION_CHANGED: '💡',
   ACTIVITY_COMMENT: '💬',
   SUGGESTION_COMMENT: '💬',
+  JOIN_REQUESTED: '🙋',
+  JOIN_REQUEST_APPROVED: '🎉',
+  JOIN_REQUEST_DECLINED: 'ℹ️',
 };
 
 export default function NotificationBell() {
@@ -85,7 +88,9 @@ export default function NotificationBell() {
     }
 
     if (n.tripId) {
-      if (n.type === 'NEW_MESSAGE') {
+      if (n.type === 'JOIN_REQUESTED') {
+        router.push(`/trip/${n.tripId}?invite=1`);
+      } else if (n.type === 'NEW_MESSAGE') {
         router.push(`/trip/${n.tripId}?tab=chat`);
       } else if (n.type === 'ACTIVITY_ADDED' || n.type === 'ITINERARY_EDITED' || n.type === 'ACTIVITY_COMMENT') {
         router.push(`/trip/${n.tripId}?tab=itinerary`);

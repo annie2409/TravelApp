@@ -4,6 +4,9 @@ import type { Notification } from '@/types/notification';
 export function routeForNotification(n: Notification): string {
   if (!n.tripId) return '/dashboard';
 
+  if (n.type === 'JOIN_REQUESTED') {
+    return `/trip/${n.tripId}?invite=1`;
+  }
   if (n.type === 'NEW_MESSAGE') {
     return `/trip/${n.tripId}?tab=chat`;
   }

@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
-  Share,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -19,9 +17,11 @@ import { ItineraryPanel } from '@/features/itinerary/ItineraryPanel';
 import { TripMapPanel } from '@/features/map';
 import { OfflineBanner } from '@/features/offline';
 import { useActiveTripOffline } from '@/features/offline/useActiveTripOffline';
+import { CollaboratorInviteModal } from '@/features/trips/CollaboratorInviteModal';
 import { formatTripDates } from '@/features/trips/formatTripDates';
-import { buildInviteUrl } from '@/features/trips/inviteLink';
+import { ShareTripModal } from '@/features/trips/ShareTripModal';
 import { VotingPanel } from '@/features/voting/VotingPanel';
+import { tripsApi } from '@/lib/api/trips';
 import { useCollabStore } from '@/lib/realtime/collabStore';
 import { useTripRealtimeEnabled } from '@/lib/realtime/useTripRealtime';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
@@ -52,17 +52,26 @@ function normalizeTab(value?: string | string[]): Tab {
 type TripWorkspaceScreenProps = {
   tripId: string;
   initialTab?: string | string[];
+  initialInvite?: boolean;
 };
 
 export function TripWorkspaceScreen({
   tripId,
   initialTab,
+  initialInvite = false,
 }: TripWorkspaceScreenProps) {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const onlineUsers = useCollabStore((s) => s.onlineUsers);
-  const { trip, snapshot, loading, error, source } = useActiveTripOffline(tripId);
+  const joinRequests = useCollabStore((s) => s.joinRequests);
+  const setJoinRequests = useCollabStore((s) => s.setJoinRequests);
+
+  const { trip, snapshot, loading, error, source, refresh } =
+    useActiveTripOffline(tripId);
   const [tab, setTab] = useState<Tab>(() => normalizeTab(initialTab));
+  const [activeSheet, setActiveSheet] = useState<'share' | 'invite' | null>(
+    initialInvite ? 'invite' : null
+  );
   const offline = source === 'cache';
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -72,6 +81,26 @@ export function TripWorkspaceScreen({
   useEffect(() => {
     setTab(normalizeTab(initialTab));
   }, [initialTab]);
+
+  useEffect(() => {
+    if (initialInvite) setActiveSheet('invite');
+  }, [initialInvite]);
+
+  useEffect(() => {
+    if (!tripId || offline) return;
+    let active = true;
+    tripsApi
+      .listJoinRequests(tripId)
+      .then((res) => {
+        if (active) setJoinRequests(res.data);
+      })
+      .catch(() => {
+        // ignore transient network errors
+      });
+    return () => {
+      active = false;
+    };
+  }, [offline, setJoinRequests, tripId]);
 
   if (loading) {
     return (
@@ -104,18 +133,7 @@ export function TripWorkspaceScreen({
   }
 
   const dates = formatTripDates(trip.startDate, trip.endDate);
-  const inviteUrl = buildInviteUrl(trip.inviteCode);
-
-  const handleShareInvite = async () => {
-    try {
-      await Share.share({
-        title: `Join ${trip.name} on WanderSync`,
-        message: `Join "${trip.name}" on WanderSync:\n${inviteUrl}`,
-      });
-    } catch {
-      Alert.alert('Share failed', 'Could not open the invite share sheet.');
-    }
-  };
+  const pendingCount = joinRequests.length;
 
   return (
     <TripCommentUnread tripId={tripId}>
@@ -168,21 +186,38 @@ export function TripWorkspaceScreen({
               {dates}
             </Text>
           ) : null}
-          <View style={styles.inviteRow}>
-            <Text variant="caption" color={colors.textMuted}>
-              Invite · {trip.inviteCode}
-            </Text>
+          <View style={styles.shareActionsRow}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Share invite link"
-              onPress={() => {
-                void handleShareInvite();
-              }}
-              hitSlop={8}
+              accessibilityLabel="Share read-only trip link"
+              onPress={() => setActiveSheet('share')}
+              style={styles.sharePill}
             >
-              <Text variant="caption" color={colors.accentText}>
+              <Text variant="caption" color={colors.textPrimary}>
                 Share
               </Text>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Invite collaborators"
+              onPress={() => setActiveSheet('invite')}
+              style={styles.invitePill}
+            >
+              <Text variant="caption" color={colors.accentSoftFg}>
+                Invite
+              </Text>
+              {pendingCount > 0 ? (
+                <View style={styles.pendingBadge}>
+                  <Text
+                    variant="caption"
+                    color={colors.status.warning.solidFg}
+                    style={styles.pendingBadgeText}
+                  >
+                    {String(pendingCount)}
+                  </Text>
+                </View>
+              ) : null}
             </Pressable>
           </View>
         </View>
@@ -231,6 +266,21 @@ export function TripWorkspaceScreen({
             <ChatPanel tripId={tripId} />
           )}
         </View>
+
+        <ShareTripModal
+          visible={activeSheet === 'share'}
+          trip={trip}
+          items={snapshot?.itinerary ?? []}
+          onClose={() => setActiveSheet(null)}
+          onSwitchToInvite={() => setActiveSheet('invite')}
+        />
+
+        <CollaboratorInviteModal
+          visible={activeSheet === 'invite'}
+          trip={trip}
+          onClose={() => setActiveSheet(null)}
+          onMembersChanged={refresh}
+        />
       </Screen>
     </TripCommentUnread>
   );
@@ -276,10 +326,50 @@ const createStyles = (theme: AppTheme) => ({
   tripName: {
     marginTop: theme.spacing.sm,
   },
-  inviteRow: {
+  shareActionsRow: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    gap: theme.spacing.md,
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.sm,
+  },
+  sharePill: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderWidth: 1,
+    borderRadius: theme.radii.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 6,
+    minHeight: 36,
+  },
+  invitePill: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 6,
+    backgroundColor: theme.colors.accentSoft,
+    borderColor: theme.colors.accentSoftBorder,
+    borderWidth: 1,
+    borderRadius: theme.radii.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 6,
+    minHeight: 36,
+  },
+  pendingBadge: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.status.warning.solid,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    paddingHorizontal: 4,
+  },
+  pendingBadgeText: {
+    fontSize: 10,
+    fontWeight: '700' as const,
+    lineHeight: 13,
   },
   tabs: {
     flexDirection: 'row' as const,
