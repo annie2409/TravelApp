@@ -427,5 +427,16 @@ assert(
     fs.existsSync(path.join(root, 'src/components/ui/AppearanceSelector.tsx')),
   'ThemeProvider and AppearanceSelector are required for System/Light/Dark mode.'
 );
+const mapCanvasSrc = fs.readFileSync(
+  path.join(root, 'src/features/map/MapCanvas.tsx'),
+  'utf8'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/theme/mapTheme.ts')) &&
+    mapCanvasSrc.includes('customMapStyle=') &&
+    mapCanvasSrc.includes('userInterfaceStyle=') &&
+    mapCanvasSrc.includes('mapPadding='),
+  'MapCanvas must wire customMapStyle, userInterfaceStyle, and mapPadding from src/theme/mapTheme.ts.'
+);
 
 console.log('Mobile foundation contract verified.');

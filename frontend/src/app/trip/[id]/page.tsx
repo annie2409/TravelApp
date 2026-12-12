@@ -30,13 +30,13 @@ function TripPageContent() {
   const activeTab = useTripStore(s => s.activeTab);
   const setActiveTab = useTripStore(s => s.setActiveTab);
 
-  // Sync tab search parameter with activeTab state
+  // Sync tab search parameter with activeTab state (including after auth hydration)
   useEffect(() => {
     const tab = searchParams.get('tab');
     if (tab && ['itinerary', 'map', 'voting', 'chat'].includes(tab)) {
       setActiveTab(tab);
     }
-  }, [searchParams, setActiveTab]);
+  }, [searchParams, setActiveTab, user?.id, tripId]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -55,8 +55,11 @@ function TripPageContent() {
 
   useEffect(() => {
     if (user?.id && tripId) loadAll();
-    return () => store.reset();
   }, [user?.id, tripId]);
+
+  useEffect(() => {
+    return () => store.reset();
+  }, [tripId]);
 
   const loadAll = async () => {
     setLoadError(null);

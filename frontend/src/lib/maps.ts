@@ -5,6 +5,17 @@ const AUTH_FAIL_STORAGE_KEY = 'ws_gmaps_auth_failed';
 
 let authFailed = false;
 let authHookInstalled = false;
+const authFailureListeners = new Set<() => void>();
+
+function notifyAuthFailureListeners(): void {
+  authFailureListeners.forEach((listener) => {
+    try {
+      listener();
+    } catch {
+      // Ignore listener errors
+    }
+  });
+}
 
 function readStoredAuthFailure(): boolean {
   if (typeof window === 'undefined') return false;
@@ -39,11 +50,19 @@ function installAuthFailureHook(): void {
   win.gm_authFailure = () => {
     authFailed = true;
     writeStoredAuthFailure(true);
+    notifyAuthFailureListeners();
     previous?.();
   };
 }
 
 installAuthFailureHook();
+
+export function onGoogleMapsAuthFailure(listener: () => void): () => void {
+  authFailureListeners.add(listener);
+  return () => {
+    authFailureListeners.delete(listener);
+  };
+}
 
 export function isGoogleMapsAuthFailed(): boolean {
   if (authFailed) return true;
@@ -57,6 +76,7 @@ export function isGoogleMapsAuthFailed(): boolean {
 export function markGoogleMapsAuthFailed(): void {
   authFailed = true;
   writeStoredAuthFailure(true);
+  notifyAuthFailureListeners();
 }
 
 export function resetGoogleMapsAuthStateForTests(): void {

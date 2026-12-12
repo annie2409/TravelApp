@@ -406,6 +406,13 @@ body {
   background: var(--surface) !important;
 }
 
+/* Keep required Google Maps attribution visible & legible (ToS §3.2.3(b)) while harmonizing text contrast */
+.gm-style .gm-style-cc,
+.gm-style .gmnoprint a,
+.gm-style .gmnoprint span {
+  font-family: var(--font-satoshi) !important;
+}
+
 .pac-container {
   background-color: var(--surface) !important;
   border: 1px solid var(--border) !important;

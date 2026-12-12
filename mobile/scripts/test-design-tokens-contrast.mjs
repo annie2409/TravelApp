@@ -94,6 +94,56 @@ assert.deepEqual(
   'Mobile semanticThemes drifted from frontend/src/lib/designTokens.ts'
 );
 
+const mobileMapThemeUrl = pathToFileURL(
+  new URL('../src/theme/mapTheme.ts', import.meta.url).pathname
+).href;
+const webMapThemeUrl = pathToFileURL(
+  new URL('../../frontend/src/lib/mapTheme.ts', import.meta.url).pathname
+).href;
+
+const {
+  DARK_MAP_STYLES: mobileDarkMapStyles,
+  LIGHT_MAP_STYLES: mobileLightMapStyles,
+  MAP_THEMES: mobileMapThemes,
+  MAP_THEME_CONTRAST_PAIRS: mobileMapContrastPairs,
+} = await import(mobileMapThemeUrl);
+
+const {
+  DARK_MAP_STYLES: webDarkMapStyles,
+  LIGHT_MAP_STYLES: webLightMapStyles,
+  MAP_THEMES: webMapThemes,
+  MAP_THEME_CONTRAST_PAIRS: webMapContrastPairs,
+} = await import(webMapThemeUrl);
+
+assert.deepEqual(
+  mobileLightMapStyles,
+  webLightMapStyles,
+  'Mobile LIGHT_MAP_STYLES drifted from frontend/src/lib/mapTheme.ts'
+);
+assert.deepEqual(
+  mobileDarkMapStyles,
+  webDarkMapStyles,
+  'Mobile DARK_MAP_STYLES drifted from frontend/src/lib/mapTheme.ts'
+);
+assert.deepEqual(
+  mobileMapThemes,
+  webMapThemes,
+  'Mobile MAP_THEMES drifted from frontend/src/lib/mapTheme.ts'
+);
+assert.deepEqual(
+  mobileMapContrastPairs,
+  webMapContrastPairs,
+  'Mobile MAP_THEME_CONTRAST_PAIRS drifted from frontend/src/lib/mapTheme.ts'
+);
+
+for (const pair of mobileMapContrastPairs) {
+  const ratio = contrastRatio(pair.fg, pair.bg);
+  assert.ok(
+    ratio >= pair.minRatio,
+    `WCAG 2.1 AA failure for "${pair.name}" (${pair.fg} on ${pair.bg}): got ${ratio.toFixed(2)}:1, expected >= ${pair.minRatio}:1`
+  );
+}
+
 console.log(
-  `test-design-tokens-contrast: ok (${SEMANTIC_CONTRAST_PAIRS.length} light+dark semantic pairs verified + web parity matched)`
+  `test-design-tokens-contrast: ok (${SEMANTIC_CONTRAST_PAIRS.length} semantic + ${mobileMapContrastPairs.length} map pairs verified + web/mobile 1:1 parity matched)`
 );

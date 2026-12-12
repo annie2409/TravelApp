@@ -1,23 +1,38 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Linking,
   Platform,
+  Pressable,
+  ScrollView,
   StyleSheet,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 
-import { colorForCategory, coordinatesForPins, regionForPins } from '@/lib/maps';
+import {
+  coordinatesForPins,
+  googleMapsSearchUrl,
+  regionForPins,
+} from '@/lib/maps';
 import { canMountNativeMapView } from '@/lib/maps/androidMapsKey';
 import {
-  Callout,
   MapView,
   Marker,
   Polyline,
   type MapView as MapViewRef,
+  type Region,
 } from '@/lib/maps/nativeMap';
 import type { MapPin } from '@/lib/maps';
 import { Text } from '@/components/ui/Text';
+import {
+  DECLUTTERED_MOBILE_MAP_UI_OPTIONS,
+  getMapMarkerStyle,
+  getMapStyles,
+  getMapTheme,
+  getRoutePolylineStyle,
+  type MapStyleRule,
+} from '@/theme/mapTheme';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
 
@@ -47,36 +62,141 @@ function MapUnavailableFallback({
   );
 }
 
-export function MapCanvas({ pins, selectedId, onSelect, style }: MapCanvasProps) {
-  const { colors, scheme } = useTheme();
+export function MapCanvas({
+  pins,
+  selectedId,
+  onSelect,
+  style,
+}: MapCanvasProps) {
+  const { colors, scheme, isDark } = useTheme();
   const styles = useThemedStyles(createStyles);
   const mapRef = useRef<MapViewRef | null>(null);
-  const initialRegion = useMemo(() => regionForPins(pins), [pins]);
-  const sequenceCoords = useMemo(() => coordinatesForPins(pins), [pins]);
-  const nativeMapSafe = canMountNativeMapView(Platform.OS);
+  const [activeDay, setActiveDay] = useState<'all' | number>('all');
+  const [cardDismissed, setCardDismissed] = useState(false);
+
+  const mapTheme = useMemo(() => getMapTheme(scheme), [scheme]);
+  const customMapStyles = useMemo(() => getMapStyles(scheme), [scheme]);
+  const routeStyle = useMemo(
+    () =>
+      getRoutePolylineStyle(
+        scheme,
+        activeDay === 'all' ? 'primary' : 'alternate'
+      ),
+    [scheme, activeDay]
+  );
+
+  const availableDays = useMemo(() => {
+    return Array.from(new Set(pins.map((p) => p.dayIndex))).sort(
+      (a, b) => a - b
+    );
+  }, [pins]);
 
   useEffect(() => {
-    if (!nativeMapSafe || pins.length === 0 || !mapRef.current) return;
+    if (activeDay !== 'all' && !availableDays.includes(activeDay)) {
+      setActiveDay('all');
+    }
+  }, [activeDay, availableDays]);
+
+  const visiblePins = useMemo(() => {
+    if (activeDay === 'all') return pins;
+    return pins.filter((p) => p.dayIndex === activeDay);
+  }, [pins, activeDay]);
+
+  const initialRegion = useMemo(
+    () => regionForPins(visiblePins),
+    [visiblePins]
+  );
+  const currentRegionRef = useRef<Region>(initialRegion);
+
+  useEffect(() => {
+    currentRegionRef.current = initialRegion;
+  }, [initialRegion]);
+
+  const sequenceCoords = useMemo(
+    () => coordinatesForPins(visiblePins),
+    [visiblePins]
+  );
+  const nativeMapSafe = canMountNativeMapView(Platform.OS);
+
+  const selectedIndex = useMemo(
+    () => visiblePins.findIndex((p) => p.id === selectedId),
+    [visiblePins, selectedId]
+  );
+  const selectedPin =
+    !cardDismissed && selectedIndex >= 0 ? visiblePins[selectedIndex] : null;
+
+  const mapPadding = selectedPin
+    ? mapTheme.padding.withSelectedCard
+    : mapTheme.padding.default;
+
+  const fitVisibleStops = useCallback(() => {
+    if (!nativeMapSafe || !mapRef.current) return;
+    if (visiblePins.length === 0) {
+      mapRef.current.animateToRegion(initialRegion, 260);
+      return;
+    }
+    if (visiblePins.length === 1) {
+      const singleRegion: Region = {
+        latitude: visiblePins[0].latitude,
+        longitude: visiblePins[0].longitude,
+        latitudeDelta: 0.03,
+        longitudeDelta: 0.03,
+      };
+      currentRegionRef.current = singleRegion;
+      mapRef.current.animateToRegion(singleRegion, 260);
+      return;
+    }
     mapRef.current.fitToCoordinates(sequenceCoords, {
-      edgePadding: { top: 48, right: 48, bottom: 48, left: 48 },
+      edgePadding: mapPadding,
       animated: true,
     });
-  }, [nativeMapSafe, pins, sequenceCoords]);
+  }, [nativeMapSafe, visiblePins, initialRegion, sequenceCoords, mapPadding]);
+
+  useEffect(() => {
+    if (!nativeMapSafe || visiblePins.length === 0 || !mapRef.current) return;
+    fitVisibleStops();
+  }, [nativeMapSafe, visiblePins, fitVisibleStops]);
 
   useEffect(() => {
     if (!nativeMapSafe || !selectedId || !mapRef.current) return;
-    const pin = pins.find((p) => p.id === selectedId);
+    const pin = visiblePins.find((p) => p.id === selectedId);
     if (!pin) return;
-    mapRef.current.animateToRegion(
-      {
-        latitude: pin.latitude,
-        longitude: pin.longitude,
-        latitudeDelta: 0.02,
-        longitudeDelta: 0.02,
-      },
-      280
-    );
-  }, [nativeMapSafe, selectedId, pins]);
+    setCardDismissed(false);
+    const nextRegion: Region = {
+      latitude: pin.latitude,
+      longitude: pin.longitude,
+      latitudeDelta: Math.min(currentRegionRef.current.latitudeDelta, 0.045),
+      longitudeDelta: Math.min(currentRegionRef.current.longitudeDelta, 0.045),
+    };
+    currentRegionRef.current = nextRegion;
+    mapRef.current.animateToRegion(nextRegion, 280);
+  }, [nativeMapSafe, selectedId, visiblePins]);
+
+  const handleZoomBy = (factor: number) => {
+    if (!nativeMapSafe || !mapRef.current) return;
+    const cur = currentRegionRef.current;
+    const nextRegion: Region = {
+      latitude: cur.latitude,
+      longitude: cur.longitude,
+      latitudeDelta: Math.min(40, Math.max(0.002, cur.latitudeDelta * factor)),
+      longitudeDelta: Math.min(
+        40,
+        Math.max(0.002, cur.longitudeDelta * factor)
+      ),
+    };
+    currentRegionRef.current = nextRegion;
+    mapRef.current.animateToRegion(nextRegion, 220);
+  };
+
+  const handleStepStop = (offset: number) => {
+    if (visiblePins.length === 0) return;
+    const idx =
+      selectedIndex < 0
+        ? 0
+        : (selectedIndex + offset + visiblePins.length) % visiblePins.length;
+    setCardDismissed(false);
+    onSelect(visiblePins[idx]);
+  };
 
   if (Platform.OS === 'web') {
     return (
@@ -98,61 +218,238 @@ export function MapCanvas({ pins, selectedId, onSelect, style }: MapCanvasProps)
   }
 
   return (
-    <View style={[styles.mapShell, style]}>
+    <View
+      style={[
+        styles.mapShell,
+        { backgroundColor: mapTheme.cartography.land },
+        style,
+      ]}
+    >
       <MapView
         ref={mapRef}
         style={StyleSheet.absoluteFill}
         initialRegion={initialRegion}
-        userInterfaceStyle={scheme}
-        showsUserLocation={false}
-        showsCompass={false}
-        toolbarEnabled={false}
-        accessibilityLabel="Trip map"
+        userInterfaceStyle={isDark ? 'dark' : 'light'}
+        customMapStyle={customMapStyles as MapStyleRule[]}
+        mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
+        mapPadding={mapPadding}
+        onRegionChangeComplete={(region) => {
+          currentRegionRef.current = region;
+        }}
+        {...DECLUTTERED_MOBILE_MAP_UI_OPTIONS}
+        accessibilityLabel={`Trip map (${mapTheme.name})`}
       >
-        {pins.length > 1 ? (
-          <Polyline
-            coordinates={sequenceCoords}
-            strokeColor={colors.accentPrimary}
-            strokeWidth={3}
-            lineDashPattern={[8, 6]}
-          />
+        {visiblePins.length > 1 ? (
+          <>
+            <Polyline
+              coordinates={sequenceCoords}
+              strokeColor={routeStyle.casingColor}
+              strokeWidth={routeStyle.casingWidth}
+              zIndex={1}
+            />
+            <Polyline
+              coordinates={sequenceCoords}
+              strokeColor={routeStyle.strokeColor}
+              strokeWidth={routeStyle.strokeWidth}
+              lineDashPattern={[...routeStyle.dashPattern]}
+              zIndex={2}
+            />
+          </>
         ) : null}
 
-        {pins.map((pin, index) => {
+        {visiblePins.map((pin, index) => {
           const selected = pin.id === selectedId;
+          const markerStyle = getMapMarkerStyle(pin.category, scheme, selected);
           return (
             <Marker
-              key={pin.id}
+              key={`${pin.id}:${scheme}:${selected ? 'sel' : 'idle'}`}
               coordinate={{
                 latitude: pin.latitude,
                 longitude: pin.longitude,
               }}
-              pinColor={colorForCategory(pin.category)}
-              title={pin.title}
-              description={pin.location ?? undefined}
-              onPress={() => onSelect(pin)}
-              opacity={selected ? 1 : 0.92}
-              zIndex={selected ? 10 : index}
+              anchor={{ x: 0.5, y: 1 }}
+              tracksViewChanges={false}
+              onPress={() => {
+                setCardDismissed(false);
+                onSelect(pin);
+              }}
+              zIndex={selected ? 25 : index + 3}
+              accessibilityLabel={`Stop ${index + 1}: ${pin.title}`}
             >
-              <Callout tooltip={false}>
-                <View style={styles.callout}>
-                  <Text variant="label" color={colors.accentText}>
-                    {index + 1}. {pin.category || 'Attraction'}
+              <View style={styles.markerWrapper}>
+                {selected ? (
+                  <View
+                    style={[
+                      styles.markerHalo,
+                      {
+                        backgroundColor: markerStyle.selectedHaloFill,
+                        borderColor: markerStyle.selectedHalo,
+                      },
+                    ]}
+                  />
+                ) : null}
+                <View
+                  style={[
+                    styles.markerBubble,
+                    selected ? styles.markerBubbleSelected : null,
+                    {
+                      backgroundColor: markerStyle.fill,
+                      borderColor: markerStyle.pinBorder,
+                    },
+                  ]}
+                >
+                  <Text
+                    variant="caption"
+                    color={markerStyle.fg}
+                    style={styles.markerNumber}
+                  >
+                    {index + 1}
                   </Text>
-                  <Text variant="bodySmall" style={styles.calloutTitle}>
-                    {pin.title}
-                  </Text>
-                  {pin.location ? (
-                    <Text variant="caption" color={colors.textMuted}>
-                      {pin.location}
-                    </Text>
-                  ) : null}
                 </View>
-              </Callout>
+                <View
+                  style={[
+                    styles.markerPointer,
+                    { borderTopColor: markerStyle.fill },
+                  ]}
+                />
+              </View>
             </Marker>
           );
         })}
       </MapView>
+
+      {/* Layer 5: Floating Day Filter Pills (top-left) */}
+      {availableDays.length > 0 ? (
+        <View style={styles.dayPillsBar} pointerEvents="box-none">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.dayPillsContent}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: activeDay === 'all' }}
+              accessibilityLabel="Show all trip days on map"
+              onPress={() => {
+                setActiveDay('all');
+                if (pins[0]) onSelect(pins[0]);
+              }}
+              style={[
+                styles.dayPill,
+                activeDay === 'all' ? styles.dayPillActive : null,
+              ]}
+            >
+              <Text
+                variant="caption"
+                color={
+                  activeDay === 'all'
+                    ? colors.accentPrimaryFg
+                    : colors.textPrimary
+                }
+                style={styles.dayPillText}
+              >
+                All ({pins.length})
+              </Text>
+            </Pressable>
+
+            {availableDays.map((dayIdx) => {
+              const dayCount = pins.filter((p) => p.dayIndex === dayIdx).length;
+              const isSelected = activeDay === dayIdx;
+              return (
+                <Pressable
+                  key={dayIdx}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={`Filter map to Day ${dayIdx + 1}`}
+                  onPress={() => {
+                    setActiveDay(dayIdx);
+                    const firstForDay = pins.find((p) => p.dayIndex === dayIdx);
+                    if (firstForDay) onSelect(firstForDay);
+                  }}
+                  style={[
+                    styles.dayPill,
+                    isSelected ? styles.dayPillActive : null,
+                  ]}
+                >
+                  <Text
+                    variant="caption"
+                    color={
+                      isSelected ? colors.accentPrimaryFg : colors.textPrimary
+                    }
+                    style={styles.dayPillText}
+                  >
+                    Day {dayIdx + 1} ({dayCount})
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {/* Layer 5: Custom WanderSync Camera Controls (top-right) */}
+      <View style={styles.controlsColumn} pointerEvents="box-none">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Fit all stops on map"
+          onPress={fitVisibleStops}
+          style={styles.controlSingleBtn}
+          hitSlop={6}
+        >
+          <Text
+            variant="caption"
+            color={colors.textPrimary}
+            style={styles.controlGlyph}
+          >
+            ⊡
+          </Text>
+        </Pressable>
+
+        <View style={styles.zoomGroup}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Zoom in map"
+            onPress={() => handleZoomBy(0.5)}
+            style={[styles.zoomBtn, styles.zoomBtnDivider]}
+            hitSlop={4}
+          >
+            <Text
+              variant="bodySmall"
+              color={colors.textPrimary}
+              style={styles.zoomGlyph}
+            >
+              +
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Zoom out map"
+            onPress={() => handleZoomBy(2)}
+            style={styles.zoomBtn}
+            hitSlop={4}
+          >
+            <Text
+              variant="bodySmall"
+              color={colors.textPrimary}
+              style={styles.zoomGlyph}
+            >
+              −
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Layer 5: Selected Place Bottom Card (lifted above attribution via mapPadding) */}
+      {selectedPin ? (
+        <SelectedPinCard
+          pin={selectedPin}
+          stopNumber={selectedIndex + 1}
+          totalStops={visiblePins.length}
+          onClose={() => setCardDismissed(true)}
+          onPrev={() => handleStepStop(-1)}
+          onNext={() => handleStepStop(1)}
+        />
+      ) : null}
 
       {pins.length === 0 ? (
         <View style={styles.emptyBanner} pointerEvents="none">
@@ -165,32 +462,370 @@ export function MapCanvas({ pins, selectedId, onSelect, style }: MapCanvasProps)
   );
 }
 
+function SelectedPinCard({
+  pin,
+  stopNumber,
+  totalStops,
+  onClose,
+  onPrev,
+  onNext,
+}: {
+  pin: MapPin;
+  stopNumber: number;
+  totalStops: number;
+  onClose: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  const { colors, scheme } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const markerStyle = getMapMarkerStyle(pin.category, scheme, true);
+  const timeLabel = pin.startTime
+    ? `${pin.startTime}${pin.endTime ? ` – ${pin.endTime}` : ''}`
+    : null;
+
+  return (
+    <View style={styles.selectedCard}>
+      <View style={styles.cardTopRow}>
+        <View style={styles.cardBadges}>
+          <View
+            style={[styles.stopBadge, { backgroundColor: markerStyle.fill }]}
+          >
+            <Text
+              variant="caption"
+              color={markerStyle.fg}
+              style={styles.stopBadgeText}
+            >
+              {stopNumber}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.categoryBadge,
+              {
+                backgroundColor: markerStyle.softBg,
+                borderColor: markerStyle.softBorder,
+              },
+            ]}
+          >
+            <Text
+              variant="eyebrow"
+              color={markerStyle.softFg}
+              style={styles.categoryBadgeText}
+            >
+              {pin.category || 'Attraction'}
+            </Text>
+          </View>
+          <Text variant="caption" color={colors.textMuted}>
+            Day {pin.dayIndex + 1}
+            {timeLabel ? ` · ${timeLabel}` : ''}
+          </Text>
+        </View>
+
+        <View style={styles.cardNavGroup}>
+          {totalStops > 1 ? (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Previous stop"
+                onPress={onPrev}
+                style={styles.smallIconBtn}
+                hitSlop={4}
+              >
+                <Text variant="caption" color={colors.textSecondary}>
+                  ‹
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Next stop"
+                onPress={onNext}
+                style={styles.smallIconBtn}
+                hitSlop={4}
+              >
+                <Text variant="caption" color={colors.textSecondary}>
+                  ›
+                </Text>
+              </Pressable>
+            </>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close selected stop card"
+            onPress={onClose}
+            style={styles.smallIconBtn}
+            hitSlop={4}
+          >
+            <Text variant="caption" color={colors.textSecondary}>
+              ✕
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <Text variant="bodySmall" numberOfLines={1} style={styles.cardTitle}>
+        {pin.title}
+      </Text>
+
+      <View style={styles.cardFooterRow}>
+        <Text
+          variant="caption"
+          color={colors.textSecondary}
+          numberOfLines={1}
+          style={styles.cardLocation}
+        >
+          {pin.location || 'Saved coordinates'}
+        </Text>
+
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Open ${pin.title} directions in Maps`}
+          onPress={() => {
+            void Linking.openURL(googleMapsSearchUrl(pin));
+          }}
+          style={styles.directionsPill}
+          hitSlop={6}
+        >
+          <Text
+            variant="caption"
+            color={colors.accentPrimaryFg}
+            style={styles.directionsPillText}
+          >
+            Directions ↗
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 const createStyles = (theme: AppTheme) => ({
   mapShell: {
-    height: 360,
+    height: 420,
     borderRadius: theme.radii.lg,
     overflow: 'hidden' as const,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.canvas,
+    ...theme.shadows.sm,
   },
   webFallback: {
     padding: theme.spacing.lg,
     justifyContent: 'center' as const,
   },
-  callout: {
-    maxWidth: 220,
-    padding: theme.spacing.sm,
-    gap: 2,
+  markerWrapper: {
+    width: 44,
+    height: 48,
+    alignItems: 'center' as const,
+    justifyContent: 'flex-start' as const,
   },
-  calloutTitle: {
+  markerHalo: {
+    position: 'absolute' as const,
+    top: 0,
+    width: 40,
+    height: 40,
+    borderRadius: theme.radii.full,
+    borderWidth: 2,
+  },
+  markerBubble: {
+    marginTop: 4,
+    width: 30,
+    height: 30,
+    borderRadius: theme.radii.full,
+    borderWidth: 2.5,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    ...theme.shadows.xs,
+  },
+  markerBubbleSelected: {
+    width: 32,
+    height: 32,
+    marginTop: 3,
+  },
+  markerNumber: {
     fontFamily: theme.fontFamilies.bodyBold,
+    fontSize: 12,
+    lineHeight: 15,
+  },
+  markerPointer: {
+    marginTop: -2,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 6,
+    borderRightWidth: 6,
+    borderTopWidth: 8,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+  },
+  dayPillsBar: {
+    position: 'absolute' as const,
+    top: theme.spacing.md,
+    left: theme.spacing.md,
+    right: 58,
+  },
+  dayPillsContent: {
+    gap: theme.spacing.xs,
+    paddingRight: theme.spacing.sm,
+  },
+  dayPill: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 6,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+    ...theme.shadows.xs,
+  },
+  dayPillActive: {
+    backgroundColor: theme.colors.accentPrimary,
+    borderColor: theme.colors.accentPrimary,
+  },
+  dayPillText: {
+    fontFamily: theme.fontFamilies.bodyBold,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  controlsColumn: {
+    position: 'absolute' as const,
+    top: theme.spacing.md,
+    right: theme.spacing.md,
+    gap: theme.spacing.sm,
+  },
+  controlSingleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    ...theme.shadows.xs,
+  },
+  controlGlyph: {
+    fontFamily: theme.fontFamilies.bodyBold,
+    fontSize: 15,
+    lineHeight: 18,
+  },
+  zoomGroup: {
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    overflow: 'hidden' as const,
+    ...theme.shadows.xs,
+  },
+  zoomBtn: {
+    width: 36,
+    height: 34,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  zoomBtnDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.borderSubtle,
+  },
+  zoomGlyph: {
+    fontFamily: theme.fontFamilies.bodyBold,
+    fontSize: 16,
+    lineHeight: 20,
+  },
+  selectedCard: {
+    position: 'absolute' as const,
+    left: theme.spacing.md,
+    right: theme.spacing.md,
+    bottom: 26,
+    borderRadius: theme.radii.lg,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm + 2,
+    gap: 4,
+    ...theme.shadows.md,
+  },
+  cardTopRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    gap: theme.spacing.xs,
+  },
+  cardBadges: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 6,
+    flexShrink: 1,
+  },
+  stopBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: theme.radii.full,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  stopBadgeText: {
+    fontFamily: theme.fontFamilies.bodyBold,
+    fontSize: 11,
+    lineHeight: 14,
+  },
+  categoryBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+  },
+  categoryBadgeText: {
+    fontSize: 10,
+    lineHeight: 13,
+  },
+  cardNavGroup: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 4,
+  },
+  smallIconBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: theme.radii.sm,
+    backgroundColor: theme.colors.canvas,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSubtle,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  cardTitle: {
+    fontFamily: theme.fontFamilies.bodyBold,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  cardFooterRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    gap: theme.spacing.sm,
+    marginTop: 2,
+  },
+  cardLocation: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  directionsPill: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 5,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.accentPrimary,
+  },
+  directionsPillText: {
+    fontFamily: theme.fontFamilies.bodyBold,
+    fontSize: 12,
+    lineHeight: 15,
   },
   emptyBanner: {
     position: 'absolute' as const,
     left: theme.spacing.lg,
     right: theme.spacing.lg,
-    bottom: theme.spacing.lg,
+    bottom: 28,
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.md,
     borderWidth: 1,
