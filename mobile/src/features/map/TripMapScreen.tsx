@@ -3,6 +3,7 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Screen } from '@/components/Screen';
+import { Badge } from '@/components/ui/Badge';
 import { Text } from '@/components/ui/Text';
 import {
   googleMapsSearchUrl,
@@ -11,6 +12,7 @@ import {
   type MapPin,
   type MapPinCandidate,
 } from '@/lib/maps';
+import { getMapTheme } from '@/theme/mapTheme';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
 
@@ -27,7 +29,8 @@ export type TripMapScreenProps = {
 };
 
 /**
- * Read-only native map shell: pins + sequence polyline.
+ * Read-only native map shell: custom WanderSync 5-layer themed map,
+ * cased sequence polylines, category stop pins, and stop list.
  * Standalone at `/map/[tripId]`; embedded under the trip workspace Map tab.
  */
 export function TripMapScreen({
@@ -36,7 +39,8 @@ export function TripMapScreen({
   embedded = false,
 }: TripMapScreenProps) {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, scheme, isDark, setMode } = useTheme();
+  const mapTheme = useMemo(() => getMapTheme(scheme), [scheme]);
   const styles = useThemedStyles(createStyles);
   const { pins: candidates, usingStub } = useMemo(
     () => resolveMapCandidates(tripId, items),
@@ -67,41 +71,56 @@ export function TripMapScreen({
     <>
       <View style={styles.header}>
         {embedded ? null : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            onPress={() => {
-              if (router.canGoBack()) router.back();
-              else router.replace('/');
-            }}
-            hitSlop={8}
-          >
-            <Text variant="bodySmall" color={colors.accentText}>
-              ← Back
-            </Text>
-          </Pressable>
+          <View style={styles.topBar}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              onPress={() => {
+                if (router.canGoBack()) router.back();
+                else router.replace('/');
+              }}
+              hitSlop={8}
+            >
+              <Text variant="bodySmall" color={colors.accentText}>
+                ← Back
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Switch map appearance to ${
+                isDark ? 'light' : 'dark'
+              } mode`}
+              onPress={() => setMode(isDark ? 'light' : 'dark')}
+              style={styles.themeToggleBtn}
+              hitSlop={6}
+            >
+              <Text variant="caption" color={colors.textPrimary}>
+                {isDark ? '☀︎ Light' : '☾ Dark'}
+              </Text>
+            </Pressable>
+          </View>
         )}
-        <Text variant={embedded ? 'subheading' : 'heading'}>
-          {embedded ? 'Map' : 'Trip map'}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text variant={embedded ? 'subheading' : 'heading'}>
+            {embedded ? 'Map' : 'Trip map'}
+          </Text>
+          <Badge label={mapTheme.name} tone="sage" />
+        </View>
         <Text variant="bodySmall" color={colors.textSecondary}>
           {pins.length} location{pins.length === 1 ? '' : 's'} mapped
           {usingStub ? ' · demo sequence' : ''}
         </Text>
-        {embedded ? null : (
-          <Text variant="caption" color={colors.textMuted}>
-            Read-only preview · trip {tripId}
-          </Text>
-        )}
       </View>
 
       <MapCanvas pins={pins} selectedId={selectedId} onSelect={onSelect} />
 
-      <SequenceList
-        pins={pins}
-        selectedId={selectedId}
-        onSelect={onSelect}
-      />
+      <View style={styles.sequenceBlock}>
+        <SequenceList
+          pins={pins}
+          selectedId={selectedId}
+          onSelect={onSelect}
+        />
+      </View>
 
       {selected ? (
         <Pressable
@@ -113,7 +132,7 @@ export function TripMapScreen({
           style={styles.externalLink}
         >
           <Text variant="button" color={colors.accentText}>
-            Open in Google Maps
+            Open in Google Maps ↗
           </Text>
         </Pressable>
       ) : null}
@@ -139,7 +158,30 @@ export function TripMapScreen({
 const createStyles = (theme: AppTheme) => ({
   header: {
     gap: theme.spacing.xs,
-    marginBottom: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
+  },
+  topBar: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+  },
+  themeToggleBtn: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 4,
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+  },
+  titleRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    flexWrap: 'wrap' as const,
+    gap: theme.spacing.sm,
+  },
+  sequenceBlock: {
+    marginTop: theme.spacing.lg,
   },
   externalLink: {
     marginTop: theme.spacing.lg,

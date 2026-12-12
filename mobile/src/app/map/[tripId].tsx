@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
@@ -14,10 +15,21 @@ import type { AppTheme } from '@/theme/tokens';
  * itinerary (+ place coords) the same way as the workspace Map tab.
  */
 export default function TripMapRoute() {
-  const params = useLocalSearchParams<{ tripId?: string | string[] }>();
+  const params = useLocalSearchParams<{
+    tripId?: string | string[];
+    theme?: string | string[];
+  }>();
+  const { setMode } = useTheme();
   const raw = params.tripId;
+  const rawTheme = Array.isArray(params.theme) ? params.theme[0] : params.theme;
   const tripId = (Array.isArray(raw) ? raw[0] : raw) || STUB_TRIP_ID;
   const isDemo = tripId === STUB_TRIP_ID;
+
+  useEffect(() => {
+    if (rawTheme === 'light' || rawTheme === 'dark' || rawTheme === 'system') {
+      setMode(rawTheme);
+    }
+  }, [rawTheme, setMode]);
 
   if (isDemo) {
     return <TripMapScreen tripId={STUB_TRIP_ID} />;

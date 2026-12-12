@@ -1,8 +1,8 @@
 import { Pressable, View } from 'react-native';
 
-import { colorForCategory } from '@/lib/maps';
 import type { MapPin } from '@/lib/maps';
 import { Text } from '@/components/ui/Text';
+import { getMapMarkerStyle } from '@/theme/mapTheme';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
 
@@ -13,17 +13,18 @@ type SequenceListProps = {
 };
 
 export function SequenceList({ pins, selectedId, onSelect }: SequenceListProps) {
-  const { colors, semantic } = useTheme();
+  const { colors, scheme } = useTheme();
   const styles = useThemedStyles(createStyles);
   if (pins.length === 0) return null;
 
   return (
     <View style={styles.list} accessibilityRole="list">
       <Text variant="label" color={colors.textMuted} style={styles.heading}>
-        Sequence
+        Stop Sequence
       </Text>
       {pins.map((pin, index) => {
         const selected = pin.id === selectedId;
+        const markerStyle = getMapMarkerStyle(pin.category, scheme, selected);
         return (
           <Pressable
             key={pin.id}
@@ -35,12 +36,12 @@ export function SequenceList({ pins, selectedId, onSelect }: SequenceListProps) 
             <View
               style={[
                 styles.badge,
-                { backgroundColor: colorForCategory(pin.category) },
+                { backgroundColor: markerStyle.fill },
               ]}
             >
               <Text
                 variant="caption"
-                color={semantic.category.Attraction.solidFg}
+                color={markerStyle.fg}
                 style={styles.badgeText}
               >
                 {index + 1}
@@ -52,7 +53,25 @@ export function SequenceList({ pins, selectedId, onSelect }: SequenceListProps) 
               </Text>
               <Text variant="caption" color={colors.textMuted} numberOfLines={1}>
                 Day {pin.dayIndex + 1}
+                {pin.startTime ? ` · ${pin.startTime}` : ''}
                 {pin.location ? ` · ${pin.location}` : ''}
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.categoryPill,
+                {
+                  backgroundColor: markerStyle.softBg,
+                  borderColor: markerStyle.softBorder,
+                },
+              ]}
+            >
+              <Text
+                variant="eyebrow"
+                color={markerStyle.softFg}
+                style={styles.categoryPillText}
+              >
+                {pin.category || 'Attraction'}
               </Text>
             </View>
           </Pressable>
@@ -102,5 +121,15 @@ const createStyles = (theme: AppTheme) => ({
   },
   title: {
     fontFamily: theme.fontFamilies.bodyBold,
+  },
+  categoryPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+  },
+  categoryPillText: {
+    fontSize: 10,
+    lineHeight: 13,
   },
 });

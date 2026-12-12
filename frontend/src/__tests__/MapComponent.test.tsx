@@ -1,0 +1,254 @@
+import React, { act } from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import MapComponent from '@/components/map/MapComponent';
+import { useThemeStore } from '@/lib/stores/themeStore';
+import { resetGoogleMapsAuthStateForTests } from '@/lib/maps';
+import { DARK_MAP_STYLES, LIGHT_MAP_STYLES } from '@/lib/mapTheme';
+import type { ItineraryItem } from '@/types';
+
+const mockSetOptions = jest.fn();
+const mockPanTo = jest.fn();
+const mockSetZoom = jest.fn();
+const mockGetZoom = jest.fn(() => 12);
+const mockFitBounds = jest.fn();
+
+let latestGoogleMapProps: Record<string, unknown> | null = null;
+const renderedPolylines: Array<Record<string, unknown>> = [];
+
+jest.mock('@/lib/maps', () => {
+  const actual = jest.requireActual('@/lib/maps');
+  return {
+    ...actual,
+    googleMapsLoader: {
+      load: jest.fn(() => Promise.resolve()),
+    },
+  };
+});
+
+jest.mock('@react-google-maps/api', () => ({
+  GoogleMap: ({
+    children,
+    onLoad,
+    ...props
+  }: {
+    children: React.ReactNode;
+    onLoad?: (map: unknown) => void;
+    options?: Record<string, unknown>;
+  }) => {
+    latestGoogleMapProps = props;
+    React.useEffect(() => {
+      onLoad?.({
+        setOptions: mockSetOptions,
+        panTo: mockPanTo,
+        setZoom: mockSetZoom,
+        getZoom: mockGetZoom,
+        fitBounds: mockFitBounds,
+      });
+    }, [onLoad]);
+    return <div data-testid="mock-google-map">{children}</div>;
+  },
+  Marker: ({
+    title,
+    onClick,
+  }: {
+    title?: string;
+    onClick?: () => void;
+  }) => (
+    <button type="button" data-testid={`gmap-marker-${title}`} onClick={onClick}>
+      {title}
+    </button>
+  ),
+  Polyline: (props: Record<string, unknown>) => {
+    renderedPolylines.push(props);
+    return <div data-testid="gmap-polyline" />;
+  },
+}));
+
+const TEST_USER = {
+  id: 'u1',
+  email: 'traveler@wandersync.test',
+  name: 'Traveler',
+  avatar: null,
+};
+
+const SAMPLE_ITEMS: ItineraryItem[] = [
+  {
+    id: 'stop-1',
+    tripId: 'trip-1',
+    title: 'Senso-ji Temple',
+    category: 'Attraction',
+    status: 'Planned',
+    dayIndex: 0,
+    order: 0,
+    startTime: '09:00',
+    endTime: '11:00',
+    location: 'Asakusa, Tokyo',
+    lat: 35.7148,
+    lng: 139.7967,
+    notes: 'Arrive before crowds',
+    createdById: 'u1',
+    createdAt: '2026-04-01T00:00:00Z',
+    updatedAt: '2026-04-01T00:00:00Z',
+    createdBy: TEST_USER,
+  },
+  {
+    id: 'stop-2',
+    tripId: 'trip-1',
+    title: 'Ichiran Ramen',
+    category: 'Food',
+    status: 'Booked',
+    dayIndex: 0,
+    order: 1,
+    startTime: '12:30',
+    endTime: '13:30',
+    location: 'Shibuya, Tokyo',
+    lat: 35.6595,
+    lng: 139.7004,
+    notes: '',
+    createdById: 'u1',
+    createdAt: '2026-04-01T00:00:00Z',
+    updatedAt: '2026-04-01T00:00:00Z',
+    createdBy: TEST_USER,
+  },
+  {
+    id: 'stop-3',
+    tripId: 'trip-1',
+    title: 'teamLab Planets',
+    category: 'Attraction',
+    status: 'Planned',
+    dayIndex: 1,
+    order: 0,
+    startTime: '15:00',
+    endTime: '17:00',
+    location: 'Toyosu, Tokyo',
+    lat: 35.649,
+    lng: 139.7895,
+    notes: '',
+    createdById: 'u1',
+    createdAt: '2026-04-01T00:00:00Z',
+    updatedAt: '2026-04-01T00:00:00Z',
+    createdBy: TEST_USER,
+  },
+];
+
+describe('MapComponent — WanderSync 5-Layer Map Theme & Decluttered Chrome', () => {
+  const originalKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    renderedPolylines.length = 0;
+    latestGoogleMapProps = null;
+    resetGoogleMapsAuthStateForTests();
+    useThemeStore.setState({ mode: 'light', scheme: 'light', hydrated: true });
+
+    (window as unknown as { google: unknown }).google = {
+      maps: {
+        Size: class {
+          constructor(public width: number, public height: number) {}
+        },
+        Point: class {
+          constructor(public x: number, public y: number) {}
+        },
+        LatLngBounds: class {
+          extend = jest.fn();
+        },
+      },
+    };
+  });
+
+  afterAll(() => {
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = originalKey;
+  });
+
+  it('wires Light & Dark JSON styles, decluttered options (no mapId), cased polylines, day filters, and custom controls into GoogleMap', async () => {
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = 'test-browser-maps-key';
+
+    const { rerender } = render(
+      <MapComponent
+        items={SAMPLE_ITEMS}
+        tripId="trip-1"
+        tripStartDate="2026-04-01"
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('mock-google-map')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('map-theme-badge')).toHaveTextContent(
+      'Warm Linen & Coastal Sage'
+    );
+
+    const options = latestGoogleMapProps?.options as Record<string, unknown>;
+    expect(options.disableDefaultUI).toBe(true);
+    expect(options.keyboardShortcuts).toBe(false);
+    expect(options.clickableIcons).toBe(false);
+    expect(options.streetViewControl).toBe(false);
+    expect(options.mapTypeControl).toBe(false);
+    expect(options.fullscreenControl).toBe(false);
+    expect(options.zoomControl).toBe(false);
+    expect(options.mapId).toBeUndefined();
+    expect(options.styles).toEqual(LIGHT_MAP_STYLES);
+
+    // Dual-layer cased polyline (outer casing + inner primary stroke)
+    expect(screen.getAllByTestId('gmap-polyline')).toHaveLength(2);
+
+    // Switch live to Dark mode -> updates styles to Botanical Night Pine
+    act(() => {
+      useThemeStore.setState({ mode: 'dark', scheme: 'dark', hydrated: true });
+    });
+    rerender(
+      <MapComponent
+        items={SAMPLE_ITEMS}
+        tripId="trip-1"
+        tripStartDate="2026-04-01"
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('map-theme-badge')).toHaveTextContent(
+        'Botanical Night Pine'
+      );
+    });
+    const darkOptions = latestGoogleMapProps?.options as Record<string, unknown>;
+    expect(darkOptions.styles).toEqual(DARK_MAP_STYLES);
+
+    // Day filter pills isolate Day 2 stops
+    fireEvent.click(screen.getByRole('button', { name: 'Day 2 (1)' }));
+    expect(screen.getByTestId('map-selected-stop-card')).toHaveTextContent(
+      'teamLab Planets'
+    );
+
+    // Custom zoom & fit controls drive the Google Map instance
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(mockSetZoom).toHaveBeenCalledWith(13);
+    fireEvent.click(screen.getByRole('button', { name: 'Fit trip to view' }));
+    expect(mockFitBounds).toHaveBeenCalled();
+  });
+
+  it('renders the interactive WanderSync cartographic vector surface when browser Maps key is absent', () => {
+    delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+
+    render(
+      <MapComponent
+        items={SAMPLE_ITEMS}
+        tripId="trip-1"
+        tripStartDate="2026-04-01"
+      />
+    );
+
+    expect(
+      screen.getByTestId('wandersync-vector-map-surface')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('map-selected-stop-card')).toHaveTextContent(
+      'Senso-ji Temple'
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Select stop 2: Ichiran Ramen' })
+    );
+    expect(screen.getByTestId('map-selected-stop-card')).toHaveTextContent(
+      'Ichiran Ramen'
+    );
+  });
+});

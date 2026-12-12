@@ -1,25 +1,30 @@
 'use client';
-import { useEffect, useRef, useState, useMemo } from 'react';
-import { ItineraryItem } from '@/types';
-import { GoogleMap, Marker, InfoWindow } from '@react-google-maps/api';
-import { useTripStore } from '@/lib/stores/tripStore';
-import { format, addDays } from 'date-fns';
-import GooglePlaceModal from './GooglePlaceModal';
-import { getCategorySolidColor, getStatusBadgeClasses } from '@/lib/designTokens';
-import { googleMapsLoader, isGoogleMapsAuthFailed } from '@/lib/maps';
-import { useThemeStore } from '@/lib/stores/themeStore';
 
-const DARK_MAP_STYLES: google.maps.MapTypeStyle[] = [
-  { elementType: 'geometry', stylers: [{ color: '#182421' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#111A18' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#98ABA5' }] },
-  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#8AC4B9' }] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#1D332D' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#243632' }] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#141F1C' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0E1920' }] },
-  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#6F9690' }] },
-];
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { GoogleMap, Marker, Polyline } from '@react-google-maps/api';
+import { addDays, format } from 'date-fns';
+import { ItineraryItem } from '@/types';
+import { useTripStore } from '@/lib/stores/tripStore';
+import { useThemeStore } from '@/lib/stores/themeStore';
+import {
+  getCategoryBadgeClasses,
+  getCategorySolidColor,
+  getStatusBadgeClasses,
+} from '@/lib/designTokens';
+import {
+  buildMarkerSvgDataUrl,
+  getMapStyles,
+  getMapTheme,
+  getRoutePolylineStyle,
+  getWebGoogleMapOptions,
+  type WanderSyncMapTheme,
+} from '@/lib/mapTheme';
+import {
+  googleMapsLoader,
+  isGoogleMapsAuthFailed,
+  onGoogleMapsAuthFailure,
+} from '@/lib/maps';
+import GooglePlaceModal from './GooglePlaceModal';
 
 interface Props {
   items: ItineraryItem[];
@@ -36,12 +41,40 @@ export default function MapComponent({ items, tripStartDate }: Props) {
   const scheme = useThemeStore((s) => s.scheme);
   const [isLoaded, setIsLoaded] = useState(false);
   const [mapKeyUnavailable, setMapKeyUnavailable] = useState(false);
+  const [activeDay, setActiveDay] = useState<'all' | number>('all');
+  const [previewZoom, setPreviewZoom] = useState(1);
+
+  const mapTheme = useMemo(() => getMapTheme(scheme), [scheme]);
+  const mapOptions = useMemo(
+    () =>
+      getWebGoogleMapOptions(
+        scheme,
+        process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID
+      ),
+    [scheme]
+  );
+  const routeStyle = useMemo(
+    () =>
+      getRoutePolylineStyle(
+        scheme,
+        activeDay === 'all' ? 'primary' : 'alternate'
+      ),
+    [scheme, activeDay]
+  );
 
   useEffect(() => {
-    if (!process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || isGoogleMapsAuthFailed()) {
+    const unsubscribe = onGoogleMapsAuthFailure(() => {
       setMapKeyUnavailable(true);
-      return;
+    });
+
+    if (
+      !process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ||
+      isGoogleMapsAuthFailed()
+    ) {
+      setMapKeyUnavailable(true);
+      return unsubscribe;
     }
+
     let active = true;
     googleMapsLoader
       .load()
@@ -56,113 +89,257 @@ export default function MapComponent({ items, tripStartDate }: Props) {
       .catch(() => {
         if (active) setMapKeyUnavailable(true);
       });
+
     return () => {
       active = false;
+      unsubscribe();
     };
   }, []);
 
   const mapRef = useRef<google.maps.Map | null>(null);
-  const [selectedMarker, setSelectedMarker] = useState<ItineraryItem | null>(null);
-  const [selectedPlaceInfo, setSelectedPlaceInfo] = useState<ItineraryItem | null>(null);
+  const [selectedMarker, setSelectedMarker] = useState<ItineraryItem | null>(
+    null
+  );
+  const [selectedPlaceInfo, setSelectedPlaceInfo] =
+    useState<ItineraryItem | null>(null);
 
   const tripStartDateObj = useMemo(() => {
     if (!tripStartDate) return null;
     const datePart = tripStartDate.split('T')[0];
-    return new Date(datePart + 'T00:00:00');
+    return new Date(`${datePart}T00:00:00`);
   }, [tripStartDate]);
 
-  const focusedItemId = useTripStore(s => s.focusedItemId);
-  const setFocusedItemId = useTripStore(s => s.setFocusedItemId);
+  const focusedItemId = useTripStore((s) => s.focusedItemId);
+  const setFocusedItemId = useTripStore((s) => s.setFocusedItemId);
 
   const locatedItems = useMemo(() => {
-    return items.filter(i => i.lat !== undefined && i.lat !== null && i.lng !== undefined && i.lng !== null);
+    return items
+      .filter(
+        (i): i is ItineraryItem & { lat: number; lng: number } =>
+          typeof i.lat === 'number' &&
+          Number.isFinite(i.lat) &&
+          typeof i.lng === 'number' &&
+          Number.isFinite(i.lng)
+      )
+      .sort((a, b) => a.dayIndex - b.dayIndex || a.order - b.order);
   }, [items]);
 
-  const defaultCenter = useMemo(() => {
-    if (locatedItems.length > 0) {
-      return { lat: locatedItems[0].lat!, lng: locatedItems[0].lng! };
-    }
-    return { lat: 35.6762, lng: 139.6503 }; // Tokyo default fallback
+  const availableDays = useMemo(() => {
+    return Array.from(new Set(locatedItems.map((i) => i.dayIndex))).sort(
+      (a, b) => a - b
+    );
   }, [locatedItems]);
 
-  // Focus map on selected activity when redirected
   useEffect(() => {
-    if (isLoaded && mapRef.current && focusedItemId) {
-      const item = locatedItems.find(i => i.id === focusedItemId);
-      if (item && item.lat !== undefined && item.lat !== null && item.lng !== undefined && item.lng !== null) {
-        mapRef.current.panTo({ lat: item.lat, lng: item.lng });
-        mapRef.current.setZoom(16);
-        setSelectedMarker(item);
-        setFocusedItemId(null);
-      }
+    if (activeDay !== 'all' && !availableDays.includes(activeDay)) {
+      setActiveDay('all');
     }
-  }, [isLoaded, focusedItemId, locatedItems, setFocusedItemId]);
+  }, [activeDay, availableDays]);
 
-  // Adjust zoom & fit bounds when items are loaded
-  useEffect(() => {
-    if (isLoaded && mapRef.current && locatedItems.length > 0) {
-      const bounds = new window.google.maps.LatLngBounds();
-      locatedItems.forEach(item => {
-        bounds.extend({ lat: item.lat!, lng: item.lng! });
-      });
-      mapRef.current.fitBounds(bounds);
-      
-      // If only one item, don't zoom in too close
-      if (locatedItems.length === 1) {
-        mapRef.current.setZoom(14);
-      }
+  const visibleItems = useMemo(() => {
+    if (activeDay === 'all') return locatedItems;
+    return locatedItems.filter((i) => i.dayIndex === activeDay);
+  }, [locatedItems, activeDay]);
+
+  const defaultCenter = useMemo(() => {
+    if (visibleItems.length > 0) {
+      return { lat: visibleItems[0].lat, lng: visibleItems[0].lng };
     }
-  }, [isLoaded, locatedItems]);
+    if (locatedItems.length > 0) {
+      return { lat: locatedItems[0].lat, lng: locatedItems[0].lng };
+    }
+    return { lat: 35.6762, lng: 139.6503 };
+  }, [visibleItems, locatedItems]);
+
+  const routePath = useMemo(
+    () => visibleItems.map((item) => ({ lat: item.lat, lng: item.lng })),
+    [visibleItems]
+  );
+
+  // Sync initial selection so travelers immediately see the stop preview card
+  useEffect(() => {
+    if (visibleItems.length === 0) {
+      setSelectedMarker(null);
+      return;
+    }
+    setSelectedMarker((prev) => {
+      if (prev && visibleItems.some((i) => i.id === prev.id)) {
+        return prev;
+      }
+      return visibleItems[0];
+    });
+  }, [visibleItems]);
+
+  // Live-update Google Map style array & decluttered UI options on Light/Dark switch
+  useEffect(() => {
+    if (isLoaded && !mapKeyUnavailable && mapRef.current) {
+      mapRef.current.setOptions(mapOptions);
+    }
+  }, [isLoaded, mapKeyUnavailable, mapOptions]);
+
+  const fitVisibleStops = useCallback(() => {
+    setPreviewZoom(1);
+    if (
+      !isLoaded ||
+      mapKeyUnavailable ||
+      !mapRef.current ||
+      typeof window === 'undefined' ||
+      !window.google?.maps
+    ) {
+      return;
+    }
+    if (visibleItems.length === 0) {
+      mapRef.current.panTo({ lat: 35.6762, lng: 139.6503 });
+      mapRef.current.setZoom(12);
+      return;
+    }
+    const bounds = new window.google.maps.LatLngBounds();
+    visibleItems.forEach((item) => {
+      bounds.extend({ lat: item.lat, lng: item.lng });
+    });
+    const padding = selectedMarker
+      ? mapTheme.padding.withSelectedCard
+      : mapTheme.padding.default;
+    mapRef.current.fitBounds(bounds, padding);
+    if (visibleItems.length === 1) {
+      mapRef.current.setZoom(14);
+    }
+  }, [isLoaded, mapKeyUnavailable, visibleItems, selectedMarker, mapTheme]);
+
+  // Focus map on selected activity when redirected from Itinerary
+  useEffect(() => {
+    if (!focusedItemId) return;
+    const item = locatedItems.find((i) => i.id === focusedItemId);
+    if (item) {
+      setActiveDay('all');
+      setSelectedMarker(item);
+      if (isLoaded && !mapKeyUnavailable && mapRef.current) {
+        mapRef.current.panTo({ lat: item.lat, lng: item.lng });
+        mapRef.current.setZoom(15);
+      }
+      setFocusedItemId(null);
+    }
+  }, [
+    isLoaded,
+    mapKeyUnavailable,
+    focusedItemId,
+    locatedItems,
+    setFocusedItemId,
+  ]);
+
+  useEffect(() => {
+    if (isLoaded && !mapKeyUnavailable && visibleItems.length > 0) {
+      fitVisibleStops();
+    }
+  }, [isLoaded, mapKeyUnavailable, visibleItems, fitVisibleStops]);
 
   const handleMapLoad = (map: google.maps.Map) => {
     mapRef.current = map;
+    map.setOptions({
+      ...mapOptions,
+      styles: getMapStyles(scheme) as google.maps.MapTypeStyle[],
+    });
   };
 
-  const getMarkerIcon = (category?: string | null) => {
-    if (typeof window === 'undefined' || !window.google) return undefined;
-    const color = getCategorySolidColor(category);
+  const handleZoomBy = (delta: number) => {
+    if (isLoaded && !mapKeyUnavailable && mapRef.current) {
+      const current = mapRef.current.getZoom() ?? 12;
+      mapRef.current.setZoom(Math.min(20, Math.max(3, current + delta)));
+      return;
+    }
+    setPreviewZoom((z) =>
+      Math.min(2.2, Math.max(0.75, Number((z + delta * 0.2).toFixed(2))))
+    );
+  };
+
+  const handleSelectStop = (item: ItineraryItem & { lat: number; lng: number }) => {
+    setSelectedMarker(item);
+    if (isLoaded && !mapKeyUnavailable && mapRef.current) {
+      mapRef.current.panTo({ lat: item.lat, lng: item.lng });
+      const currentZoom = mapRef.current.getZoom() ?? 13;
+      if (currentZoom < 14) {
+        mapRef.current.setZoom(14);
+      }
+    }
+  };
+
+  const getMarkerIcon = (
+    item: ItineraryItem,
+    stopNumber: number,
+    selected: boolean
+  ): google.maps.Icon | undefined => {
+    if (typeof window === 'undefined' || !window.google?.maps) return undefined;
+    const width = selected ? 48 : 40;
+    const height = selected ? 56 : 47;
     return {
-      path: window.google.maps.SymbolPath.CIRCLE,
-      scale: 12,
-      fillColor: color,
-      fillOpacity: 1,
-      strokeColor: '#ffffff',
-      strokeWeight: 2,
+      url: buildMarkerSvgDataUrl({
+        label: stopNumber,
+        category: item.category,
+        scheme,
+        selected,
+      }),
+      scaledSize: new window.google.maps.Size(width, height),
+      anchor: new window.google.maps.Point(width / 2, height - 5),
     };
   };
 
-  const getMapsUrl = (item: ItineraryItem) => {
-    if (item.placeId) {
-      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location || '')}&query_place_id=${item.placeId}`;
-    }
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location || '')}`;
+  const selectedIndex = selectedMarker
+    ? visibleItems.findIndex((i) => i.id === selectedMarker.id)
+    : -1;
+
+  const stepSelectedStop = (offset: number) => {
+    if (visibleItems.length === 0) return;
+    const nextIdx =
+      selectedIndex < 0
+        ? 0
+        : (selectedIndex + offset + visibleItems.length) % visibleItems.length;
+    handleSelectStop(visibleItems[nextIdx]);
   };
 
   return (
     <div className="space-y-4">
-      {/* Controls */}
-      <div>
-        <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">Interactive Trip Map</h2>
-        <p className="text-xs text-[var(--text-muted)] mt-0.5">
-          {locatedItems.length} activity location{locatedItems.length !== 1 ? 's' : ''} mapped
-        </p>
+      {/* Header & Theme Metadata */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">
+            Interactive Trip Map
+          </h2>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            {visibleItems.length} activity location
+            {visibleItems.length !== 1 ? 's' : ''} mapped
+            {activeDay !== 'all' ? ` · Day ${activeDay + 1}` : ''}
+          </p>
+        </div>
+        <span
+          data-testid="map-theme-badge"
+          className="badge-sage text-[10px] tracking-wider"
+        >
+          {mapTheme.name}
+        </span>
       </div>
 
-      {/* Map Container */}
-      <div className="relative rounded-2xl overflow-hidden border border-[var(--border-subtle)] h-[min(520px,65vh)] bg-[var(--surface)]">
+      {/* Map Frame */}
+      <div
+        data-testid="wandersync-map-frame"
+        data-map-scheme={scheme}
+        data-map-theme-name={mapTheme.name}
+        style={{ backgroundColor: mapTheme.cartography.land }}
+        className="relative rounded-2xl overflow-hidden border border-[var(--border)] h-[min(560px,68vh)] min-h-[420px] shadow-sm"
+      >
         {mapKeyUnavailable ? (
-          <div className="w-full h-full bg-[var(--surface)] flex flex-col items-center justify-center p-6 text-center gap-2">
-            <p className="text-sm font-semibold text-[var(--text-primary)]">
-              Interactive map preview unavailable
-            </p>
-            <p className="text-xs text-[var(--text-muted)] max-w-sm">
-              {locatedItems.length > 0
-                ? `${locatedItems.length} stop${locatedItems.length !== 1 ? 's' : ''} saved with map coordinates below.`
-                : 'Add activity locations to build your trip route.'}
-            </p>
-          </div>
+          <WanderSyncCartographicSurface
+            items={visibleItems}
+            selectedId={selectedMarker?.id ?? null}
+            onSelectStop={handleSelectStop}
+            mapTheme={mapTheme}
+            routeStyle={routeStyle}
+            zoomScale={previewZoom}
+          />
         ) : !isLoaded ? (
-          <div className="w-full h-full bg-[var(--surface)] flex items-center justify-center">
+          <div
+            style={{ backgroundColor: mapTheme.cartography.land }}
+            className="w-full h-full flex items-center justify-center"
+          >
             <div className="w-8 h-8 border-2 border-[var(--accent-primary)] border-t-transparent rounded-full animate-spin" />
           </div>
         ) : (
@@ -171,79 +348,214 @@ export default function MapComponent({ items, tripStartDate }: Props) {
             center={defaultCenter}
             zoom={12}
             onLoad={handleMapLoad}
-            options={{
-              disableDefaultUI: false,
-              zoomControl: true,
-              streetViewControl: false,
-              mapTypeControl: false,
-              fullscreenControl: false,
-              styles: scheme === 'dark' ? DARK_MAP_STYLES : undefined,
-            }}
+            options={mapOptions}
           >
-            {locatedItems.map(item => (
-              <Marker
-                key={item.id}
-                position={{ lat: item.lat!, lng: item.lng! }}
-                onClick={() => setSelectedMarker(item)}
-                icon={getMarkerIcon(item.category)}
-                title={item.title}
-              />
-            ))}
-
-            {selectedMarker && (
-              <InfoWindow
-                position={{ lat: selectedMarker.lat!, lng: selectedMarker.lng! }}
-                onCloseClick={() => setSelectedMarker(null)}
-              >
-                <InfoWindowContent
-                  selectedMarker={selectedMarker}
-                  tripStartDateObj={tripStartDateObj}
-                  onViewInfo={setSelectedPlaceInfo}
+            {routePath.length > 1 && (
+              <>
+                <Polyline
+                  path={routePath}
+                  options={{
+                    strokeColor: routeStyle.casingColor,
+                    strokeOpacity: 0.95,
+                    strokeWeight: routeStyle.casingWidth,
+                    clickable: false,
+                    zIndex: 1,
+                  }}
                 />
-              </InfoWindow>
+                <Polyline
+                  path={routePath}
+                  options={{
+                    strokeColor: routeStyle.strokeColor,
+                    strokeOpacity: 1,
+                    strokeWeight: routeStyle.strokeWidth,
+                    clickable: false,
+                    zIndex: 2,
+                  }}
+                />
+              </>
             )}
+
+            {visibleItems.map((item, idx) => {
+              const selected = selectedMarker?.id === item.id;
+              return (
+                <Marker
+                  key={item.id}
+                  position={{ lat: item.lat, lng: item.lng }}
+                  onClick={() => handleSelectStop(item)}
+                  icon={getMarkerIcon(item, idx + 1, selected)}
+                  title={`${idx + 1}. ${item.title}`}
+                  zIndex={selected ? 20 : idx + 3}
+                />
+              );
+            })}
           </GoogleMap>
         )}
 
-        {isLoaded && locatedItems.length === 0 && (
-          <div className="absolute bottom-4 left-3 right-3 sm:left-1/2 sm:right-auto sm:transform sm:-translate-x-1/2 bg-[var(--surface)]/95 backdrop-blur-sm border border-[var(--border)] px-4 py-2.5 rounded-xl shadow-lg pointer-events-none z-10 flex items-center gap-2 max-w-full sm:max-w-md">
-            <span className="text-sm shrink-0">📍</span>
-            <p className="text-[11px] text-[var(--text-primary)] font-bold tracking-tight">No activity locations mapped yet. Add locations to see them here.</p>
+        {/* Layer 5: Floating Day Filter Pills (top-left) */}
+        {availableDays.length > 0 && (
+          <div
+            role="group"
+            aria-label="Filter map stops by day"
+            className="absolute top-3 left-3 right-16 z-20 flex items-center gap-1.5 overflow-x-auto pb-1"
+          >
+            <button
+              type="button"
+              onClick={() => setActiveDay('all')}
+              aria-pressed={activeDay === 'all'}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border shadow-sm whitespace-nowrap transition-colors ${
+                activeDay === 'all'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] border-[var(--accent-primary)]'
+                  : 'bg-[var(--surface)]/95 backdrop-blur-md text-[var(--text-primary)] border-[var(--border)] hover:bg-[var(--surface-subtle)]'
+              }`}
+            >
+              All Days ({locatedItems.length})
+            </button>
+            {availableDays.map((dayIdx) => {
+              const count = locatedItems.filter(
+                (i) => i.dayIndex === dayIdx
+              ).length;
+              const isSelected = activeDay === dayIdx;
+              return (
+                <button
+                  key={dayIdx}
+                  type="button"
+                  onClick={() => setActiveDay(dayIdx)}
+                  aria-pressed={isSelected}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border shadow-sm whitespace-nowrap transition-colors ${
+                    isSelected
+                      ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] border-[var(--accent-primary)]'
+                      : 'bg-[var(--surface)]/95 backdrop-blur-md text-[var(--text-primary)] border-[var(--border)] hover:bg-[var(--surface-subtle)]'
+                  }`}
+                >
+                  Day {dayIdx + 1} ({count})
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Layer 5: Custom WanderSync Zoom & Fit Controls (top-right) */}
+        <div
+          role="group"
+          aria-label="Map camera controls"
+          className="absolute top-3 right-3 z-20 flex flex-col gap-2"
+        >
+          <button
+            type="button"
+            onClick={fitVisibleStops}
+            aria-label="Fit trip to view"
+            title="Fit trip to view"
+            className="w-9 h-9 rounded-xl bg-[var(--surface)]/95 backdrop-blur-md border border-[var(--border)] text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] shadow-sm flex items-center justify-center transition-colors"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+            </svg>
+          </button>
+
+          <div className="flex flex-col rounded-xl overflow-hidden bg-[var(--surface)]/95 backdrop-blur-md border border-[var(--border)] shadow-sm">
+            <button
+              type="button"
+              onClick={() => handleZoomBy(1)}
+              aria-label="Zoom in"
+              title="Zoom in"
+              className="w-9 h-9 text-base font-bold text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] flex items-center justify-center border-b border-[var(--border-subtle)] transition-colors"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              onClick={() => handleZoomBy(-1)}
+              aria-label="Zoom out"
+              title="Zoom out"
+              className="w-9 h-9 text-base font-bold text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] flex items-center justify-center transition-colors"
+            >
+              −
+            </button>
+          </div>
+        </div>
+
+        {/* Layer 5: Selected Stop Callout Card — lifted above bottom-right map attribution */}
+        {selectedMarker && (
+          <SelectedStopCard
+            selectedMarker={selectedMarker}
+            stopNumber={selectedIndex >= 0 ? selectedIndex + 1 : 1}
+            totalStops={visibleItems.length}
+            tripStartDateObj={tripStartDateObj}
+            onClose={() => setSelectedMarker(null)}
+            onPrev={() => stepSelectedStop(-1)}
+            onNext={() => stepSelectedStop(1)}
+            onViewInfo={setSelectedPlaceInfo}
+          />
+        )}
+
+        {(isLoaded || mapKeyUnavailable) && locatedItems.length === 0 && (
+          <div className="absolute bottom-6 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 bg-[var(--surface)]/95 backdrop-blur-md border border-[var(--border)] px-4 py-2.5 rounded-xl shadow-md pointer-events-none z-10 flex items-center gap-2 max-w-full sm:max-w-md">
+            <span className="text-sm shrink-0" aria-hidden="true">
+              📍
+            </span>
+            <p className="text-xs text-[var(--text-primary)] font-semibold">
+              No activity locations mapped yet. Add locations to see them here.
+            </p>
           </div>
         )}
       </div>
 
-      {/* Actionable List under map */}
-      {locatedItems.length > 0 && (
+      {/* Ordered Stop Sequence Strip */}
+      {visibleItems.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-          {locatedItems.map((item, idx) => (
-            <button
-              key={item.id}
-              onClick={() => {
-                setSelectedMarker(item);
-                mapRef.current?.panTo({ lat: item.lat!, lng: item.lng! });
-                mapRef.current?.setZoom(15);
-              }}
-              className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
-                selectedMarker?.id === item.id
-                  ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)]'
-                  : 'border-[var(--border-subtle)] hover:border-[var(--border)] bg-[var(--surface)]'
-              }`}
-            >
-              <div
-                style={{ backgroundColor: getCategorySolidColor(item.category) }}
-                className="w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0"
+          {visibleItems.map((item, idx) => {
+            const isSelected = selectedMarker?.id === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectStop(item)}
+                className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                  isSelected
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] shadow-xs'
+                    : 'border-[var(--border-subtle)] hover:border-[var(--border)] bg-[var(--surface)]'
+                }`}
               >
-                {idx + 1}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-[var(--text-primary)] truncate">{item.title}</p>
-                <p className="text-[10px] text-[var(--text-muted)] truncate">{item.location}</p>
-              </div>
-            </button>
-          ))}
+                <div
+                  style={{
+                    backgroundColor: getCategorySolidColor(item.category),
+                  }}
+                  className="w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-xs"
+                >
+                  {idx + 1}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-[var(--text-primary)] truncate">
+                    {item.title}
+                  </p>
+                  <p className="text-[11px] text-[var(--text-muted)] truncate">
+                    Day {item.dayIndex + 1}
+                    {item.location ? ` · ${item.location}` : ''}
+                  </p>
+                </div>
+                <span
+                  className={`badge text-[9px] px-2 py-0.5 shrink-0 ${getCategoryBadgeClasses(
+                    item.category
+                  )}`}
+                >
+                  {item.category || 'Attraction'}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
+
       {selectedPlaceInfo && (
         <GooglePlaceModal
           placeId={selectedPlaceInfo.placeId}
@@ -256,7 +568,297 @@ export default function MapComponent({ items, tripStartDate }: Props) {
   );
 }
 
-function calculateDuration(startStr?: string | null, endStr?: string | null): string | null {
+interface CartographicSurfaceProps {
+  items: Array<ItineraryItem & { lat: number; lng: number }>;
+  selectedId: string | null;
+  onSelectStop: (item: ItineraryItem & { lat: number; lng: number }) => void;
+  mapTheme: WanderSyncMapTheme;
+  routeStyle: ReturnType<typeof getRoutePolylineStyle>;
+  zoomScale: number;
+}
+
+/**
+ * Interactive 5-layer WanderSync cartographic vector canvas rendered when a
+ * browser Google Maps JS tile key is unavailable or restricted, guaranteeing
+ * identical Light ("Warm Linen & Coastal Sage") & Dark ("Botanical Night Pine")
+ * visuals, cased routes, and clickable stop pins in every environment.
+ */
+function WanderSyncCartographicSurface({
+  items,
+  selectedId,
+  onSelectStop,
+  mapTheme,
+  routeStyle,
+  zoomScale,
+}: CartographicSurfaceProps) {
+  const c = mapTheme.cartography;
+
+  const projectedStops = useMemo(() => {
+    if (items.length === 0) return [];
+    if (items.length === 1) {
+      return [{ item: items[0], x: 500, y: 245 }];
+    }
+    let minLat = items[0].lat;
+    let maxLat = items[0].lat;
+    let minLng = items[0].lng;
+    let maxLng = items[0].lng;
+    for (const item of items) {
+      minLat = Math.min(minLat, item.lat);
+      maxLat = Math.max(maxLat, item.lat);
+      minLng = Math.min(minLng, item.lng);
+      maxLng = Math.max(maxLng, item.lng);
+    }
+    const latSpan = Math.max(maxLat - minLat, 0.015);
+    const lngSpan = Math.max(maxLng - minLng, 0.015);
+
+    return items.map((item) => {
+      const normX = (item.lng - minLng) / lngSpan;
+      const normY = 1 - (item.lat - minLat) / latSpan;
+      const baseX = 240 + normX * 540;
+      const baseY = 115 + normY * 250;
+      const cx = 510;
+      const cy = 240;
+      return {
+        item,
+        x: Math.min(900, Math.max(110, cx + (baseX - cx) * zoomScale)),
+        y: Math.min(430, Math.max(85, cy + (baseY - cy) * zoomScale)),
+      };
+    });
+  }, [items, zoomScale]);
+
+  const polylinePoints = projectedStops
+    .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+    .join(' ');
+
+  return (
+    <div
+      data-testid="wandersync-vector-map-surface"
+      className="relative w-full h-full select-none overflow-hidden"
+      style={{ backgroundColor: c.land }}
+    >
+      <svg
+        viewBox="0 0 1000 560"
+        preserveAspectRatio="xMidYMid slice"
+        className="w-full h-full"
+        aria-label="WanderSync themed trip map canvas"
+      >
+        {/* Layer 1: Base warm-linen / night-pine land */}
+        <rect width="1000" height="560" fill={c.land} />
+
+        {/* Urban man-made city blocks */}
+        <g fill={c.manMade} stroke={c.manMadeStroke} strokeWidth="1.2">
+          <rect x="60" y="70" width="180" height="120" rx="10" />
+          <rect x="265" y="65" width="210" height="135" rx="10" />
+          <rect x="505" y="75" width="195" height="115" rx="10" />
+          <rect x="85" y="220" width="205" height="145" rx="10" />
+          <rect x="315" y="225" width="230" height="150" rx="10" />
+          <rect x="570" y="215" width="165" height="135" rx="10" />
+          <rect x="120" y="395" width="240" height="115" rx="10" />
+          <rect x="390" y="400" width="220" height="110" rx="10" />
+        </g>
+
+        {/* Botanical-sage / deep-moss parks & reserves (preserved POI layer) */}
+        <path
+          d="M175 110 C235 92, 315 112, 330 162 C345 210, 278 242, 212 228 C158 216, 132 142, 175 110 Z"
+          fill={c.parkFill}
+        />
+        <path
+          d="M525 255 C575 238, 650 258, 662 308 C672 348, 616 376, 558 364 C508 354, 492 282, 525 255 Z"
+          fill={c.parkFill}
+        />
+
+        {/* Calm coastal sage-mist / abyssal harbor water */}
+        <path
+          d="M740 0 L1000 0 L1000 560 L635 560 C668 470, 702 418, 690 342 C678 265, 748 205, 735 122 C726 62, 748 28, 740 0 Z"
+          fill={c.waterFill}
+        />
+        <path
+          d="M0 495 C180 468, 355 512, 545 485 C625 472, 685 505, 760 560 L0 560 Z"
+          fill={c.waterFill}
+          opacity="0.88"
+        />
+
+        {/* Subtle transit rail line */}
+        <path
+          d="M40 310 Q 340 275, 695 190"
+          fill="none"
+          stroke={c.transitLine}
+          strokeWidth="3"
+          strokeDasharray="6 6"
+        />
+
+        {/* Local & arterial road grid with crisp casings */}
+        <g fill="none" strokeLinecap="round">
+          <path
+            d="M0 198 L755 198 M0 375 L700 375 M252 0 L252 515 M492 0 L492 505"
+            stroke={c.roadCasing}
+            strokeWidth="10"
+          />
+          <path
+            d="M0 198 L755 198 M0 375 L700 375 M252 0 L252 515 M492 0 L492 505"
+            stroke={c.roadArterialFill}
+            strokeWidth="7"
+          />
+          <path
+            d="M140 50 L680 430 M95 435 L665 110"
+            stroke={c.roadCasing}
+            strokeWidth="6"
+          />
+          <path
+            d="M140 50 L680 430 M95 435 L665 110"
+            stroke={c.roadLocalFill}
+            strokeWidth="4"
+          />
+        </g>
+
+        {/* Warm terracotta-sand / roasted-clay controlled highway */}
+        <g fill="none" strokeLinecap="round">
+          <path
+            d="M-20 118 C220 148, 450 132, 795 295"
+            stroke={c.highwayControlledCasing}
+            strokeWidth="12"
+          />
+          <path
+            d="M-20 118 C220 148, 450 132, 795 295"
+            stroke={c.highwayFill}
+            strokeWidth="8"
+          />
+        </g>
+
+        {/* Decluttered cartographic labels: parks, water & transit stations */}
+        <text
+          x="238"
+          y="172"
+          textAnchor="middle"
+          fill={c.parkLabel}
+          stroke={c.labelHalo}
+          strokeWidth="3"
+          paintOrder="stroke"
+          fontSize="11"
+          fontWeight="700"
+          letterSpacing="0.8"
+        >
+          BOTANICAL PARK
+        </text>
+        <text
+          x="590"
+          y="314"
+          textAnchor="middle"
+          fill={c.parkLabel}
+          stroke={c.labelHalo}
+          strokeWidth="3"
+          paintOrder="stroke"
+          fontSize="10.5"
+          fontWeight="700"
+          letterSpacing="0.8"
+        >
+          HERITAGE GARDEN
+        </text>
+        <text
+          x="865"
+          y="265"
+          textAnchor="middle"
+          fill={c.waterLabel}
+          stroke={c.waterLabelHalo}
+          strokeWidth="3"
+          paintOrder="stroke"
+          fontSize="12"
+          fontWeight="700"
+          letterSpacing="2"
+        >
+          COASTAL BAY
+        </text>
+        <g transform="translate(415, 256)">
+          <circle
+            cx="0"
+            cy="0"
+            r="4.5"
+            fill={c.transitStationLabel}
+            stroke={c.labelHalo}
+            strokeWidth="2"
+          />
+          <text
+            x="9"
+            y="4"
+            fill={c.transitStationLabel}
+            stroke={c.labelHalo}
+            strokeWidth="3"
+            paintOrder="stroke"
+            fontSize="10.5"
+            fontWeight="700"
+          >
+            Central Station
+          </text>
+        </g>
+
+        {/* Layer 4: Contrast-cased Route Polylines */}
+        {projectedStops.length > 1 && (
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <polyline
+              points={polylinePoints}
+              stroke={routeStyle.casingColor}
+              strokeWidth={routeStyle.casingWidth + 2}
+              opacity="0.96"
+            />
+            <polyline
+              points={polylinePoints}
+              stroke={routeStyle.strokeColor}
+              strokeWidth={routeStyle.strokeWidth + 0.5}
+              strokeDasharray="10 7"
+            />
+          </g>
+        )}
+      </svg>
+
+      {/* Layer 3: Interactive WanderSync Category & Day-Order Stop Pins */}
+      {projectedStops.map(({ item, x, y }, idx) => {
+        const selected = item.id === selectedId;
+        const pinSrc = buildMarkerSvgDataUrl({
+          label: idx + 1,
+          category: item.category,
+          scheme: mapTheme.scheme,
+          selected,
+        });
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onSelectStop(item)}
+            aria-label={`Select stop ${idx + 1}: ${item.title}`}
+            style={{
+              left: `${(x / 1000) * 100}%`,
+              top: `${(y / 560) * 100}%`,
+              zIndex: selected ? 18 : idx + 5,
+            }}
+            className="group absolute -translate-x-1/2 -translate-y-[88%] focus:outline-none"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={pinSrc}
+              alt=""
+              width={selected ? 48 : 40}
+              height={selected ? 56 : 47}
+              className="transition-transform duration-150 group-hover:scale-110 drop-shadow-md"
+            />
+            <span className="mt-0.5 block px-2 py-0.5 rounded-md text-[10px] font-bold bg-[var(--surface)]/95 text-[var(--text-primary)] border border-[var(--border-subtle)] shadow-xs whitespace-nowrap max-w-[140px] truncate">
+              {item.title}
+            </span>
+          </button>
+        );
+      })}
+
+      {/* Clean bottom-right cartographic notice */}
+      <div className="absolute bottom-1.5 right-2.5 z-10 px-2 py-0.5 rounded bg-[var(--surface)]/80 backdrop-blur-sm text-[10px] text-[var(--text-muted)] pointer-events-none">
+        WanderSync Cartography · {mapTheme.name}
+      </div>
+    </div>
+  );
+}
+
+function calculateDuration(
+  startStr?: string | null,
+  endStr?: string | null
+): string | null {
   if (!startStr || !endStr) return null;
   const parseTime = (str: string) => {
     const parts = str.split(':');
@@ -291,84 +893,167 @@ function formatTime12Hour(timeStr?: string | null): string {
   return `${hours}:${minutes} ${ampm}`;
 }
 
-interface InfoWindowContentProps {
+function getMapsUrl(item: ItineraryItem): string {
+  const query = item.location || item.title;
+  if (item.placeId) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      query
+    )}&query_place_id=${encodeURIComponent(item.placeId)}`;
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    query
+  )}`;
+}
+
+interface SelectedStopCardProps {
   selectedMarker: ItineraryItem;
+  stopNumber: number;
+  totalStops: number;
   tripStartDateObj: Date | null;
+  onClose: () => void;
+  onPrev: () => void;
+  onNext: () => void;
   onViewInfo: (item: ItineraryItem) => void;
 }
 
-function InfoWindowContent({ selectedMarker, tripStartDateObj, onViewInfo }: InfoWindowContentProps) {
-  const itemDate = tripStartDateObj ? addDays(tripStartDateObj, selectedMarker.dayIndex) : null;
-  const duration = calculateDuration(selectedMarker.startTime, selectedMarker.endTime);
-  const formattedStart = selectedMarker.startTime ? formatTime12Hour(selectedMarker.startTime) : null;
-  const formattedEnd = selectedMarker.endTime ? formatTime12Hour(selectedMarker.endTime) : null;
+function SelectedStopCard({
+  selectedMarker,
+  stopNumber,
+  totalStops,
+  tripStartDateObj,
+  onClose,
+  onPrev,
+  onNext,
+  onViewInfo,
+}: SelectedStopCardProps) {
+  const itemDate = tripStartDateObj
+    ? addDays(tripStartDateObj, selectedMarker.dayIndex)
+    : null;
+  const duration = calculateDuration(
+    selectedMarker.startTime,
+    selectedMarker.endTime
+  );
+  const formattedStart = selectedMarker.startTime
+    ? formatTime12Hour(selectedMarker.startTime)
+    : null;
+  const formattedEnd = selectedMarker.endTime
+    ? formatTime12Hour(selectedMarker.endTime)
+    : null;
 
   return (
-    <div className="p-3 min-w-[240px] max-w-[280px] text-[var(--text-primary)] space-y-3">
-      {/* Category & Status Row */}
+    <div
+      data-testid="map-selected-stop-card"
+      className="absolute bottom-7 left-3 right-3 sm:left-4 sm:right-auto sm:w-[360px] z-20 rounded-2xl bg-[var(--surface)]/95 backdrop-blur-md border border-[var(--border)] p-3.5 shadow-lg space-y-2.5"
+    >
+      {/* Top Row: Stop Badge + Category + Status + Dismiss */}
       <div className="flex items-center justify-between gap-2">
-        <span className="badge-sage">
-          🏷️ {selectedMarker.category || 'Attraction'}
-        </span>
-        <span className={getStatusBadgeClasses(selectedMarker.status)}>
-          {selectedMarker.status || 'Planned'}
-        </span>
+        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+          <span
+            style={{
+              backgroundColor: getCategorySolidColor(selectedMarker.category),
+            }}
+            className="inline-flex items-center justify-center w-6 h-6 rounded-full text-white text-[11px] font-bold shrink-0"
+          >
+            {stopNumber}
+          </span>
+          <span
+            className={`badge text-[10px] ${getCategoryBadgeClasses(
+              selectedMarker.category
+            )}`}
+          >
+            {selectedMarker.category || 'Attraction'}
+          </span>
+          <span className={getStatusBadgeClasses(selectedMarker.status)}>
+            {selectedMarker.status || 'Planned'}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          {totalStops > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={onPrev}
+                aria-label="Previous stop"
+                className="w-7 h-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--canvas)] text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                onClick={onNext}
+                aria-label="Next stop"
+                className="w-7 h-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--canvas)] text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center"
+              >
+                ›
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close stop preview"
+            className="w-7 h-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--canvas)] text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center"
+          >
+            ✕
+          </button>
+        </div>
       </div>
 
       {/* Title & Location */}
-      <div className="space-y-0.5">
-        <h4 className="font-extrabold text-sm text-[var(--text-primary)] leading-snug">{selectedMarker.title}</h4>
+      <div>
+        <h3 className="font-bold text-sm text-[var(--text-primary)] leading-snug">
+          {selectedMarker.title}
+        </h3>
         {selectedMarker.location && (
-          <p className="text-[10px] text-[var(--text-muted)] leading-tight">{selectedMarker.location}</p>
+          <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
+            {selectedMarker.location}
+          </p>
         )}
       </div>
 
-      {/* Date, Time, Duration Details */}
-      <div className="bg-[var(--canvas)] border border-[var(--border-subtle)] rounded-xl p-2.5 space-y-1.5 text-[10px] text-[var(--text-secondary)] font-medium">
-        {itemDate && (
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs">📅</span>
-            <span>Day {selectedMarker.dayIndex + 1} — {format(itemDate, 'eee, MMM d')}</span>
-          </div>
-        )}
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs">⏰</span>
-          <span>
-            {formattedStart ? (
-              `${formattedStart}${formattedEnd ? ` – ${formattedEnd}` : ''}`
-            ) : (
-              'All Day'
-            )}
-          </span>
-        </div>
+      {/* Schedule Metadata */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-[var(--canvas)] border border-[var(--border-subtle)] px-2.5 py-2 text-[11px] text-[var(--text-secondary)] font-medium">
+        <span>
+          Day {selectedMarker.dayIndex + 1}
+          {itemDate ? ` · ${format(itemDate, 'eee, MMM d')}` : ''}
+        </span>
+        <span>
+          {formattedStart
+            ? `${formattedStart}${formattedEnd ? ` – ${formattedEnd}` : ''}`
+            : 'Flexible time'}
+        </span>
         {duration && (
-          <div className="flex items-center gap-1.5 text-[var(--accent-text)] font-semibold">
-            <span className="text-xs">⏱️</span>
-            <span>Est. Duration: {duration}</span>
-          </div>
+          <span className="text-[var(--accent-text)] font-semibold">
+            {duration}
+          </span>
         )}
       </div>
 
-      {/* Notes Block */}
       {selectedMarker.notes && (
-        <div className="text-[10px] text-[var(--status-warning-fg)] leading-relaxed italic bg-[var(--status-warning-bg)] border-l-2 border-[var(--status-warning-border)] pl-2 py-0.5">
+        <p className="text-[11px] text-[var(--status-warning-fg)] italic bg-[var(--status-warning-bg)] border-l-2 border-[var(--status-warning-border)] pl-2.5 py-1 rounded-r-lg line-clamp-2">
           &ldquo;{selectedMarker.notes}&rdquo;
-        </div>
+        </p>
       )}
 
-      {/* Participants (Future support) */}
-      <div className="text-[9px] text-[var(--text-muted)] font-bold flex items-center gap-1">
-        <span>👥</span>
-        <span>Participants: (Coming Soon)</span>
+      {/* Actions */}
+      <div className="flex items-center gap-2 pt-0.5">
+        <button
+          type="button"
+          onClick={() => onViewInfo(selectedMarker)}
+          className="btn-primary flex-1 text-xs py-2 px-3 rounded-xl"
+        >
+          Place Details
+        </button>
+        <a
+          href={getMapsUrl(selectedMarker)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-secondary text-xs py-2 px-3 rounded-xl"
+        >
+          Directions ↗
+        </a>
       </div>
-
-      {/* Action Button */}
-      <button
-        onClick={() => onViewInfo(selectedMarker)}
-        className="btn-primary w-full text-[11px] py-2 rounded-lg"
-      >
-        ℹ️ View Place Information
-      </button>
     </div>
   );
 }
