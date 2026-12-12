@@ -87,12 +87,12 @@ export function NotificationBell() {
         onPress={() => setOpen((v) => !v)}
         style={styles.bellButton}
       >
-        <BellIcon color={theme.colors.textMuted} />
+        <BellIcon color={theme.colors.textSecondary} />
         {unread > 0 ? (
           <View style={styles.badge}>
             <Text
               variant="caption"
-              color={theme.colors.ink[950]}
+              color={theme.colors.accentPrimaryFg}
               style={styles.badgeText}
             >
               {unread > 9 ? '9+' : String(unread)}

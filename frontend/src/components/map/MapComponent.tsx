@@ -5,21 +5,13 @@ import { GoogleMap, useJsApiLoader, Marker, InfoWindow } from '@react-google-map
 import { useTripStore } from '@/lib/stores/tripStore';
 import { format, addDays } from 'date-fns';
 import GooglePlaceModal from './GooglePlaceModal';
+import { getCategorySolidColor, getStatusBadgeClasses } from '@/lib/designTokens';
 
 interface Props {
   items: ItineraryItem[];
   tripId: string;
   tripStartDate?: string | null;
 }
-
-const CATEGORY_COLORS: Record<string, string> = {
-  Attraction: '#9d77f3', // purple
-  Food: '#f38e4a',       // orange
-  Hotel: '#4a8df3',      // blue
-  Shopping: '#f36fa9',   // pink
-  Transport: '#2cbda1',  // green
-  Other: '#6b7280',      // gray
-};
 
 const mapContainerStyle = {
   width: '100%',
@@ -92,7 +84,7 @@ export default function MapComponent({ items, tripStartDate }: Props) {
 
   const getMarkerIcon = (category?: string | null) => {
     if (typeof window === 'undefined' || !window.google) return undefined;
-    const color = CATEGORY_COLORS[category || 'Attraction'] || CATEGORY_COLORS.Other;
+    const color = getCategorySolidColor(category);
     return {
       path: window.google.maps.SymbolPath.CIRCLE,
       scale: 12,
@@ -186,18 +178,18 @@ export default function MapComponent({ items, tripStartDate }: Props) {
               }}
               className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
                 selectedMarker?.id === item.id
-                  ? 'border-sand-500 bg-sand-500/10'
-                  : 'border-[var(--border)] hover:border-[var(--border-light)] bg-[var(--bg-card)] bg-white'
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)]'
+                  : 'border-[var(--border-subtle)] hover:border-[var(--border)] bg-[var(--surface)]'
               }`}
             >
               <div
-                style={{ backgroundColor: CATEGORY_COLORS[item.category || 'Attraction'] || CATEGORY_COLORS.Other }}
+                style={{ backgroundColor: getCategorySolidColor(item.category) }}
                 className="w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0"
               >
                 {idx + 1}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-[#2c3a37] truncate">{item.title}</p>
+                <p className="text-xs font-bold text-[var(--text-primary)] truncate">{item.title}</p>
                 <p className="text-[10px] text-[var(--text-muted)] truncate">{item.location}</p>
               </div>
             </button>
@@ -263,40 +255,28 @@ function InfoWindowContent({ selectedMarker, tripStartDateObj, onViewInfo }: Inf
   const formattedStart = selectedMarker.startTime ? formatTime12Hour(selectedMarker.startTime) : null;
   const formattedEnd = selectedMarker.endTime ? formatTime12Hour(selectedMarker.endTime) : null;
 
-  const getStatusColor = (status?: string | null) => {
-    switch (status?.toLowerCase()) {
-      case 'completed':
-        return 'bg-violet-50 text-violet-700 border-violet-100';
-      case 'booked':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-100';
-      case 'planned':
-      default:
-        return 'bg-slate-100 text-slate-700 border-slate-200';
-    }
-  };
-
   return (
     <div className="p-3 min-w-[240px] max-w-[280px] text-[var(--text-primary)] space-y-3">
       {/* Category & Status Row */}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[9px] font-bold uppercase tracking-wider text-sand-500 bg-sand-50 border border-sand-200 px-2 py-0.5 rounded-full">
+        <span className="badge-sage">
           🏷️ {selectedMarker.category || 'Attraction'}
         </span>
-        <span className={`text-[9px] font-bold uppercase tracking-wider border px-2 py-0.5 rounded-full ${getStatusColor(selectedMarker.status)}`}>
+        <span className={getStatusBadgeClasses(selectedMarker.status)}>
           {selectedMarker.status || 'Planned'}
         </span>
       </div>
 
       {/* Title & Location */}
       <div className="space-y-0.5">
-        <h4 className="font-extrabold text-sm text-[#2c3a37] leading-snug">{selectedMarker.title}</h4>
+        <h4 className="font-extrabold text-sm text-[var(--text-primary)] leading-snug">{selectedMarker.title}</h4>
         {selectedMarker.location && (
           <p className="text-[10px] text-[var(--text-muted)] leading-tight">{selectedMarker.location}</p>
         )}
       </div>
 
       {/* Date, Time, Duration Details */}
-      <div className="bg-[var(--bg-card)] bg-slate-50/50 border border-[var(--border)]/50 rounded-xl p-2.5 space-y-1.5 text-[10px] text-[var(--text-secondary)] font-medium">
+      <div className="bg-[var(--canvas)] border border-[var(--border-subtle)] rounded-xl p-2.5 space-y-1.5 text-[10px] text-[var(--text-secondary)] font-medium">
         {itemDate && (
           <div className="flex items-center gap-1.5">
             <span className="text-xs">📅</span>
@@ -314,7 +294,7 @@ function InfoWindowContent({ selectedMarker, tripStartDateObj, onViewInfo }: Inf
           </span>
         </div>
         {duration && (
-          <div className="flex items-center gap-1.5 text-sand-500">
+          <div className="flex items-center gap-1.5 text-[var(--accent-text)] font-semibold">
             <span className="text-xs">⏱️</span>
             <span>Est. Duration: {duration}</span>
           </div>
@@ -323,7 +303,7 @@ function InfoWindowContent({ selectedMarker, tripStartDateObj, onViewInfo }: Inf
 
       {/* Notes Block */}
       {selectedMarker.notes && (
-        <div className="text-[10px] text-[var(--text-secondary)] leading-relaxed italic bg-amber-50/40 border-l-2 border-amber-300 pl-2 py-0.5">
+        <div className="text-[10px] text-[var(--status-warning-fg)] leading-relaxed italic bg-[var(--status-warning-bg)] border-l-2 border-[var(--status-warning-border)] pl-2 py-0.5">
           &ldquo;{selectedMarker.notes}&rdquo;
         </div>
       )}
@@ -337,7 +317,7 @@ function InfoWindowContent({ selectedMarker, tripStartDateObj, onViewInfo }: Inf
       {/* Action Button */}
       <button
         onClick={() => onViewInfo(selectedMarker)}
-        className="w-full inline-flex items-center justify-center gap-1 text-[10px] font-bold text-white bg-sand-400 hover:bg-sand-300 px-3 py-2 rounded-lg transition-all shadow-sm"
+        className="btn-primary w-full text-[11px] py-2 rounded-lg"
       >
         ℹ️ View Place Information
       </button>

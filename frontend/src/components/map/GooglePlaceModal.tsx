@@ -368,10 +368,8 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
                   <button
                     key={filter}
                     onClick={() => setRatingFilter(filter)}
-                    className={`px-3.5 py-1 rounded-full text-xs font-bold transition-all border ${
-                      ratingFilter === filter
-                        ? 'bg-sand-500 text-white border-sand-500 shadow-sm'
-                        : 'bg-white text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--border-light)]'
+                    className={`chip rounded-full px-3.5 py-1 ${
+                      ratingFilter === filter ? 'chip-active' : ''
                     }`}
                   >
                     {filter === 'All' ? 'All' : `${filter}★`}
@@ -437,7 +435,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
                   href={details.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-sand-500 hover:bg-sand-400 shadow-sm transition-all text-center"
+                  className="btn-primary text-xs py-2.5 text-center"
                 >
                   📍 Open in Google Maps
                 </a>
@@ -447,7 +445,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
                   href={`https://www.google.com/maps/dir/?api=1&destination=${details.lat},${details.lng}&destination_place_id=${placeId || ''}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-sand-500 hover:bg-sand-400 shadow-sm transition-all text-center"
+                  className="btn-primary text-xs py-2.5 text-center"
                 >
                   🧭 Start Navigation
                 </a>
@@ -457,7 +455,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
                   href={details.website}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-sand-500 border border-sand-400 hover:bg-sand-50 transition-all text-center"
+                  className="btn-secondary text-xs py-2.5 text-center"
                 >
                   🌐 Visit Website
                 </a>
@@ -465,7 +463,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
               {details.formattedPhoneNumber && (
                 <a
                   href={`tel:${details.formattedPhoneNumber}`}
-                  className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-sand-500 border border-sand-400 hover:bg-sand-50 transition-all text-center"
+                  className="btn-secondary text-xs py-2.5 text-center"
                 >
                   📞 Call Business
                 </a>

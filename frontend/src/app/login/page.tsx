@@ -70,16 +70,16 @@ export default function LoginPage() {
         {/* Logo */}
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 mb-3">
-            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" className="text-sand-400">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" className="text-[var(--accent-primary)]">
               <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="1.5" />
               <path d="M8 16 C8 10 16 6 16 6 C16 6 24 10 24 16 C24 22 16 26 16 26 C16 26 8 22 8 16Z" stroke="currentColor" strokeWidth="1.5" fill="none"/>
               <path d="M16 6 L16 26M8 16 L24 16" stroke="currentColor" strokeWidth="1" strokeDasharray="2 2"/>
             </svg>
-            <span className="font-display text-2xl font-semibold text-sand-300 tracking-tight">
+            <span className="font-display text-2xl font-semibold text-[var(--accent-text)] tracking-tight">
               WanderSync
             </span>
           </div>
-          <p className="text-sm text-[var(--text-muted)]">Plan trips. Together.</p>
+          <p className="text-sm text-[var(--text-secondary)]">Plan trips. Together.</p>
         </div>
 
         <div className="card p-8 space-y-6">
@@ -94,7 +94,7 @@ export default function LoginPage() {
               type="button"
               onClick={handleGoogleSignIn}
               disabled={loading}
-              className="flex h-10 w-full items-center justify-center gap-3 rounded-lg border border-[#747775] bg-white px-3 text-sm font-medium text-[#1f1f1f] hover:bg-gray-100 disabled:opacity-60"
+              className="flex h-10 w-full items-center justify-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] disabled:opacity-60 transition-colors"
             >
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 48 48">
                 <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" />
@@ -108,13 +108,13 @@ export default function LoginPage() {
 
           <div className="relative flex items-center justify-center py-1">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[var(--border)]" />
+              <div className="w-full border-t border-[var(--border-subtle)]" />
             </div>
-            <span className="relative px-3 bg-[var(--bg-card)] text-xs text-[var(--text-muted)] uppercase tracking-wider">Or</span>
+            <span className="relative px-3 bg-[var(--surface)] text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">Or</span>
           </div>
 
           {error && (
-            <div role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <div role="alert" className="text-xs font-medium text-[var(--status-danger-fg)] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg px-3 py-2">
               {error}
             </div>
           )}
@@ -136,7 +136,7 @@ export default function LoginPage() {
             </div>
 
             {magicLinkSent && (
-              <div className="text-xs text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2 space-y-1">
+              <div className="text-xs text-[var(--status-success-fg)] bg-[var(--status-success-bg)] border border-[var(--status-success-border)] rounded-lg px-3 py-2 space-y-1">
                 <p className="font-semibold">Check your inbox!</p>
                 <p>We sent a secure magic sign-in link to your email address.</p>
               </div>

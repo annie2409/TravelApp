@@ -12,11 +12,11 @@ export default function TripComments(props: Props) {
   const [open, setOpen] = useState(false);
   const unread = useUnreadComments(props.kind, props.targetId);
   return (
-    <div className="mt-3 border-t border-[var(--border)] pt-2">
-      <button type="button" className="btn-ghost text-xs" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <div className="mt-3 border-t border-[var(--border-subtle)] pt-2">
+      <button type="button" className="btn-ghost text-xs px-2.5 py-1.5" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? 'Hide comments' : 'Comments'}
         {unread > 0 && (
-          <span className="ml-1.5 inline-flex min-w-5 justify-center rounded-full bg-red-700 px-1 text-[10px] font-bold text-white"
+          <span className="ml-1.5 inline-flex min-w-5 justify-center rounded-full bg-[var(--status-danger-solid)] px-1.5 py-0.5 text-[10px] font-bold text-white"
             aria-label={`${unread} unread ${unread === 1 ? 'comment' : 'comments'}`}>
             {unread > 99 ? '99+' : unread}
           </span>
@@ -98,9 +98,9 @@ function CommentThread({ tripId, targetId, kind }: Props) {
       {comments?.length === 0 && <p className="text-[var(--text-muted)]">No comments yet.</p>}
       {!!comments?.length && <ul className="max-h-48 space-y-2 overflow-auto">
         {comments.map(comment => (
-          <li key={comment.id} className="rounded-lg bg-[var(--bg-secondary)] p-2">
-            <p className="font-semibold">{comment.user?.name ?? 'Trip member'}</p>
-            <p className="whitespace-pre-wrap break-words">{comment.content}</p>
+          <li key={comment.id} className="rounded-lg bg-[var(--canvas)] border border-[var(--border-subtle)] p-2.5">
+            <p className="font-semibold text-[var(--text-primary)]">{comment.user?.name ?? 'Trip member'}</p>
+            <p className="whitespace-pre-wrap break-words text-[var(--text-secondary)] mt-0.5">{comment.content}</p>
           </li>
         ))}
       </ul>}
@@ -108,7 +108,7 @@ function CommentThread({ tripId, targetId, kind }: Props) {
         <label htmlFor={fieldId} className="sr-only">Write a comment</label>
         <textarea id={fieldId} className="input resize-y" rows={2} maxLength={2000}
           value={draft} onChange={event => setDraft(event.target.value)} placeholder="Write a comment…" disabled={sending} />
-        {postError && <p role="alert" className="text-red-700">Could not post your comment. Please try again.</p>}
+        {postError && <p role="alert" className="text-[var(--status-danger-fg)] font-medium">Could not post your comment. Please try again.</p>}
         <button type="submit" className="btn-primary text-xs" disabled={sending || !draft.trim()}>
           {sending ? 'Posting…' : 'Post comment'}
         </button>

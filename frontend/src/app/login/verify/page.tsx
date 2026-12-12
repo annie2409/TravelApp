@@ -34,7 +34,7 @@ function VerifySignInContent() {
   return (
     <div className="card p-8 text-center max-w-sm w-full space-y-6 animate-fade-in">
       <div className="flex justify-center">
-        <svg width="40" height="40" viewBox="0 0 32 32" fill="none" className="text-sand-400">
+        <svg width="40" height="40" viewBox="0 0 32 32" fill="none" className="text-[var(--accent-primary)]">
           <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="1.5" />
           <path d="M8 16 C8 10 16 6 16 6 C16 6 24 10 24 16 C24 22 16 26 16 26 C16 26 8 22 8 16Z" stroke="currentColor" strokeWidth="1.5" fill="none"/>
         </svg>
@@ -43,7 +43,7 @@ function VerifySignInContent() {
       {verifying && (
         <div className="space-y-4">
           <div className="flex justify-center">
-            <div className="w-8 h-8 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-[var(--accent-primary)] border-t-transparent rounded-full animate-spin" />
           </div>
           <div className="space-y-1">
             <h3 className="text-lg font-semibold text-[var(--text-primary)]">Verifying sign-in</h3>
@@ -55,8 +55,8 @@ function VerifySignInContent() {
       {error && (
         <div className="space-y-4">
           <div className="space-y-1">
-            <h3 className="text-lg font-semibold text-red-500">Sign-in Failed</h3>
-            <p className="text-xs text-[var(--text-muted)] leading-relaxed">{error}</p>
+            <h3 className="text-lg font-semibold text-[var(--status-danger-fg)]">Sign-in Failed</h3>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{error}</p>
           </div>
           <button
             onClick={() => router.push('/login')}

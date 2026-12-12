@@ -224,7 +224,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
             className="w-full px-3 py-2 bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)]"
             required
           />
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {error && <p className="text-sm font-medium text-[var(--status-danger-fg)]">{error}</p>}
           <button type="submit" className="btn-primary w-full" disabled={loading}>
             {loading ? 'Extracting…' : 'Extract locations'}
           </button>
@@ -296,7 +296,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
               ))}
             </ul>
           )}
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {error && <p className="text-sm font-medium text-[var(--status-danger-fg)]">{error}</p>}
           <div className="flex gap-2">
             <button type="button" className="btn-secondary flex-1" onClick={() => setStep('paste')}>
               Back
@@ -395,7 +395,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
             />
           )}
 
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {error && <p className="text-sm font-medium text-[var(--status-danger-fg)]">{error}</p>}
           <div className="flex gap-2">
             <button type="button" className="btn-secondary flex-1" onClick={() => setStep('review')}>
               Back
@@ -414,7 +414,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
             {destMode === 'lists' ? ' to your list(s).' : ' and added them to the itinerary.'}
           </p>
           {createdTripId && (
-            <a href={`/trip/${createdTripId}`} className="text-sand-300 underline">
+            <a href={`/trip/${createdTripId}`} className="text-[var(--accent-text)] font-semibold underline">
               Open new trip
             </a>
           )}

@@ -3,15 +3,15 @@ interface Props {
 }
 
 export default function OpeningStatusBadge({ isOpen }: Props) {
-  const color = isOpen === true
-    ? 'bg-green-100 text-green-800'
+  const variant = isOpen === true
+    ? 'badge-success'
     : isOpen === false
-      ? 'bg-red-100 text-red-800'
-      : 'bg-slate-100 text-slate-700';
+      ? 'badge-danger'
+      : 'badge-neutral';
   const label = isOpen === true ? '🟢 Open Now' : isOpen === false ? '🔴 Closed Now' : 'Current status unavailable';
 
   return (
-    <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${color}`}>
+    <span className={variant}>
       {label}
     </span>
   );

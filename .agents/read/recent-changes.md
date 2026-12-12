@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0077 — Cross-platform 3-tier design system and WCAG AA contrast revamp](../../change_log/0077-design-system-contrast-revamp.md)
+
+- **Summary** Introduces a unified 3-tier design system (primitives, WCAG 2.1 AA semantic tokens, and shared component variants) across `frontend/` and `mobile/`, preserving WanderSync's botanical-sage and warm-linen aesthetic while eliminating low-contrast pai…
+- **Why** Audit across web and mobile surfaced widespread WCAG 2.1 AA failures: primary buttons, active chips, calendar controls, and chat bubbles paired `#FFFFFF` on `#97B3AE` (`2.24:1`), ghost actions/wordmarks used `#97B3AE` on `#F0EEEA` (`1.93:1`), the…
+
 ### [0076 — Android phone startup and preview builds](../../change_log/0076-android-phone-startup-preview.md)
 
 - **Summary** Adds `expo-dev-client`, an `android:device` install path, and preview APK packaging that bundles JavaScript so physical phones are not stuck on the Metro “Unable to load script” red screen when USB forwarding drops.
@@ -126,10 +131,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** &#96;LOCAL&#95;DEV.md&#96; already pointed at Expo Go / Metro but did not list exact device commands, USB debugging / Wi‑Fi prerequisites, or iOS signing blockers for optional &#96;expo run:&#42;&#96;.
 - **Architecture decisions** Day-to-day mobile expects &#42;&#42;Expo Go&#42;&#42; (root &#96;mobile:dev&#96; / &#96;mobile:android&#96; / &#96;mobile:ios&#96; wrap &#96;expo start&#96;). Custom development builds remain optional (&#96;eas.json&#96; / &#96;npx expo run:ios&#1…
 - **Edge cases** Android USB needs platform-tools (&#96;adb&#96;) + USB debugging / trust computer. &#96;npm run mobile:ios&#96; targets the &#42;&#42;simulator&#42;&#42;, not a physical iPhone (Expo Go over Wi‑Fi for phones). Durable native &#96;run:ios --device&…
-
-### [0057 — Docs: complete tech stack](../../change_log/0057-docs-tech-stack.md)
-
-- **Summary** Adds `docs/TECH_STACK.md`: high-level system overview with Mermaid diagrams, then subsections for clients, backend boundary, Supabase data, AI/media, Terraform/CI/CD, and testing. Links from Architecture, README, LOCAL_DEV, and INFRA. Documents on…
-- **Why** New engineers need one accurate stack map; Architecture.md alone mixes behavior with inventory and lacked diagrams.
-- **Architecture decisions** Dedicated TECH_STACK.md instead of bloating Architecture.md; Architecture keeps behavioral design and points to the inventory.
-- **Edge cases** Terraform CI is plan-on-PR / apply-on-main (not fmt-only). Playwright includes mobile-layout viewport tests for the web app.

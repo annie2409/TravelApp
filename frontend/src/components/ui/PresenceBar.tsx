@@ -15,15 +15,15 @@ export default function PresenceBar({ users, currentUserId }: Props) {
   if (others.length === 0) return null;
 
   return (
-    <div className="border-b border-[var(--border)] bg-[var(--bg-secondary)] px-4 py-1.5">
+    <div className="border-b border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-1.5">
       <div className="max-w-7xl mx-auto flex items-center gap-2">
-        <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-        <span className="text-xs text-[var(--text-muted)]">Also here:</span>
+        <div className="w-2 h-2 rounded-full bg-[var(--status-success-solid)] animate-pulse" />
+        <span className="text-xs font-medium text-[var(--text-muted)]">Also here:</span>
         <div className="flex items-center gap-1.5">
           {others.slice(0, 6).map(u => (
-            <div key={u.userId} className="flex items-center gap-1 bg-ink-800 rounded-full pl-0.5 pr-2 py-0.5">
+            <div key={u.userId} className="flex items-center gap-1 bg-[var(--accent-soft)] border border-[var(--accent-soft-border)] rounded-full pl-0.5 pr-2 py-0.5">
               <Avatar name={u.name} size="xs" />
-              <span className="text-[11px] text-[var(--text-secondary)]">{u.name.split(' ')[0]}</span>
+              <span className="text-[11px] font-medium text-[var(--accent-soft-fg)]">{u.name.split(' ')[0]}</span>
             </div>
           ))}
           {others.length > 6 && (

@@ -176,7 +176,7 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
                 type="checkbox"
                 checked={overrideHours}
                 onChange={(e) => setOverrideHours(e.target.checked)}
-                className="w-4 h-4 rounded border-[var(--border)] bg-[var(--bg-primary)] accent-amber-400"
+                className="w-4 h-4 rounded border-[var(--border)] bg-[var(--input-bg)]"
               />
               <label htmlFor="override-hours" className="text-sm font-medium text-[var(--text-secondary)]">
                 Override opening hours
@@ -230,7 +230,7 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
             <button
               onClick={handleDelete}
               disabled={deleting}
-              className="btn-ghost text-[#c96a59] hover:text-[#9c3e2e] hover:bg-[#fdf2f0] text-sm disabled:opacity-50"
+              className="btn-danger text-sm"
             >
               {deleting ? 'Deleting…' : 'Delete Place'}
             </button>

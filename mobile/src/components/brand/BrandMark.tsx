@@ -37,19 +37,19 @@ export function BrandMark({
           cx="16"
           cy="16"
           r="14"
-          stroke={theme.colors.sand[400]}
+          stroke={theme.colors.accentPrimary}
           strokeWidth="1.5"
           fill="none"
         />
         <Path
           d="M8 16 C8 10 16 6 16 6 C16 6 24 10 24 16 C24 22 16 26 16 26 C16 26 8 22 8 16Z"
-          stroke={theme.colors.sand[400]}
+          stroke={theme.colors.accentPrimary}
           strokeWidth="1.5"
           fill="none"
         />
         <Path
           d="M16 6 L16 26M8 16 L24 16"
-          stroke={theme.colors.sand[400]}
+          stroke={theme.colors.accentPrimary}
           strokeWidth="1"
           strokeDasharray="2 2"
         />
@@ -68,6 +68,6 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   wordmark: {
-    color: theme.colors.sand[300],
+    color: theme.colors.accentText,
   },
 });

@@ -8,7 +8,7 @@ type CardProps = PropsWithChildren<{
   padded?: boolean;
 }>;
 
-/** Mirrors web `.card` — white surface, sand border, rounded-2xl. */
+/** Mirrors web `.card` — crisp white surface, subtle stone border, rounded-2xl, low elevation. */
 export function Card({ children, style, padded = true }: CardProps) {
   return (
     <View style={[styles.card, padded && styles.padded, style]}>{children}</View>
@@ -19,9 +19,10 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderSubtle,
     borderRadius: theme.radii.lg,
     overflow: 'hidden',
+    ...theme.shadows.xs,
   },
   padded: {
     padding: theme.spacing['2xl'],

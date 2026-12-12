@@ -4,13 +4,84 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        display: ['var(--font-clash)', 'serif'],
+        display: ['var(--font-clash)', 'sans-serif'],
         body: ['var(--font-satoshi)', 'sans-serif'],
         mono: ['var(--font-jetbrains)', 'monospace'],
       },
       colors: {
+        canvas: 'var(--canvas)',
+        surface: {
+          DEFAULT: 'var(--surface)',
+          subtle: 'var(--surface-subtle)',
+          muted: 'var(--surface-muted)',
+        },
+        content: {
+          primary: 'var(--text-primary)',
+          secondary: 'var(--text-secondary)',
+          muted: 'var(--text-muted)',
+        },
+        accent: {
+          DEFAULT: 'var(--accent-primary)',
+          hover: 'var(--accent-primary-hover)',
+          fg: 'var(--accent-primary-fg)',
+          text: 'var(--accent-text)',
+          soft: 'var(--accent-soft)',
+          'soft-hover': 'var(--accent-soft-hover)',
+          'soft-fg': 'var(--accent-soft-fg)',
+          'soft-border': 'var(--accent-soft-border)',
+        },
+        warm: {
+          soft: 'var(--warm-soft)',
+          'soft-hover': 'var(--warm-soft-hover)',
+          'soft-fg': 'var(--warm-soft-fg)',
+          'soft-border': 'var(--warm-soft-border)',
+        },
+        stroke: {
+          DEFAULT: 'var(--border)',
+          subtle: 'var(--border-subtle)',
+          strong: 'var(--border-strong)',
+        },
+        status: {
+          success: {
+            bg: 'var(--status-success-bg)',
+            fg: 'var(--status-success-fg)',
+            border: 'var(--status-success-border)',
+            solid: 'var(--status-success-solid)',
+          },
+          warning: {
+            bg: 'var(--status-warning-bg)',
+            fg: 'var(--status-warning-fg)',
+            border: 'var(--status-warning-border)',
+            solid: 'var(--status-warning-solid)',
+          },
+          danger: {
+            bg: 'var(--status-danger-bg)',
+            fg: 'var(--status-danger-fg)',
+            border: 'var(--status-danger-border)',
+            solid: 'var(--status-danger-solid)',
+          },
+          info: {
+            bg: 'var(--status-info-bg)',
+            fg: 'var(--status-info-fg)',
+            border: 'var(--status-info-border)',
+            solid: 'var(--status-info-solid)',
+          },
+        },
+        sage: {
+          50: 'var(--sage-50)',
+          100: 'var(--sage-100)',
+          200: 'var(--sage-200)',
+          300: 'var(--sage-300)',
+          400: 'var(--sage-400)',
+          500: 'var(--sage-500)',
+          600: 'var(--sage-600)',
+          700: 'var(--sage-700)',
+          800: 'var(--sage-800)',
+          900: 'var(--sage-900)',
+          950: 'var(--sage-950)',
+        },
         sand: {
-          50:  'var(--sand-50)',
+          50: 'var(--sand-50)',
           100: 'var(--sand-100)',
           200: 'var(--sand-200)',
           300: 'var(--sand-300)',
@@ -30,7 +101,7 @@ module.exports = {
           900: 'var(--ocean)',
         },
         ink: {
-          50:  'var(--ink-50)',
+          50: 'var(--ink-50)',
           100: 'var(--ink-100)',
           200: 'var(--ink-200)',
           300: 'var(--ink-300)',
@@ -43,6 +114,12 @@ module.exports = {
           900: 'var(--ink-900)',
           950: 'var(--ink-950)',
         },
+      },
+      boxShadow: {
+        xs: 'var(--shadow-xs)',
+        sm: 'var(--shadow-sm)',
+        md: 'var(--shadow-md)',
+        lg: 'var(--shadow-lg)',
       },
       animation: {
         'fade-in': 'fadeIn 0.4s ease forwards',

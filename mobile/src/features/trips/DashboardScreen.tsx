@@ -157,7 +157,7 @@ export function DashboardScreen() {
           <View style={styles.headerButtons}>
             <Button
               label="Join"
-              variant="ghost"
+              variant="secondary"
               onPress={() => setShowJoin(true)}
               style={styles.headerBtn}
             />
@@ -170,7 +170,7 @@ export function DashboardScreen() {
         </View>
 
         {error ? (
-          <Text variant="caption" color="#dc2626" style={styles.error}>
+          <Text variant="caption" color={theme.colors.status.danger.fg} style={styles.error}>
             {error}
           </Text>
         ) : null}

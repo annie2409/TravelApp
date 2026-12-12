@@ -91,7 +91,7 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
       {/* Title & View Selector */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-[#2c3a37] tracking-tight">Trip Itinerary</h2>
+          <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)] tracking-tight">Trip Itinerary</h2>
           <p className="text-xs text-[var(--text-muted)] mt-0.5">Plan and view your trip timeline</p>
         </div>
 
@@ -100,20 +100,18 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
             type="button"
             onClick={handleExportIcs}
             disabled={!trip}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-ink-800 disabled:opacity-50 transition-all"
+            className="btn-secondary text-xs px-3 py-1.5"
             title="Download itinerary as .ics for Google Calendar, Apple Calendar, Outlook"
           >
             Export .ics
           </button>
 
-          <div className="inline-flex rounded-xl bg-ink-900 p-1 border border-[var(--border)] shadow-sm">
+          <div className="segmented">
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
-                viewMode === 'list'
-                  ? 'bg-sand-400 text-ink-950 shadow-sm'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              className={`segmented-item capitalize ${
+                viewMode === 'list' ? 'segmented-item-active' : ''
               }`}
             >
               List view
@@ -121,10 +119,8 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
             <button
               type="button"
               onClick={() => setViewMode('calendar')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
-                viewMode === 'calendar'
-                  ? 'bg-sand-400 text-ink-950 shadow-sm'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              className={`segmented-item capitalize ${
+                viewMode === 'calendar' ? 'segmented-item-active' : ''
               }`}
             >
               Calendar view

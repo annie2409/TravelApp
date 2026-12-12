@@ -148,7 +148,7 @@ export default function NoteList({ placeId }: Props) {
                       href={note.sourceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs text-blue-400 hover:text-blue-300 mt-1 block truncate"
+                      className="text-xs font-medium text-[var(--accent-text)] hover:underline mt-1 block truncate"
                     >
                       {note.sourceUrl}
                     </a>
@@ -156,7 +156,7 @@ export default function NoteList({ placeId }: Props) {
                   <div className="flex items-center justify-end gap-2 mt-2">
                     <button
                       onClick={() => startEdit(note)}
-                      className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
+                      className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                       aria-label="Edit note"
                     >
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -166,7 +166,7 @@ export default function NoteList({ placeId }: Props) {
                     </button>
                     <button
                       onClick={() => handleDelete(note.id)}
-                      className="text-[var(--text-muted)] hover:text-red-400 transition-colors"
+                      className="text-[var(--text-secondary)] hover:text-[var(--status-danger-fg)] transition-colors"
                       aria-label="Delete note"
                     >
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

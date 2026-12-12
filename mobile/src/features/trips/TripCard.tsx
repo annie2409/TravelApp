@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { formatTripDates } from '@/features/trips/formatTripDates';
@@ -39,9 +40,7 @@ export function TripCard({
             {trip.name}
           </Text>
           {offlineAvailable ? (
-            <Text variant="caption" color={theme.colors.sand[700]}>
-              Offline ready
-            </Text>
+            <Badge label="Offline ready" tone="sage" />
           ) : null}
         </View>
         {trip.destination ? (
@@ -78,7 +77,7 @@ export function TripCard({
             }}
             style={styles.delete}
           >
-            <Text variant="caption" color="#dc2626">
+            <Text variant="caption" color={theme.colors.status.danger.fg}>
               Delete
             </Text>
           </Pressable>

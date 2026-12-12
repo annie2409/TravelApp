@@ -235,7 +235,7 @@ export function PlaceDetailScreen() {
                     variant="caption"
                     color={
                       category === c
-                        ? theme.colors.onAccent
+                        ? theme.colors.accentSoftFg
                         : theme.colors.textSecondary
                     }
                   >
@@ -353,8 +353,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
   },
   categoryChipActive: {
-    backgroundColor: theme.colors.sand[400],
-    borderColor: theme.colors.sand[400],
+    backgroundColor: theme.colors.accentSoft,
+    borderColor: theme.colors.accentPrimary,
   },
   switchRow: {
     flexDirection: 'row',

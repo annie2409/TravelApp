@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: theme.radii.full,
-    backgroundColor: '#b91c1c',
+    backgroundColor: theme.colors.status.danger.solid,
     alignItems: 'center',
   },
   badgeText: {

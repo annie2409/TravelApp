@@ -98,22 +98,22 @@ export function CalendarScheduleView({
               style={[styles.dayChip, active && styles.dayChipActive]}
             >
               <Text
-                variant="caption"
+                variant="button"
                 color={
-                  active ? theme.colors.onAccent : theme.colors.textSecondary
+                  active ? theme.colors.accentSoftFg : theme.colors.textPrimary
                 }
               >
                 Day {dayIndex + 1}
               </Text>
               <Text
                 variant="caption"
-                color={active ? theme.colors.onAccent : theme.colors.textMuted}
+                color={active ? theme.colors.accentSoftFg : theme.colors.textSecondary}
               >
                 {formatDayLabel(date)}
               </Text>
               <Text
                 variant="caption"
-                color={active ? theme.colors.onAccent : theme.colors.textMuted}
+                color={active ? theme.colors.accentSoftFg : theme.colors.textMuted}
               >
                 {count} {count === 1 ? 'stop' : 'stops'}
               </Text>
@@ -208,12 +208,12 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.md,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.surface,
     gap: 2,
   },
   dayChipActive: {
-    backgroundColor: theme.colors.sand[400],
-    borderColor: theme.colors.sand[400],
+    backgroundColor: theme.colors.accentSoft,
+    borderColor: theme.colors.accentPrimary,
   },
   dayHeader: {
     flexDirection: 'row',

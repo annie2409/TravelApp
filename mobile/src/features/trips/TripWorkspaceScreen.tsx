@@ -191,11 +191,11 @@ export function TripWorkspaceScreen({
               style={[styles.tab, tab === t.id && styles.tabActive]}
             >
               <Text
-                variant="caption"
+                variant={tab === t.id ? 'button' : 'caption'}
                 color={
                   tab === t.id
-                    ? theme.colors.textPrimary
-                    : theme.colors.textMuted
+                    ? theme.colors.accentText
+                    : theme.colors.textSecondary
                 }
               >
                 {t.label}
@@ -273,8 +273,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingHorizontal: theme.spacing.lg,
     gap: theme.spacing.sm,
+    backgroundColor: theme.colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: theme.colors.borderSubtle,
   },
   tab: {
     paddingVertical: theme.spacing.md,
@@ -283,7 +284,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   tabActive: {
-    borderBottomColor: theme.colors.sand[400],
+    borderBottomColor: theme.colors.accentPrimary,
   },
   body: {
     flex: 1,

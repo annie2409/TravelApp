@@ -1,11 +1,16 @@
-/** Category pin colors — mirrored from web `MapComponent` CATEGORY_COLORS. */
+import { semantic } from '@/theme/tokens';
+
+/**
+ * Category pin & sequence badge solid colors — mirrored 1:1 with web `designTokens.ts`
+ * so every category solid fill maintains >= 4.5:1 contrast with `#FFFFFF` text.
+ */
 export const CATEGORY_COLORS: Record<string, string> = {
-  Attraction: '#9d77f3',
-  Food: '#f38e4a',
-  Hotel: '#4a8df3',
-  Shopping: '#f36fa9',
-  Transport: '#2cbda1',
-  Other: '#6b7280',
+  Attraction: semantic.category.Attraction.solid,
+  Food: semantic.category.Food.solid,
+  Hotel: semantic.category.Hotel.solid,
+  Shopping: semantic.category.Shopping.solid,
+  Transport: semantic.category.Transport.solid,
+  Other: semantic.category.Other.solid,
 };
 
 export function colorForCategory(category?: string | null): string {

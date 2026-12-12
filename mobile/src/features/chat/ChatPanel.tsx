@@ -191,7 +191,7 @@ export function ChatPanel({ tripId }: Props) {
                   <Text
                     variant="bodySmall"
                     color={
-                      isOwn ? theme.colors.ink[950] : theme.colors.textPrimary
+                      isOwn ? theme.colors.accentPrimaryFg : theme.colors.textPrimary
                     }
                   >
                     {msg.content}
@@ -216,7 +216,7 @@ export function ChatPanel({ tripId }: Props) {
       />
 
       {sendError ? (
-        <Text variant="caption" color="#b91c1c" accessibilityRole="alert">
+        <Text variant="caption" color={theme.colors.status.danger.fg} accessibilityRole="alert">
           {sendError}
         </Text>
       ) : null}
@@ -240,10 +240,17 @@ export function ChatPanel({ tripId }: Props) {
           style={({ pressed }) => [
             styles.send,
             (!input.trim() || sending) && styles.sendDisabled,
-            pressed && styles.sendPressed,
+            pressed && input.trim() && !sending && styles.sendPressed,
           ]}
         >
-          <Text variant="button" color={theme.colors.ink[950]}>
+          <Text
+            variant="button"
+            color={
+              !input.trim() || sending
+                ? theme.colors.disabledFg
+                : theme.colors.accentPrimaryFg
+            }
+          >
             Send
           </Text>
         </Pressable>
@@ -294,13 +301,13 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.lg,
   },
   bubbleOwn: {
-    backgroundColor: theme.colors.sand[400],
+    backgroundColor: theme.colors.accentPrimary,
     borderBottomRightRadius: theme.radii.sm,
   },
   bubbleOther: {
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderSubtle,
     borderBottomLeftRadius: theme.radii.sm,
   },
   composer: {
@@ -325,14 +332,14 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: theme.spacing.lg,
     borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.sand[400],
+    backgroundColor: theme.colors.accentPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sendDisabled: {
-    opacity: 0.4,
+    backgroundColor: theme.colors.disabledBg,
   },
   sendPressed: {
-    opacity: 0.9,
+    backgroundColor: theme.colors.accentPrimaryHover,
   },
 });

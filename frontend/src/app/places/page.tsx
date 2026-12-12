@@ -113,14 +113,14 @@ export default function PlacesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)]">
+    <div className="min-h-screen bg-[var(--canvas)]">
       {/* Nav */}
-      <nav className="border-b border-[var(--border)] bg-[var(--bg-primary)]/80 backdrop-blur-md sticky top-0 z-40">
+      <nav className="border-b border-[var(--border-subtle)] bg-[var(--canvas)] backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.push('/dashboard')}
-              className="min-w-10 min-h-10 w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-ink-800 transition-colors"
+              className="min-w-10 min-h-10 w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-colors"
               aria-label="Back to dashboard"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -128,14 +128,14 @@ export default function PlacesPage() {
               </svg>
             </button>
             <div className="flex items-center gap-2">
-              <svg width="20" height="20" viewBox="0 0 32 32" fill="none" className="text-sand-400">
+              <svg width="20" height="20" viewBox="0 0 32 32" fill="none" className="text-[var(--accent-primary)]">
                 <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="1.5"/>
                 <path d="M8 16 C8 10 16 6 16 6 C16 6 24 10 24 16 C24 22 16 26 16 26 C16 26 8 22 8 16Z" stroke="currentColor" strokeWidth="1.5" fill="none"/>
               </svg>
-              <span className="font-display font-semibold text-sand-300 tracking-tight">WanderSync</span>
+              <span className="font-display font-semibold text-[var(--accent-text)] tracking-tight">WanderSync</span>
             </div>
           </div>
-          <span className="text-xs text-[var(--text-muted)]">{user.name}</span>
+          <span className="text-xs font-medium text-[var(--text-secondary)]">{user.name}</span>
         </div>
       </nav>
 
@@ -155,7 +155,7 @@ export default function PlacesPage() {
               <select
                 value={activeListId}
                 onChange={(e) => void handleListChange(e.target.value)}
-                className="px-3 py-2.5 min-h-11 bg-[var(--bg-card)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)] w-full sm:w-auto"
+                className="px-3 py-2.5 min-h-11 bg-[var(--surface)] border border-[var(--border)] rounded-xl text-sm font-medium text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--focus-ring-alpha)] w-full sm:w-auto"
                 aria-label="Filter by list"
               >
                 <option value="all">All places</option>
@@ -178,18 +178,18 @@ export default function PlacesPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search places…"
-                  className="pl-9 pr-4 py-2.5 min-h-11 bg-[var(--bg-card)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500 w-full"
+                  className="pl-9 pr-4 py-2.5 min-h-11 bg-[var(--surface)] border border-[var(--border)] rounded-xl text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--focus-ring-alpha)] w-full"
                 />
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setShowMapsImport(true)}
-                className="btn-ghost whitespace-nowrap border border-[var(--border)] min-h-11"
+                className="btn-secondary whitespace-nowrap min-h-11"
               >
                 Import Maps
               </button>
-              <button onClick={() => setShowYoutube(true)} className="btn-primary whitespace-nowrap !bg-ink-800 min-h-11">
+              <button onClick={() => setShowYoutube(true)} className="btn-warm whitespace-nowrap min-h-11">
                 YouTube
               </button>
               <button onClick={() => setShowAdd(true)} className="btn-primary whitespace-nowrap min-h-11">

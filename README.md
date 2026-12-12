@@ -2,7 +2,7 @@
 
 Plan trips together with shared itineraries, chat, voting, saved places, comments and activity notifications.
 
-[Open WanderSync staging](https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login) · [Deployment history](https://github.com/annie2409/TravelApp/deployments) · [Verify a release](./CI_CD.md#verify-a-web-release) · [Architecture](./Architecture.md) · [Tech stack](./docs/TECH_STACK.md) · [Supabase setup](./supabase/README.md)
+[Open WanderSync staging](https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login) · [Deployment history](https://github.com/annie2409/TravelApp/deployments) · [Verify a release](./CI_CD.md#verify-a-web-release) · [Architecture](./Architecture.md) · [Tech stack](./docs/TECH_STACK.md) · [Design system](./docs/DESIGN_SYSTEM.md) · [Supabase setup](./supabase/README.md)
 
 See also: [Google OAuth consent branding](./GOOGLE_OAUTH_CONSENT_BRANDING.md) (operator: App name in Google Cloud — do not hardcode the temporary product name).
 

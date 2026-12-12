@@ -27,13 +27,13 @@ export default function TripHeader({ trip, onBack }: Props) {
 
   return (
     <>
-      <nav className="border-b border-[var(--border)] bg-[var(--bg-primary)]/90 backdrop-blur-md sticky top-0 z-40">
+      <nav className="border-b border-[var(--border-subtle)] bg-[var(--canvas)] backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center gap-2 sm:gap-3">
           {/* Back */}
           <button
             onClick={onBack}
             aria-label="Back to trips"
-            className="min-w-10 min-h-10 w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-ink-800 transition-all shrink-0"
+            className="min-w-10 min-h-10 w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-all shrink-0"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M19 12H5M12 5l-7 7 7 7"/>
@@ -41,7 +41,7 @@ export default function TripHeader({ trip, onBack }: Props) {
           </button>
 
           {/* Logo dot */}
-          <div className="w-1.5 h-1.5 rounded-full bg-[var(--border)]" />
+          <div className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]" />
 
           {/* Trip name */}
           <div className="flex-1 min-w-0">
@@ -93,7 +93,9 @@ export default function TripHeader({ trip, onBack }: Props) {
           <button
             onClick={copyInviteLink}
             aria-label={copied ? 'Invite link copied' : 'Copy invite link'}
-            className={`btn-ghost text-xs min-h-10 min-w-10 px-2.5 sm:px-3 py-2 transition-all shrink-0 ${copied ? 'text-green-400' : ''}`}
+            className={`btn-ghost text-xs min-h-10 min-w-10 px-2.5 sm:px-3 py-2 transition-all shrink-0 ${
+              copied ? '!bg-[var(--status-success-bg)] !text-[var(--status-success-fg)] border border-[var(--status-success-border)]' : ''
+            }`}
           >
             {copied ? (
               <>

@@ -36,5 +36,5 @@ export function Text({
 export const textStyles = StyleSheet.create({
   muted: { color: theme.colors.textMuted },
   secondary: { color: theme.colors.textSecondary },
-  accent: { color: theme.colors.accent },
+  accent: { color: theme.colors.accentText },
 });

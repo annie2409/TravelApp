@@ -109,8 +109,8 @@ export default function CreateTripModal({ onClose, onCreate }: Props) {
           />
         </div>
 
-        {dateError && <p id="trip-date-error" role="alert" className="text-sm text-red-400">{dateError}</p>}
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {dateError && <p id="trip-date-error" role="alert" className="text-sm font-medium text-[var(--status-danger-fg)]">{dateError}</p>}
+        {error && <p className="text-sm font-medium text-[var(--status-danger-fg)]">{error}</p>}
 
         <div className="flex gap-2 justify-end pt-1">
           <button type="button" onClick={onClose} className="btn-ghost">Cancel</button>

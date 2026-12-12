@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { formatUpdatedAgo } from '@/features/places/relativeTime';
@@ -27,22 +28,14 @@ export function PlaceCard({ place, onPress }: PlaceCardProps) {
             {place.name}
           </Text>
           {place.category ? (
-            <View style={styles.categoryPill}>
-              <Text
-                variant="eyebrow"
-                color={theme.colors.sand[700]}
-                style={styles.categoryText}
-              >
-                {place.category}
-              </Text>
-            </View>
+            <Badge label={place.category} tone="warm" />
           ) : null}
         </View>
 
         {place.address ? (
           <Text
             variant="caption"
-            color={theme.colors.textMuted}
+            color={theme.colors.textSecondary}
             numberOfLines={1}
             style={styles.address}
           >
@@ -53,11 +46,12 @@ export function PlaceCard({ place, onPress }: PlaceCardProps) {
         {place.tags && place.tags.length > 0 ? (
           <View style={styles.tags}>
             {place.tags.map(({ tag }) => (
-              <View key={tag.id} style={styles.tag}>
-                <Text variant="caption" color={theme.colors.sand[800]}>
-                  {tag.name}
-                </Text>
-              </View>
+              <Badge
+                key={tag.id}
+                label={tag.name}
+                tone="sage"
+                uppercase={false}
+              />
             ))}
           </View>
         ) : null}
@@ -94,18 +88,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 24,
   },
-  categoryPill: {
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 2,
-    borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.sand[50],
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  categoryText: {
-    fontSize: 10,
-    letterSpacing: 0.6,
-  },
   address: {
     marginTop: 2,
   },
@@ -114,18 +96,12 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: theme.spacing.xs,
   },
-  tag: {
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 2,
-    borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.accentDim,
-  },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginTop: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+    borderTopColor: theme.colors.borderSubtle,
   },
 });

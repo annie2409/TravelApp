@@ -292,7 +292,7 @@ export function ItemFormModal({
                     variant="caption"
                     color={
                       category === c
-                        ? theme.colors.onAccent
+                        ? theme.colors.accentSoftFg
                         : theme.colors.textSecondary
                     }
                   >
@@ -310,7 +310,7 @@ export function ItemFormModal({
               style={styles.notes}
             />
             {error ? (
-              <Text variant="caption" color="#dc2626">
+              <Text variant="caption" color={theme.colors.status.danger.fg}>
                 {error}
               </Text>
             ) : null}
@@ -374,11 +374,11 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.md,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.surface,
   },
   chipActive: {
-    backgroundColor: theme.colors.sand[400],
-    borderColor: theme.colors.sand[400],
+    backgroundColor: theme.colors.accentSoft,
+    borderColor: theme.colors.accentPrimary,
   },
   notes: {
     minHeight: 72,

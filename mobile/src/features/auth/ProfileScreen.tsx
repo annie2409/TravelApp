@@ -185,12 +185,12 @@ export function ProfileScreen() {
               keyboardType="url"
             />
             {error ? (
-              <Text variant="caption" color="#dc2626">
+              <Text variant="caption" color={theme.colors.status.danger.fg}>
                 {error}
               </Text>
             ) : null}
             {success ? (
-              <Text variant="caption" color="#166534">
+              <Text variant="caption" color={theme.colors.status.success.fg}>
                 {success}
               </Text>
             ) : null}

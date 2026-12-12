@@ -37,8 +37,10 @@ assert(
   'Theme tokens must exist for mobile screens.'
 );
 assert(
-  tokens.includes("#F0EEEA") && tokens.includes('#97B3AE'),
-  'Theme tokens must mirror web background (#F0EEEA) and accent (#97B3AE).'
+  tokens.includes('#F0EEEA') &&
+    tokens.includes('#97B3AE') &&
+    tokens.includes('SEMANTIC_CONTRAST_PAIRS'),
+  'Theme tokens must mirror web canvas (#F0EEEA), sage primitive (#97B3AE), and WCAG semantic contrast pairs.'
 );
 assert(
   tokens.includes('ClashDisplay') && tokens.includes('Satoshi'),
