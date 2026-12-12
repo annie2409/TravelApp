@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0078 — Location suggestions and Google Maps link auto-fill](../../change_log/0078-location-suggestions-and-maps-import.md)
+
+- **Summary** Restores reliable worldwide location autocomplete across New Trip, New/Edit Activity, Suggest a Place, and Saved Places on both web and mobile. Adds direct Google Maps link auto-fill (including `maps.app.goo.gl` and `goo.gl/maps` short links) and…
+- **Why** Web `PlaceSearch` broke when `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` was restricted to Android (`com.wandersync.mobile`) and unbound on App Hosting, while New Trip and mobile forms lacked autocomplete entirely and exposed raw coordinate fields.
+
 ### [0077 — Cross-platform 3-tier design system and WCAG AA contrast revamp](../../change_log/0077-design-system-contrast-revamp.md)
 
 - **Summary** Introduces a unified 3-tier design system (primitives, WCAG 2.1 AA semantic tokens, and shared component variants) across `frontend/` and `mobile/`, preserving WanderSync's botanical-sage and warm-linen aesthetic while eliminating low-contrast pai…
@@ -124,10 +129,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** On a physical Pixel with Expo Go, Chrome Custom Tabs stuck after Google Continue because no app handled `wandersync://`.
 - **Architecture decisions** Keep a single Supabase Google provider; no native Google SDK. Compute the redirect at runtime with &#96;expo-auth-session&#96; &#96;makeRedirectUri&#96; (&#96;native: wandersync://login/callback&#96;). Pass the &#42;&#42;same&#42;&#42; &#96;redire…
 - **Edge cases** Expo Go host varies (&#96;127.0.0.1&#96; via &#96;adb reverse&#96;, or LAN IP) — allowlist &#96;exp://&#42;&#42;/--/login/callback&#96; (or the exact Metro URL). Magic links in Expo Go also need the current &#96;exp://&#96; URL allowlisted; store…
-
-### [0058 — docs(local-dev): physical Android/iOS device loop for Expo](../../change_log/0058-docs-local-dev-physical-android-ios-device-loop-for-expo.md)
-
-- **Summary** Adds a short &#42;&#42;Physical devices&#42;&#42; subsection to &#96;docs/LOCAL&#95;DEV.md&#96; so local Expo work can target a USB Android phone and a physical iPhone.
-- **Why** &#96;LOCAL&#95;DEV.md&#96; already pointed at Expo Go / Metro but did not list exact device commands, USB debugging / Wi‑Fi prerequisites, or iOS signing blockers for optional &#96;expo run:&#42;&#96;.
-- **Architecture decisions** Day-to-day mobile expects &#42;&#42;Expo Go&#42;&#42; (root &#96;mobile:dev&#96; / &#96;mobile:android&#96; / &#96;mobile:ios&#96; wrap &#96;expo start&#96;). Custom development builds remain optional (&#96;eas.json&#96; / &#96;npx expo run:ios&#1…
-- **Edge cases** Android USB needs platform-tools (&#96;adb&#96;) + USB debugging / trust computer. &#96;npm run mobile:ios&#96; targets the &#42;&#42;simulator&#42;&#42;, not a physical iPhone (Expo Go over Wi‑Fi for phones). Durable native &#96;run:ios --device&…

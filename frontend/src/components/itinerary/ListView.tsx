@@ -172,10 +172,13 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
   };
 
   const getMapsUrl = (item: ItineraryItem) => {
+    const queryText =
+      item.location ||
+      (item.lat != null && item.lng != null ? `${item.lat},${item.lng}` : item.title);
     if (item.placeId) {
-      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location || '')}&query_place_id=${item.placeId}`;
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryText)}&query_place_id=${encodeURIComponent(item.placeId)}`;
     }
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location || '')}`;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryText)}`;
   };
 
   const handleDayModeChange = (dayIndex: number, mode: TransportModeName) => {
@@ -488,15 +491,15 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                                   >
                                     {item.location}
                                   </span>
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleLocationClick(item);
-                                    }}
+                                  <a
+                                    href={getMapsUrl(item)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
                                     className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--accent-soft-fg)] bg-[var(--accent-soft)] hover:bg-[var(--accent-soft-hover)] border border-[var(--accent-soft-border)] px-2 py-0.5 rounded-md transition-all ml-1.5 flex-shrink-0"
                                   >
-                                    📍 Open in Maps
-                                  </button>
+                                    📍 Open in Google Maps
+                                  </a>
                                 </div>
                               )}
 

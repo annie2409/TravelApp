@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -10,14 +10,16 @@ import {
 } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { LocationSearch } from '@/components/ui/LocationSearch';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { itineraryApi } from '@/lib/api/itinerary';
 import {
-  buildItineraryPlaceFields,
-  parseGoogleMapsUrl,
-} from '@/lib/placeParser';
+  resolveMobilePlaceInput,
+  type LocationResult,
+} from '@/lib/locationSearch';
+import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import type { ItineraryItem } from '@/types/itinerary';
 import { theme } from '@/theme/tokens';
 
@@ -29,6 +31,12 @@ type ItemFormModalProps = {
   item?: ItineraryItem | null;
   onClose: () => void;
   onSaved: (item: ItineraryItem) => void;
+};
+
+type HiddenPlaceMeta = {
+  lat: number | null;
+  lng: number | null;
+  placeId: string;
 };
 
 const CATEGORIES = [
@@ -52,9 +60,11 @@ export function ItemFormModal({
   const editing = Boolean(item);
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
-  const [lat, setLat] = useState('');
-  const [lng, setLng] = useState('');
-  const [placeId, setPlaceId] = useState('');
+  const [hiddenMeta, setHiddenMeta] = useState<HiddenPlaceMeta>({
+    lat: null,
+    lng: null,
+    placeId: '',
+  });
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
@@ -62,20 +72,16 @@ export function ItemFormModal({
   const [category, setCategory] = useState<string>('Attraction');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const autoFilled = useRef<Record<'lat' | 'lng' | 'placeId' | 'title', string>>({
-    lat: '',
-    lng: '',
-    placeId: '',
-    title: '',
-  });
 
   useEffect(() => {
     if (!visible) return;
     setTitle(item?.title ?? '');
     setLocation(item?.location ?? '');
-    setLat(item?.lat != null ? String(item.lat) : '');
-    setLng(item?.lng != null ? String(item.lng) : '');
-    setPlaceId(item?.placeId ?? '');
+    setHiddenMeta({
+      lat: item?.lat ?? null,
+      lng: item?.lng ?? null,
+      placeId: item?.placeId ?? '',
+    });
     setDate(item?.date ? item.date.slice(0, 10) : '');
     setStartTime(item?.startTime ?? '');
     setEndTime(item?.endTime ?? '');
@@ -83,7 +89,6 @@ export function ItemFormModal({
     setCategory(item?.category ?? 'Attraction');
     setError('');
     setLoading(false);
-    autoFilled.current = { lat: '', lng: '', placeId: '', title: '' };
   }, [visible, item]);
 
   const handleClose = () => {
@@ -92,31 +97,20 @@ export function ItemFormModal({
 
   const handleLocationChange = (value: string) => {
     setLocation(value);
-    const parsed = parseGoogleMapsUrl(value);
-    const autofill = (
-      key: keyof typeof autoFilled.current,
-      current: string,
-      next: string | undefined,
-      set: (value: string) => void,
-      clearStale = true
-    ) => {
-      if (current && current !== autoFilled.current[key]) return;
-      if (!next && !clearStale) return;
-      autoFilled.current[key] = next ?? '';
-      set(next ?? '');
-    };
-    const hasCoords = parsed.lat != null && parsed.lng != null;
-    autofill('lat', lat, hasCoords ? String(parsed.lat) : undefined, setLat);
-    autofill('lng', lng, hasCoords ? String(parsed.lng) : undefined, setLng);
-    autofill('placeId', placeId, parsed.googlePlaceId, setPlaceId);
-    autofill('title', title, parsed.name, setTitle, false);
+    setHiddenMeta({ lat: null, lng: null, placeId: '' });
+  };
+
+  const handlePlaceSelect = (place: LocationResult) => {
+    setLocation(place.address || place.name);
+    setHiddenMeta({
+      lat: Number.isFinite(place.lat) ? place.lat : null,
+      lng: Number.isFinite(place.lng) ? place.lng : null,
+      placeId: place.placeId || '',
+    });
+    setTitle((prev) => (prev.trim() ? prev : place.name));
   };
 
   const handleSubmit = async () => {
-    if (!title.trim()) {
-      setError('Title is required');
-      return;
-    }
     const dateValue = date.trim();
     const startValue = startTime.trim();
     const endValue = endTime.trim();
@@ -136,21 +130,54 @@ export function ItemFormModal({
       setError('Add a start time before an end time');
       return;
     }
-    const placeFields = buildItineraryPlaceFields({
-      location,
-      lat,
-      lng,
-      placeId,
-    });
-    if (placeFields.error) {
-      setError(placeFields.error);
-      return;
-    }
+
     setLoading(true);
     setError('');
+
+    let finalTitle = title.trim();
+    let finalLocation = location.trim();
+    let finalLat = hiddenMeta.lat;
+    let finalLng = hiddenMeta.lng;
+    let finalPlaceId = hiddenMeta.placeId;
+
+    if (
+      finalLocation &&
+      (finalLat == null ||
+        finalLng == null ||
+        isGoogleMapsUrlInput(finalLocation))
+    ) {
+      const resolved = await resolveMobilePlaceInput(finalLocation).catch(
+        () => null
+      );
+      if (resolved) {
+        if (!finalTitle && resolved.name) {
+          finalTitle = resolved.name;
+        }
+        if (isGoogleMapsUrlInput(finalLocation)) {
+          finalLocation = resolved.address || resolved.name;
+        }
+        if (resolved.lat != null && resolved.lng != null) {
+          finalLat = resolved.lat;
+          finalLng = resolved.lng;
+        }
+        if (!finalPlaceId && resolved.placeId) {
+          finalPlaceId = resolved.placeId;
+        }
+      }
+    }
+
+    if (!finalTitle) {
+      setError('Title is required');
+      setLoading(false);
+      return;
+    }
+
     const payload = {
-      title: title.trim(),
-      ...placeFields.fields,
+      title: finalTitle,
+      location: editing ? finalLocation || null : finalLocation || undefined,
+      lat: editing ? finalLat : finalLat ?? undefined,
+      lng: editing ? finalLng : finalLng ?? undefined,
+      placeId: editing ? finalPlaceId || null : finalPlaceId || undefined,
       date: dateValue || undefined,
       startTime: startValue || undefined,
       endTime: endValue || undefined,
@@ -159,15 +186,17 @@ export function ItemFormModal({
       status: item?.status ?? 'Planned',
       budget: item?.budget ?? 0,
     };
+
     try {
-      const res = editing && item
-        ? await itineraryApi.update(item.id, payload)
-        : await itineraryApi.create({
-            tripId,
-            dayIndex,
-            order: defaultOrder,
-            ...payload,
-          });
+      const res =
+        editing && item
+          ? await itineraryApi.update(item.id, payload)
+          : await itineraryApi.create({
+              tripId,
+              dayIndex,
+              order: defaultOrder,
+              ...payload,
+            });
       onSaved(res.data);
       onClose();
     } catch (err) {
@@ -209,44 +238,12 @@ export function ItemFormModal({
               onChangeText={setTitle}
               autoFocus
             />
-            <TextField
+            <LocationSearch
               label="Location"
-              placeholder="Address, place name, or Google Maps link"
+              placeholder="Search for a place or paste a Google Maps link"
               value={location}
               onChangeText={handleLocationChange}
-            />
-            <Text variant="caption" color={theme.colors.textMuted}>
-              Paste a Google Maps place link to auto-fill coordinates when
-              available.
-            </Text>
-            <View style={styles.row}>
-              <View style={styles.half}>
-                <TextField
-                  label="Latitude"
-                  placeholder="48.8584"
-                  value={lat}
-                  onChangeText={setLat}
-                  keyboardType="numbers-and-punctuation"
-                  autoCapitalize="none"
-                />
-              </View>
-              <View style={styles.half}>
-                <TextField
-                  label="Longitude"
-                  placeholder="2.2945"
-                  value={lng}
-                  onChangeText={setLng}
-                  keyboardType="numbers-and-punctuation"
-                  autoCapitalize="none"
-                />
-              </View>
-            </View>
-            <TextField
-              label="Google Place ID"
-              placeholder="Optional ChIJ..."
-              value={placeId}
-              onChangeText={setPlaceId}
-              autoCapitalize="none"
+              onSelect={handlePlaceSelect}
             />
             <TextField
               label="Date (YYYY-MM-DD)"

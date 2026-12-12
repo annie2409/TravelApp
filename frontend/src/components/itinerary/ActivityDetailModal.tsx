@@ -32,9 +32,12 @@ export default function ActivityDetailModal({
   const categoryClasses = getCategoryBadgeClasses(item.category);
   const statusClasses = getStatusBadgeClasses(item.status);
 
+  const queryText =
+    item.location ||
+    (item.lat != null && item.lng != null ? `${item.lat},${item.lng}` : item.title);
   const mapsUrl = item.placeId
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location || '')}&query_place_id=${item.placeId}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location || '')}`;
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryText)}&query_place_id=${encodeURIComponent(item.placeId)}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryText)}`;
 
   const handleLocationClick = () => {
     if (item.lat !== undefined && item.lat !== null && item.lng !== undefined && item.lng !== null) {
@@ -94,12 +97,14 @@ export default function ActivityDetailModal({
                 >
                   {item.location}
                 </p>
-                <button
-                  onClick={handleLocationClick}
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="btn-soft text-[11px] px-3 py-1.5 rounded-lg mt-1.5"
                 >
-                  📍 Open in Maps
-                </button>
+                  📍 Open in Google Maps
+                </a>
               </div>
             </div>
           )}

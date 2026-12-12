@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -20,6 +21,7 @@ import { useOfflineItinerary } from '@/features/offline/useOfflineItinerary';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { itineraryApi } from '@/lib/api/itinerary';
 import { buildTripIcs, tripIcsFilename } from '@/lib/ics';
+import { googleMapsSearchUrl } from '@/lib/maps';
 import {
   DEFAULT_TRANSPORT_MODE,
   planDayRouteForItems,
@@ -475,6 +477,35 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
                             Delete
                           </Text>
                         </Pressable>
+                        {item.location || (item.lat != null && item.lng != null) ? (
+                          <Pressable
+                            accessibilityRole="link"
+                            accessibilityLabel={`Open ${item.title} in Google Maps`}
+                            onPress={() => {
+                              void Linking.openURL(
+                                googleMapsSearchUrl({
+                                  id: item.id,
+                                  title: item.title,
+                                  latitude: item.lat ?? 0,
+                                  longitude: item.lng ?? 0,
+                                  dayIndex: item.dayIndex,
+                                  order: item.order,
+                                  location:
+                                    item.location ||
+                                    (item.lat != null && item.lng != null
+                                      ? `${item.lat},${item.lng}`
+                                      : item.title),
+                                  placeId: item.placeId,
+                                })
+                              );
+                            }}
+                            style={styles.iconBtn}
+                          >
+                            <Text variant="caption" color={theme.colors.accentText}>
+                              Open in Google Maps
+                            </Text>
+                          </Pressable>
+                        ) : null}
                       </View>
                     ) : null}
                     {!readOnly ? (

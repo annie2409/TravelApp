@@ -10,10 +10,13 @@ import {
 } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { LocationSearch } from '@/components/ui/LocationSearch';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { tripsApi } from '@/lib/api/trips';
 import { getApiErrorMessage } from '@/lib/api/result';
+import { resolveMobilePlaceInput } from '@/lib/locationSearch';
+import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import type { Trip } from '@/types/trip';
 import { theme } from '@/theme/tokens';
 
@@ -68,9 +71,18 @@ export function CreateTripModal({
     setError('');
     setLoading(true);
     try {
+      let nextDestination = destination.trim();
+      if (nextDestination && isGoogleMapsUrlInput(nextDestination)) {
+        const resolved = await resolveMobilePlaceInput(nextDestination).catch(
+          () => null
+        );
+        if (resolved) {
+          nextDestination = resolved.address || resolved.name;
+        }
+      }
       const res = await tripsApi.create({
         name: name.trim(),
-        destination: destination.trim() || undefined,
+        destination: nextDestination || undefined,
         description: description.trim() || undefined,
         startDate: startDate || undefined,
         endDate: endDate || undefined,
@@ -111,7 +123,7 @@ export function CreateTripModal({
               onChangeText={setName}
               autoFocus
             />
-            <TextField
+            <LocationSearch
               label="Destination"
               placeholder="e.g. Paris, France"
               value={destination}

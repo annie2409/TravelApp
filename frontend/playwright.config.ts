@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
-const origin = 'http://127.0.0.1:43317';
+const port = process.env.PLAYWRIGHT_PORT || '43317';
+const origin = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -8,7 +9,7 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: origin, channel: 'chrome' },
   webServer: {
-    command: 'npm run start -- --hostname 127.0.0.1 --port 43317',
+    command: `npm run start -- --hostname 127.0.0.1 --port ${port}`,
     url: origin + '/login',
   },
 });

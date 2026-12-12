@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { Button } from '@/components/ui/Button';
 import { Label } from '@/components/ui/Label';
+import { LocationSearch } from '@/components/ui/LocationSearch';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import {
@@ -23,6 +24,11 @@ import {
 } from '@/features/places/categories';
 import { NoteList } from '@/features/places/NoteList';
 import { getApiErrorMessage, placesApi } from '@/lib/api/places';
+import {
+  resolveMobilePlaceInput,
+  type LocationResult,
+} from '@/lib/locationSearch';
+import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import type { Place, UpdatePlacePayload } from '@/types/place';
 import { theme } from '@/theme/tokens';
 
@@ -47,6 +53,9 @@ export function PlaceDetailScreen() {
 
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState<LocationResult | null>(
+    null
+  );
   const [category, setCategory] = useState('');
   const [overrideHours, setOverrideHours] = useState(false);
   const [hours, setHours] = useState<Record<Weekday, HourRow>>(defaultHours());
@@ -61,6 +70,7 @@ export function PlaceDetailScreen() {
       setPlace(p);
       setName(p.name);
       setAddress(p.address ?? '');
+      setSelectedLocation(null);
       setCategory(p.category ?? '');
       setOverrideHours(!!p.hoursOverride);
       if (p.openingHours && p.openingHours.length > 0) {
@@ -86,9 +96,40 @@ export function PlaceDetailScreen() {
     setSaving(true);
     setError('');
     try {
+      let nextAddress = address.trim();
+      let coordPatch: Partial<UpdatePlacePayload> = {};
+      if (selectedLocation) {
+        coordPatch = {
+          lat: Number.isFinite(selectedLocation.lat) ? selectedLocation.lat : null,
+          lng: Number.isFinite(selectedLocation.lng) ? selectedLocation.lng : null,
+          googlePlaceId: selectedLocation.placeId || null,
+        };
+      } else if (nextAddress !== (place.address ?? '')) {
+        if (!nextAddress) {
+          coordPatch = { lat: null, lng: null, googlePlaceId: null };
+        } else {
+          const resolved = await resolveMobilePlaceInput(nextAddress).catch(
+            () => null
+          );
+          if (resolved) {
+            if (isGoogleMapsUrlInput(nextAddress)) {
+              nextAddress = resolved.address || resolved.name;
+            }
+            coordPatch = {
+              lat: resolved.lat ?? null,
+              lng: resolved.lng ?? null,
+              googlePlaceId: resolved.placeId || null,
+            };
+          } else {
+            coordPatch = { lat: null, lng: null, googlePlaceId: null };
+          }
+        }
+      }
+
       const payload: UpdatePlacePayload = {
         name: name.trim(),
-        address: address.trim() || null,
+        address: nextAddress || null,
+        ...coordPatch,
         category: category || null,
       };
       if (overrideHours) {
@@ -212,10 +253,17 @@ export function PlaceDetailScreen() {
             Details
           </Text>
           <TextField label="Name *" value={name} onChangeText={setName} />
-          <TextField
+          <LocationSearch
             label="Address"
             value={address}
-            onChangeText={setAddress}
+            onChangeText={(value) => {
+              setAddress(value);
+              setSelectedLocation(null);
+            }}
+            onSelect={(loc) => {
+              setSelectedLocation(loc);
+              setAddress(loc.address || loc.name);
+            }}
           />
           <View>
             <Label>Category</Label>

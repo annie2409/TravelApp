@@ -1,4 +1,5 @@
 import { getMagicLinkSender, getSupabase } from './supabase';
+import { resolvePlaceFromInput } from './placeOptions';
 import { parseGoogleMapsUrl } from './placeParser';
 import type { User, Trip, TripMember, ItineraryItem, Message, Suggestion, Notification, TripComment, Place, PlaceNote, PlaceList } from '@/types';
 
@@ -213,10 +214,26 @@ export const supabasePlacesApi = {
   },
   importUrl: async (data: { url: string; hint?: unknown }) => {
     const parsed = parseGoogleMapsUrl(data.url);
+    const resolved = await resolvePlaceFromInput(data.url).catch(() => null);
     const hint = data.hint ? record(data.hint) : {};
-    const name = hint.name || parsed.name;
+    const name =
+      (typeof hint.name === 'string' && hint.name.trim()) ||
+      resolved?.name ||
+      parsed.name;
     if (!name) throw new Error('Please provide a place name with this Google Maps link.');
-    return supabasePlacesApi.create({ name, lat: parsed.lat, lng: parsed.lng, googlePlaceId: parsed.googlePlaceId, ...hint, importSourceUrl: data.url });
+    const address =
+      (typeof hint.address === 'string' && hint.address.trim()) ||
+      resolved?.address ||
+      undefined;
+    return supabasePlacesApi.create({
+      name,
+      ...(address ? { address } : {}),
+      lat: resolved?.lat ?? parsed.lat,
+      lng: resolved?.lng ?? parsed.lng,
+      googlePlaceId: resolved?.placeId || parsed.googlePlaceId,
+      ...hint,
+      importSourceUrl: data.url,
+    });
   },
   /** Bulk import with partial-failure tolerance (created | skipped | failed). */
   importBatch: async (

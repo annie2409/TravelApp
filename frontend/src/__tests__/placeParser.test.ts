@@ -1,5 +1,9 @@
 // src/__tests__/placeParser.test.ts
-import { parseGoogleMapsUrl, dedupeKey } from '../lib/placeParser';
+import {
+  dedupeKey,
+  isGoogleMapsUrlInput,
+  parseGoogleMapsUrl,
+} from '../lib/placeParser';
 
 describe('parseGoogleMapsUrl', () => {
   it('recognises a bare ChIJ Place ID', () => {
@@ -9,24 +13,39 @@ describe('parseGoogleMapsUrl', () => {
     expect(result.raw).toBe('ChIJN1t_tDeuEmsRUsoyG83frY4');
   });
 
-  it('extracts Place ID from place_id= query param', () => {
-    const url = 'https://www.google.com/maps/search/?api=1&place_id=ChIJN1t_tDeuEmsRUsoyG83frY4';
+  it('extracts Place ID from place_id= and query_place_id= query params alongside query name', () => {
+    const url =
+      'https://www.google.com/maps/search/?api=1&query=Sydney+Opera+House&query_place_id=ChIJ3S-JXmauEmsRUcIaWtf4MzE';
     const result = parseGoogleMapsUrl(url);
     expect(result.kind).toBe('placeId');
-    expect(result.googlePlaceId).toBe('ChIJN1t_tDeuEmsRUsoyG83frY4');
+    expect(result.googlePlaceId).toBe('ChIJ3S-JXmauEmsRUcIaWtf4MzE');
+    expect(result.name).toBe('Sydney Opera House');
   });
 
-  it('extracts Place ID from !1s data pattern', () => {
+  it('extracts Place ID, name, and coordinates together from !1s data pattern URLs', () => {
     const url =
       'https://www.google.com/maps/place/Opera+House/@-33.8567844,151.2152967,15z/data=!4m2!3m1!1sChIJ3S-JXmauEmsRUcIaWtf4MzE';
     const result = parseGoogleMapsUrl(url);
     expect(result.kind).toBe('placeId');
     expect(result.googlePlaceId).toBe('ChIJ3S-JXmauEmsRUcIaWtf4MzE');
+    expect(result.name).toBe('Opera House');
+    expect(result.lat).toBeCloseTo(-33.8567844);
+    expect(result.lng).toBeCloseTo(151.2152967);
   });
 
-  it('extracts name, lat, lng from a full maps place URL', () => {
+  it('prefers exact !3d!4d pin coordinates over shifted @ camera center', () => {
     const url =
-      'https://www.google.com/maps/place/Eiffel+Tower/@48.8583701,2.2944813,17z';
+      'https://www.google.com/maps/place/Sydney+Opera+House/@-33.8567844,151.213108,17z/data=!3m1!4b1!4m6!3m5!1s0x6b12ae665e892fdd:0x3133f8d75a1ac251!8m2!3d-33.8567844!4d151.2152967';
+    const result = parseGoogleMapsUrl(url);
+    expect(result.kind).toBe('coords');
+    expect(result.name).toBe('Sydney Opera House');
+    expect(result.lat).toBeCloseTo(-33.8567844);
+    expect(result.lng).toBeCloseTo(151.2152967);
+  });
+
+  it('extracts name, lat, lng from a full maps place URL and regional domains', () => {
+    const url =
+      'https://www.google.com.au/maps/place/Eiffel+Tower/@48.8583701,2.2944813,17z';
     const result = parseGoogleMapsUrl(url);
     expect(result.kind).toBe('coords');
     expect(result.name).toBe('Eiffel Tower');
@@ -34,15 +53,54 @@ describe('parseGoogleMapsUrl', () => {
     expect(result.lng).toBeCloseTo(2.2944813);
   });
 
-  it('returns short for a maps.app.goo.gl link', () => {
-    const result = parseGoogleMapsUrl('https://maps.app.goo.gl/abc123XYZ');
-    expect(result.kind).toBe('short');
-    expect(result.raw).toBe('https://maps.app.goo.gl/abc123XYZ');
+  it('parses @lat,lng viewport URLs and ?q=lat,lng URLs', () => {
+    const viewport = parseGoogleMapsUrl(
+      'https://www.google.com/maps/@35.6585805,139.7454329,17z'
+    );
+    expect(viewport.kind).toBe('coords');
+    expect(viewport.lat).toBeCloseTo(35.6585805);
+    expect(viewport.lng).toBeCloseTo(139.7454329);
+
+    const qCoords = parseGoogleMapsUrl(
+      'https://maps.google.com/?q=-33.8568,151.2153'
+    );
+    expect(qCoords.kind).toBe('coords');
+    expect(qCoords.lat).toBeCloseTo(-33.8568);
+    expect(qCoords.lng).toBeCloseTo(151.2153);
   });
 
-  it('returns unknown for unrecognised input', () => {
-    const result = parseGoogleMapsUrl('https://example.com/some-place');
-    expect(result.kind).toBe('unknown');
+  it('parses query-only Maps URLs', () => {
+    const result = parseGoogleMapsUrl(
+      'https://maps.google.com/?q=Louvre+Museum,+Paris'
+    );
+    expect(result.kind).toBe('query');
+    expect(result.name).toBe('Louvre Museum, Paris');
+  });
+
+  it('returns short for maps.app.goo.gl and goo.gl/maps links including share-sheet titles', () => {
+    const short1 = parseGoogleMapsUrl('https://maps.app.goo.gl/abc123XYZ');
+    expect(short1.kind).toBe('short');
+    expect(short1.shortUrl).toBe('https://maps.app.goo.gl/abc123XYZ');
+
+    const short2 = parseGoogleMapsUrl(
+      'Bennelong Restaurant\nhttps://goo.gl/maps/xyz987?g_st=ic'
+    );
+    expect(short2.kind).toBe('short');
+    expect(short2.name).toBe('Bennelong Restaurant');
+    expect(short2.shortUrl).toBe('https://goo.gl/maps/xyz987?g_st=ic');
+  });
+
+  it('returns unknown for unrecognised input and detects Google Maps URLs accurately', () => {
+    expect(parseGoogleMapsUrl('https://example.com/some-place').kind).toBe(
+      'unknown'
+    );
+    expect(isGoogleMapsUrlInput('https://maps.app.goo.gl/abc123')).toBe(true);
+    expect(isGoogleMapsUrlInput('https://goo.gl/maps/abc123')).toBe(true);
+    expect(
+      isGoogleMapsUrlInput('https://www.google.com/maps/place/Tokyo/@35.68,139.76,12z')
+    ).toBe(true);
+    expect(isGoogleMapsUrlInput('Sydney Opera House')).toBe(false);
+    expect(isGoogleMapsUrlInput('https://example.com/maps/place')).toBe(false);
   });
 
   it('trims whitespace before parsing', () => {
@@ -54,12 +112,19 @@ describe('parseGoogleMapsUrl', () => {
 
 describe('dedupeKey', () => {
   it('uses gpid prefix when googlePlaceId is present', () => {
-    const key = dedupeKey({ googlePlaceId: 'ChIJN1t_tDeuEmsRUsoyG83frY4', name: 'Somewhere' });
+    const key = dedupeKey({
+      googlePlaceId: 'ChIJN1t_tDeuEmsRUsoyG83frY4',
+      name: 'Somewhere',
+    });
     expect(key).toBe('gpid:ChIJN1t_tDeuEmsRUsoyG83frY4');
   });
 
   it('builds name+coords key when no googlePlaceId', () => {
-    const key = dedupeKey({ name: 'Eiffel Tower', lat: 48.8583701, lng: 2.2944813 });
+    const key = dedupeKey({
+      name: 'Eiffel Tower',
+      lat: 48.8583701,
+      lng: 2.2944813,
+    });
     expect(key).toBe('n:eiffel tower|48.858,2.294');
   });
 
@@ -74,7 +139,12 @@ describe('dedupeKey', () => {
   });
 
   it('ignores googlePlaceId when null', () => {
-    const key = dedupeKey({ googlePlaceId: null, name: 'Test', lat: 1.0, lng: 2.0 });
+    const key = dedupeKey({
+      googlePlaceId: null,
+      name: 'Test',
+      lat: 1.0,
+      lng: 2.0,
+    });
     expect(key).toBe('n:test|1.000,2.000');
   });
 });

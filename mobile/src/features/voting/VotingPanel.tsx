@@ -2,7 +2,9 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,12 +14,18 @@ import {
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { LocationSearch } from '@/components/ui/LocationSearch';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { useAuthStore } from '@/features/auth/authStore';
 import { TripComments } from '@/features/comments/TripComments';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { votingApi } from '@/lib/api/voting';
+import {
+  resolveMobilePlaceInput,
+  type LocationResult,
+} from '@/lib/locationSearch';
+import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import { useCollabStore } from '@/lib/realtime/collabStore';
 import type { Suggestion } from '@/types/collab';
 import { theme } from '@/theme/tokens';
@@ -278,6 +286,9 @@ function AddSuggestionModal({
 }) {
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState<LocationResult | null>(
+    null
+  );
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -285,19 +296,65 @@ function AddSuggestionModal({
   const reset = () => {
     setTitle('');
     setLocation('');
+    setSelectedLocation(null);
     setDescription('');
     setError('');
   };
 
   const submit = async () => {
-    if (!title.trim() || loading) return;
+    if (loading) return;
     setLoading(true);
     setError('');
     try {
+      let finalTitle = title.trim();
+      let finalLocation = location.trim();
+      let finalLat =
+        selectedLocation && Number.isFinite(selectedLocation.lat)
+          ? selectedLocation.lat
+          : undefined;
+      let finalLng =
+        selectedLocation && Number.isFinite(selectedLocation.lng)
+          ? selectedLocation.lng
+          : undefined;
+      let finalPlaceId = selectedLocation?.placeId || undefined;
+
+      if (
+        finalLocation &&
+        (finalLat == null ||
+          finalLng == null ||
+          isGoogleMapsUrlInput(finalLocation))
+      ) {
+        const resolved = await resolveMobilePlaceInput(finalLocation).catch(
+          () => null
+        );
+        if (resolved) {
+          if (!finalTitle && resolved.name) finalTitle = resolved.name;
+          if (isGoogleMapsUrlInput(finalLocation)) {
+            finalLocation = resolved.address || resolved.name;
+          }
+          if (resolved.lat != null && resolved.lng != null) {
+            finalLat = resolved.lat;
+            finalLng = resolved.lng;
+          }
+          if (!finalPlaceId && resolved.placeId) {
+            finalPlaceId = resolved.placeId;
+          }
+        }
+      }
+
+      if (!finalTitle) {
+        setError('Name is required.');
+        setLoading(false);
+        return;
+      }
+
       const res = await votingApi.create({
         tripId,
-        title: title.trim(),
-        location: location.trim() || undefined,
+        title: finalTitle,
+        location: finalLocation || undefined,
+        lat: finalLat,
+        lng: finalLng,
+        placeId: finalPlaceId,
         description: description.trim() || undefined,
       });
       onAdd(res.data);
@@ -317,8 +374,22 @@ function AddSuggestionModal({
       transparent
       onRequestClose={onClose}
     >
-      <View style={styles.modalBackdrop}>
-        <View style={styles.modalCard}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.modalBackdrop}
+      >
+        <Pressable
+          style={{ flex: 1 }}
+          onPress={() => {
+            reset();
+            onClose();
+          }}
+        />
+        <ScrollView
+          style={styles.modalSheet}
+          contentContainerStyle={styles.modalCard}
+          keyboardShouldPersistTaps="handled"
+        >
           <Text variant="subheading">Suggest a Place</Text>
           <TextField
             label="Name *"
@@ -326,11 +397,19 @@ function AddSuggestionModal({
             onChangeText={setTitle}
             placeholder="e.g. Louvre Museum"
           />
-          <TextField
+          <LocationSearch
             label="Location"
             value={location}
-            onChangeText={setLocation}
-            placeholder="Address or area"
+            onChangeText={(val) => {
+              setLocation(val);
+              setSelectedLocation(null);
+            }}
+            onSelect={(place) => {
+              setSelectedLocation(place);
+              setLocation(place.address || place.name);
+              setTitle((prev) => (prev.trim() ? prev : place.name));
+            }}
+            placeholder="Search for a place or paste a Google Maps link"
           />
           <View>
             <Text variant="label" color={theme.colors.textMuted}>
@@ -346,7 +425,7 @@ function AddSuggestionModal({
             />
           </View>
           {error ? (
-            <Text variant="caption" color="#b91c1c" accessibilityRole="alert">
+            <Text variant="caption" color={theme.colors.status.danger.fg} accessibilityRole="alert">
               {error}
             </Text>
           ) : null}
@@ -362,12 +441,12 @@ function AddSuggestionModal({
             <Button
               label={loading ? 'Adding…' : 'Add Suggestion'}
               loading={loading}
-              disabled={!title.trim()}
+              disabled={!title.trim() && !isGoogleMapsUrlInput(location)}
               onPress={() => void submit()}
             />
           </View>
-        </View>
-      </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -479,10 +558,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(44, 58, 55, 0.35)',
     justifyContent: 'flex-end',
   },
-  modalCard: {
+  modalSheet: {
+    maxHeight: '90%',
+    flexGrow: 0,
     backgroundColor: theme.colors.surface,
     borderTopLeftRadius: theme.radii.xl,
     borderTopRightRadius: theme.radii.xl,
+  },
+  modalCard: {
     padding: theme.spacing['2xl'],
     gap: theme.spacing.lg,
   },

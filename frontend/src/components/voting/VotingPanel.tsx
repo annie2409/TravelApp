@@ -6,6 +6,8 @@ import { votingApi } from '@/lib/api';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { Suggestion } from '@/types';
 import PlaceSearch from '@/components/map/PlaceSearch';
+import { resolvePlaceFromInput } from '@/lib/placeOptions';
+import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import { PlaceResult } from '@/types';
 import Modal from '@/components/ui/Modal';
 import Avatar from '@/components/ui/Avatar';
@@ -230,14 +232,46 @@ function AddSuggestionModal({ tripId, onClose, onAdd }: {
   const [loading, setLoading] = useState(false);
 
   const handlePlaceSelect = (place: PlaceResult) => {
-    setForm(f => ({ ...f, title: f.title || place.name, location: place.address, lat: place.lat, lng: place.lng, placeId: place.placeId }));
+    setForm(f => ({
+      ...f,
+      title: f.title.trim() ? f.title : place.name,
+      location: place.address || place.name,
+      lat: Number.isFinite(place.lat) ? place.lat : undefined,
+      lng: Number.isFinite(place.lng) ? place.lng : undefined,
+      placeId: place.placeId || '',
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await votingApi.create({ tripId, ...form });
+      const nextForm = { ...form };
+      const locTrimmed = nextForm.location.trim();
+      if (
+        locTrimmed &&
+        (nextForm.lat == null ||
+          nextForm.lng == null ||
+          isGoogleMapsUrlInput(locTrimmed))
+      ) {
+        const resolved = await resolvePlaceFromInput(locTrimmed).catch(() => null);
+        if (resolved) {
+          if (!nextForm.title.trim() && resolved.name) {
+            nextForm.title = resolved.name;
+          }
+          if (isGoogleMapsUrlInput(locTrimmed)) {
+            nextForm.location = resolved.address || resolved.name;
+          }
+          if (resolved.lat != null && resolved.lng != null) {
+            nextForm.lat = resolved.lat;
+            nextForm.lng = resolved.lng;
+          }
+          if (!nextForm.placeId && resolved.placeId) {
+            nextForm.placeId = resolved.placeId;
+          }
+        }
+      }
+      const res = await votingApi.create({ tripId, ...nextForm });
       onAdd(res.data);
       onClose();
     } catch (e) {
@@ -252,13 +286,30 @@ function AddSuggestionModal({ tripId, onClose, onAdd }: {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="label">Name *</label>
-          <input className="input" placeholder="e.g. Louvre Museum" value={form.title}
-            onChange={e => setForm(f => ({ ...f, title: e.target.value }))} required />
+          <input
+            className="input"
+            placeholder="e.g. Louvre Museum"
+            value={form.title}
+            onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+            required={!isGoogleMapsUrlInput(form.location)}
+          />
         </div>
         <div>
           <label className="label">Location</label>
-          <PlaceSearch onSelect={handlePlaceSelect} value={form.location}
-            onChange={v => setForm(f => ({ ...f, location: v }))} />
+          <PlaceSearch
+            label="Location"
+            onSelect={handlePlaceSelect}
+            value={form.location}
+            onChange={v =>
+              setForm(f => ({
+                ...f,
+                location: v,
+                lat: undefined,
+                lng: undefined,
+                placeId: '',
+              }))
+            }
+          />
         </div>
         <div>
           <label className="label">Why visit?</label>

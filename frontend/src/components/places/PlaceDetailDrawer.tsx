@@ -2,8 +2,11 @@
 // src/components/places/PlaceDetailDrawer.tsx
 import { useState, useEffect } from 'react';
 import Modal from '@/components/ui/Modal';
+import PlaceSearch from '@/components/map/PlaceSearch';
 import { getApiErrorMessage, placesApi } from '@/lib/api';
-import { Place } from '@/types';
+import { resolvePlaceFromInput } from '@/lib/placeOptions';
+import { isGoogleMapsUrlInput } from '@/lib/placeParser';
+import { Place, PlaceResult } from '@/types';
 import NoteList from './NoteList';
 
 interface Props {
@@ -37,6 +40,7 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
   // Editable fields
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState<PlaceResult | null>(null);
   const [category, setCategory] = useState('');
   const [overrideHours, setOverrideHours] = useState(false);
   const [hours, setHours] = useState<Record<Day, HourRow>>(defaultHours());
@@ -54,6 +58,7 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
       setPlace(p);
       setName(p.name);
       setAddress(p.address ?? '');
+      setSelectedLocation(null);
       setCategory(p.category ?? '');
       setOverrideHours(!!p.hoursOverride);
       if (p.openingHours && p.openingHours.length > 0) {
@@ -76,9 +81,37 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
     setSaving(true);
     setError('');
     try {
-      const payload: any = {
+      let nextAddress = address.trim();
+      let coordPatch: Record<string, unknown> = {};
+      if (selectedLocation) {
+        coordPatch = {
+          lat: Number.isFinite(selectedLocation.lat) ? selectedLocation.lat : null,
+          lng: Number.isFinite(selectedLocation.lng) ? selectedLocation.lng : null,
+          googlePlaceId: selectedLocation.placeId || null,
+        };
+      } else if (nextAddress !== (place.address ?? '')) {
+        if (!nextAddress) {
+          coordPatch = { lat: null, lng: null, googlePlaceId: null };
+        } else {
+          const resolved = await resolvePlaceFromInput(nextAddress).catch(() => null);
+          if (resolved) {
+            if (isGoogleMapsUrlInput(nextAddress)) {
+              nextAddress = resolved.address || resolved.name;
+            }
+            coordPatch = {
+              lat: resolved.lat ?? null,
+              lng: resolved.lng ?? null,
+              googlePlaceId: resolved.placeId || null,
+            };
+          } else {
+            coordPatch = { lat: null, lng: null, googlePlaceId: null };
+          }
+        }
+      }
+      const payload: Record<string, unknown> = {
         name: name.trim(),
-        address: address.trim() || null,
+        address: nextAddress || null,
+        ...coordPatch,
         category: category || null,
       };
       if (overrideHours) {
@@ -148,11 +181,17 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Address</label>
-              <input
-                type="text"
+              <PlaceSearch
+                label="Address"
                 value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-sand-500"
+                onChange={(value) => {
+                  setAddress(value);
+                  setSelectedLocation(null);
+                }}
+                onSelect={(loc) => {
+                  setSelectedLocation(loc);
+                  setAddress(loc.address || loc.name);
+                }}
               />
             </div>
             <div>
