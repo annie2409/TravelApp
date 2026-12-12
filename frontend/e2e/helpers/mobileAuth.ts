@@ -221,7 +221,30 @@ async function fulfillApi(route: Route): Promise<void> {
       if (idEq?.startsWith('eq.')) return route.fulfill(json(trip));
       return route.fulfill(json([trip]));
     }
-    if (p.includes('/itinerary_items')) return route.fulfill(json(items));
+    if (p.includes('/itinerary_items')) {
+      if (request.method() === 'POST') {
+        const body = (request.postDataJSON?.() ?? {}) as Record<string, unknown>;
+        return route.fulfill(
+          json(
+            {
+              id: `created-${Date.now()}`,
+              tripId: FIXTURE_TRIP_ID,
+              createdById: FIXTURE_USER_ID,
+              createdBy: profile,
+              createdAt: '2026-04-01T00:00:00Z',
+              updatedAt: '2026-04-01T00:00:00Z',
+              dayIndex: 0,
+              order: items.length,
+              category: 'Attraction',
+              status: 'Planned',
+              ...body,
+            },
+            201
+          )
+        );
+      }
+      return route.fulfill(json(items));
+    }
     if (p.includes('/messages')) return route.fulfill(json([]));
     if (p.includes('/suggestions')) return route.fulfill(json([]));
     if (p.includes('/notifications')) return route.fulfill(json([]));

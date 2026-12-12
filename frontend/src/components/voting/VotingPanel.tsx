@@ -7,7 +7,12 @@ import { useTripStore } from '@/lib/stores/tripStore';
 import { Suggestion } from '@/types';
 import PlaceSearch from '@/components/map/PlaceSearch';
 import { resolvePlaceFromInput } from '@/lib/placeOptions';
-import { isGoogleMapsUrlInput } from '@/lib/placeParser';
+import {
+  isGoogleMapsUrlInput,
+  parseGoogleMapsUrl,
+  resolveActivityTitle,
+  type SelectedPlaceSnapshot,
+} from '@/lib/placeParser';
 import { PlaceResult } from '@/types';
 import Modal from '@/components/ui/Modal';
 import Avatar from '@/components/ui/Avatar';
@@ -229,13 +234,18 @@ function AddSuggestionModal({ tripId, onClose, onAdd }: {
   onAdd: (s: Suggestion) => void;
 }) {
   const [form, setForm] = useState({ title: '', location: '', lat: undefined as number | undefined, lng: undefined as number | undefined, placeId: '', description: '' });
+  const [selectedPlace, setSelectedPlace] = useState<SelectedPlaceSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handlePlaceSelect = (place: PlaceResult) => {
+    const nextLocation = place.address || place.name;
+    setSelectedPlace({ name: place.name, location: nextLocation });
+    setError('');
     setForm(f => ({
       ...f,
       title: f.title.trim() ? f.title : place.name,
-      location: place.address || place.name,
+      location: nextLocation,
       lat: Number.isFinite(place.lat) ? place.lat : undefined,
       lng: Number.isFinite(place.lng) ? place.lng : undefined,
       placeId: place.placeId || '',
@@ -244,22 +254,30 @@ function AddSuggestionModal({ tripId, onClose, onAdd }: {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form.title.trim() && !form.location.trim()) {
+      setError('Enter a place name or a location.');
+      return;
+    }
     setLoading(true);
+    setError('');
     try {
       const nextForm = { ...form };
       const locTrimmed = nextForm.location.trim();
+      const isMapsLinkOrPlaceId =
+        Boolean(locTrimmed) &&
+        (isGoogleMapsUrlInput(locTrimmed) || /^ChIJ[\w-]+$/.test(locTrimmed));
+      let resolvedLinkName: string | undefined;
+
       if (
         locTrimmed &&
         (nextForm.lat == null ||
           nextForm.lng == null ||
-          isGoogleMapsUrlInput(locTrimmed))
+          isMapsLinkOrPlaceId)
       ) {
         const resolved = await resolvePlaceFromInput(locTrimmed).catch(() => null);
         if (resolved) {
-          if (!nextForm.title.trim() && resolved.name) {
-            nextForm.title = resolved.name;
-          }
-          if (isGoogleMapsUrlInput(locTrimmed)) {
+          if (isMapsLinkOrPlaceId) {
+            resolvedLinkName = resolved.name;
             nextForm.location = resolved.address || resolved.name;
           }
           if (resolved.lat != null && resolved.lng != null) {
@@ -269,13 +287,42 @@ function AddSuggestionModal({ tripId, onClose, onAdd }: {
           if (!nextForm.placeId && resolved.placeId) {
             nextForm.placeId = resolved.placeId;
           }
+        } else if (isGoogleMapsUrlInput(locTrimmed)) {
+          const parsed = parseGoogleMapsUrl(locTrimmed);
+          if (parsed.name) {
+            resolvedLinkName = parsed.name;
+            nextForm.location = parsed.name;
+          }
+          if (parsed.lat != null && parsed.lng != null) {
+            nextForm.lat = parsed.lat;
+            nextForm.lng = parsed.lng;
+          }
+          if (!nextForm.placeId && parsed.googlePlaceId) {
+            nextForm.placeId = parsed.googlePlaceId;
+          }
         }
       }
+
+      const finalTitle = resolveActivityTitle({
+        title: nextForm.title,
+        location: nextForm.location,
+        selectedPlace,
+        resolvedLinkName,
+      });
+      if (!finalTitle) {
+        setError('Enter a place name or a location.');
+        setLoading(false);
+        return;
+      }
+
+      nextForm.title = finalTitle;
+      nextForm.location = nextForm.location.trim();
       const res = await votingApi.create({ tripId, ...nextForm });
       onAdd(res.data);
       onClose();
     } catch (e) {
       console.error(e);
+      setError('Could not add suggestion.');
     } finally {
       setLoading(false);
     }
@@ -285,30 +332,41 @@ function AddSuggestionModal({ tripId, onClose, onAdd }: {
     <Modal title="Suggest a Place" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="label">Name *</label>
+          <div className="flex items-baseline justify-between gap-2 mb-1.5">
+            <label htmlFor="suggest-place-title" className="label !mb-0">Name</label>
+            <span className="text-[11px] font-medium text-[var(--text-muted)]">
+              Optional with location
+            </span>
+          </div>
           <input
+            id="suggest-place-title"
             className="input"
-            placeholder="e.g. Louvre Museum"
+            placeholder="Defaults to location name if left blank"
             value={form.title}
-            onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-            required={!isGoogleMapsUrlInput(form.location)}
+            onChange={e => {
+              setError('');
+              setForm(f => ({ ...f, title: e.target.value }));
+            }}
           />
         </div>
         <div>
-          <label className="label">Location</label>
+          <label htmlFor="suggest-place-location" className="label">Location</label>
           <PlaceSearch
+            id="suggest-place-location"
             label="Location"
             onSelect={handlePlaceSelect}
             value={form.location}
-            onChange={v =>
+            onChange={v => {
+              setSelectedPlace(null);
+              setError('');
               setForm(f => ({
                 ...f,
                 location: v,
                 lat: undefined,
                 lng: undefined,
                 placeId: '',
-              }))
-            }
+              }));
+            }}
           />
         </div>
         <div>
@@ -316,6 +374,11 @@ function AddSuggestionModal({ tripId, onClose, onAdd }: {
           <textarea className="input resize-none" rows={2} placeholder="Tell the group why this is worth visiting..."
             value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
         </div>
+        {error && (
+          <p role="alert" className="text-sm font-medium text-[var(--status-danger-fg)]">
+            {error}
+          </p>
+        )}
         <div className="flex gap-2 justify-end pt-1">
           <button type="button" onClick={onClose} className="btn-ghost">Cancel</button>
           <button type="submit" disabled={loading} className="btn-primary">

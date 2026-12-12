@@ -1,6 +1,6 @@
 import { getMagicLinkSender, getSupabase } from './supabase';
 import { resolvePlaceFromInput } from './placeOptions';
-import { parseGoogleMapsUrl } from './placeParser';
+import { parseGoogleMapsUrl, resolveActivityTitle } from './placeParser';
 import type { User, Trip, TripMember, ItineraryItem, Message, Suggestion, Notification, TripComment, Place, PlaceNote, PlaceList } from '@/types';
 
 const profileColumns = 'id,email,name,avatar';
@@ -131,6 +131,17 @@ function record(data: unknown): Record<string, unknown> {
 function itemData(data: unknown): Record<string, unknown> {
   const value = { ...record(data) };
   if (value.date === '') value.date = null;
+  if (
+    typeof value.title === 'string' &&
+    !value.title.trim() &&
+    typeof value.location === 'string' &&
+    value.location.trim()
+  ) {
+    value.title = resolveActivityTitle({
+      title: value.title,
+      location: value.location,
+    });
+  }
   return value;
 }
 
