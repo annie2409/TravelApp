@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Screen } from '@/components/Screen';
@@ -11,7 +11,8 @@ import {
   type MapPin,
   type MapPinCandidate,
 } from '@/lib/maps';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 import { MapCanvas } from './MapCanvas';
 import { SequenceList } from './SequenceList';
@@ -35,6 +36,8 @@ export function TripMapScreen({
   embedded = false,
 }: TripMapScreenProps) {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { pins: candidates, usingStub } = useMemo(
     () => resolveMapCandidates(tripId, items),
     [tripId, items]
@@ -73,7 +76,7 @@ export function TripMapScreen({
             }}
             hitSlop={8}
           >
-            <Text variant="bodySmall" color={theme.colors.sand[600]}>
+            <Text variant="bodySmall" color={colors.accentText}>
               ← Back
             </Text>
           </Pressable>
@@ -81,12 +84,12 @@ export function TripMapScreen({
         <Text variant={embedded ? 'subheading' : 'heading'}>
           {embedded ? 'Map' : 'Trip map'}
         </Text>
-        <Text variant="bodySmall" color={theme.colors.textSecondary}>
+        <Text variant="bodySmall" color={colors.textSecondary}>
           {pins.length} location{pins.length === 1 ? '' : 's'} mapped
           {usingStub ? ' · demo sequence' : ''}
         </Text>
         {embedded ? null : (
-          <Text variant="caption" color={theme.colors.textMuted}>
+          <Text variant="caption" color={colors.textMuted}>
             Read-only preview · trip {tripId}
           </Text>
         )}
@@ -109,7 +112,7 @@ export function TripMapScreen({
           }}
           style={styles.externalLink}
         >
-          <Text variant="button" color={theme.colors.sand[700]}>
+          <Text variant="button" color={colors.accentText}>
             Open in Google Maps
           </Text>
         </Pressable>
@@ -133,14 +136,14 @@ export function TripMapScreen({
   return <Screen scroll>{body}</Screen>;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   header: {
     gap: theme.spacing.xs,
     marginBottom: theme.spacing.lg,
   },
   externalLink: {
     marginTop: theme.spacing.lg,
-    alignSelf: 'flex-start',
+    alignSelf: 'flex-start' as const,
     paddingVertical: theme.spacing.sm,
   },
   embedded: {

@@ -1,15 +1,17 @@
 import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 
 import { BrandMark } from '@/components/brand/BrandMark';
 import { Screen } from '@/components/Screen';
+import { AppearanceSelector } from '@/components/ui/AppearanceSelector';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { useAuthStore } from '@/features/auth/authStore';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -18,6 +20,8 @@ export function LoginScreen() {
   const sendMagicLink = useAuthStore((s) => s.sendMagicLink);
   const beginGoogleSignIn = useAuthStore((s) => s.beginGoogleSignIn);
   const finishAuthUrl = useAuthStore((s) => s.finishAuthUrl);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -77,7 +81,7 @@ export function LoginScreen() {
     <Screen scroll>
       <View style={styles.hero}>
         <BrandMark size="lg" />
-        <Text variant="muted" color={theme.colors.textSecondary}>
+        <Text variant="muted" color={colors.textSecondary}>
           Plan trips. Together.
         </Text>
       </View>
@@ -86,13 +90,13 @@ export function LoginScreen() {
         <Text variant="subheading" style={styles.heading}>
           Welcome to WanderSync
         </Text>
-        <Text variant="caption" color={theme.colors.textMuted} style={styles.subheadingCopy}>
+        <Text variant="caption" color={colors.textMuted} style={styles.subheadingCopy}>
           Sign in or create a passwordless account below
         </Text>
 
         {!configured ? (
           <View style={styles.bannerError}>
-            <Text variant="caption" color={theme.colors.status.danger.fg}>
+            <Text variant="caption" color={colors.status.danger.fg}>
               Supabase is not configured. Copy `mobile/.env.example` to
               `.env` and set the public URL + publishable key.
             </Text>
@@ -110,7 +114,7 @@ export function LoginScreen() {
 
         <View style={styles.divider}>
           <View style={styles.dividerLine} />
-          <Text variant="eyebrow" color={theme.colors.textMuted}>
+          <Text variant="eyebrow" color={colors.textMuted}>
             Or
           </Text>
           <View style={styles.dividerLine} />
@@ -129,7 +133,7 @@ export function LoginScreen() {
 
         {error ? (
           <View style={styles.bannerError}>
-            <Text variant="caption" color={theme.colors.status.danger.fg}>
+            <Text variant="caption" color={colors.status.danger.fg}>
               {error}
             </Text>
           </View>
@@ -137,7 +141,7 @@ export function LoginScreen() {
 
         {info ? (
           <View style={styles.bannerInfo}>
-            <Text variant="caption" color={theme.colors.status.success.fg}>
+            <Text variant="caption" color={colors.status.success.fg}>
               {info}
             </Text>
           </View>
@@ -151,32 +155,36 @@ export function LoginScreen() {
           style={styles.submit}
         />
       </Card>
+
+      <View style={styles.appearanceWrap}>
+        <AppearanceSelector compact />
+      </View>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   hero: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     gap: theme.spacing.sm,
-    marginTop: theme.spacing['3xl'],
+    marginTop: theme.spacing['2xl'],
     marginBottom: theme.spacing['2xl'],
   },
   card: {
     gap: theme.spacing.md,
   },
   heading: {
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   subheadingCopy: {
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   google: {
     marginTop: theme.spacing.sm,
   },
   divider: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: theme.spacing.sm,
     marginVertical: theme.spacing.xs,
   },
@@ -203,5 +211,9 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.sm,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
+  },
+  appearanceWrap: {
+    marginTop: theme.spacing.xl,
+    paddingHorizontal: theme.spacing.xs,
   },
 });

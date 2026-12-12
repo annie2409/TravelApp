@@ -1,25 +1,32 @@
 import fs from 'fs';
 import path from 'path';
 import {
+  DARK_CONTRAST_PAIRS,
+  LIGHT_CONTRAST_PAIRS,
   SEMANTIC_CONTRAST_PAIRS,
   contrastRatio,
+  darkSemantic,
+  lightSemantic,
   primitives,
   relativeLuminance,
   semantic,
 } from '@/lib/designTokens';
 
-function parseRootCssVariables(cssText: string): Record<string, string> {
-  const rootMatch = cssText.match(/:root\s*\{([\s\S]*?)\n\}/);
-  if (!rootMatch) {
-    throw new Error('Could not find :root block in globals.css');
+function extractCssBlock(cssText: string, selectorRegex: RegExp, label: string): Record<string, string> {
+  const blockMatch = cssText.match(selectorRegex);
+  if (!blockMatch) {
+    throw new Error(`Could not find ${label} block in globals.css`);
   }
   const rawVars: Record<string, string> = {};
   const declRegex = /(--[a-zA-Z0-9-]+)\s*:\s*([^;]+);/g;
   let match: RegExpExecArray | null;
-  while ((match = declRegex.exec(rootMatch[1])) !== null) {
+  while ((match = declRegex.exec(blockMatch[1])) !== null) {
     rawVars[match[1]] = match[2].trim();
   }
+  return rawVars;
+}
 
+function resolveCssVariables(rawVars: Record<string, string>): Record<string, string> {
   const resolveVar = (value: string, depth = 0): string => {
     if (depth > 8) return value;
     const varMatch = value.match(/^var\((--[a-zA-Z0-9-]+)\)$/);
@@ -35,7 +42,7 @@ function parseRootCssVariables(cssText: string): Record<string, string> {
   return resolved;
 }
 
-describe('WanderSync WCAG 2.1 AA contrast & design token invariants', () => {
+describe('WanderSync WCAG 2.1 AA contrast & Light/Dark design token invariants', () => {
   it('computes exact WCAG 2.1 relative luminance and contrast boundaries', () => {
     expect(relativeLuminance('#000000')).toBeCloseTo(0, 5);
     expect(relativeLuminance('#FFFFFF')).toBeCloseTo(1, 5);
@@ -46,10 +53,17 @@ describe('WanderSync WCAG 2.1 AA contrast & design token invariants', () => {
     expect(contrastRatio('#FFFFFF', primitives.sage[300])).toBeLessThan(3.0);
   });
 
-  it('preserves the signature WanderSync warm alabaster canvas and botanical sage identity', () => {
-    expect(semantic.canvas).toBe('#F0EEEA');
+  it('preserves WanderSync botanical-sage & warm-linen Light DNA and botanical-night Dark DNA', () => {
+    expect(semantic).toBe(lightSemantic);
+    expect(lightSemantic.canvas).toBe('#F0EEEA');
     expect(primitives.sage[300]).toBe('#97B3AE');
-    expect(semantic.accentSoft).toBe('#DCEBE6');
+    expect(lightSemantic.accentSoft).toBe('#DCEBE6');
+
+    expect(darkSemantic.canvas).toBe('#111A18');
+    expect(darkSemantic.surface).toBe('#182421');
+    expect(darkSemantic.textPrimary).toBe('#F2EFE9');
+    expect(LIGHT_CONTRAST_PAIRS.length).toBeGreaterThanOrEqual(65);
+    expect(DARK_CONTRAST_PAIRS.length).toBe(LIGHT_CONTRAST_PAIRS.length);
   });
 
   it.each(SEMANTIC_CONTRAST_PAIRS)(
@@ -60,29 +74,54 @@ describe('WanderSync WCAG 2.1 AA contrast & design token invariants', () => {
     }
   );
 
-  it('keeps globals.css :root semantic tokens synchronized with designTokens.ts and AA-compliant', () => {
+  it('keeps globals.css :root Light and [data-theme="dark"] Dark tokens synchronized with designTokens.ts', () => {
     const cssPath = path.resolve(__dirname, '..', 'app', 'globals.css');
-    const cssVars = parseRootCssVariables(fs.readFileSync(cssPath, 'utf8'));
+    const cssText = fs.readFileSync(cssPath, 'utf8');
 
-    expect(cssVars['--canvas'].toUpperCase()).toBe(semantic.canvas);
-    expect(cssVars['--surface'].toUpperCase()).toBe(semantic.surface);
-    expect(cssVars['--surface-subtle'].toUpperCase()).toBe(semantic.surfaceSubtle);
-    expect(cssVars['--input-bg'].toUpperCase()).toBe(semantic.inputBg);
-    expect(cssVars['--text-primary'].toUpperCase()).toBe(semantic.textPrimary);
-    expect(cssVars['--text-secondary'].toUpperCase()).toBe(semantic.textSecondary);
-    expect(cssVars['--text-muted'].toUpperCase()).toBe(semantic.textMuted);
-    expect(cssVars['--accent-primary'].toUpperCase()).toBe(semantic.accentPrimary);
-    expect(cssVars['--accent-primary-fg'].toUpperCase()).toBe(semantic.accentPrimaryFg);
-    expect(cssVars['--accent-text'].toUpperCase()).toBe(semantic.accentText);
-    expect(cssVars['--accent-soft'].toUpperCase()).toBe(semantic.accentSoft);
-    expect(cssVars['--accent-soft-fg'].toUpperCase()).toBe(semantic.accentSoftFg);
-    expect(cssVars['--warm-soft'].toUpperCase()).toBe(semantic.warmSoft);
-    expect(cssVars['--warm-soft-fg'].toUpperCase()).toBe(semantic.warmSoftFg);
-    expect(cssVars['--border'].toUpperCase()).toBe(semantic.border);
-    expect(cssVars['--focus-ring'].toUpperCase()).toBe(semantic.focusRing);
+    const rootRaw = extractCssBlock(cssText, /:root\s*\{([\s\S]*?)\n\}/, ':root');
+    const darkRaw = extractCssBlock(
+      cssText,
+      /\[data-theme="dark"\]\s*\{([\s\S]*?)\n\}/,
+      '[data-theme="dark"]'
+    );
 
-    // Legacy CSS aliases must also remain contrast-safe so older classes never regress to white-on-light-green.
-    expect(contrastRatio(cssVars['--ink-950'], cssVars['--sand-400'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(cssVars['--sand-300'], cssVars['--bg-primary'])).toBeGreaterThanOrEqual(4.5);
+    const lightVars = resolveCssVariables(rootRaw);
+    const darkVars = resolveCssVariables({ ...rootRaw, ...darkRaw });
+
+    const assertThemeVarsMatch = (vars: Record<string, string>, target: typeof lightSemantic) => {
+      expect(vars['--canvas'].toUpperCase()).toBe(target.canvas);
+      expect(vars['--surface'].toUpperCase()).toBe(target.surface);
+      expect(vars['--surface-subtle'].toUpperCase()).toBe(target.surfaceSubtle);
+      expect(vars['--input-bg'].toUpperCase()).toBe(target.inputBg);
+      expect(vars['--text-primary'].toUpperCase()).toBe(target.textPrimary);
+      expect(vars['--text-secondary'].toUpperCase()).toBe(target.textSecondary);
+      expect(vars['--text-muted'].toUpperCase()).toBe(target.textMuted);
+      expect(vars['--accent-primary'].toUpperCase()).toBe(target.accentPrimary);
+      expect(vars['--accent-primary-hover'].toUpperCase()).toBe(target.accentPrimaryHover);
+      expect(vars['--accent-primary-fg'].toUpperCase()).toBe(target.accentPrimaryFg);
+      expect(vars['--accent-text'].toUpperCase()).toBe(target.accentText);
+      expect(vars['--accent-soft'].toUpperCase()).toBe(target.accentSoft);
+      expect(vars['--accent-soft-fg'].toUpperCase()).toBe(target.accentSoftFg);
+      expect(vars['--accent-soft-border'].toUpperCase()).toBe(target.accentSoftBorder);
+      expect(vars['--warm-soft'].toUpperCase()).toBe(target.warmSoft);
+      expect(vars['--warm-soft-fg'].toUpperCase()).toBe(target.warmSoftFg);
+      expect(vars['--warm-soft-border'].toUpperCase()).toBe(target.warmSoftBorder);
+      expect(vars['--border'].toUpperCase()).toBe(target.border);
+      expect(vars['--border-subtle'].toUpperCase()).toBe(target.borderSubtle);
+      expect(vars['--focus-ring'].toUpperCase()).toBe(target.focusRing);
+      expect(vars['--status-danger-bg-hover'].toUpperCase()).toBe(target.status.danger.bgHover);
+      expect(vars['--cat-attraction-bg'].toUpperCase()).toBe(target.category.Attraction.softBg);
+      expect(vars['--cat-attraction-fg'].toUpperCase()).toBe(target.category.Attraction.softFg);
+      expect(vars['--cat-food-bg'].toUpperCase()).toBe(target.category.Food.softBg);
+      expect(vars['--cat-food-fg'].toUpperCase()).toBe(target.category.Food.softFg);
+
+      // Legacy CSS aliases must remain AA-safe in both Light and Dark modes.
+      expect(contrastRatio(vars['--ink-950'], vars['--sand-400'])).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(vars['--sand-300'], vars['--bg-primary'])).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(vars['--sand-900'], vars['--sand-100'])).toBeGreaterThanOrEqual(4.5);
+    };
+
+    assertThemeVarsMatch(lightVars, lightSemantic);
+    assertThemeVarsMatch(darkVars, darkSemantic);
   });
 });

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { format } from 'date-fns';
 import { Trip } from '@/types';
 import Avatar from './Avatar';
+import AppearanceControl from './AppearanceControl';
 import NotificationBell from './NotificationBell';
 import { useAuthStore } from '@/lib/stores/authStore';
 import ProfileModal from './ProfileModal';
@@ -66,7 +67,7 @@ export default function TripHeader({ trip, onBack }: Props) {
                 <Avatar key={m.userId} name={m.user.name} avatar={m.user.avatar} size="xs" className="ring-2 ring-[var(--bg-primary)]" />
               ))}
               {trip.members.length > 5 && (
-                <div className="w-5 h-5 rounded-full bg-ink-700 ring-2 ring-[var(--bg-primary)] flex items-center justify-center text-[9px] text-[var(--text-muted)] font-bold">
+                <div className="w-5 h-5 rounded-full bg-[var(--surface-subtle)] ring-2 ring-[var(--bg-primary)] flex items-center justify-center text-[9px] text-[var(--text-muted)] font-bold">
                   +{trip.members.length - 5}
                 </div>
               )}
@@ -113,6 +114,8 @@ export default function TripHeader({ trip, onBack }: Props) {
               </>
             )}
           </button>
+
+          <AppearanceControl variant="compact" />
 
           <NotificationBell />
 

@@ -15,7 +15,8 @@ import {
   type LocationResult,
 } from '@/lib/locationSearch';
 import { isGoogleMapsUrlInput } from '@/lib/placeParser';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 interface LocationSearchProps {
   label: string;
@@ -34,6 +35,8 @@ export function LocationSearch({
   placeholder = 'Search for a place or paste a Google Maps link',
   autoFocus,
 }: LocationSearchProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<LocationResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -251,7 +254,7 @@ export function LocationSearch({
                 {place.address !== place.name ? (
                   <Text
                     variant="caption"
-                    color={theme.colors.textMuted}
+                    color={colors.textMuted}
                     numberOfLines={1}
                   >
                     {place.address}
@@ -267,7 +270,7 @@ export function LocationSearch({
             }
             style={styles.credit}
           >
-            <Text variant="caption" color={theme.colors.textMuted}>
+            <Text variant="caption" color={colors.textMuted}>
               {results[0]?.source === 'google'
                 ? 'Powered by Google'
                 : 'Suggestions © OpenStreetMap contributors'}
@@ -280,7 +283,7 @@ export function LocationSearch({
       {resolvingLink ? (
         <Text
           variant="caption"
-          color={theme.colors.textMuted}
+          color={colors.textMuted}
           accessibilityLiveRegion="polite"
           style={styles.status}
         >
@@ -291,7 +294,7 @@ export function LocationSearch({
       {!resolvingLink && loading && !showDropdown ? (
         <Text
           variant="caption"
-          color={theme.colors.textMuted}
+          color={colors.textMuted}
           accessibilityLiveRegion="polite"
           style={styles.status}
         >
@@ -302,7 +305,7 @@ export function LocationSearch({
       {!resolvingLink && !loading && statusMessage ? (
         <Text
           variant="caption"
-          color={theme.colors.textMuted}
+          color={colors.textMuted}
           accessibilityLiveRegion="polite"
           style={styles.status}
         >
@@ -313,7 +316,7 @@ export function LocationSearch({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   container: {
     zIndex: 20,
   },
@@ -323,8 +326,8 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.border,
     borderRadius: theme.radii.md,
     backgroundColor: theme.colors.surface,
-    overflow: 'hidden',
-    elevation: 4,
+    overflow: 'hidden' as const,
+    ...theme.shadows.sm,
   },
   list: {
     maxHeight: 196,
@@ -333,7 +336,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     paddingVertical: 10,
     minHeight: 46,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     gap: 2,
   },
   resultDivider: {

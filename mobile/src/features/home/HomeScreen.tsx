@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { BrandMark } from '@/components/brand/BrandMark';
@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { useAuthStore } from '@/features/auth/authStore';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 const betaMilestones = [
   'Supabase auth shell',
@@ -21,6 +22,8 @@ export function HomeScreen() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const clearAuth = useAuthStore((s) => s.clearAuth);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   return (
     <Screen scroll>
@@ -29,7 +32,7 @@ export function HomeScreen() {
         <Text variant="title" style={styles.headline}>
           Your trips
         </Text>
-        <Text variant="body" color={theme.colors.textSecondary}>
+        <Text variant="body" color={colors.textSecondary}>
           Signed in as {user?.name ?? 'traveler'} ({user?.email ?? '—'}).
           Next slice: trips dashboard + invite join.
         </Text>
@@ -55,11 +58,7 @@ export function HomeScreen() {
             />
             <Text
               variant="body"
-              color={
-                index <= 1
-                  ? theme.colors.textPrimary
-                  : theme.colors.textSecondary
-              }
+              color={index <= 1 ? colors.textPrimary : colors.textSecondary}
             >
               {milestone}
               {index <= 1 ? ' ✓' : ''}
@@ -80,12 +79,12 @@ export function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   hero: {
     gap: theme.spacing.md,
     marginTop: theme.spacing['2xl'],
     marginBottom: theme.spacing['2xl'],
-    alignItems: 'flex-start',
+    alignItems: 'flex-start' as const,
   },
   headline: {
     marginTop: theme.spacing.sm,
@@ -100,8 +99,8 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.xs,
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: theme.spacing.sm,
   },
   dot: {

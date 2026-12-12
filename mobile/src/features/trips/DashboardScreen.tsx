@@ -5,7 +5,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -27,11 +26,14 @@ import { getApiErrorMessage } from '@/lib/api/result';
 import { tripsApi } from '@/lib/api/trips';
 import { readActiveTripCache } from '@/lib/cache';
 import type { Trip } from '@/types/trip';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 export function DashboardScreen() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
@@ -115,7 +117,7 @@ export function DashboardScreen() {
             onPress={() => router.push('/places')}
             hitSlop={8}
           >
-            <Text variant="caption" color={theme.colors.sand[300]}>
+            <Text variant="caption" color={colors.accentText}>
               Places
             </Text>
           </Pressable>
@@ -126,7 +128,7 @@ export function DashboardScreen() {
             onPress={() => router.push('/profile')}
             hitSlop={8}
           >
-            <Text variant="caption" color={theme.colors.sand[300]}>
+            <Text variant="caption" color={colors.accentText}>
               {user?.name ?? 'Profile'}
             </Text>
           </Pressable>
@@ -138,7 +140,7 @@ export function DashboardScreen() {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            tintColor={theme.colors.accent}
+            tintColor={colors.accent}
             onRefresh={() => {
               setRefreshing(true);
               void fetchTrips();
@@ -150,7 +152,7 @@ export function DashboardScreen() {
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text variant="title">Your Trips</Text>
-            <Text variant="caption" color={theme.colors.textMuted}>
+            <Text variant="caption" color={colors.textMuted}>
               {trips.length} {trips.length === 1 ? 'trip' : 'trips'} planned
             </Text>
           </View>
@@ -170,23 +172,23 @@ export function DashboardScreen() {
         </View>
 
         {error ? (
-          <Text variant="caption" color={theme.colors.status.danger.fg} style={styles.error}>
+          <Text variant="caption" color={colors.status.danger.fg} style={styles.error}>
             {error}
           </Text>
         ) : null}
 
         {loading ? (
           <View style={styles.center}>
-            <ActivityIndicator color={theme.colors.accent} size="large" />
+            <ActivityIndicator color={colors.accent} size="large" />
           </View>
         ) : trips.length === 0 ? (
           <View style={styles.empty}>
-            <Text variant="subheading" color={theme.colors.textSecondary}>
+            <Text variant="subheading" color={colors.textSecondary}>
               No trips yet
             </Text>
             <Text
               variant="caption"
-              color={theme.colors.textMuted}
+              color={colors.textMuted}
               style={styles.emptyHint}
             >
               Create your first trip or join one with an invite link
@@ -233,20 +235,20 @@ export function DashboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   nav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: theme.spacing['2xl'],
     paddingVertical: theme.spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: theme.colors.borderSubtle,
     backgroundColor: theme.colors.background,
   },
   navActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: theme.spacing.lg,
   },
   content: {
@@ -263,7 +265,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   headerButtons: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: theme.spacing.sm,
   },
   headerBtn: {
@@ -274,15 +276,15 @@ const styles = StyleSheet.create({
   },
   center: {
     paddingVertical: theme.spacing['4xl'],
-    alignItems: 'center',
+    alignItems: 'center' as const,
   },
   empty: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     paddingVertical: theme.spacing['4xl'],
     gap: theme.spacing.md,
   },
   emptyHint: {
-    textAlign: 'center',
+    textAlign: 'center' as const,
     marginBottom: theme.spacing.sm,
   },
   list: {

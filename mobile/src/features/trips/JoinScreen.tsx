@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Screen } from '@/components/Screen';
@@ -13,7 +13,8 @@ import {
 } from '@/features/trips/pendingInvite';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { tripsApi } from '@/lib/api/trips';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type JoinScreenProps = {
   code: string;
@@ -23,6 +24,8 @@ export function JoinScreen({ code }: JoinScreenProps) {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const isLoading = useAuthStore((s) => s.isLoading);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [status, setStatus] = useState<'loading' | 'joining' | 'error'>(
     'loading'
   );
@@ -69,7 +72,7 @@ export function JoinScreen({ code }: JoinScreenProps) {
           {status === 'error' ? (
             <>
               <Text variant="subheading">Couldn&apos;t join</Text>
-              <Text variant="caption" color={theme.colors.textMuted}>
+              <Text variant="caption" color={colors.textMuted}>
                 {error}
               </Text>
               <Button
@@ -79,8 +82,8 @@ export function JoinScreen({ code }: JoinScreenProps) {
             </>
           ) : (
             <>
-              <ActivityIndicator color={theme.colors.accent} size="large" />
-              <Text variant="caption" color={theme.colors.textSecondary}>
+              <ActivityIndicator color={colors.accent} size="large" />
+              <Text variant="caption" color={colors.textSecondary}>
                 {status === 'joining' ? 'Joining trip…' : 'Loading…'}
               </Text>
             </>
@@ -91,16 +94,16 @@ export function JoinScreen({ code }: JoinScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   center: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   card: {
-    width: '100%',
+    width: '100%' as const,
     maxWidth: 360,
-    alignItems: 'center',
+    alignItems: 'center' as const,
     gap: theme.spacing.lg,
   },
 });

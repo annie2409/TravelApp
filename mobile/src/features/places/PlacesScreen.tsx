@@ -5,7 +5,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   TextInput,
   View,
 } from 'react-native';
@@ -23,10 +22,13 @@ import { YoutubeImportModal } from '@/features/places/YoutubeImportModal';
 import { placeListsApi, type PlaceList } from '@/lib/api/placeLists';
 import { placesApi } from '@/lib/api/places';
 import type { Place } from '@/types/place';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 export function PlacesScreen() {
   const router = useRouter();
+  const { colors, isDark } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [places, setPlaces] = useState<Place[]>([]);
   const [allPlaces, setAllPlaces] = useState<Place[]>([]);
   const [lists, setLists] = useState<PlaceList[]>([]);
@@ -118,14 +120,14 @@ export function PlacesScreen() {
             accessibilityLabel="Back to dashboard"
             hitSlop={8}
           >
-            <Text variant="body" color={theme.colors.sand[300]}>
+            <Text variant="body" color={colors.accentText}>
               ← Trips
             </Text>
           </Pressable>
           <BrandMark size="sm" />
         </View>
         <Text variant="title">My Saved Places</Text>
-        <Text variant="caption" color={theme.colors.textMuted}>
+        <Text variant="caption" color={colors.textMuted}>
           {places.length} {places.length === 1 ? 'place' : 'places'} saved
         </Text>
       </View>
@@ -155,7 +157,8 @@ export function PlacesScreen() {
           value={search}
           onChangeText={setSearch}
           placeholder="Search places…"
-          placeholderTextColor={theme.colors.textMuted}
+          placeholderTextColor={colors.textMuted}
+          keyboardAppearance={isDark ? 'dark' : 'light'}
           autoCapitalize="none"
           autoCorrect={false}
           style={styles.search}
@@ -181,7 +184,7 @@ export function PlacesScreen() {
 
       {error ? (
         <View style={styles.errorBox}>
-          <Text variant="caption" color={theme.colors.status.danger.fg}>
+          <Text variant="caption" color={colors.status.danger.fg}>
             {error}
           </Text>
         </View>
@@ -189,7 +192,7 @@ export function PlacesScreen() {
 
       {loading && places.length === 0 ? (
         <View style={styles.centered}>
-          <ActivityIndicator color={theme.colors.accent} size="large" />
+          <ActivityIndicator color={colors.accent} size="large" />
         </View>
       ) : (
         <FlatList
@@ -203,17 +206,17 @@ export function PlacesScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={theme.colors.accent}
+              tintColor={colors.accent}
             />
           }
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text variant="heading" color={theme.colors.textSecondary}>
+              <Text variant="heading" color={colors.textSecondary}>
                 No places saved yet
               </Text>
               <Text
                 variant="body"
-                color={theme.colors.textMuted}
+                color={colors.textMuted}
                 style={styles.emptyBody}
               >
                 Save restaurants, hotels, attractions and more to build your
@@ -260,20 +263,20 @@ export function PlacesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   header: {
     paddingHorizontal: theme.spacing['2xl'],
     paddingTop: theme.spacing.lg,
     paddingBottom: theme.spacing.md,
     gap: theme.spacing.xs,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: theme.colors.borderSubtle,
     backgroundColor: theme.colors.background,
   },
   headerTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     marginBottom: theme.spacing.sm,
   },
   listChips: {
@@ -281,12 +284,9 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing.md,
     gap: theme.spacing.sm,
   },
-  chip: {
-    display: 'none',
-  },
   toolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing['2xl'],
     paddingVertical: theme.spacing.md,
@@ -311,23 +311,23 @@ const styles = StyleSheet.create({
   },
   emptyList: {
     flexGrow: 1,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
   },
   sep: {
     height: theme.spacing.md,
   },
   centered: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   empty: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     gap: theme.spacing.md,
     paddingVertical: theme.spacing['4xl'],
   },
   emptyBody: {
-    textAlign: 'center',
+    textAlign: 'center' as const,
     marginBottom: theme.spacing.sm,
   },
   errorBox: {

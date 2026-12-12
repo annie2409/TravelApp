@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   FlatList,
   Pressable,
-  StyleSheet,
   TextInput,
   View,
 } from 'react-native';
@@ -15,7 +14,8 @@ import { getApiErrorMessage } from '@/lib/api/result';
 import { useCollabStore } from '@/lib/realtime/collabStore';
 import { sendTyping } from '@/lib/realtime/tripRealtime';
 import type { Message } from '@/types/collab';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type Props = {
   tripId: string;
@@ -78,6 +78,8 @@ export function ChatPanel({ tripId }: Props) {
   const typingUsers = useCollabStore((s) => s.typingUsers);
   const addMessage = useCollabStore((s) => s.addMessage);
   const keyboardInset = useKeyboardBottomInset();
+  const { colors, isDark } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -148,7 +150,7 @@ export function ChatPanel({ tripId }: Props) {
     >
       <View style={styles.header}>
         <Text variant="heading">Chat</Text>
-        <Text variant="caption" color={theme.colors.textMuted}>
+        <Text variant="caption" color={colors.textMuted}>
           {messages.length} messages
         </Text>
       </View>
@@ -164,7 +166,7 @@ export function ChatPanel({ tripId }: Props) {
         keyboardDismissMode="interactive"
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text variant="bodySmall" color={theme.colors.textMuted}>
+            <Text variant="bodySmall" color={colors.textMuted}>
               No messages yet. Start the conversation!
             </Text>
           </View>
@@ -176,7 +178,7 @@ export function ChatPanel({ tripId }: Props) {
               style={[styles.group, isOwn ? styles.groupOwn : styles.groupOther]}
             >
               {!isOwn ? (
-                <Text variant="caption" color={theme.colors.textMuted}>
+                <Text variant="caption" color={colors.textMuted}>
                   {group.userName}
                 </Text>
               ) : null}
@@ -190,15 +192,13 @@ export function ChatPanel({ tripId }: Props) {
                 >
                   <Text
                     variant="bodySmall"
-                    color={
-                      isOwn ? theme.colors.accentPrimaryFg : theme.colors.textPrimary
-                    }
+                    color={isOwn ? colors.accentPrimaryFg : colors.textPrimary}
                   >
                     {msg.content}
                   </Text>
                 </View>
               ))}
-              <Text variant="caption" color={theme.colors.textMuted}>
+              <Text variant="caption" color={colors.textMuted}>
                 {formatMessageTime(group.date)}
               </Text>
             </View>
@@ -206,7 +206,7 @@ export function ChatPanel({ tripId }: Props) {
         }}
         ListFooterComponent={
           otherTyping.length > 0 ? (
-            <Text variant="caption" color={theme.colors.textMuted}>
+            <Text variant="caption" color={colors.textMuted}>
               {otherTyping[0].name}
               {otherTyping.length > 1 ? ` +${otherTyping.length - 1}` : ''}{' '}
               typing…
@@ -216,7 +216,7 @@ export function ChatPanel({ tripId }: Props) {
       />
 
       {sendError ? (
-        <Text variant="caption" color={theme.colors.status.danger.fg} accessibilityRole="alert">
+        <Text variant="caption" color={colors.status.danger.fg} accessibilityRole="alert">
           {sendError}
         </Text>
       ) : null}
@@ -227,7 +227,8 @@ export function ChatPanel({ tripId }: Props) {
           value={input}
           onChangeText={onChangeText}
           placeholder="Type a message..."
-          placeholderTextColor={theme.colors.textMuted}
+          placeholderTextColor={colors.textMuted}
+          keyboardAppearance={isDark ? 'dark' : 'light'}
           multiline
           style={styles.input}
           editable={!sending}
@@ -247,8 +248,8 @@ export function ChatPanel({ tripId }: Props) {
             variant="button"
             color={
               !input.trim() || sending
-                ? theme.colors.disabledFg
-                : theme.colors.accentPrimaryFg
+                ? colors.disabledFg
+                : colors.accentPrimaryFg
             }
           >
             Send
@@ -259,7 +260,7 @@ export function ChatPanel({ tripId }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   root: {
     flex: 1,
     paddingHorizontal: theme.spacing.lg,
@@ -267,9 +268,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'baseline' as const,
+    justifyContent: 'space-between' as const,
     paddingTop: theme.spacing.lg,
   },
   list: {
@@ -279,21 +280,21 @@ const styles = StyleSheet.create({
   },
   empty: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     paddingVertical: theme.spacing['4xl'],
   },
   group: {
     gap: theme.spacing.xs,
-    maxWidth: '85%',
+    maxWidth: '85%' as const,
   },
   groupOwn: {
-    alignSelf: 'flex-end',
-    alignItems: 'flex-end',
+    alignSelf: 'flex-end' as const,
+    alignItems: 'flex-end' as const,
   },
   groupOther: {
-    alignSelf: 'flex-start',
-    alignItems: 'flex-start',
+    alignSelf: 'flex-start' as const,
+    alignItems: 'flex-start' as const,
   },
   bubble: {
     paddingHorizontal: theme.spacing.md,
@@ -311,8 +312,8 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: theme.radii.sm,
   },
   composer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
+    flexDirection: 'row' as const,
+    alignItems: 'flex-end' as const,
     gap: theme.spacing.sm,
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
@@ -333,8 +334,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.lg,
     borderRadius: theme.radii.md,
     backgroundColor: theme.colors.accentPrimary,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   sendDisabled: {
     backgroundColor: theme.colors.disabledBg,

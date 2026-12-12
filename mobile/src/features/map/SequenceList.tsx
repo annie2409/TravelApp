@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { colorForCategory } from '@/lib/maps';
 import type { MapPin } from '@/lib/maps';
 import { Text } from '@/components/ui/Text';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type SequenceListProps = {
   pins: MapPin[];
@@ -12,11 +13,13 @@ type SequenceListProps = {
 };
 
 export function SequenceList({ pins, selectedId, onSelect }: SequenceListProps) {
+  const { colors, semantic } = useTheme();
+  const styles = useThemedStyles(createStyles);
   if (pins.length === 0) return null;
 
   return (
     <View style={styles.list} accessibilityRole="list">
-      <Text variant="label" color={theme.colors.textMuted} style={styles.heading}>
+      <Text variant="label" color={colors.textMuted} style={styles.heading}>
         Sequence
       </Text>
       {pins.map((pin, index) => {
@@ -35,7 +38,11 @@ export function SequenceList({ pins, selectedId, onSelect }: SequenceListProps) 
                 { backgroundColor: colorForCategory(pin.category) },
               ]}
             >
-              <Text variant="caption" color={theme.colors.onAccent} style={styles.badgeText}>
+              <Text
+                variant="caption"
+                color={semantic.category.Attraction.solidFg}
+                style={styles.badgeText}
+              >
                 {index + 1}
               </Text>
             </View>
@@ -43,7 +50,7 @@ export function SequenceList({ pins, selectedId, onSelect }: SequenceListProps) 
               <Text variant="bodySmall" numberOfLines={1} style={styles.title}>
                 {pin.title}
               </Text>
-              <Text variant="caption" color={theme.colors.textMuted} numberOfLines={1}>
+              <Text variant="caption" color={colors.textMuted} numberOfLines={1}>
                 Day {pin.dayIndex + 1}
                 {pin.location ? ` · ${pin.location}` : ''}
               </Text>
@@ -55,7 +62,7 @@ export function SequenceList({ pins, selectedId, onSelect }: SequenceListProps) 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   list: {
     gap: theme.spacing.sm,
   },
@@ -63,25 +70,25 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.xs,
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: theme.spacing.md,
     padding: theme.spacing.md,
     borderRadius: theme.radii.md,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderSubtle,
     backgroundColor: theme.colors.surface,
   },
   rowSelected: {
-    borderColor: theme.colors.sand[500],
-    backgroundColor: theme.colors.accentDim,
+    borderColor: theme.colors.accentPrimary,
+    backgroundColor: theme.colors.accentSoft,
   },
   badge: {
     width: 28,
     height: 28,
     borderRadius: theme.radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   badgeText: {
     fontFamily: theme.fontFamilies.bodyBold,

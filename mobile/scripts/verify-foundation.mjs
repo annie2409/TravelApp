@@ -418,4 +418,14 @@ assert(
   'Trip workspace shell must link to /places.'
 );
 
+assert(
+  appConfig.userInterfaceStyle === 'automatic',
+  'app.json userInterfaceStyle must be automatic so OS Light/Dark mode works.'
+);
+assert(
+  fs.existsSync(path.join(root, 'src/theme/ThemeProvider.tsx')) &&
+    fs.existsSync(path.join(root, 'src/components/ui/AppearanceSelector.tsx')),
+  'ThemeProvider and AppearanceSelector are required for System/Light/Dark mode.'
+);
+
 console.log('Mobile foundation contract verified.');

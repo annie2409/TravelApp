@@ -218,34 +218,34 @@ function TripPageContent() {
 
       {/* Development Diagnostics Panel */}
       {process.env.NODE_ENV === 'development' && (
-        <div className="fixed bottom-4 right-4 z-50 max-w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-gray-700 bg-gray-900/95 p-3 text-[10px] text-gray-300 shadow-2xl backdrop-blur-md hidden sm:block">
-          <div className="flex items-center justify-between border-b border-gray-800 pb-1.5 mb-1.5 font-bold text-gray-100">
+        <div className="fixed bottom-4 right-4 z-50 max-w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-[var(--border)] bg-[var(--surface)]/95 p-3 text-[10px] text-[var(--text-secondary)] shadow-lg backdrop-blur-md hidden sm:block">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5 mb-1.5 font-bold text-[var(--text-primary)]">
             <span>⚙️ DEV DIAGNOSTICS</span>
             <button 
               onClick={() => setShowDiagnostics(!showDiagnostics)} 
-              className="text-gray-400 hover:text-white underline font-semibold ml-4"
+              className="text-[var(--accent-text)] hover:underline font-semibold ml-4"
             >
               {showDiagnostics ? 'Hide' : 'Show'}
             </button>
           </div>
           {showDiagnostics && (
             <div className="space-y-1 font-mono">
-              <div><span className="text-gray-500">User ID:</span> <span className="text-amber-400 select-all">{user?.id || 'null'}</span></div>
-              <div><span className="text-gray-500">Trip ID:</span> <span className="text-amber-400 select-all">{tripId || 'null'}</span></div>
-              <div><span className="text-gray-500">Days Loaded:</span> <span className="text-green-400">{new Set(store.items.map(i => i.dayIndex)).size}</span></div>
-              <div><span className="text-gray-500">Activities Loaded:</span> <span className="text-green-400">{store.items.length}</span></div>
+              <div><span className="text-[var(--text-muted)]">User ID:</span> <span className="text-[var(--status-warning-fg)] select-all">{user?.id || 'null'}</span></div>
+              <div><span className="text-[var(--text-muted)]">Trip ID:</span> <span className="text-[var(--status-warning-fg)] select-all">{tripId || 'null'}</span></div>
+              <div><span className="text-[var(--text-muted)]">Days Loaded:</span> <span className="text-[var(--status-success-fg)]">{new Set(store.items.map(i => i.dayIndex)).size}</span></div>
+              <div><span className="text-[var(--text-muted)]">Activities Loaded:</span> <span className="text-[var(--status-success-fg)]">{store.items.length}</span></div>
               <div>
-                <span className="text-gray-500">API Status:</span>{' '}
+                <span className="text-[var(--text-muted)]">API Status:</span>{' '}
                 <span className={`font-bold uppercase ${
-                  apiStatus === 'success' ? 'text-green-400' :
-                  apiStatus === 'loading' ? 'text-blue-400 animate-pulse' :
-                  apiStatus === 'error' ? 'text-red-400' : 'text-gray-400'
+                  apiStatus === 'success' ? 'text-[var(--status-success-fg)]' :
+                  apiStatus === 'loading' ? 'text-[var(--status-info-fg)] animate-pulse' :
+                  apiStatus === 'error' ? 'text-[var(--status-danger-fg)]' : 'text-[var(--text-muted)]'
                 }`}>{apiStatus}</span>
               </div>
-              <div><span className="text-gray-500">Last Success:</span> <span className="text-green-400">{lastSuccessTime || 'None'}</span></div>
+              <div><span className="text-[var(--text-muted)]">Last Success:</span> <span className="text-[var(--status-success-fg)]">{lastSuccessTime || 'None'}</span></div>
               {lastErrorMsg && (
-                <div className="border-t border-gray-800 mt-1.5 pt-1.5 text-red-400 text-[9px] whitespace-pre-wrap leading-tight">
-                  <span className="text-gray-500 font-bold font-sans">ERROR:</span> {lastErrorMsg}
+                <div className="border-t border-[var(--border-subtle)] mt-1.5 pt-1.5 text-[var(--status-danger-fg)] text-[9px] whitespace-pre-wrap leading-tight">
+                  <span className="text-[var(--text-muted)] font-bold font-sans">ERROR:</span> {lastErrorMsg}
                 </div>
               )}
             </div>

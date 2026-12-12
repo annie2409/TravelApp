@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
 
 import { Text } from '@/components/ui/Text';
 import { useAuthStore } from '@/features/auth/authStore';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 /**
  * Deep-link landing for `wandersync://login/callback` and Expo Go
@@ -18,6 +19,8 @@ export default function LoginCallbackScreen() {
   const params = useLocalSearchParams<Record<string, string | string[]>>();
   const finishAuthUrl = useAuthStore((s) => s.finishAuthUrl);
   const user = useAuthStore((s) => s.user);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [error, setError] = useState('');
   const started = useRef(false);
 
@@ -49,13 +52,13 @@ export default function LoginCallbackScreen() {
 
   return (
     <View style={styles.root} accessibilityLabel="Finishing sign-in">
-      <ActivityIndicator color={theme.colors.accent} size="large" />
+      <ActivityIndicator color={colors.accent} size="large" />
       {error ? (
-        <Text variant="caption" color="#b91c1c" style={styles.error}>
+        <Text variant="caption" color={colors.status.danger.fg} style={styles.error}>
           {error}
         </Text>
       ) : (
-        <Text variant="caption" color={theme.colors.textMuted} style={styles.hint}>
+        <Text variant="caption" color={colors.textMuted} style={styles.hint}>
           Finishing sign-in…
         </Text>
       )}
@@ -79,7 +82,6 @@ async function resolveCallbackUrl(
 ): Promise<string> {
   const qs = paramsToQuery(params);
   if (qs.includes('code=') || qs.includes('access_token=')) {
-    // Scheme-agnostic — completeAuthCallback only reads query/hash.
     return `wandersync://login/callback?${qs}`;
   }
 
@@ -93,19 +95,19 @@ async function resolveCallbackUrl(
     : 'wandersync://login/callback';
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   root: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: theme.spacing.md,
     backgroundColor: theme.colors.background,
     paddingHorizontal: theme.spacing.xl,
   },
   hint: {
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   error: {
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
 });

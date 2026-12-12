@@ -1,11 +1,12 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { formatTripDates } from '@/features/trips/formatTripDates';
 import type { Trip } from '@/types/trip';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type TripCardProps = {
   trip: Trip;
@@ -23,6 +24,8 @@ export function TripCard({
   isOwner,
   offlineAvailable,
 }: TripCardProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const dates = formatTripDates(trip.startDate, trip.endDate);
   const itemCount = trip._count?.itineraryItems ?? 0;
   const memberCount = trip.members?.length ?? 0;
@@ -44,24 +47,24 @@ export function TripCard({
           ) : null}
         </View>
         {trip.destination ? (
-          <Text variant="caption" color={theme.colors.textSecondary}>
+          <Text variant="caption" color={colors.textSecondary}>
             {trip.destination}
           </Text>
         ) : null}
         {dates ? (
-          <Text variant="caption" color={theme.colors.textMuted}>
+          <Text variant="caption" color={colors.textMuted}>
             {dates}
           </Text>
         ) : null}
 
         <View style={styles.meta}>
-          <Text variant="caption" color={theme.colors.textMuted}>
+          <Text variant="caption" color={colors.textMuted}>
             {itemCount} {itemCount === 1 ? 'activity' : 'activities'}
           </Text>
-          <Text variant="caption" color={theme.colors.textMuted}>
+          <Text variant="caption" color={colors.textMuted}>
             ·
           </Text>
-          <Text variant="caption" color={theme.colors.textMuted}>
+          <Text variant="caption" color={colors.textMuted}>
             {memberCount} {memberCount === 1 ? 'member' : 'members'}
           </Text>
         </View>
@@ -77,7 +80,7 @@ export function TripCard({
             }}
             style={styles.delete}
           >
-            <Text variant="caption" color={theme.colors.status.danger.fg}>
+            <Text variant="caption" color={colors.status.danger.fg}>
               Delete
             </Text>
           </Pressable>
@@ -87,7 +90,7 @@ export function TripCard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   pressed: {
     opacity: 0.92,
     transform: [{ scale: 0.99 }],
@@ -96,9 +99,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: theme.spacing.sm,
     marginBottom: 2,
   },
@@ -106,13 +109,13 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   meta: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     gap: theme.spacing.sm,
     marginTop: theme.spacing.sm,
   },
   delete: {
-    alignSelf: 'flex-start',
+    alignSelf: 'flex-start' as const,
     marginTop: theme.spacing.md,
   },
 });

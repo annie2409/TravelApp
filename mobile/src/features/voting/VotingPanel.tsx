@@ -7,7 +7,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   TextInput,
   View,
 } from 'react-native';
@@ -28,7 +27,8 @@ import {
 import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import { useCollabStore } from '@/lib/realtime/collabStore';
 import type { Suggestion } from '@/types/collab';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type Props = {
   tripId: string;
@@ -40,6 +40,8 @@ export function VotingPanel({ tripId }: Props) {
   const addSuggestion = useCollabStore((s) => s.addSuggestion);
   const updateSuggestion = useCollabStore((s) => s.updateSuggestion);
   const deleteSuggestion = useCollabStore((s) => s.deleteSuggestion);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const [showAdd, setShowAdd] = useState(false);
   const [votingId, setVotingId] = useState<string | null>(null);
@@ -89,7 +91,7 @@ export function VotingPanel({ tripId }: Props) {
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Text variant="heading">Suggestions</Text>
-          <Text variant="caption" color={theme.colors.textMuted}>
+          <Text variant="caption" color={colors.textMuted}>
             Vote for places to visit together
           </Text>
         </View>
@@ -102,10 +104,10 @@ export function VotingPanel({ tripId }: Props) {
       >
         {suggestions.length === 0 ? (
           <View style={styles.empty}>
-            <Text variant="subheading" color={theme.colors.textSecondary}>
+            <Text variant="subheading" color={colors.textSecondary}>
               No suggestions yet
             </Text>
-            <Text variant="caption" color={theme.colors.textMuted}>
+            <Text variant="caption" color={colors.textMuted}>
               Suggest places for the group to vote on
             </Text>
             <Button label="Suggest a place" onPress={() => setShowAdd(true)} />
@@ -150,6 +152,8 @@ function SuggestionCard({
   onDelete: (id: string) => void;
   isVoting: boolean;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const myVote = s.votes.find((v) => v.userId === currentUserId);
   const isOwn = s.userId === currentUserId;
   const upCount = s.votes.filter((v) => v.value === 1).length;
@@ -170,10 +174,10 @@ function SuggestionCard({
             variant="button"
             color={
               rank === 1
-                ? theme.colors.status.warning.fg
+                ? colors.status.warning.fg
                 : rank === 3
-                  ? theme.colors.warmSoftFg
-                  : theme.colors.textPrimary
+                  ? colors.warmSoftFg
+                  : colors.textPrimary
             }
           >
             {rank}
@@ -191,19 +195,19 @@ function SuggestionCard({
                 onPress={() => onDelete(s.id)}
                 hitSlop={8}
               >
-                <Text variant="caption" color="#b91c1c">
+                <Text variant="caption" color={colors.status.danger.fg}>
                   Remove
                 </Text>
               </Pressable>
             ) : null}
           </View>
           {s.location ? (
-            <Text variant="caption" color={theme.colors.textMuted}>
+            <Text variant="caption" color={colors.textMuted}>
               {s.location}
             </Text>
           ) : null}
           {s.description ? (
-            <Text variant="caption" color={theme.colors.textMuted}>
+            <Text variant="caption" color={colors.textMuted}>
               {s.description}
             </Text>
           ) : null}
@@ -211,7 +215,7 @@ function SuggestionCard({
           <TripComments kind="suggestion" tripId={s.tripId} targetId={s.id} />
 
           <View style={styles.meta}>
-            <Text variant="caption" color={theme.colors.textMuted}>
+            <Text variant="caption" color={colors.textMuted}>
               Suggested by {s.user?.name ?? 'member'}
             </Text>
             <View style={styles.votes}>
@@ -226,14 +230,14 @@ function SuggestionCard({
                 ]}
               >
                 {isVoting && myVote?.value === -1 ? (
-                  <ActivityIndicator size="small" color={theme.colors.status.danger.fg} />
+                  <ActivityIndicator size="small" color={colors.status.danger.fg} />
                 ) : (
                   <Text
                     variant="caption"
                     color={
                       myVote?.value === -1
-                        ? theme.colors.status.danger.fg
-                        : theme.colors.textSecondary
+                        ? colors.status.danger.fg
+                        : colors.textSecondary
                     }
                   >
                     ↓ {downCount}
@@ -251,14 +255,14 @@ function SuggestionCard({
                 ]}
               >
                 {isVoting && myVote?.value === 1 ? (
-                  <ActivityIndicator size="small" color={theme.colors.accentPrimary} />
+                  <ActivityIndicator size="small" color={colors.accentPrimary} />
                 ) : (
                   <Text
                     variant="caption"
                     color={
                       myVote?.value === 1
-                        ? theme.colors.accentSoftFg
-                        : theme.colors.textSecondary
+                        ? colors.accentSoftFg
+                        : colors.textSecondary
                     }
                   >
                     ↑ {upCount}
@@ -284,6 +288,8 @@ function AddSuggestionModal({
   onClose: () => void;
   onAdd: (s: Suggestion) => void;
 }) {
+  const { colors, isDark } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
   const [selectedLocation, setSelectedLocation] = useState<LocationResult | null>(
@@ -412,20 +418,21 @@ function AddSuggestionModal({
             placeholder="Search for a place or paste a Google Maps link"
           />
           <View>
-            <Text variant="label" color={theme.colors.textMuted}>
+            <Text variant="label" color={colors.textSecondary}>
               Why visit?
             </Text>
             <TextInput
               value={description}
               onChangeText={setDescription}
               placeholder="Tell the group why this is worth visiting..."
-              placeholderTextColor={theme.colors.textMuted}
+              placeholderTextColor={colors.textMuted}
+              keyboardAppearance={isDark ? 'dark' : 'light'}
               multiline
               style={styles.descInput}
             />
           </View>
           {error ? (
-            <Text variant="caption" color={theme.colors.status.danger.fg} accessibilityRole="alert">
+            <Text variant="caption" color={colors.status.danger.fg} accessibilityRole="alert">
               {error}
             </Text>
           ) : null}
@@ -451,14 +458,14 @@ function AddSuggestionModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   root: {
     flex: 1,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: theme.spacing.md,
     paddingHorizontal: theme.spacing.lg,
     paddingTop: theme.spacing.lg,
@@ -474,11 +481,11 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
   },
   empty: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     gap: theme.spacing.sm,
     paddingVertical: theme.spacing['4xl'],
     borderWidth: 1,
-    borderStyle: 'dashed',
+    borderStyle: 'dashed' as const,
     borderColor: theme.colors.border,
     borderRadius: theme.radii.lg,
   },
@@ -486,15 +493,15 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   cardTop: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: theme.spacing.md,
   },
   rank: {
     width: 32,
     height: 32,
     borderRadius: theme.radii.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     borderWidth: 1,
     borderColor: theme.colors.borderSubtle,
     backgroundColor: theme.colors.canvas,
@@ -516,8 +523,8 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   titleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
     gap: theme.spacing.sm,
   },
   title: {
@@ -532,7 +539,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   votes: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: theme.spacing.sm,
   },
   voteBtn: {
@@ -543,7 +550,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.canvas,
     minWidth: 56,
-    alignItems: 'center',
+    alignItems: 'center' as const,
   },
   voteUpActive: {
     backgroundColor: theme.colors.accentSoft,
@@ -555,15 +562,17 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(44, 58, 55, 0.35)',
-    justifyContent: 'flex-end',
+    backgroundColor: theme.colors.scrim,
+    justifyContent: 'flex-end' as const,
   },
   modalSheet: {
-    maxHeight: '90%',
+    maxHeight: '90%' as const,
     flexGrow: 0,
     backgroundColor: theme.colors.surface,
     borderTopLeftRadius: theme.radii.xl,
     borderTopRightRadius: theme.radii.xl,
+    borderTopWidth: 1,
+    borderColor: theme.colors.borderSubtle,
   },
   modalCard: {
     padding: theme.spacing['2xl'],
@@ -578,13 +587,13 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.md,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.inputBg,
     color: theme.colors.textPrimary,
-    textAlignVertical: 'top',
+    textAlignVertical: 'top' as const,
   },
   modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
+    flexDirection: 'row' as const,
+    justifyContent: 'flex-end' as const,
     gap: theme.spacing.sm,
   },
 });

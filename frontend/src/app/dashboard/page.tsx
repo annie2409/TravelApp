@@ -9,6 +9,7 @@ import { Trip } from '@/types';
 import CreateTripModal from '@/components/ui/CreateTripModal';
 import JoinTripModal from '@/components/ui/JoinTripModal';
 import NotificationBell from '@/components/ui/NotificationBell';
+import AppearanceControl from '@/components/ui/AppearanceControl';
 import Avatar from '@/components/ui/Avatar';
 import TripActivityBadge from '@/components/trip/TripActivityBadge';
 import ProfileModal from '@/components/ui/ProfileModal';
@@ -74,7 +75,15 @@ export default function DashboardPage() {
             </svg>
             <span className="font-display font-semibold text-[var(--accent-text)] tracking-tight">WanderSync</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => router.push('/places')}
+              className="btn-ghost text-xs min-h-9 px-2 sm:px-3 py-1.5"
+            >
+              Places
+            </button>
+            <AppearanceControl variant="compact" />
             <NotificationBell />
             <button
               onClick={() => setShowProfile(true)}
@@ -83,7 +92,7 @@ export default function DashboardPage() {
               <Avatar name={user.name} avatar={user.avatar} size="sm" />
               <span className="hidden sm:inline">{user.name}</span>
             </button>
-            <button onClick={clearAuth} className="btn-ghost text-xs min-h-10 px-3 py-2">
+            <button onClick={clearAuth} className="btn-ghost text-xs min-h-9 px-2 sm:px-3 py-1.5 whitespace-nowrap">
               Sign out
             </button>
           </div>

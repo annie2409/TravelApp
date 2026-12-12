@@ -158,11 +158,11 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
           <div className="w-8 h-8 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
         </div>
       ) : error && !place ? (
-        <p className="text-sm text-red-600 py-8 text-center">{error}</p>
+        <p className="text-sm text-[var(--status-danger-fg)] py-8 text-center">{error}</p>
       ) : place ? (
         <div className="space-y-6 max-h-[75vh] overflow-y-auto pr-1">
           {error && (
-            <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <div className="text-sm text-[var(--status-danger-fg)] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg px-3 py-2">
               {error}
             </div>
           )}

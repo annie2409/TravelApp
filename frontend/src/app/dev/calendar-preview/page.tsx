@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useTripStore } from '@/lib/stores/tripStore';
+import AppearanceControl from '@/components/ui/AppearanceControl';
 import { downloadTripIcs } from '@/lib/ics';
 import type { ItineraryItem, Trip } from '@/types';
 
@@ -107,18 +108,21 @@ export default function CalendarPreviewPage() {
     <main className="min-h-screen bg-[var(--bg-primary)] p-6 space-y-4">
       <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#2c3a37]">Calendar preview</h1>
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">Calendar preview</h1>
           <p className="text-xs text-[var(--text-muted)]">
             Dev-only mock trip — exercises FullCalendar + Export .ics
           </p>
         </div>
-        <button
-          type="button"
-          className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--bg-card)]"
-          onClick={() => downloadTripIcs(trip, previewItems)}
-        >
-          Export .ics
-        </button>
+        <div className="flex items-center gap-2">
+          <AppearanceControl variant="compact" />
+          <button
+            type="button"
+            className="btn-secondary text-xs px-3 py-1.5"
+            onClick={() => downloadTripIcs(trip, previewItems)}
+          >
+            Export .ics
+          </button>
+        </div>
       </div>
       <div className="max-w-4xl mx-auto">
         <CalendarView

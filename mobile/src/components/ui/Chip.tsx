@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, type ViewStyle } from 'react-native';
+import { Pressable, type ViewStyle } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type ChipProps = {
   label: string;
@@ -11,11 +12,12 @@ type ChipProps = {
 };
 
 /**
- * Tier 3 shared mobile Chip — mirrors web `.chip` / `.chip-active`.
- * Uses `accentSoft` (#DCEBE6) + `accentSoftFg` (#1B3935, 10.14:1) + `accentPrimary` border
- * so light-sage active chips never regress to white-on-light-green.
+ * Tier 3 shared mobile Chip — mirrors web `.chip` / `.chip-active` across Light & Dark modes.
  */
 export function Chip({ label, selected = false, onPress, style }: ChipProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -30,7 +32,7 @@ export function Chip({ label, selected = false, onPress, style }: ChipProps) {
     >
       <Text
         variant="caption"
-        color={selected ? theme.colors.accentSoftFg : theme.colors.textSecondary}
+        color={selected ? colors.accentSoftFg : colors.textSecondary}
         style={selected ? styles.labelActive : styles.labelIdle}
       >
         {label}
@@ -39,7 +41,7 @@ export function Chip({ label, selected = false, onPress, style }: ChipProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   chip: {
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,

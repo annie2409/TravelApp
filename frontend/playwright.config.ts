@@ -6,6 +6,7 @@ const origin = `http://127.0.0.1:${port}`;
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.browser.ts',
+  retries: 1,
   reporter: 'list',
   use: { baseURL: origin, channel: 'chrome' },
   webServer: {

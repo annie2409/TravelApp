@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   Modal,
   Pressable,
-  StyleSheet,
   View,
   KeyboardAvoidingView,
   Platform,
@@ -18,7 +17,8 @@ import { getApiErrorMessage } from '@/lib/api/result';
 import { resolveMobilePlaceInput } from '@/lib/locationSearch';
 import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import type { Trip } from '@/types/trip';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type CreateTripModalProps = {
   visible: boolean;
@@ -31,6 +31,8 @@ export function CreateTripModal({
   onClose,
   onCreate,
 }: CreateTripModalProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [name, setName] = useState('');
   const [destination, setDestination] = useState('');
   const [description, setDescription] = useState('');
@@ -152,7 +154,7 @@ export function CreateTripModal({
               style={styles.notes}
             />
             {error || dateError ? (
-              <Text variant="caption" color="#dc2626">
+              <Text variant="caption" color={colors.status.danger.fg}>
                 {error || dateError}
               </Text>
             ) : null}
@@ -173,20 +175,22 @@ export function CreateTripModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   backdrop: {
     flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(44, 58, 55, 0.35)',
+    justifyContent: 'flex-end' as const,
+    backgroundColor: theme.colors.scrim,
   },
   dismiss: {
     flex: 1,
   },
   sheet: {
-    maxHeight: '88%',
+    maxHeight: '88%' as const,
     backgroundColor: theme.colors.surface,
     borderTopLeftRadius: theme.radii.xl,
     borderTopRightRadius: theme.radii.xl,
+    borderTopWidth: 1,
+    borderColor: theme.colors.borderSubtle,
     paddingHorizontal: theme.spacing['2xl'],
     paddingTop: theme.spacing['2xl'],
     paddingBottom: theme.spacing['3xl'],
@@ -200,11 +204,11 @@ const styles = StyleSheet.create({
   },
   notes: {
     minHeight: 80,
-    textAlignVertical: 'top',
+    textAlignVertical: 'top' as const,
   },
   actions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
+    flexDirection: 'row' as const,
+    justifyContent: 'flex-end' as const,
     gap: theme.spacing.sm,
     marginTop: theme.spacing.sm,
   },

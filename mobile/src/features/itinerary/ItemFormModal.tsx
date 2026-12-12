@@ -5,7 +5,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   View,
 } from 'react-native';
 
@@ -21,7 +20,8 @@ import {
 } from '@/lib/locationSearch';
 import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import type { ItineraryItem } from '@/types/itinerary';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type ItemFormModalProps = {
   visible: boolean;
@@ -57,6 +57,8 @@ export function ItemFormModal({
   onClose,
   onSaved,
 }: ItemFormModalProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const editing = Boolean(item);
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
@@ -272,7 +274,7 @@ export function ItemFormModal({
                 />
               </View>
             </View>
-            <Text variant="label" color={theme.colors.textMuted}>
+            <Text variant="label" color={colors.textSecondary}>
               Category
             </Text>
             <View style={styles.categories}>
@@ -288,9 +290,7 @@ export function ItemFormModal({
                   <Text
                     variant="caption"
                     color={
-                      category === c
-                        ? theme.colors.accentSoftFg
-                        : theme.colors.textSecondary
+                      category === c ? colors.accentSoftFg : colors.textSecondary
                     }
                   >
                     {c}
@@ -307,7 +307,7 @@ export function ItemFormModal({
               style={styles.notes}
             />
             {error ? (
-              <Text variant="caption" color={theme.colors.status.danger.fg}>
+              <Text variant="caption" color={colors.status.danger.fg}>
                 {error}
               </Text>
             ) : null}
@@ -328,20 +328,22 @@ export function ItemFormModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   backdrop: {
     flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(44, 58, 55, 0.35)',
+    justifyContent: 'flex-end' as const,
+    backgroundColor: theme.colors.scrim,
   },
   dismiss: {
     flex: 1,
   },
   sheet: {
-    maxHeight: '90%',
+    maxHeight: '90%' as const,
     backgroundColor: theme.colors.surface,
     borderTopLeftRadius: theme.radii.xl,
     borderTopRightRadius: theme.radii.xl,
+    borderTopWidth: 1,
+    borderColor: theme.colors.borderSubtle,
     paddingHorizontal: theme.spacing['2xl'],
     paddingTop: theme.spacing['2xl'],
     paddingBottom: theme.spacing['3xl'],
@@ -354,15 +356,15 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing.xl,
   },
   row: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: theme.spacing.md,
   },
   half: {
     flex: 1,
   },
   categories: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     gap: theme.spacing.sm,
   },
   chip: {
@@ -379,11 +381,11 @@ const styles = StyleSheet.create({
   },
   notes: {
     minHeight: 72,
-    textAlignVertical: 'top',
+    textAlignVertical: 'top' as const,
   },
   actions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
+    flexDirection: 'row' as const,
+    justifyContent: 'flex-end' as const,
     gap: theme.spacing.sm,
   },
 });

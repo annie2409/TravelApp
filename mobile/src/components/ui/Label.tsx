@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { theme } from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeProvider';
 
 type LabelProps = {
   children: string;
@@ -9,8 +9,9 @@ type LabelProps = {
 
 /** Mirrors web `.label` — uppercase tracking-wide secondary. */
 export function Label({ children }: LabelProps) {
+  const { colors } = useTheme();
   return (
-    <Text variant="label" color={theme.colors.textSecondary} style={styles.label}>
+    <Text variant="label" color={colors.textSecondary} style={styles.label}>
       {children}
     </Text>
   );

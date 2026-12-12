@@ -362,7 +362,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
                   value={newListName}
                   onChange={(e) => setNewListName(e.target.value)}
                   placeholder="New list name"
-                  className="flex-1 px-3 py-2 bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg text-sm"
+                  className="flex-1 px-3 py-2 bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
                 />
                 <button type="button" className="btn-secondary" onClick={() => void createListInline()} disabled={loading}>
                   Add
@@ -375,7 +375,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
             <select
               value={tripId}
               onChange={(e) => setTripId(e.target.value)}
-              className="w-full px-3 py-2 bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg text-sm"
+              className="w-full px-3 py-2 bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)]"
             >
               {trips.length === 0 && <option value="">No trips yet</option>}
               {trips.map((t) => (
@@ -391,7 +391,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
               value={newTripName}
               onChange={(e) => setNewTripName(e.target.value)}
               placeholder="Trip name"
-              className="w-full px-3 py-2 bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg text-sm"
+              className="w-full px-3 py-2 bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
             />
           )}
 

@@ -1,7 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type OfflineBannerProps = {
   syncedAt?: string | null;
@@ -20,13 +21,16 @@ function formatSyncedAt(syncedAt: string): string {
 
 /** Compact notice when the UI is serving a durable offline snapshot. */
 export function OfflineBanner({ syncedAt }: OfflineBannerProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View
       accessible
       accessibilityLabel="Showing offline trip data"
       style={styles.banner}
     >
-      <Text variant="caption" color={theme.colors.accentSoftFg} style={styles.text}>
+      <Text variant="caption" color={colors.accentSoftFg} style={styles.text}>
         Offline · last synced{' '}
         {syncedAt ? formatSyncedAt(syncedAt) : 'previously'}
       </Text>
@@ -34,7 +38,7 @@ export function OfflineBanner({ syncedAt }: OfflineBannerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   banner: {
     backgroundColor: theme.colors.accentSoft,
     paddingVertical: theme.spacing.sm,
@@ -43,6 +47,6 @@ const styles = StyleSheet.create({
     borderBottomColor: theme.colors.accentSoftBorder,
   },
   text: {
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
 });

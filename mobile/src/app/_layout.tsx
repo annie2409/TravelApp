@@ -2,7 +2,7 @@ import 'react-native-gesture-handler';
 import '@/lib/crypto/webCryptoPolyfill';
 
 import { useEffect, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as SplashScreen from 'expo-splash-screen';
@@ -14,7 +14,12 @@ import { useAuthStore } from '@/features/auth/authStore';
 import { ActiveTripRefresh } from '@/features/offline';
 import { extractInviteCode } from '@/features/trips/pendingInvite';
 import { useAppFonts } from '@/theme/fonts';
-import { theme } from '@/theme/tokens';
+import {
+  ThemeProvider,
+  useTheme,
+  useThemedStyles,
+} from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Splash may already be hidden in Expo Go / web.
@@ -65,6 +70,8 @@ function AuthGate({ children }: { children: ReactNode }) {
   const isLoading = useAuthStore((s) => s.isLoading);
   const hydrate = useAuthStore((s) => s.hydrate);
   const finishAuthUrl = useAuthStore((s) => s.finishAuthUrl);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   useEffect(() => {
     void hydrate();
@@ -113,12 +120,35 @@ function AuthGate({ children }: { children: ReactNode }) {
   if (isLoading) {
     return (
       <View style={styles.boot}>
-        <ActivityIndicator color={theme.colors.accent} size="large" />
+        <ActivityIndicator color={colors.accent} size="large" />
       </View>
     );
   }
 
   return <>{children}</>;
+}
+
+function ThemedRootShell() {
+  const { colors, isDark } = useTheme();
+
+  return (
+    <GestureHandlerRootView
+      style={{ flex: 1, backgroundColor: colors.background }}
+    >
+      <SafeAreaProvider>
+        <AuthGate>
+          <ActiveTripRefresh />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          />
+        </AuthGate>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
 }
 
 export default function RootLayout() {
@@ -135,28 +165,17 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <AuthGate>
-          <ActiveTripRefresh />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: theme.colors.background },
-            }}
-          />
-        </AuthGate>
-        <StatusBar style="dark" />
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <ThemeProvider>
+      <ThemedRootShell />
+    </ThemeProvider>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   boot: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     backgroundColor: theme.colors.background,
   },
 });

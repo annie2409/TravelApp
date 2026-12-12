@@ -16,7 +16,7 @@ export default function TripComments(props: Props) {
       <button type="button" className="btn-ghost text-xs px-2.5 py-1.5" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? 'Hide comments' : 'Comments'}
         {unread > 0 && (
-          <span className="ml-1.5 inline-flex min-w-5 justify-center rounded-full bg-[var(--status-danger-solid)] px-1.5 py-0.5 text-[10px] font-bold text-white"
+          <span className="ml-1.5 inline-flex min-w-5 justify-center rounded-full bg-[var(--status-danger-solid)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--status-danger-solid-fg)]"
             aria-label={`${unread} unread ${unread === 1 ? 'comment' : 'comments'}`}>
             {unread > 99 ? '99+' : unread}
           </span>

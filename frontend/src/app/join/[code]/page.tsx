@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { getApiErrorMessage, tripsApi } from '@/lib/api';
+import AppearanceControl from '@/components/ui/AppearanceControl';
 import { useAuthStore } from '@/lib/stores/authStore';
 
 export default function JoinPage() {
@@ -37,7 +38,10 @@ export default function JoinPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)]">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4 relative">
+      <div className="fixed top-4 right-4 z-30">
+        <AppearanceControl variant="compact" />
+      </div>
       <div className="card p-8 max-w-sm w-full text-center">
         {status === 'loading' || status === 'joining' ? (
           <>

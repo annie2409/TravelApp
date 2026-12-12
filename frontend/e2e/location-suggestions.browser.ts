@@ -36,6 +36,8 @@ const resolvedMapsLinkPlace = {
   source: 'google',
 };
 
+test.describe.configure({ mode: 'parallel' });
+
 for (const viewport of [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },

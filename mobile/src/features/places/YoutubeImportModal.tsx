@@ -3,7 +3,6 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  StyleSheet,
   Switch,
   TextInput,
   View,
@@ -23,7 +22,8 @@ import { tripsApi } from '@/lib/api/trips';
 import type { Place } from '@/types/place';
 import type { Trip } from '@/types/trip';
 import type { YoutubeCandidate, YoutubeExtractResult } from '@/lib/youtube';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type Step = 'paste' | 'review' | 'destination' | 'done';
 type DestMode = 'lists' | 'existing_trip' | 'new_trip';
@@ -40,6 +40,8 @@ type Props = {
 };
 
 export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
+  const { colors, isDark } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [step, setStep] = useState<Step>('paste');
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
@@ -216,7 +218,7 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
           <ScrollView contentContainerStyle={styles.body}>
             {step === 'paste' && (
               <>
-                <Text variant="caption" color={theme.colors.textMuted}>
+                <Text variant="caption" color={colors.textMuted}>
                   Paste a watch, youtu.be, or Shorts URL.
                 </Text>
                 <TextField
@@ -238,6 +240,11 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
                     <View style={styles.row}>
                       <Switch
                         value={row.selected}
+                        trackColor={{
+                          false: colors.borderSubtle,
+                          true: colors.accentPrimary,
+                        }}
+                        thumbColor={colors.surface}
                         onValueChange={(checked) =>
                           setRows((prev) =>
                             prev.map((r, i) =>
@@ -248,6 +255,7 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
                       />
                       <TextInput
                         value={row.editedName}
+                        keyboardAppearance={isDark ? 'dark' : 'light'}
                         onChangeText={(value) =>
                           setRows((prev) =>
                             prev.map((r, i) =>
@@ -261,6 +269,7 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
                     </View>
                     <TextInput
                       value={row.editedNotes}
+                      keyboardAppearance={isDark ? 'dark' : 'light'}
                       onChangeText={(value) =>
                         setRows((prev) =>
                           prev.map((r, i) =>
@@ -270,7 +279,7 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
                       }
                       style={styles.notesInput}
                       placeholder="Why visit / must-see note (optional)"
-                      placeholderTextColor={theme.colors.textMuted}
+                      placeholderTextColor={colors.textMuted}
                       multiline
                       accessibilityLabel="Place notes"
                     />
@@ -301,8 +310,8 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
                         variant="caption"
                         color={
                           destMode === mode
-                            ? theme.colors.textPrimary
-                            : theme.colors.textMuted
+                            ? colors.accentSoftFg
+                            : colors.textSecondary
                         }
                       >
                         {label}
@@ -335,7 +344,8 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
                       value={newListName}
                       onChangeText={setNewListName}
                       placeholder="New list"
-                      placeholderTextColor={theme.colors.textMuted}
+                      placeholderTextColor={colors.textMuted}
+                      keyboardAppearance={isDark ? 'dark' : 'light'}
                       style={styles.rowInput}
                     />
                     <Button
@@ -384,7 +394,7 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
             )}
 
             {error ? (
-              <Text variant="caption" color="#9c3e2e">
+              <Text variant="caption" color={colors.status.danger.fg}>
                 {error}
               </Text>
             ) : null}
@@ -429,18 +439,20 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   backdrop: {
     flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'flex-end' as const,
+    backgroundColor: theme.colors.scrim,
   },
   dismiss: { flex: 1 },
   sheet: {
-    maxHeight: '88%',
+    maxHeight: '88%' as const,
     backgroundColor: theme.colors.surface,
     borderTopLeftRadius: theme.radii.lg,
     borderTopRightRadius: theme.radii.lg,
+    borderTopWidth: 1,
+    borderColor: theme.colors.borderSubtle,
     padding: theme.spacing.xl,
     gap: theme.spacing.md,
   },
@@ -448,8 +460,8 @@ const styles = StyleSheet.create({
   body: { gap: theme.spacing.md, paddingBottom: theme.spacing.lg },
   reviewBlock: { gap: theme.spacing.sm },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: theme.spacing.sm,
   },
   rowInput: {
@@ -460,7 +472,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.md,
     paddingHorizontal: theme.spacing.md,
     color: theme.colors.textPrimary,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.inputBg,
   },
   notesInput: {
     minHeight: 56,
@@ -470,26 +482,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     color: theme.colors.textPrimary,
-    backgroundColor: theme.colors.background,
-    textAlignVertical: 'top',
+    backgroundColor: theme.colors.inputBg,
+    textAlignVertical: 'top' as const,
   },
-  modeRow: { flexDirection: 'row', gap: theme.spacing.sm },
+  modeRow: { flexDirection: 'row' as const, gap: theme.spacing.sm },
   modeChip: {
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.md,
     borderWidth: 1,
     borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
   },
   modeChipActive: {
-    backgroundColor: theme.colors.background,
-    borderColor: theme.colors.accent,
+    backgroundColor: theme.colors.accentSoft,
+    borderColor: theme.colors.accentPrimary,
   },
   listRow: { paddingVertical: theme.spacing.sm },
   newListRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: theme.spacing.sm,
-    alignItems: 'center',
+    alignItems: 'center' as const,
   },
   actions: { gap: theme.spacing.sm },
 });

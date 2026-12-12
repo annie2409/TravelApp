@@ -86,6 +86,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0076](./0076-android-phone-startup-preview.md) | 2026-12-09 | Android phone startup and preview builds | fix |
 | [0077](./0077-design-system-contrast-revamp.md) | 2026-12-12 | Cross-platform 3-tier design system and WCAG AA contrast revamp | feat |
 | [0078](./0078-location-suggestions-and-maps-import.md) | 2026-12-12 | Location suggestions and Google Maps link auto-fill | feat / fix |
+| [0079](./0079-full-design-system-and-dark-mode.md) | 2026-12-12 | Full 3-tier design system adoption and Light/Dark Appearance settings | feat |
 
 ---
 

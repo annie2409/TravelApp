@@ -4,7 +4,6 @@ import {
   Alert,
   Pressable,
   ScrollView,
-  StyleSheet,
   Switch,
   TextInput,
   View,
@@ -30,7 +29,8 @@ import {
 } from '@/lib/locationSearch';
 import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import type { Place, UpdatePlacePayload } from '@/types/place';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type HourRow = { open: string; close: string };
 
@@ -44,6 +44,8 @@ export function PlaceDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const placeId = typeof id === 'string' ? id : id?.[0] ?? '';
+  const { colors, isDark } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const [place, setPlace] = useState<Place | null>(null);
   const [loading, setLoading] = useState(true);
@@ -193,7 +195,7 @@ export function PlaceDetailScreen() {
     return (
       <Screen>
         <View style={styles.centered}>
-          <ActivityIndicator color={theme.colors.accent} size="large" />
+          <ActivityIndicator color={colors.accent} size="large" />
         </View>
       </Screen>
     );
@@ -203,7 +205,7 @@ export function PlaceDetailScreen() {
     return (
       <Screen>
         <View style={styles.centered}>
-          <Text variant="body" color="#9c3e2e">
+          <Text variant="body" color={colors.status.danger.fg}>
             {error}
           </Text>
           <Button
@@ -226,7 +228,7 @@ export function PlaceDetailScreen() {
           accessibilityRole="button"
           accessibilityLabel="Back to places"
         >
-          <Text variant="body" color={theme.colors.sand[300]}>
+          <Text variant="body" color={colors.accentText}>
             ← Places
           </Text>
         </Pressable>
@@ -242,14 +244,14 @@ export function PlaceDetailScreen() {
 
         {error ? (
           <View style={styles.errorBox}>
-            <Text variant="caption" color="#9c3e2e">
+            <Text variant="caption" color={colors.status.danger.fg}>
               {error}
             </Text>
           </View>
         ) : null}
 
         <View style={styles.section}>
-          <Text variant="label" color={theme.colors.textSecondary}>
+          <Text variant="label" color={colors.textSecondary}>
             Details
           </Text>
           <TextField label="Name *" value={name} onChangeText={setName} />
@@ -282,9 +284,7 @@ export function PlaceDetailScreen() {
                   <Text
                     variant="caption"
                     color={
-                      category === c
-                        ? theme.colors.accentSoftFg
-                        : theme.colors.textSecondary
+                      category === c ? colors.accentSoftFg : colors.textSecondary
                     }
                   >
                     {c}
@@ -297,17 +297,17 @@ export function PlaceDetailScreen() {
 
         <View style={styles.section}>
           <View style={styles.switchRow}>
-            <Text variant="body" color={theme.colors.textSecondary}>
+            <Text variant="body" color={colors.textSecondary}>
               Override opening hours
             </Text>
             <Switch
               value={overrideHours}
               onValueChange={setOverrideHours}
               trackColor={{
-                false: theme.colors.border,
-                true: theme.colors.sand[300],
+                false: colors.borderSubtle,
+                true: colors.accentPrimary,
               }}
-              thumbColor={theme.colors.surface}
+              thumbColor={colors.surface}
             />
           </View>
           {overrideHours
@@ -315,7 +315,7 @@ export function PlaceDetailScreen() {
                 <View key={day} style={styles.hourRow}>
                   <Text
                     variant="caption"
-                    color={theme.colors.textSecondary}
+                    color={colors.textSecondary}
                     style={styles.dayLabel}
                   >
                     {day}
@@ -324,7 +324,8 @@ export function PlaceDetailScreen() {
                     value={hours[day].open}
                     onChangeText={(v) => setHourField(day, 'open', v)}
                     placeholder="09:00"
-                    placeholderTextColor={theme.colors.textMuted}
+                    placeholderTextColor={colors.textMuted}
+                    keyboardAppearance={isDark ? 'dark' : 'light'}
                     style={styles.timeInput}
                     autoCapitalize="none"
                   />
@@ -332,7 +333,8 @@ export function PlaceDetailScreen() {
                     value={hours[day].close}
                     onChangeText={(v) => setHourField(day, 'close', v)}
                     placeholder="18:00"
-                    placeholderTextColor={theme.colors.textMuted}
+                    placeholderTextColor={colors.textMuted}
+                    keyboardAppearance={isDark ? 'dark' : 'light'}
                     style={styles.timeInput}
                     autoCapitalize="none"
                   />
@@ -366,12 +368,12 @@ export function PlaceDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   nav: {
     paddingHorizontal: theme.spacing['2xl'],
     paddingVertical: theme.spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: theme.colors.borderSubtle,
   },
   content: {
     padding: theme.spacing['2xl'],
@@ -380,16 +382,16 @@ const styles = StyleSheet.create({
   },
   centered: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: theme.spacing.lg,
   },
   section: {
     gap: theme.spacing.md,
   },
   categoryWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     gap: theme.spacing.sm,
   },
   categoryChip: {
@@ -405,18 +407,18 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.accentPrimary,
   },
   switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
   },
   hourRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: theme.spacing.sm,
   },
   dayLabel: {
     width: 36,
-    textTransform: 'capitalize',
+    textTransform: 'capitalize' as const,
   },
   timeInput: {
     ...theme.typography.caption,
@@ -426,19 +428,19 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.sm,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.inputBg,
     color: theme.colors.textPrimary,
   },
   actions: {
     gap: theme.spacing.md,
     paddingTop: theme.spacing.md,
     borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+    borderTopColor: theme.colors.borderSubtle,
   },
   errorBox: {
-    backgroundColor: '#fdf2f0',
+    backgroundColor: theme.colors.status.danger.bg,
     borderWidth: 1,
-    borderColor: '#f2c3b9',
+    borderColor: theme.colors.status.danger.border,
     borderRadius: theme.radii.md,
     padding: theme.spacing.md,
   },

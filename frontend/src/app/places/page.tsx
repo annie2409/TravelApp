@@ -10,6 +10,7 @@ import AddPlaceModal from '@/components/places/AddPlaceModal';
 import MapsImportModal from '@/components/places/MapsImportModal';
 import PlaceDetailDrawer from '@/components/places/PlaceDetailDrawer';
 import YoutubeImportModal from '@/components/places/YoutubeImportModal';
+import AppearanceControl from '@/components/ui/AppearanceControl';
 
 export default function PlacesPage() {
   const router = useRouter();
@@ -135,7 +136,10 @@ export default function PlacesPage() {
               <span className="font-display font-semibold text-[var(--accent-text)] tracking-tight">WanderSync</span>
             </div>
           </div>
-          <span className="text-xs font-medium text-[var(--text-secondary)]">{user.name}</span>
+          <div className="flex items-center gap-2">
+            <AppearanceControl variant="compact" />
+            <span className="text-xs font-medium text-[var(--text-secondary)]">{user.name}</span>
+          </div>
         </div>
       </nav>
 

@@ -167,10 +167,10 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
     const emptyStars = 5 - fullStars - (halfStar ? 1 : 0);
 
     return (
-      <div className="flex items-center text-amber-500 text-sm">
+      <div className="flex items-center text-[var(--status-warning-fg)] text-sm">
         {Array.from({ length: fullStars }).map((_, i) => <span key={`f-${i}`}>★</span>)}
         {halfStar && <span>½</span>}
-        {Array.from({ length: emptyStars }).map((_, i) => <span key={`e-${i}`} className="text-gray-300">★</span>)}
+        {Array.from({ length: emptyStars }).map((_, i) => <span key={`e-${i}`} className="text-[var(--border-subtle)]">★</span>)}
       </div>
     );
   };
@@ -178,7 +178,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
   const renderPriceLevel = (level?: number) => {
     if (level === undefined || level === null) return null;
     return (
-      <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md" title={`Price level: ${level}`}>
+      <span className="badge-success !text-[10px]" title={`Price level: ${level}`}>
         {'$'.repeat(level)}
       </span>
     );
@@ -211,10 +211,10 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
       ) : error ? (
         <div className="py-12 text-center space-y-4">
           <div className="text-4xl">📍</div>
-          <p className="text-sm font-semibold text-red-600">{error}</p>
+          <p className="text-sm font-semibold text-[var(--status-danger-fg)]">{error}</p>
           {locationName && (
             <p className="text-xs text-[var(--text-muted)]">
-              Attempted search query: <span className="font-mono bg-[var(--bg-card)] px-1.5 py-0.5 rounded">{locationName}</span>
+              Attempted search query: <span className="font-mono bg-[var(--surface-subtle)] px-1.5 py-0.5 rounded">{locationName}</span>
             </p>
           )}
           <div className="pt-4">
@@ -225,7 +225,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
         <div className="space-y-6 max-h-[75vh] overflow-y-auto pr-1">
           {/* Photos Header */}
           {details.photos && details.photos.length > 0 && (
-            <div className="relative h-48 rounded-xl overflow-hidden bg-gray-100">
+            <div className="relative h-48 rounded-xl overflow-hidden bg-[var(--surface-subtle)]">
               <img
                 src={details.photos[0]}
                 alt={details.name}
@@ -244,7 +244,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
           {/* Heading (if no photo header) */}
           {(!details.photos || details.photos.length === 0) && (
             <div>
-              <h3 className="text-lg font-bold text-[#2c3a37]">{details.name}</h3>
+              <h3 className="text-lg font-bold text-[var(--text-primary)]">{details.name}</h3>
               {details.formattedAddress && (
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">{details.formattedAddress}</p>
               )}
@@ -257,7 +257,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
               <div className="flex items-center gap-2">
                 {details.rating ? (
                   <>
-                    <span className="text-lg font-extrabold text-[#2c3a37]">{details.rating}</span>
+                    <span className="text-lg font-extrabold text-[var(--text-primary)]">{details.rating}</span>
                     {renderStars(details.rating)}
                     <span className="text-xs text-[var(--text-muted)]">
                       ({details.userRatingsTotal?.toLocaleString()} reviews)
@@ -275,7 +275,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
                 {getFriendlyCategories(details.types).map((cat, i) => (
                   <span
                     key={i}
-                    className="text-[10px] font-bold text-[#4d6b64] bg-[#f0f4f3] border border-[#e2eae8] px-2.5 py-0.5 rounded-full"
+                    className="badge-sage !normal-case !tracking-normal !text-[10px]"
                   >
                     🏷️ {cat}
                   </span>
@@ -304,7 +304,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
                   {details.openingHours.weekdayText.map((day, i) => (
                     <div key={i} className="flex justify-between py-0.5 border-b border-[var(--border)]/30 last:border-0">
                       <span>{day.split(': ')[0]}</span>
-                      <span className="font-medium text-[#2c3a37]">{day.split(': ')[1]}</span>
+                      <span className="font-medium text-[var(--text-primary)]">{day.split(': ')[1]}</span>
                     </div>
                   ))}
                 </div>
@@ -325,7 +325,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
             <div className="space-y-1.5">
               <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Contact</h4>
               <p className="text-sm text-[var(--text-secondary)]">
-                📞 <a href={`tel:${details.formattedPhoneNumber}`} className="hover:underline font-medium text-sand-500">{details.formattedPhoneNumber}</a>
+                📞 <a href={`tel:${details.formattedPhoneNumber}`} className="hover:underline font-medium text-[var(--accent-text)]">{details.formattedPhoneNumber}</a>
               </p>
             </div>
           )}
@@ -339,7 +339,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
                   <div className="flex items-center gap-2 mt-1">
                     {details.rating ? (
                       <>
-                        <span className="text-sm font-extrabold text-[#2c3a37]">★ {details.rating}</span>
+                        <span className="text-sm font-extrabold text-[var(--text-primary)]">★ {details.rating}</span>
                         <span className="text-xs text-[var(--text-muted)]">
                           ({details.userRatingsTotal?.toLocaleString()} reviews)
                         </span>
@@ -355,7 +355,7 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
                     href={details.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-sand-500 border border-sand-400 hover:bg-sand-50 transition-all shadow-sm"
+                    className="btn-soft text-xs py-1.5 px-3.5"
                   >
                     📖 Read All Google Reviews
                   </a>
@@ -392,12 +392,12 @@ export default function GooglePlaceModal({ placeId, locationName, title, onClose
                               referrerPolicy="no-referrer"
                             />
                           ) : (
-                            <div className="w-6 h-6 rounded-full bg-sand-200 flex items-center justify-center text-[10px] font-bold">
+                            <div className="w-6 h-6 rounded-full bg-[var(--accent-soft)] text-[var(--accent-soft-fg)] flex items-center justify-center text-[10px] font-bold">
                               {r.author_name.charAt(0)}
                             </div>
                           )}
                           <div>
-                            <p className="text-xs font-bold text-[#2c3a37]">{r.author_name}</p>
+                            <p className="text-xs font-bold text-[var(--text-primary)]">{r.author_name}</p>
                             <p className="text-[10px] text-[var(--text-muted)]">{r.relative_time_description}</p>
                           </div>
                         </div>

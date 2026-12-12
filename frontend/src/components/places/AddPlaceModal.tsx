@@ -165,7 +165,7 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
       {tab === 'url' ? (
         <form onSubmit={handleUrlSubmit} className="space-y-3">
           {urlError && (
-            <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <div className="text-sm text-[var(--status-danger-fg)] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg px-3 py-2">
               {urlError}
             </div>
           )}
@@ -209,7 +209,7 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
       ) : (
         <form onSubmit={handleManualSubmit} className="space-y-3">
           {manualError && (
-            <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <div className="text-sm text-[var(--status-danger-fg)] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg px-3 py-2">
               {manualError}
             </div>
           )}

@@ -2,11 +2,16 @@
  * WanderSync 3-Tier Design System Tokens (Mobile / React Native)
  *
  * Mirrored 1:1 from `frontend/src/lib/designTokens.ts` and `frontend/src/app/globals.css`:
- * - Tier 1 (`primitives`): Botanical sage, warm linen/stone, pine charcoal, clay, spacing, radii, shadows, typography.
- * - Tier 2 (`semantic` / `colors`): Role-based surfaces, text, accents, borders, focus rings, status & category pairs
- *   with guaranteed WCAG 2.1 AA contrast (>= 4.5:1 normal text, >= 3.0:1 large text & UI controls).
- * - Tier 3: Consumed by shared primitives in `mobile/src/components/ui/`.
+ * - Tier 1 (`primitives`): Botanical sage, warm linen/stone, pine charcoal, night forest, clay, spacing, radii, shadows, typography.
+ * - Tier 2 (`lightSemantic`, `darkSemantic`, `buildColors`): Role-based surfaces, text, accents, borders, focus rings, status & category pairs
+ *   with guaranteed WCAG 2.1 AA contrast (>= 4.5:1 normal text, >= 3.0:1 large text & UI controls) across Light & Dark modes.
+ * - Tier 3: Consumed dynamically via `ThemeProvider` / `useTheme()` by shared primitives in `mobile/src/components/ui/`.
  */
+
+export type ThemeMode = 'system' | 'light' | 'dark';
+export type ColorScheme = 'light' | 'dark';
+
+export const MOBILE_THEME_STORAGE_KEY = 'wandersync:theme-preference';
 
 export const primitives = {
   sage: {
@@ -36,6 +41,19 @@ export const primitives = {
     500: '#516560',
     700: '#384B47',
     900: '#1E2B28',
+  },
+  night: {
+    950: '#111A18',
+    900: '#141F1C',
+    850: '#182421',
+    800: '#21312D',
+    750: '#2A3D38',
+    700: '#2B3E39',
+    500: '#6F8580',
+    400: '#8DA39D',
+    300: '#98ABA5',
+    200: '#C8D4D0',
+    100: '#F2EFE9',
   },
   clay: {
     50: '#FAF0EC',
@@ -70,15 +88,15 @@ export const primitives = {
     attractionSolid: '#5B3FA8',
     foodSoftBg: '#FCE9DC',
     foodSoftFg: '#7C340B',
-    foodSoftBorder: '#C97A4B',
+    foodSoftBorder: '#BE6E3E',
     foodSolid: '#9E4714',
     hotelSoftBg: '#E0ECF8',
     hotelSoftFg: '#1D4B7A',
-    hotelSoftBorder: '#5B8EC2',
+    hotelSoftBorder: '#4D82B8',
     hotelSolid: '#1E56A0',
     shoppingSoftBg: '#F9E3EE',
     shoppingSoftFg: '#7D1E4D',
-    shoppingSoftBorder: '#C46894',
+    shoppingSoftBorder: '#BA5C89',
     shoppingSolid: '#9D2B63',
     transportSoftBg: '#DCEBE6',
     transportSoftFg: '#1B3935',
@@ -91,13 +109,86 @@ export const primitives = {
   },
 } as const;
 
-export const semantic = {
+export interface StatusToneTokens {
+  bg: string;
+  fg: string;
+  border: string;
+  solid: string;
+  solidFg: string;
+}
+
+export interface DangerStatusTokens extends StatusToneTokens {
+  bgHover: string;
+}
+
+export interface CategoryToneTokens {
+  softBg: string;
+  softFg: string;
+  softBorder: string;
+  solid: string;
+  solidFg: string;
+}
+
+export interface SemanticTokens {
+  canvas: string;
+  surface: string;
+  surfaceSubtle: string;
+  surfaceMuted: string;
+  inputBg: string;
+  scrim: string;
+
+  textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
+
+  accentPrimary: string;
+  accentPrimaryHover: string;
+  accentPrimaryFg: string;
+  accentText: string;
+  accentSoft: string;
+  accentSoftHover: string;
+  accentSoftFg: string;
+  accentSoftBorder: string;
+
+  warmSoft: string;
+  warmSoftHover: string;
+  warmSoftFg: string;
+  warmSoftBorder: string;
+
+  border: string;
+  borderSubtle: string;
+  borderStrong: string;
+  focusRing: string;
+
+  disabledBg: string;
+  disabledFg: string;
+  disabledBorder: string;
+
+  status: {
+    success: StatusToneTokens;
+    warning: StatusToneTokens;
+    danger: DangerStatusTokens;
+    info: StatusToneTokens;
+  };
+
+  category: {
+    Attraction: CategoryToneTokens;
+    Food: CategoryToneTokens;
+    Hotel: CategoryToneTokens;
+    Shopping: CategoryToneTokens;
+    Transport: CategoryToneTokens;
+    Other: CategoryToneTokens;
+  };
+}
+
+export const lightSemantic: SemanticTokens = {
   // Surfaces
   canvas: primitives.linen[100],
   surface: primitives.linen[0],
   surfaceSubtle: primitives.linen[200],
   surfaceMuted: '#DDD7CE',
   inputBg: primitives.linen[50],
+  scrim: 'rgba(23, 35, 32, 0.55)',
 
   // Typography
   textPrimary: primitives.pine[900],
@@ -149,6 +240,7 @@ export const semantic = {
     },
     danger: {
       bg: primitives.status.crimson50,
+      bgHover: '#F5CFC8',
       fg: primitives.status.crimson900,
       border: primitives.status.crimson500,
       solid: primitives.status.crimson700,
@@ -208,61 +300,200 @@ export const semantic = {
       solidFg: primitives.linen[0],
     },
   },
-} as const;
+};
 
-export const colors = {
-  // Canonical Tier 2 semantic keys
-  ...semantic,
+export const darkSemantic: SemanticTokens = {
+  // Deep botanical pine / slate-forest surfaces
+  canvas: primitives.night[950],
+  surface: primitives.night[850],
+  surfaceSubtle: primitives.night[800],
+  surfaceMuted: primitives.night[750],
+  inputBg: primitives.night[900],
+  scrim: 'rgba(6, 11, 10, 0.72)',
 
-  // Legacy surface/text/accent aliases (mapped to accessible semantic equivalents)
-  background: semantic.canvas,
-  backgroundSecondary: semantic.surface,
-  surfaceHover: semantic.accentSoft,
-  borderLight: semantic.borderSubtle,
-  accent: semantic.accentPrimary,
-  accentHover: semantic.accentPrimaryHover,
-  accentDim: semantic.accentSoft,
-  ocean: semantic.accentPrimary,
-  danger: semantic.status.danger.fg,
-  dangerSolid: semantic.status.danger.solid,
-  success: semantic.status.success.solid,
-  onAccent: semantic.accentPrimaryFg,
+  // Warm-ivory & mist-sage typography
+  textPrimary: primitives.night[100],
+  textSecondary: primitives.night[200],
+  textMuted: primitives.night[300],
 
-  // Primitive ramps
-  sage: primitives.sage,
-  linen: primitives.linen,
-  pine: primitives.pine,
-  clay: primitives.clay,
+  // Luminous botanical sage primary & deep-sage soft accents
+  accentPrimary: '#78B3A8',
+  accentPrimaryHover: '#8FC3B9',
+  accentPrimaryFg: '#0E221F',
+  accentText: '#8AC4B9',
+  accentSoft: '#1D3833',
+  accentSoftHover: '#254640',
+  accentSoftFg: '#CFEAE3',
+  accentSoftBorder: '#68A59A',
 
-  // Backwards-compatible sand/ink scales mapped to accessible semantic steps
-  sand: {
-    50: primitives.sage[50],
-    100: primitives.sage[100],
-    200: primitives.sage[200],
-    300: semantic.accentText,
-    400: semantic.accentPrimary,
-    500: semantic.accentPrimary,
-    600: primitives.sage[600],
-    700: primitives.sage[800],
-    800: primitives.sage[900],
-    900: primitives.sage[950],
+  // Warm roasted terracotta-clay secondary accent
+  warmSoft: '#3A241E',
+  warmSoftHover: '#492E27',
+  warmSoftFg: '#F7DDD4',
+  warmSoftBorder: '#BA7D6C',
+
+  // Contrast-safe borders & focus ring
+  border: primitives.night[500],
+  borderSubtle: primitives.night[700],
+  borderStrong: primitives.night[400],
+  focusRing: '#78B3A8',
+
+  // Disabled controls
+  disabledBg: '#22302D',
+  disabledFg: '#829691',
+  disabledBorder: '#3A4E49',
+
+  // Semantic status pairs
+  status: {
+    success: {
+      bg: '#153125',
+      fg: '#BDEFD4',
+      border: '#559E7B',
+      solid: '#1F6A47',
+      solidFg: '#FFFFFF',
+    },
+    warning: {
+      bg: '#362810',
+      fg: '#FBE0A6',
+      border: '#B0842B',
+      solid: '#8F5E0A',
+      solidFg: '#FFFFFF',
+    },
+    danger: {
+      bg: '#3B1D1B',
+      bgHover: '#4D2421',
+      fg: '#FCCAC3',
+      border: '#C8645A',
+      solid: '#B42318',
+      solidFg: '#FFFFFF',
+    },
+    info: {
+      bg: '#162C42',
+      fg: '#C4E0FA',
+      border: '#588FC6',
+      solid: '#1E56A0',
+      solidFg: '#FFFFFF',
+    },
   },
 
-  ink: {
-    50: primitives.sage[950],
-    100: semantic.textPrimary,
-    200: semantic.textSecondary,
-    300: semantic.textMuted,
-    400: '#667A75',
-    500: '#859692',
-    600: '#B4C2BE',
-    700: semantic.borderSubtle,
-    800: semantic.surfaceSubtle,
-    850: semantic.canvas,
-    900: semantic.inputBg,
-    950: semantic.surface,
+  // Activity & map category pairs
+  category: {
+    Attraction: {
+      softBg: '#282042',
+      softFg: '#DDD2FC',
+      softBorder: '#8D76D1',
+      solid: '#5B3FA8',
+      solidFg: '#FFFFFF',
+    },
+    Food: {
+      softBg: '#3B2214',
+      softFg: '#FAD4BC',
+      softBorder: '#C47B4E',
+      solid: '#9E4714',
+      solidFg: '#FFFFFF',
+    },
+    Hotel: {
+      softBg: '#162C42',
+      softFg: '#C4E0FA',
+      softBorder: '#588FC6',
+      solid: '#1E56A0',
+      solidFg: '#FFFFFF',
+    },
+    Shopping: {
+      softBg: '#3B1A2C',
+      softFg: '#FAD0E4',
+      softBorder: '#C26893',
+      solid: '#9D2B63',
+      solidFg: '#FFFFFF',
+    },
+    Transport: {
+      softBg: '#1D3833',
+      softFg: '#CFEAE3',
+      softBorder: '#68A59A',
+      solid: '#1F6357',
+      solidFg: '#FFFFFF',
+    },
+    Other: {
+      softBg: '#24322F',
+      softFg: '#D5DFDC',
+      softBorder: '#788C87',
+      solid: '#4B5563',
+      solidFg: '#FFFFFF',
+    },
   },
-} as const;
+};
+
+export const semantic = lightSemantic;
+
+export const semanticThemes: Record<ColorScheme, SemanticTokens> = {
+  light: lightSemantic,
+  dark: darkSemantic,
+};
+
+export function buildColors(scheme: ColorScheme) {
+  const s = semanticThemes[scheme];
+  const isDark = scheme === 'dark';
+
+  return {
+    // Canonical Tier 2 semantic keys
+    ...s,
+
+    // Legacy surface/text/accent aliases (mapped to accessible semantic equivalents in both modes)
+    background: s.canvas,
+    backgroundSecondary: s.surface,
+    surfaceHover: s.accentSoft,
+    borderLight: s.borderSubtle,
+    accent: s.accentPrimary,
+    accentHover: s.accentPrimaryHover,
+    accentDim: s.accentSoft,
+    ocean: s.accentPrimary,
+    danger: s.status.danger.fg,
+    dangerSolid: s.status.danger.solid,
+    success: s.status.success.solid,
+    onAccent: s.accentPrimaryFg,
+
+    // Primitive ramps
+    sage: primitives.sage,
+    linen: primitives.linen,
+    pine: primitives.pine,
+    night: primitives.night,
+    clay: primitives.clay,
+
+    // Backwards-compatible sand/ink scales mapped to accessible semantic steps per scheme
+    sand: {
+      50: isDark ? s.surfaceSubtle : primitives.sage[50],
+      100: s.accentSoft,
+      200: s.accentSoftHover,
+      300: s.accentText,
+      400: s.accentPrimary,
+      500: s.accentPrimary,
+      600: isDark ? s.accentText : primitives.sage[600],
+      700: isDark ? s.accentText : primitives.sage[800],
+      800: isDark ? s.accentSoftFg : primitives.sage[900],
+      900: isDark ? s.accentSoftFg : primitives.sage[950],
+    },
+
+    ink: {
+      50: isDark ? s.textPrimary : primitives.sage[950],
+      100: s.textPrimary,
+      200: s.textSecondary,
+      300: s.textMuted,
+      400: isDark ? '#7E938E' : '#667A75',
+      500: isDark ? '#657A75' : '#859692',
+      600: isDark ? '#465B56' : '#B4C2BE',
+      700: s.borderSubtle,
+      800: s.surfaceSubtle,
+      850: s.canvas,
+      900: s.inputBg,
+      950: s.surface,
+    },
+  };
+}
+
+export type ThemeColors = ReturnType<typeof buildColors>;
+
+export const colors: ThemeColors = buildColors('light');
+export const darkColors: ThemeColors = buildColors('dark');
 
 /** Spacing aligned to common Tailwind steps used on web (4 / 8 / 12 / 16 / 20 / 24 / 32 / 40). */
 export const spacing = {
@@ -289,29 +520,38 @@ export const radii = {
 } as const;
 
 /** Low-elevation pine-tinted shadows matching web `--shadow-*`. */
-export const shadows = {
-  xs: {
-    shadowColor: '#1E2B28',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  sm: {
-    shadowColor: '#1E2B28',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  md: {
-    shadowColor: '#1E2B28',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 14,
-    elevation: 4,
-  },
-} as const;
+export function buildShadows(scheme: ColorScheme) {
+  const isDark = scheme === 'dark';
+  const shadowColor = isDark ? '#050A09' : '#1E2B28';
+  return {
+    xs: {
+      shadowColor,
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: isDark ? 0.28 : 0.06,
+      shadowRadius: 2,
+      elevation: 1,
+    },
+    sm: {
+      shadowColor,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: isDark ? 0.36 : 0.08,
+      shadowRadius: 6,
+      elevation: 2,
+    },
+    md: {
+      shadowColor,
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: isDark ? 0.45 : 0.12,
+      shadowRadius: 14,
+      elevation: 4,
+    },
+  } as const;
+}
+
+export type ThemeShadows = ReturnType<typeof buildShadows>;
+
+export const shadows: ThemeShadows = buildShadows('light');
+export const darkShadows: ThemeShadows = buildShadows('dark');
 
 /** Font family keys registered via expo-font in theme/fonts.ts */
 export const fontFamilies = {
@@ -421,6 +661,7 @@ export function contrastRatio(foregroundHex: string, backgroundHex: string): num
 }
 
 export interface SemanticContrastPair {
+  scheme: ColorScheme;
   name: string;
   fg: string;
   bg: string;
@@ -428,75 +669,143 @@ export interface SemanticContrastPair {
   kind: 'normal-text' | 'large-text-or-ui';
 }
 
+export function buildSemanticContrastPairs(
+  tokens: SemanticTokens,
+  scheme: ColorScheme
+): readonly SemanticContrastPair[] {
+  const p = (
+    name: string,
+    fg: string,
+    bg: string,
+    minRatio: 4.5 | 3.0,
+    kind: 'normal-text' | 'large-text-or-ui'
+  ): SemanticContrastPair => ({
+    scheme,
+    name: `[${scheme}] ${name}`,
+    fg,
+    bg,
+    minRatio,
+    kind,
+  });
+
+  return [
+    p('textPrimary on canvas', tokens.textPrimary, tokens.canvas, 4.5, 'normal-text'),
+    p('textPrimary on surface', tokens.textPrimary, tokens.surface, 4.5, 'normal-text'),
+    p('textPrimary on surfaceSubtle', tokens.textPrimary, tokens.surfaceSubtle, 4.5, 'normal-text'),
+    p('textPrimary on inputBg', tokens.textPrimary, tokens.inputBg, 4.5, 'normal-text'),
+    p('textSecondary on canvas', tokens.textSecondary, tokens.canvas, 4.5, 'normal-text'),
+    p('textSecondary on surface', tokens.textSecondary, tokens.surface, 4.5, 'normal-text'),
+    p('textSecondary on surfaceSubtle', tokens.textSecondary, tokens.surfaceSubtle, 4.5, 'normal-text'),
+    p('textMuted on canvas', tokens.textMuted, tokens.canvas, 4.5, 'normal-text'),
+    p('textMuted on surface', tokens.textMuted, tokens.surface, 4.5, 'normal-text'),
+    p('textMuted on surfaceSubtle', tokens.textMuted, tokens.surfaceSubtle, 4.5, 'normal-text'),
+    p('textMuted placeholder on inputBg', tokens.textMuted, tokens.inputBg, 4.5, 'normal-text'),
+
+    p('accentPrimaryFg on accentPrimary', tokens.accentPrimaryFg, tokens.accentPrimary, 4.5, 'normal-text'),
+    p('accentPrimaryFg on accentPrimaryHover', tokens.accentPrimaryFg, tokens.accentPrimaryHover, 4.5, 'normal-text'),
+    p('accentText on canvas', tokens.accentText, tokens.canvas, 4.5, 'normal-text'),
+    p('accentText on surface', tokens.accentText, tokens.surface, 4.5, 'normal-text'),
+    p('accentText on surfaceSubtle', tokens.accentText, tokens.surfaceSubtle, 4.5, 'normal-text'),
+    p('accentSoftFg on accentSoft', tokens.accentSoftFg, tokens.accentSoft, 4.5, 'normal-text'),
+    p('accentSoftFg on accentSoftHover', tokens.accentSoftFg, tokens.accentSoftHover, 4.5, 'normal-text'),
+    p('warmSoftFg on warmSoft', tokens.warmSoftFg, tokens.warmSoft, 4.5, 'normal-text'),
+    p('warmSoftFg on warmSoftHover', tokens.warmSoftFg, tokens.warmSoftHover, 4.5, 'normal-text'),
+
+    p('border on canvas', tokens.border, tokens.canvas, 3.0, 'large-text-or-ui'),
+    p('border on surface', tokens.border, tokens.surface, 3.0, 'large-text-or-ui'),
+    p('border on surfaceSubtle', tokens.border, tokens.surfaceSubtle, 3.0, 'large-text-or-ui'),
+    p('border on inputBg', tokens.border, tokens.inputBg, 3.0, 'large-text-or-ui'),
+    p('accentSoftBorder on accentSoft', tokens.accentSoftBorder, tokens.accentSoft, 3.0, 'large-text-or-ui'),
+    p('warmSoftBorder on warmSoft', tokens.warmSoftBorder, tokens.warmSoft, 3.0, 'large-text-or-ui'),
+    p('focusRing on canvas', tokens.focusRing, tokens.canvas, 3.0, 'large-text-or-ui'),
+    p('focusRing on surface', tokens.focusRing, tokens.surface, 3.0, 'large-text-or-ui'),
+
+    p('status.success fg on bg', tokens.status.success.fg, tokens.status.success.bg, 4.5, 'normal-text'),
+    p('status.success fg on surface', tokens.status.success.fg, tokens.surface, 4.5, 'normal-text'),
+    p('status.success fg on canvas', tokens.status.success.fg, tokens.canvas, 4.5, 'normal-text'),
+    p('status.success solidFg on solid', tokens.status.success.solidFg, tokens.status.success.solid, 4.5, 'normal-text'),
+    p('status.success border on bg', tokens.status.success.border, tokens.status.success.bg, 3.0, 'large-text-or-ui'),
+
+    p('status.warning fg on bg', tokens.status.warning.fg, tokens.status.warning.bg, 4.5, 'normal-text'),
+    p('status.warning fg on surface', tokens.status.warning.fg, tokens.surface, 4.5, 'normal-text'),
+    p('status.warning fg on canvas', tokens.status.warning.fg, tokens.canvas, 4.5, 'normal-text'),
+    p('status.warning solidFg on solid', tokens.status.warning.solidFg, tokens.status.warning.solid, 4.5, 'normal-text'),
+    p('status.warning border on bg', tokens.status.warning.border, tokens.status.warning.bg, 3.0, 'large-text-or-ui'),
+
+    p('status.danger fg on bg', tokens.status.danger.fg, tokens.status.danger.bg, 4.5, 'normal-text'),
+    p('status.danger fg on bgHover', tokens.status.danger.fg, tokens.status.danger.bgHover, 4.5, 'normal-text'),
+    p('status.danger fg on surface', tokens.status.danger.fg, tokens.surface, 4.5, 'normal-text'),
+    p('status.danger fg on canvas', tokens.status.danger.fg, tokens.canvas, 4.5, 'normal-text'),
+    p('status.danger solidFg on solid', tokens.status.danger.solidFg, tokens.status.danger.solid, 4.5, 'normal-text'),
+    p('status.danger border on bg', tokens.status.danger.border, tokens.status.danger.bg, 3.0, 'large-text-or-ui'),
+
+    p('status.info fg on bg', tokens.status.info.fg, tokens.status.info.bg, 4.5, 'normal-text'),
+    p('status.info fg on surface', tokens.status.info.fg, tokens.surface, 4.5, 'normal-text'),
+    p('status.info fg on canvas', tokens.status.info.fg, tokens.canvas, 4.5, 'normal-text'),
+    p('status.info solidFg on solid', tokens.status.info.solidFg, tokens.status.info.solid, 4.5, 'normal-text'),
+    p('status.info border on bg', tokens.status.info.border, tokens.status.info.bg, 3.0, 'large-text-or-ui'),
+
+    p('category.Attraction soft', tokens.category.Attraction.softFg, tokens.category.Attraction.softBg, 4.5, 'normal-text'),
+    p('category.Attraction softBorder', tokens.category.Attraction.softBorder, tokens.category.Attraction.softBg, 3.0, 'large-text-or-ui'),
+    p('category.Attraction solid', tokens.category.Attraction.solidFg, tokens.category.Attraction.solid, 4.5, 'normal-text'),
+    p('category.Food soft', tokens.category.Food.softFg, tokens.category.Food.softBg, 4.5, 'normal-text'),
+    p('category.Food softBorder', tokens.category.Food.softBorder, tokens.category.Food.softBg, 3.0, 'large-text-or-ui'),
+    p('category.Food solid', tokens.category.Food.solidFg, tokens.category.Food.solid, 4.5, 'normal-text'),
+    p('category.Hotel soft', tokens.category.Hotel.softFg, tokens.category.Hotel.softBg, 4.5, 'normal-text'),
+    p('category.Hotel softBorder', tokens.category.Hotel.softBorder, tokens.category.Hotel.softBg, 3.0, 'large-text-or-ui'),
+    p('category.Hotel solid', tokens.category.Hotel.solidFg, tokens.category.Hotel.solid, 4.5, 'normal-text'),
+    p('category.Shopping soft', tokens.category.Shopping.softFg, tokens.category.Shopping.softBg, 4.5, 'normal-text'),
+    p('category.Shopping softBorder', tokens.category.Shopping.softBorder, tokens.category.Shopping.softBg, 3.0, 'large-text-or-ui'),
+    p('category.Shopping solid', tokens.category.Shopping.solidFg, tokens.category.Shopping.solid, 4.5, 'normal-text'),
+    p('category.Transport soft', tokens.category.Transport.softFg, tokens.category.Transport.softBg, 4.5, 'normal-text'),
+    p('category.Transport softBorder', tokens.category.Transport.softBorder, tokens.category.Transport.softBg, 3.0, 'large-text-or-ui'),
+    p('category.Transport solid', tokens.category.Transport.solidFg, tokens.category.Transport.solid, 4.5, 'normal-text'),
+    p('category.Other soft', tokens.category.Other.softFg, tokens.category.Other.softBg, 4.5, 'normal-text'),
+    p('category.Other softBorder', tokens.category.Other.softBorder, tokens.category.Other.softBg, 3.0, 'large-text-or-ui'),
+    p('category.Other solid', tokens.category.Other.solidFg, tokens.category.Other.solid, 4.5, 'normal-text'),
+  ];
+}
+
+export const LIGHT_CONTRAST_PAIRS: readonly SemanticContrastPair[] =
+  buildSemanticContrastPairs(lightSemantic, 'light');
+
+export const DARK_CONTRAST_PAIRS: readonly SemanticContrastPair[] =
+  buildSemanticContrastPairs(darkSemantic, 'dark');
+
 export const SEMANTIC_CONTRAST_PAIRS: readonly SemanticContrastPair[] = [
-  { name: 'textPrimary on canvas', fg: semantic.textPrimary, bg: semantic.canvas, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'textPrimary on surface', fg: semantic.textPrimary, bg: semantic.surface, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'textPrimary on surfaceSubtle', fg: semantic.textPrimary, bg: semantic.surfaceSubtle, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'textPrimary on inputBg', fg: semantic.textPrimary, bg: semantic.inputBg, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'textSecondary on canvas', fg: semantic.textSecondary, bg: semantic.canvas, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'textSecondary on surface', fg: semantic.textSecondary, bg: semantic.surface, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'textSecondary on surfaceSubtle', fg: semantic.textSecondary, bg: semantic.surfaceSubtle, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'textMuted on canvas', fg: semantic.textMuted, bg: semantic.canvas, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'textMuted on surface', fg: semantic.textMuted, bg: semantic.surface, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'textMuted on surfaceSubtle', fg: semantic.textMuted, bg: semantic.surfaceSubtle, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'textMuted placeholder on inputBg', fg: semantic.textMuted, bg: semantic.inputBg, minRatio: 4.5, kind: 'normal-text' },
+  ...LIGHT_CONTRAST_PAIRS,
+  ...DARK_CONTRAST_PAIRS,
+];
 
-  { name: 'accentPrimaryFg on accentPrimary', fg: semantic.accentPrimaryFg, bg: semantic.accentPrimary, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'accentPrimaryFg on accentPrimaryHover', fg: semantic.accentPrimaryFg, bg: semantic.accentPrimaryHover, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'accentText on canvas', fg: semantic.accentText, bg: semantic.canvas, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'accentText on surface', fg: semantic.accentText, bg: semantic.surface, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'accentText on surfaceSubtle', fg: semantic.accentText, bg: semantic.surfaceSubtle, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'accentSoftFg on accentSoft', fg: semantic.accentSoftFg, bg: semantic.accentSoft, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'accentSoftFg on accentSoftHover', fg: semantic.accentSoftFg, bg: semantic.accentSoftHover, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'warmSoftFg on warmSoft', fg: semantic.warmSoftFg, bg: semantic.warmSoft, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'warmSoftFg on warmSoftHover', fg: semantic.warmSoftFg, bg: semantic.warmSoftHover, minRatio: 4.5, kind: 'normal-text' },
+export interface AppTheme {
+  scheme: ColorScheme;
+  isDark: boolean;
+  primitives: typeof primitives;
+  semantic: SemanticTokens;
+  colors: ThemeColors;
+  spacing: typeof spacing;
+  radii: typeof radii;
+  shadows: ThemeShadows;
+  fontFamilies: typeof fontFamilies;
+  typography: typeof typography;
+}
 
-  { name: 'border on canvas', fg: semantic.border, bg: semantic.canvas, minRatio: 3.0, kind: 'large-text-or-ui' },
-  { name: 'border on surface', fg: semantic.border, bg: semantic.surface, minRatio: 3.0, kind: 'large-text-or-ui' },
-  { name: 'border on surfaceSubtle', fg: semantic.border, bg: semantic.surfaceSubtle, minRatio: 3.0, kind: 'large-text-or-ui' },
-  { name: 'border on inputBg', fg: semantic.border, bg: semantic.inputBg, minRatio: 3.0, kind: 'large-text-or-ui' },
-  { name: 'accentSoftBorder on accentSoft', fg: semantic.accentSoftBorder, bg: semantic.accentSoft, minRatio: 3.0, kind: 'large-text-or-ui' },
-  { name: 'focusRing on canvas', fg: semantic.focusRing, bg: semantic.canvas, minRatio: 3.0, kind: 'large-text-or-ui' },
-  { name: 'focusRing on surface', fg: semantic.focusRing, bg: semantic.surface, minRatio: 3.0, kind: 'large-text-or-ui' },
+export function getTheme(scheme: ColorScheme): AppTheme {
+  return {
+    scheme,
+    isDark: scheme === 'dark',
+    primitives,
+    semantic: semanticThemes[scheme],
+    colors: scheme === 'dark' ? darkColors : colors,
+    spacing,
+    radii,
+    shadows: scheme === 'dark' ? darkShadows : shadows,
+    fontFamilies,
+    typography,
+  };
+}
 
-  { name: 'status.success fg on bg', fg: semantic.status.success.fg, bg: semantic.status.success.bg, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'status.success solidFg on solid', fg: semantic.status.success.solidFg, bg: semantic.status.success.solid, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'status.success border on bg', fg: semantic.status.success.border, bg: semantic.status.success.bg, minRatio: 3.0, kind: 'large-text-or-ui' },
-  { name: 'status.warning fg on bg', fg: semantic.status.warning.fg, bg: semantic.status.warning.bg, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'status.warning solidFg on solid', fg: semantic.status.warning.solidFg, bg: semantic.status.warning.solid, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'status.warning border on bg', fg: semantic.status.warning.border, bg: semantic.status.warning.bg, minRatio: 3.0, kind: 'large-text-or-ui' },
-  { name: 'status.danger fg on bg', fg: semantic.status.danger.fg, bg: semantic.status.danger.bg, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'status.danger solidFg on solid', fg: semantic.status.danger.solidFg, bg: semantic.status.danger.solid, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'status.danger solid on surface', fg: semantic.status.danger.solid, bg: semantic.surface, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'status.danger solid on canvas', fg: semantic.status.danger.solid, bg: semantic.canvas, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'status.danger border on bg', fg: semantic.status.danger.border, bg: semantic.status.danger.bg, minRatio: 3.0, kind: 'large-text-or-ui' },
-  { name: 'status.info fg on bg', fg: semantic.status.info.fg, bg: semantic.status.info.bg, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'status.info solidFg on solid', fg: semantic.status.info.solidFg, bg: semantic.status.info.solid, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'status.info border on bg', fg: semantic.status.info.border, bg: semantic.status.info.bg, minRatio: 3.0, kind: 'large-text-or-ui' },
+export const theme: AppTheme = getTheme('light');
+export const darkTheme: AppTheme = getTheme('dark');
 
-  { name: 'category.Attraction soft', fg: semantic.category.Attraction.softFg, bg: semantic.category.Attraction.softBg, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'category.Attraction solid', fg: semantic.category.Attraction.solidFg, bg: semantic.category.Attraction.solid, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'category.Food soft', fg: semantic.category.Food.softFg, bg: semantic.category.Food.softBg, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'category.Food solid', fg: semantic.category.Food.solidFg, bg: semantic.category.Food.solid, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'category.Hotel soft', fg: semantic.category.Hotel.softFg, bg: semantic.category.Hotel.softBg, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'category.Hotel solid', fg: semantic.category.Hotel.solidFg, bg: semantic.category.Hotel.solid, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'category.Shopping soft', fg: semantic.category.Shopping.softFg, bg: semantic.category.Shopping.softBg, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'category.Shopping solid', fg: semantic.category.Shopping.solidFg, bg: semantic.category.Shopping.solid, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'category.Transport soft', fg: semantic.category.Transport.softFg, bg: semantic.category.Transport.softBg, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'category.Transport solid', fg: semantic.category.Transport.solidFg, bg: semantic.category.Transport.solid, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'category.Other soft', fg: semantic.category.Other.softFg, bg: semantic.category.Other.softBg, minRatio: 4.5, kind: 'normal-text' },
-  { name: 'category.Other solid', fg: semantic.category.Other.solidFg, bg: semantic.category.Other.solid, minRatio: 4.5, kind: 'normal-text' },
-] as const;
-
-export const theme = {
-  primitives,
-  semantic,
-  colors,
-  spacing,
-  radii,
-  shadows,
-  fontFamilies,
-  typography,
-} as const;
-
-export type Theme = typeof theme;
+export type Theme = AppTheme;

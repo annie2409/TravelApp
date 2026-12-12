@@ -7,7 +7,6 @@ import {
   RefreshControl,
   ScrollView,
   Share,
-  StyleSheet,
   View,
 } from 'react-native';
 
@@ -33,7 +32,8 @@ import {
 import { TRANSPORT_MODES } from '@/lib/dayRoutePlanner';
 import type { ItineraryItem } from '@/types/itinerary';
 import type { Trip } from '@/types/trip';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 type ItineraryPanelProps = {
   tripId: string;
@@ -49,6 +49,9 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
     readOnly,
     reload,
   } = useOfflineItinerary(tripId);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   const [refreshing, setRefreshing] = useState(false);
   const [formVisible, setFormVisible] = useState(false);
   const [editItem, setEditItem] = useState<ItineraryItem | null>(null);
@@ -267,7 +270,7 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={theme.colors.accent} size="large" />
+        <ActivityIndicator color={colors.accent} size="large" />
       </View>
     );
   }
@@ -289,8 +292,8 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
               variant={viewMode === 'list' ? 'button' : 'caption'}
               color={
                 viewMode === 'list'
-                  ? theme.colors.accentPrimaryFg
-                  : theme.colors.textSecondary
+                  ? colors.accentPrimaryFg
+                  : colors.textSecondary
               }
             >
               List
@@ -309,8 +312,8 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
               variant={viewMode === 'calendar' ? 'button' : 'caption'}
               color={
                 viewMode === 'calendar'
-                  ? theme.colors.accentPrimaryFg
-                  : theme.colors.textSecondary
+                  ? colors.accentPrimaryFg
+                  : colors.textSecondary
               }
             >
               Calendar
@@ -336,202 +339,202 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
           onEdit={openEdit}
         />
       ) : (
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={theme.colors.accent}
-            onRefresh={() => {
-              setRefreshing(true);
-              void reload().finally(() => setRefreshing(false));
-            }}
-          />
-        }
-      >
-        {readOnly ? (
-          <Text variant="caption" color={theme.colors.textMuted}>
-            Read-only offline itinerary
-          </Text>
-        ) : null}
-
-        {error ? (
-          <Text variant="caption" color="#dc2626">
-            {error}
-          </Text>
-        ) : null}
-
-        {items.length === 0 ? (
-          <View style={styles.empty}>
-            <Text variant="subheading" color={theme.colors.textSecondary}>
-              No activities yet
-            </Text>
-            <Text variant="caption" color={theme.colors.textMuted}>
-              {readOnly
-                ? 'Nothing was cached for this trip'
-                : 'Add the first stop on this trip'}
-            </Text>
-            {!readOnly ? (
-              <Button label="Create First Activity" onPress={() => openAdd(0)} />
-            ) : null}
-            <Button
-              label="Open calendar"
-              variant="ghost"
-              onPress={() => setViewMode('calendar')}
+        <ScrollView
+          contentContainerStyle={styles.content}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              tintColor={colors.accent}
+              onRefresh={() => {
+                setRefreshing(true);
+                void reload().finally(() => setRefreshing(false));
+              }}
             />
-          </View>
-        ) : (
-          grouped.map(([dayIndex, dayItems]) => (
-            <View key={dayIndex} style={styles.day}>
-              <View style={styles.dayHeader}>
-                <Text variant="subheading">Day {dayIndex + 1}</Text>
-                {!readOnly ? (
-                  <View style={styles.dayActions}>
-                    {dayItems.length >= 2 ? (
-                      <>
-                        <Pressable
-                          onPress={() => cycleDayMode(dayIndex)}
-                          style={styles.modeChip}
-                        >
-                          <Text variant="caption" color={theme.colors.accentSoftFg}>
-                            {dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE}
-                          </Text>
-                        </Pressable>
-                        <Button
-                          label={planningDay === dayIndex ? '…' : 'Plan route'}
-                          variant="soft"
-                          onPress={() => handlePlanDay(dayIndex)}
-                        />
-                      </>
-                    ) : null}
-                    <Button
-                      label="Add"
-                      variant="ghost"
-                      onPress={() => openAdd(dayIndex)}
-                    />
-                  </View>
-                ) : null}
-              </View>
-              {dayItems
-                .slice()
-                .sort((a, b) => a.order - b.order)
-                .map((item, idx, arr) => (
-                  <Card key={item.id} style={styles.item}>
-                    <Pressable onPress={() => openEdit(item)}>
-                      <Text variant="body" style={styles.itemTitle}>
-                        {item.title}
-                      </Text>
-                      {item.location ? (
-                        <Text
-                          variant="caption"
-                          color={theme.colors.textSecondary}
-                        >
-                          {item.location}
-                        </Text>
-                      ) : null}
-                      <Text variant="caption" color={theme.colors.textMuted}>
-                        {[item.startTime, item.endTime]
-                          .filter(Boolean)
-                          .join(' – ') || 'Time TBD'}
-                        {item.category ? ` · ${item.category}` : ''}
-                      </Text>
-                    </Pressable>
-                    {!readOnly ? (
-                      <View style={styles.itemActions}>
-                        <Pressable
-                          disabled={idx === 0}
-                          onPress={() => {
-                            void moveItem(item, -1);
-                          }}
-                          style={[styles.iconBtn, idx === 0 && styles.disabled]}
-                        >
-                          <Text
-                            variant="caption"
-                            color={theme.colors.sand[300]}
-                          >
-                            Up
-                          </Text>
-                        </Pressable>
-                        <Pressable
-                          disabled={idx === arr.length - 1}
-                          onPress={() => {
-                            void moveItem(item, 1);
-                          }}
-                          style={[
-                            styles.iconBtn,
-                            idx === arr.length - 1 && styles.disabled,
-                          ]}
-                        >
-                          <Text
-                            variant="caption"
-                            color={theme.colors.sand[300]}
-                          >
-                            Down
-                          </Text>
-                        </Pressable>
-                        <Pressable
-                          onPress={() => handleDelete(item)}
-                          style={styles.iconBtn}
-                        >
-                          <Text variant="caption" color="#dc2626">
-                            Delete
-                          </Text>
-                        </Pressable>
-                        {item.location || (item.lat != null && item.lng != null) ? (
+          }
+        >
+          {readOnly ? (
+            <Text variant="caption" color={colors.textMuted}>
+              Read-only offline itinerary
+            </Text>
+          ) : null}
+
+          {error ? (
+            <Text variant="caption" color={colors.status.danger.fg}>
+              {error}
+            </Text>
+          ) : null}
+
+          {items.length === 0 ? (
+            <View style={styles.empty}>
+              <Text variant="subheading" color={colors.textSecondary}>
+                No activities yet
+              </Text>
+              <Text variant="caption" color={colors.textMuted}>
+                {readOnly
+                  ? 'Nothing was cached for this trip'
+                  : 'Add the first stop on this trip'}
+              </Text>
+              {!readOnly ? (
+                <Button label="Create First Activity" onPress={() => openAdd(0)} />
+              ) : null}
+              <Button
+                label="Open calendar"
+                variant="ghost"
+                onPress={() => setViewMode('calendar')}
+              />
+            </View>
+          ) : (
+            grouped.map(([dayIndex, dayItems]) => (
+              <View key={dayIndex} style={styles.day}>
+                <View style={styles.dayHeader}>
+                  <Text variant="subheading">Day {dayIndex + 1}</Text>
+                  {!readOnly ? (
+                    <View style={styles.dayActions}>
+                      {dayItems.length >= 2 ? (
+                        <>
                           <Pressable
-                            accessibilityRole="link"
-                            accessibilityLabel={`Open ${item.title} in Google Maps`}
-                            onPress={() => {
-                              void Linking.openURL(
-                                googleMapsSearchUrl({
-                                  id: item.id,
-                                  title: item.title,
-                                  latitude: item.lat ?? 0,
-                                  longitude: item.lng ?? 0,
-                                  dayIndex: item.dayIndex,
-                                  order: item.order,
-                                  location:
-                                    item.location ||
-                                    (item.lat != null && item.lng != null
-                                      ? `${item.lat},${item.lng}`
-                                      : item.title),
-                                  placeId: item.placeId,
-                                })
-                              );
-                            }}
-                            style={styles.iconBtn}
+                            onPress={() => cycleDayMode(dayIndex)}
+                            style={styles.modeChip}
                           >
-                            <Text variant="caption" color={theme.colors.accentText}>
-                              Open in Google Maps
+                            <Text variant="caption" color={colors.accentSoftFg}>
+                              {dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE}
                             </Text>
                           </Pressable>
-                        ) : null}
-                      </View>
-                    ) : null}
-                    {!readOnly ? (
-                      <TripComments
-                        kind="activity"
-                        tripId={tripId}
-                        targetId={item.id}
+                          <Button
+                            label={planningDay === dayIndex ? '…' : 'Plan route'}
+                            variant="soft"
+                            onPress={() => handlePlanDay(dayIndex)}
+                          />
+                        </>
+                      ) : null}
+                      <Button
+                        label="Add"
+                        variant="ghost"
+                        onPress={() => openAdd(dayIndex)}
                       />
-                    ) : null}
-                  </Card>
-                ))}
-            </View>
-          ))
-        )}
+                    </View>
+                  ) : null}
+                </View>
+                {dayItems
+                  .slice()
+                  .sort((a, b) => a.order - b.order)
+                  .map((item, idx, arr) => (
+                    <Card key={item.id} style={styles.item}>
+                      <Pressable onPress={() => openEdit(item)}>
+                        <Text variant="body" style={styles.itemTitle}>
+                          {item.title}
+                        </Text>
+                        {item.location ? (
+                          <Text
+                            variant="caption"
+                            color={colors.textSecondary}
+                          >
+                            {item.location}
+                          </Text>
+                        ) : null}
+                        <Text variant="caption" color={colors.textMuted}>
+                          {[item.startTime, item.endTime]
+                            .filter(Boolean)
+                            .join(' – ') || 'Time TBD'}
+                          {item.category ? ` · ${item.category}` : ''}
+                        </Text>
+                      </Pressable>
+                      {!readOnly ? (
+                        <View style={styles.itemActions}>
+                          <Pressable
+                            disabled={idx === 0}
+                            onPress={() => {
+                              void moveItem(item, -1);
+                            }}
+                            style={[styles.iconBtn, idx === 0 && styles.disabled]}
+                          >
+                            <Text
+                              variant="caption"
+                              color={colors.accentText}
+                            >
+                              Up
+                            </Text>
+                          </Pressable>
+                          <Pressable
+                            disabled={idx === arr.length - 1}
+                            onPress={() => {
+                              void moveItem(item, 1);
+                            }}
+                            style={[
+                              styles.iconBtn,
+                              idx === arr.length - 1 && styles.disabled,
+                            ]}
+                          >
+                            <Text
+                              variant="caption"
+                              color={colors.accentText}
+                            >
+                              Down
+                            </Text>
+                          </Pressable>
+                          <Pressable
+                            onPress={() => handleDelete(item)}
+                            style={styles.iconBtn}
+                          >
+                            <Text variant="caption" color={colors.status.danger.fg}>
+                              Delete
+                            </Text>
+                          </Pressable>
+                          {item.location || (item.lat != null && item.lng != null) ? (
+                            <Pressable
+                              accessibilityRole="link"
+                              accessibilityLabel={`Open ${item.title} in Google Maps`}
+                              onPress={() => {
+                                void Linking.openURL(
+                                  googleMapsSearchUrl({
+                                    id: item.id,
+                                    title: item.title,
+                                    latitude: item.lat ?? 0,
+                                    longitude: item.lng ?? 0,
+                                    dayIndex: item.dayIndex,
+                                    order: item.order,
+                                    location:
+                                      item.location ||
+                                      (item.lat != null && item.lng != null
+                                        ? `${item.lat},${item.lng}`
+                                        : item.title),
+                                    placeId: item.placeId,
+                                  })
+                                );
+                              }}
+                              style={styles.iconBtn}
+                            >
+                              <Text variant="caption" color={colors.accentText}>
+                                Open in Google Maps
+                              </Text>
+                            </Pressable>
+                          ) : null}
+                        </View>
+                      ) : null}
+                      {!readOnly ? (
+                        <TripComments
+                          kind="activity"
+                          tripId={tripId}
+                          targetId={item.id}
+                        />
+                      ) : null}
+                    </Card>
+                  ))}
+              </View>
+            ))
+          )}
 
-        {items.length > 0 && !readOnly ? (
-          <Button
-            label="Add activity"
-            variant="ghost"
-            onPress={() => {
-              const maxDay = Math.max(...items.map((i) => i.dayIndex));
-              openAdd(maxDay);
-            }}
-          />
-        ) : null}
-      </ScrollView>
+          {items.length > 0 && !readOnly ? (
+            <Button
+              label="Add activity"
+              variant="ghost"
+              onPress={() => {
+                const maxDay = Math.max(...items.map((i) => i.dayIndex));
+                openAdd(maxDay);
+              }}
+            />
+          ) : null}
+        </ScrollView>
       )}
 
       {!readOnly ? (
@@ -559,20 +562,20 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   root: {
     flex: 1,
   },
   toolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: theme.spacing['2xl'],
     paddingTop: theme.spacing.md,
     gap: theme.spacing.sm,
   },
   segment: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     borderRadius: theme.radii.md,
     borderWidth: 1,
     borderColor: theme.colors.borderSubtle,
@@ -594,11 +597,11 @@ const styles = StyleSheet.create({
   },
   center: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   empty: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     gap: theme.spacing.md,
     paddingVertical: theme.spacing['3xl'],
   },
@@ -606,15 +609,15 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
   },
   dayHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: theme.spacing.sm,
   },
   dayActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    flexWrap: 'wrap' as const,
     gap: theme.spacing.xs,
   },
   modeChip: {
@@ -632,7 +635,7 @@ const styles = StyleSheet.create({
     fontFamily: theme.fontFamilies.bodyMedium,
   },
   itemActions: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: theme.spacing.md,
     marginTop: theme.spacing.sm,
   },

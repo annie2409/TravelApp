@@ -1,13 +1,13 @@
 import {
   ActivityIndicator,
   Pressable,
-  StyleSheet,
   Text,
   type PressableProps,
   type ViewStyle,
 } from 'react-native';
 
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme } from '@/theme/tokens';
 
 export type ButtonVariant =
   | 'primary'
@@ -26,7 +26,7 @@ type ButtonProps = Omit<PressableProps, 'style'> & {
 
 /**
  * Tier 3 shared mobile Button — mirrors web `.btn-primary`, `.btn-secondary`,
- * `.btn-soft`, `.btn-warm`, `.btn-ghost`, and `.btn-danger`.
+ * `.btn-soft`, `.btn-warm`, `.btn-ghost`, and `.btn-danger` across Light & Dark modes.
  */
 export function Button({
   label,
@@ -36,7 +36,36 @@ export function Button({
   style,
   ...rest
 }: ButtonProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const isDisabled = Boolean(disabled || loading);
+
+  const variantStyleMap: Record<ButtonVariant, ViewStyle> = {
+    primary: styles.variantPrimary,
+    secondary: styles.variantSecondary,
+    soft: styles.variantSoft,
+    warm: styles.variantWarm,
+    ghost: styles.variantGhost,
+    danger: styles.variantDanger,
+  };
+
+  const pressedStyleMap: Record<ButtonVariant, ViewStyle> = {
+    primary: styles.pressedPrimary,
+    secondary: styles.pressedSecondary,
+    soft: styles.pressedSoft,
+    warm: styles.pressedWarm,
+    ghost: styles.pressedGhost,
+    danger: styles.pressedDanger,
+  };
+
+  const labelColorMap: Record<ButtonVariant, string> = {
+    primary: colors.accentPrimaryFg,
+    secondary: colors.textPrimary,
+    soft: colors.accentSoftFg,
+    warm: colors.warmSoftFg,
+    ghost: colors.accentText,
+    danger: colors.status.danger.fg,
+  };
 
   return (
     <Pressable
@@ -45,8 +74,8 @@ export function Button({
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.base,
-        variantStyles[variant],
-        pressed && !isDisabled && pressedStyles[variant],
+        variantStyleMap[variant],
+        pressed && !isDisabled && pressedStyleMap[variant],
         pressed && !isDisabled && styles.pressedScale,
         isDisabled &&
           (variant === 'ghost' ? styles.disabledGhost : styles.disabledSolid),
@@ -58,20 +87,19 @@ export function Button({
         <ActivityIndicator
           color={
             isDisabled
-              ? theme.colors.disabledFg
+              ? colors.disabledFg
               : variant === 'primary'
-                ? theme.colors.accentPrimaryFg
+                ? colors.accentPrimaryFg
                 : variant === 'danger'
-                  ? theme.colors.status.danger.fg
-                  : theme.colors.accentText
+                  ? colors.status.danger.fg
+                  : colors.accentText
           }
         />
       ) : (
         <Text
           style={[
             styles.label,
-            labelStyles[variant],
-            isDisabled && styles.disabledLabel,
+            { color: isDisabled ? colors.disabledFg : labelColorMap[variant] },
           ]}
         >
           {label}
@@ -81,11 +109,11 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   base: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: theme.spacing.sm,
     minHeight: 44,
     paddingHorizontal: theme.spacing.xl,
@@ -108,83 +136,53 @@ const styles = StyleSheet.create({
   label: {
     ...theme.typography.button,
   },
-  disabledLabel: {
-    color: theme.colors.disabledFg,
-  },
-});
-
-const variantStyles = StyleSheet.create({
-  primary: {
+  variantPrimary: {
     backgroundColor: theme.colors.accentPrimary,
     borderColor: theme.colors.accentPrimary,
   },
-  secondary: {
+  variantSecondary: {
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
     paddingHorizontal: theme.spacing.lg,
   },
-  soft: {
+  variantSoft: {
     backgroundColor: theme.colors.accentSoft,
     borderColor: theme.colors.accentSoftBorder,
     paddingHorizontal: theme.spacing.lg,
   },
-  warm: {
+  variantWarm: {
     backgroundColor: theme.colors.warmSoft,
     borderColor: theme.colors.warmSoftBorder,
     paddingHorizontal: theme.spacing.lg,
   },
-  ghost: {
+  variantGhost: {
     backgroundColor: 'transparent',
     borderColor: 'transparent',
     paddingHorizontal: theme.spacing.lg,
   },
-  danger: {
+  variantDanger: {
     backgroundColor: theme.colors.status.danger.bg,
     borderColor: theme.colors.status.danger.border,
     paddingHorizontal: theme.spacing.lg,
   },
-});
-
-const pressedStyles = StyleSheet.create({
-  primary: {
+  pressedPrimary: {
     backgroundColor: theme.colors.accentPrimaryHover,
     borderColor: theme.colors.accentPrimaryHover,
   },
-  secondary: {
+  pressedSecondary: {
     backgroundColor: theme.colors.surfaceSubtle,
     borderColor: theme.colors.borderStrong,
   },
-  soft: {
+  pressedSoft: {
     backgroundColor: theme.colors.accentSoftHover,
   },
-  warm: {
+  pressedWarm: {
     backgroundColor: theme.colors.warmSoftHover,
   },
-  ghost: {
+  pressedGhost: {
     backgroundColor: theme.colors.accentSoft,
   },
-  danger: {
-    backgroundColor: '#F5CFC8',
-  },
-});
-
-const labelStyles = StyleSheet.create({
-  primary: {
-    color: theme.colors.accentPrimaryFg,
-  },
-  secondary: {
-    color: theme.colors.textPrimary,
-  },
-  soft: {
-    color: theme.colors.accentSoftFg,
-  },
-  warm: {
-    color: theme.colors.warmSoftFg,
-  },
-  ghost: {
-    color: theme.colors.accentText,
-  },
-  danger: {
-    color: theme.colors.status.danger.fg,
+  pressedDanger: {
+    backgroundColor: theme.colors.status.danger.bgHover,
   },
 });

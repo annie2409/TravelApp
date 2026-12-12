@@ -735,7 +735,7 @@ function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
 
   if (!hasLocations) {
     return (
-      <div className="flex items-center justify-center py-2 px-4 border border-dashed border-[var(--border)] rounded-xl bg-slate-50/20 text-[10px] text-[var(--text-muted)] ml-6">
+      <div className="flex items-center justify-center py-2 px-4 border border-dashed border-[var(--border)] rounded-xl bg-[var(--surface-subtle)] text-[10px] text-[var(--text-muted)] ml-6">
         No travel estimate available.
       </div>
     );

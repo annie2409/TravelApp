@@ -1,7 +1,8 @@
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { theme } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { AppTheme, ThemeColors } from '@/theme/tokens';
 
 export type BadgeTone =
   | 'sage'
@@ -19,14 +20,68 @@ type BadgeProps = {
   style?: ViewStyle;
 };
 
-/** Tier 3 shared mobile Badge — mirrors web `.badge-*` semantic pills. */
+function getBadgeTonePalette(
+  colors: ThemeColors,
+  tone: BadgeTone
+): { bg: string; fg: string; border: string } {
+  switch (tone) {
+    case 'warm':
+      return {
+        bg: colors.warmSoft,
+        fg: colors.warmSoftFg,
+        border: colors.warmSoftBorder,
+      };
+    case 'neutral':
+      return {
+        bg: colors.surfaceSubtle,
+        fg: colors.textSecondary,
+        border: colors.border,
+      };
+    case 'success':
+      return {
+        bg: colors.status.success.bg,
+        fg: colors.status.success.fg,
+        border: colors.status.success.border,
+      };
+    case 'warning':
+      return {
+        bg: colors.status.warning.bg,
+        fg: colors.status.warning.fg,
+        border: colors.status.warning.border,
+      };
+    case 'danger':
+      return {
+        bg: colors.status.danger.bg,
+        fg: colors.status.danger.fg,
+        border: colors.status.danger.border,
+      };
+    case 'info':
+      return {
+        bg: colors.status.info.bg,
+        fg: colors.status.info.fg,
+        border: colors.status.info.border,
+      };
+    case 'sage':
+    default:
+      return {
+        bg: colors.accentSoft,
+        fg: colors.accentSoftFg,
+        border: colors.accentSoftBorder,
+      };
+  }
+}
+
+/** Tier 3 shared mobile Badge — mirrors web `.badge-*` semantic pills across Light & Dark modes. */
 export function Badge({
   label,
   tone = 'sage',
   uppercase = true,
   style,
 }: BadgeProps) {
-  const palette = TONES[tone];
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const palette = getBadgeTonePalette(colors, tone);
+
   return (
     <View
       style={[
@@ -46,51 +101,13 @@ export function Badge({
   );
 }
 
-const TONES: Record<BadgeTone, { bg: string; fg: string; border: string }> = {
-  sage: {
-    bg: theme.colors.accentSoft,
-    fg: theme.colors.accentSoftFg,
-    border: theme.colors.accentSoftBorder,
-  },
-  warm: {
-    bg: theme.colors.warmSoft,
-    fg: theme.colors.warmSoftFg,
-    border: theme.colors.warmSoftBorder,
-  },
-  neutral: {
-    bg: theme.colors.surfaceSubtle,
-    fg: theme.colors.textSecondary,
-    border: theme.colors.border,
-  },
-  success: {
-    bg: theme.colors.status.success.bg,
-    fg: theme.colors.status.success.fg,
-    border: theme.colors.status.success.border,
-  },
-  warning: {
-    bg: theme.colors.status.warning.bg,
-    fg: theme.colors.status.warning.fg,
-    border: theme.colors.status.warning.border,
-  },
-  danger: {
-    bg: theme.colors.status.danger.bg,
-    fg: theme.colors.status.danger.fg,
-    border: theme.colors.status.danger.border,
-  },
-  info: {
-    bg: theme.colors.status.info.bg,
-    fg: theme.colors.status.info.fg,
-    border: theme.colors.status.info.border,
-  },
-};
-
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => ({
   badge: {
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: 3,
     borderRadius: theme.radii.full,
     borderWidth: 1,
-    alignSelf: 'flex-start',
+    alignSelf: 'flex-start' as const,
   },
   textUpper: {
     fontSize: 10,
@@ -101,6 +118,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 14,
     letterSpacing: 0,
-    textTransform: 'none',
+    textTransform: 'none' as const,
   },
 });
