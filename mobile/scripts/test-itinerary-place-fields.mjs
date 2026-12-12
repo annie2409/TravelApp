@@ -1,34 +1,61 @@
 /**
- * Executable checks for mobile itinerary place metadata.
- * Ensures mobile-created stops can preserve coordinates for maps and routing.
+ * Executable checks for mobile itinerary & place metadata parsing,
+ * Google Maps link expansion, autocomplete search, and clean UI forms.
  */
 import assert from 'node:assert/strict';
-import { pathToFileURL } from 'node:url';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const helperPath = new URL('../src/lib/placeParser.ts', import.meta.url);
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const parserPath = pathToFileURL(path.join(root, 'src/lib/placeParser.ts')).href;
+const searchPath = pathToFileURL(path.join(root, 'src/lib/locationSearch.ts')).href;
+
 const {
   buildItineraryPlaceFields,
+  isGoogleMapsUrlInput,
   parseGoogleMapsUrl,
-} = await import(pathToFileURL(helperPath.pathname).href);
+} = await import(parserPath);
 
-const parsed = parseGoogleMapsUrl(
-  'https://www.google.com/maps/place/Eiffel+Tower/@48.8583701,2.2922926,17z'
+const {
+  parsePhotonResults,
+  resetMobileLocationSearchStateForTests,
+  resolveMobilePlaceInput,
+  searchLocations,
+} = await import(searchPath);
+
+// 1. Full Google Maps place URL with exact !3d!4d pin coordinates & !1sChIJ Place ID
+const fullParsed = parseGoogleMapsUrl(
+  'https://www.google.com/maps/place/Eiffel+Tower/@48.8583701,2.2922926,17z/data=!3m1!4b1!4m6!3m5!1sChIJLU7jZClu5kcR4PcOOO6p3I0!8m2!3d48.8583701!4d2.2944813'
 );
-assert.equal(parsed.kind, 'coords');
-assert.equal(parsed.name, 'Eiffel Tower');
-assert.equal(parsed.lat, 48.8583701);
-assert.equal(parsed.lng, 2.2922926);
+assert.equal(fullParsed.kind, 'placeId');
+assert.equal(fullParsed.name, 'Eiffel Tower');
+assert.equal(fullParsed.googlePlaceId, 'ChIJLU7jZClu5kcR4PcOOO6p3I0');
+assert.equal(fullParsed.lat, 48.8583701);
+assert.equal(fullParsed.lng, 2.2944813);
 
+// 2. Short links (maps.app.goo.gl & goo.gl/maps) + share-sheet prefix title
+const shortParsed = parseGoogleMapsUrl(
+  'Sydney Opera House\nhttps://maps.app.goo.gl/abc123XYZ?g_st=ic'
+);
+assert.equal(shortParsed.kind, 'short');
+assert.equal(shortParsed.name, 'Sydney Opera House');
+assert.equal(shortParsed.shortUrl, 'https://maps.app.goo.gl/abc123XYZ?g_st=ic');
+assert.equal(isGoogleMapsUrlInput('https://goo.gl/maps/test99'), true);
+assert.equal(isGoogleMapsUrlInput('Eiffel Tower, Paris'), false);
+
+// 3. buildItineraryPlaceFields converts raw Maps URLs to clean human-readable names while keeping coords
 const fromMapsUrl = buildItineraryPlaceFields({
-  location: 'https://www.google.com/maps/place/Eiffel+Tower/@48.8583701,2.2922926,17z',
+  location:
+    'https://www.google.com/maps/place/Eiffel+Tower/@48.8583701,2.2922926,17z',
   lat: '',
   lng: '',
   placeId: '',
 });
 assert.deepEqual(fromMapsUrl, {
   fields: {
-    location:
-      'https://www.google.com/maps/place/Eiffel+Tower/@48.8583701,2.2922926,17z',
+    location: 'Eiffel Tower',
     lat: 48.8583701,
     lng: 2.2922926,
     placeId: undefined,
@@ -36,14 +63,14 @@ assert.deepEqual(fromMapsUrl, {
 });
 
 const manual = buildItineraryPlaceFields({
-  location: 'Eiffel Tower',
-  lat: '48.8584',
-  lng: '2.2945',
+  location: 'Eiffel Tower, Paris',
+  lat: 48.8584,
+  lng: 2.2945,
   placeId: 'ChIJLU7jZClu5kcR4PcOOO6p3I0',
 });
 assert.deepEqual(manual, {
   fields: {
-    location: 'Eiffel Tower',
+    location: 'Eiffel Tower, Paris',
     lat: 48.8584,
     lng: 2.2945,
     placeId: 'ChIJLU7jZClu5kcR4PcOOO6p3I0',
@@ -70,4 +97,161 @@ assert.match(
   /both latitude and longitude/
 );
 
-console.log('ok - itinerary place fields preserve coords and place IDs');
+// 4. Autocomplete fallback when web proxy returns 404 -> direct Photon -> caching
+const originalFetch = globalThis.fetch;
+const prevOrigin = process.env.EXPO_PUBLIC_WEB_ORIGIN;
+process.env.EXPO_PUBLIC_WEB_ORIGIN = 'https://staging.example.test';
+resetMobileLocationSearchStateForTests();
+
+let fetchCount = 0;
+globalThis.fetch = async (url) => {
+  fetchCount += 1;
+  const href = String(url);
+  if (href.startsWith('https://staging.example.test/api/places/autocomplete')) {
+    return new Response('Not Found', { status: 404 });
+  }
+  if (href.startsWith('https://photon.komoot.io/api/')) {
+    return Response.json({
+      features: [
+        {
+          geometry: { coordinates: [108.224, 16.0685] },
+          properties: {
+            osm_type: 'R',
+            osm_id: 1,
+            name: 'Da Nang',
+            country: 'Vietnam',
+          },
+        },
+      ],
+    });
+  }
+  throw new Error(`Unexpected fetch URL: ${href}`);
+};
+
+const searchRes1 = await searchLocations('Da Nang');
+assert.equal(searchRes1.length, 1);
+assert.equal(searchRes1[0].address, 'Da Nang, Vietnam');
+assert.equal(searchRes1[0].lat, 16.0685);
+assert.equal(searchRes1[0].lng, 108.224);
+assert.equal(searchRes1[0].placeId, '');
+
+// Cached second call does not trigger network
+const countAfterFirst = fetchCount;
+const searchRes2 = await searchLocations('Da Nang');
+assert.equal(searchRes2.length, 1);
+assert.equal(fetchCount, countAfterFirst);
+
+// 5. Shortened Google Maps link expansion + reverse geocoding in resolveMobilePlaceInput
+resetMobileLocationSearchStateForTests();
+globalThis.fetch = async (url) => {
+  const href = String(url);
+  if (href.startsWith('https://staging.example.test/api/places/resolve')) {
+    return new Response('Not Found', { status: 404 });
+  }
+  if (href.startsWith('https://maps.app.goo.gl/')) {
+    const res = new Response('<html><meta property="og:title" content="Senso-ji · Google Maps"></html>', {
+      status: 200,
+      headers: { 'content-type': 'text/html' },
+    });
+    Object.defineProperty(res, 'url', {
+      value:
+        'https://www.google.com/maps/place/Senso-ji/@35.7147651,139.7966553,17z/data=!4m2!3m1!1sChIJ8T1GpMGOGGARYGSgpooDWw4',
+    });
+    return res;
+  }
+  if (href.startsWith('https://photon.komoot.io/reverse')) {
+    return Response.json({
+      features: [
+        {
+          geometry: { coordinates: [139.7966553, 35.7147651] },
+          properties: {
+            osm_type: 'W',
+            osm_id: 99,
+            name: 'Senso-ji',
+            district: 'Asakusa',
+            city: 'Tokyo',
+            country: 'Japan',
+          },
+        },
+      ],
+    });
+  }
+  throw new Error(`Unexpected fetch URL: ${href}`);
+};
+
+const resolvedShort = await resolveMobilePlaceInput(
+  'https://maps.app.goo.gl/sensojiShort'
+);
+assert.deepEqual(resolvedShort, {
+  placeId: 'ChIJ8T1GpMGOGGARYGSgpooDWw4',
+  name: 'Senso-ji',
+  address: 'Senso-ji, Asakusa, Tokyo, Japan',
+  lat: 35.7147651,
+  lng: 139.7966553,
+  source: 'google',
+});
+
+// 5b. Mobile SSRF guard: short link redirecting to a non-Google host is rejected
+resetMobileLocationSearchStateForTests();
+globalThis.fetch = async (url) => {
+  const href = String(url);
+  if (href.startsWith('https://staging.example.test/api/places/resolve')) {
+    return new Response('Not Found', { status: 404 });
+  }
+  if (href.startsWith('https://maps.app.goo.gl/')) {
+    const res = new Response('<html></html>', {
+      status: 200,
+      headers: { 'content-type': 'text/html' },
+    });
+    Object.defineProperty(res, 'url', {
+      value: 'http://169.254.169.254/latest/meta-data/',
+    });
+    return res;
+  }
+  throw new Error(`Unexpected fetch URL: ${href}`);
+};
+
+const evilResolved = await resolveMobilePlaceInput(
+  'https://maps.app.goo.gl/evilRedirect'
+);
+assert.equal(evilResolved, null);
+
+// Restore globals
+globalThis.fetch = originalFetch;
+if (prevOrigin === undefined) {
+  delete process.env.EXPO_PUBLIC_WEB_ORIGIN;
+} else {
+  process.env.EXPO_PUBLIC_WEB_ORIGIN = prevOrigin;
+}
+
+// 6. Verify all 5 mobile location surfaces use LocationSearch and expose zero raw lat/lng/placeId inputs
+const surfaces = [
+  'src/features/trips/CreateTripModal.tsx',
+  'src/features/itinerary/ItemFormModal.tsx',
+  'src/features/voting/VotingPanel.tsx',
+  'src/features/places/AddPlaceModal.tsx',
+  'src/features/places/PlaceDetailScreen.tsx',
+];
+
+for (const rel of surfaces) {
+  const src = fs.readFileSync(path.join(root, rel), 'utf8');
+  assert(
+    src.includes('LocationSearch'),
+    `${rel} must wire shared LocationSearch component`
+  );
+  assert(
+    !/label=["'](?:Latitude|Longitude|Lat \(hint\)|Lng \(hint\)|Google Place ID)["']/i.test(
+      src
+    ),
+    `${rel} must not expose raw Latitude, Longitude, or Google Place ID inputs`
+  );
+}
+
+assert(
+  parsePhotonResults({
+    features: [{ geometry: { coordinates: [0, 0] }, properties: { name: 'Null Island' } }],
+  })[0].lat === 0,
+  'Zero coordinates must remain valid'
+);
+
+console.log('ok - mobile location search, Maps link resolution, and clean UI verified');

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -10,10 +10,16 @@ import {
 
 import { Button } from '@/components/ui/Button';
 import { Label } from '@/components/ui/Label';
+import { LocationSearch } from '@/components/ui/LocationSearch';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { PLACE_CATEGORIES } from '@/features/places/categories';
 import { getApiErrorMessage, placesApi } from '@/lib/api/places';
+import {
+  resolveMobilePlaceInput,
+  type LocationResult,
+} from '@/lib/locationSearch';
+import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import type { Place } from '@/types/place';
 import { theme } from '@/theme/tokens';
 
@@ -34,31 +40,51 @@ export function AddPlaceModal({
 
   const [url, setUrl] = useState('');
   const [hintName, setHintName] = useState('');
-  const [hintLat, setHintLat] = useState('');
-  const [hintLng, setHintLng] = useState('');
+  const [resolvedPreviewAddress, setResolvedPreviewAddress] = useState('');
   const [urlError, setUrlError] = useState('');
   const [urlLoading, setUrlLoading] = useState(false);
 
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
-  const [lat, setLat] = useState('');
-  const [lng, setLng] = useState('');
+  const [selectedPlace, setSelectedPlace] = useState<LocationResult | null>(
+    null
+  );
   const [category, setCategory] = useState('');
   const [tags, setTags] = useState('');
   const [manualError, setManualError] = useState('');
   const [manualLoading, setManualLoading] = useState(false);
 
+  useEffect(() => {
+    const trimmed = url.trim();
+    if (!trimmed || !isGoogleMapsUrlInput(trimmed)) {
+      setResolvedPreviewAddress('');
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      const resolved = await resolveMobilePlaceInput(
+        trimmed,
+        controller.signal
+      ).catch(() => null);
+      if (controller.signal.aborted || !resolved) return;
+      setHintName((prev) => (prev.trim() ? prev : resolved.name));
+      setResolvedPreviewAddress(resolved.address || resolved.name);
+    }, 150);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [url]);
+
   const reset = () => {
     setTab('url');
     setUrl('');
     setHintName('');
-    setHintLat('');
-    setHintLng('');
+    setResolvedPreviewAddress('');
     setUrlError('');
     setName('');
     setAddress('');
-    setLat('');
-    setLng('');
+    setSelectedPlace(null);
     setCategory('');
     setTags('');
     setManualError('');
@@ -76,8 +102,6 @@ export function AddPlaceModal({
     try {
       const hint: Record<string, unknown> = {};
       if (hintName.trim()) hint.name = hintName.trim();
-      if (hintLat.trim()) hint.lat = parseFloat(hintLat);
-      if (hintLng.trim()) hint.lng = parseFloat(hintLng);
       const res = await placesApi.importUrl({
         url: url.trim(),
         hint: Object.keys(hint).length ? hint : undefined,
@@ -92,22 +116,62 @@ export function AddPlaceModal({
   };
 
   const handleManualSubmit = async () => {
-    if (!name.trim()) {
-      setManualError('Name is required.');
-      return;
-    }
     setManualLoading(true);
     setManualError('');
     try {
+      let finalName = name.trim();
+      let finalAddress = address.trim();
+      let finalLat =
+        selectedPlace && Number.isFinite(selectedPlace.lat)
+          ? selectedPlace.lat
+          : undefined;
+      let finalLng =
+        selectedPlace && Number.isFinite(selectedPlace.lng)
+          ? selectedPlace.lng
+          : undefined;
+      let finalGooglePlaceId = selectedPlace?.placeId || undefined;
+
+      const lookupInput = finalAddress || finalName;
+      if (
+        lookupInput &&
+        (finalLat == null ||
+          finalLng == null ||
+          isGoogleMapsUrlInput(finalAddress))
+      ) {
+        const resolved = await resolveMobilePlaceInput(lookupInput).catch(
+          () => null
+        );
+        if (resolved) {
+          if (!finalName && resolved.name) finalName = resolved.name;
+          if (isGoogleMapsUrlInput(finalAddress)) {
+            finalAddress = resolved.address || resolved.name;
+          }
+          if (resolved.lat != null && resolved.lng != null) {
+            finalLat = resolved.lat;
+            finalLng = resolved.lng;
+          }
+          if (!finalGooglePlaceId && resolved.placeId) {
+            finalGooglePlaceId = resolved.placeId;
+          }
+        }
+      }
+
+      if (!finalName) {
+        setManualError('Name is required.');
+        setManualLoading(false);
+        return;
+      }
+
       const tagList = tags
         .split(',')
         .map((t) => t.trim())
         .filter(Boolean);
       const res = await placesApi.create({
-        name: name.trim(),
-        address: address.trim() || undefined,
-        lat: lat ? parseFloat(lat) : undefined,
-        lng: lng ? parseFloat(lng) : undefined,
+        name: finalName,
+        address: finalAddress || undefined,
+        lat: finalLat,
+        lng: finalLng,
+        googlePlaceId: finalGooglePlaceId,
         category: category || undefined,
         tags: tagList.length ? tagList : undefined,
       });
@@ -174,11 +238,11 @@ export function AddPlaceModal({
                 </View>
               ) : null}
               <View>
-                <Label>URL *</Label>
+                <Label>Google Maps URL *</Label>
                 <TextInput
                   value={url}
                   onChangeText={setUrl}
-                  placeholder="https://maps.google.com/… or Place ID"
+                  placeholder="https://www.google.com/maps/place/… or https://maps.app.goo.gl/…"
                   placeholderTextColor={theme.colors.textMuted}
                   multiline
                   numberOfLines={3}
@@ -186,33 +250,22 @@ export function AddPlaceModal({
                   autoCorrect={false}
                   style={[styles.input, styles.multiline]}
                 />
+                {resolvedPreviewAddress ? (
+                  <Text
+                    variant="caption"
+                    color={theme.colors.textMuted}
+                    style={styles.preview}
+                  >
+                    Resolved: {resolvedPreviewAddress}
+                  </Text>
+                ) : null}
               </View>
-              <Text variant="caption" color={theme.colors.textMuted}>
-                Optional hints to help parsing:
-              </Text>
               <TextField
-                label="Place name (hint)"
+                label="Place name (optional)"
+                placeholder="Auto-filled from link when available"
                 value={hintName}
                 onChangeText={setHintName}
               />
-              <View style={styles.row}>
-                <View style={styles.half}>
-                  <TextField
-                    label="Lat (hint)"
-                    value={hintLat}
-                    onChangeText={setHintLat}
-                    keyboardType="decimal-pad"
-                  />
-                </View>
-                <View style={styles.half}>
-                  <TextField
-                    label="Lng (hint)"
-                    value={hintLng}
-                    onChangeText={setHintLng}
-                    keyboardType="decimal-pad"
-                  />
-                </View>
-              </View>
               <Button
                 label={urlLoading ? 'Importing…' : 'Import'}
                 loading={urlLoading}
@@ -237,32 +290,20 @@ export function AddPlaceModal({
                 onChangeText={setName}
                 placeholder="Place name"
               />
-              <TextField
+              <LocationSearch
                 label="Address"
                 value={address}
-                onChangeText={setAddress}
-                placeholder="123 Main St, City, Country"
+                onChangeText={(value) => {
+                  setAddress(value);
+                  setSelectedPlace(null);
+                }}
+                onSelect={(place) => {
+                  setSelectedPlace(place);
+                  setAddress(place.address || place.name);
+                  setName((prev) => (prev.trim() ? prev : place.name));
+                }}
+                placeholder="Search for an address or paste a Google Maps link"
               />
-              <View style={styles.row}>
-                <View style={styles.half}>
-                  <TextField
-                    label="Latitude"
-                    value={lat}
-                    onChangeText={setLat}
-                    keyboardType="decimal-pad"
-                    placeholder="48.8566"
-                  />
-                </View>
-                <View style={styles.half}>
-                  <TextField
-                    label="Longitude"
-                    value={lng}
-                    onChangeText={setLng}
-                    keyboardType="decimal-pad"
-                    placeholder="2.3522"
-                  />
-                </View>
-              </View>
               <View>
                 <Label>Category</Label>
                 <View style={styles.categoryWrap}>
@@ -301,7 +342,7 @@ export function AddPlaceModal({
               <Button
                 label={manualLoading ? 'Saving…' : 'Add Place'}
                 loading={manualLoading}
-                disabled={!name.trim()}
+                disabled={!name.trim() && !isGoogleMapsUrlInput(address)}
                 onPress={() => {
                   void handleManualSubmit();
                 }}
@@ -369,12 +410,8 @@ const styles = StyleSheet.create({
     minHeight: 88,
     textAlignVertical: 'top',
   },
-  row: {
-    flexDirection: 'row',
-    gap: theme.spacing.md,
-  },
-  half: {
-    flex: 1,
+  preview: {
+    marginTop: 6,
   },
   errorBox: {
     backgroundColor: '#fdf2f0',

@@ -4,6 +4,9 @@ import OpeningStatusBadge from '@/components/map/OpeningStatusBadge';
 import { useState, useEffect, useMemo } from 'react';
 import { itineraryApi } from '@/lib/api';
 import PlaceSearch from '@/components/map/PlaceSearch';
+import { isGoogleMapsAuthFailed } from '@/lib/maps';
+import { resolvePlaceFromInput } from '@/lib/placeOptions';
+import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import { PlaceResult } from '@/types';
 import Modal from '@/components/ui/Modal';
 import { useTripStore } from '@/lib/stores/tripStore';
@@ -48,24 +51,54 @@ export default function AddItemModal({
   const handlePlaceSelect = (place: PlaceResult) => {
     setForm(f => ({
       ...f,
-      title: f.title || place.name,
-      location: place.address,
-      lat: place.lat,
-      lng: place.lng,
-      placeId: place.placeId,
+      title: f.title.trim() ? f.title : place.name,
+      location: place.address || place.name,
+      lat: Number.isFinite(place.lat) ? place.lat : undefined,
+      lng: Number.isFinite(place.lng) ? place.lng : undefined,
+      placeId: place.placeId || '',
     }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.title.trim()) return setError('Title is required');
     setLoading(true);
+    setError('');
     try {
+      let nextForm = { ...form };
+      const locTrimmed = nextForm.location.trim();
+      if (
+        locTrimmed &&
+        (nextForm.lat == null ||
+          nextForm.lng == null ||
+          isGoogleMapsUrlInput(locTrimmed))
+      ) {
+        const resolved = await resolvePlaceFromInput(locTrimmed).catch(() => null);
+        if (resolved) {
+          if (!nextForm.title.trim() && resolved.name) {
+            nextForm.title = resolved.name;
+          }
+          if (isGoogleMapsUrlInput(locTrimmed)) {
+            nextForm.location = resolved.address || resolved.name;
+          }
+          if (resolved.lat != null && resolved.lng != null) {
+            nextForm.lat = resolved.lat;
+            nextForm.lng = resolved.lng;
+          }
+          if (!nextForm.placeId && resolved.placeId) {
+            nextForm.placeId = resolved.placeId;
+          }
+        }
+      }
+      if (!nextForm.title.trim()) {
+        setError('Title is required');
+        setLoading(false);
+        return;
+      }
       const res = await itineraryApi.create({
         tripId,
         dayIndex,
         order: defaultOrder,
-        ...form,
+        ...nextForm,
       });
       addItem(res.data);
       onClose();
@@ -86,16 +119,25 @@ export default function AddItemModal({
             placeholder="e.g. Visit Eiffel Tower"
             value={form.title}
             onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-            required
+            required={!isGoogleMapsUrlInput(form.location)}
           />
         </div>
 
         <div>
           <label className="label">Location</label>
           <PlaceSearch
+            label="Location"
             onSelect={handlePlaceSelect}
             value={form.location}
-            onChange={v => setForm(f => ({ ...f, location: v }))}
+            onChange={v =>
+              setForm(f => ({
+                ...f,
+                location: v,
+                lat: undefined,
+                lng: undefined,
+                placeId: '',
+              }))
+            }
           />
         </div>
 
@@ -237,7 +279,7 @@ export function OpeningHoursSection({
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.google) return;
+    if (typeof window === 'undefined' || !window.google || isGoogleMapsAuthFailed()) return;
 
     const fetchDetails = (id: string) => {
       if (hoursDetailsCache.has(id)) {

@@ -1,9 +1,12 @@
 'use client';
 // src/components/places/AddPlaceModal.tsx
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Modal from '@/components/ui/Modal';
+import PlaceSearch from '@/components/map/PlaceSearch';
 import { getApiErrorMessage, placesApi } from '@/lib/api';
-import { Place } from '@/types';
+import { resolvePlaceFromInput } from '@/lib/placeOptions';
+import { isGoogleMapsUrlInput } from '@/lib/placeParser';
+import { Place, PlaceResult } from '@/types';
 
 interface Props {
   onClose: () => void;
@@ -20,20 +23,40 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
   // URL tab state
   const [url, setUrl] = useState('');
   const [hintName, setHintName] = useState('');
-  const [hintLat, setHintLat] = useState('');
-  const [hintLng, setHintLng] = useState('');
+  const [resolvedPreviewAddress, setResolvedPreviewAddress] = useState('');
   const [urlError, setUrlError] = useState('');
   const [urlLoading, setUrlLoading] = useState(false);
 
-  // Manual tab state
+  // Manual tab state (coordinates & Google Place ID stay hidden from UI)
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
-  const [lat, setLat] = useState('');
-  const [lng, setLng] = useState('');
+  const [selectedPlace, setSelectedPlace] = useState<PlaceResult | null>(null);
   const [category, setCategory] = useState('');
   const [tags, setTags] = useState('');
   const [manualError, setManualError] = useState('');
   const [manualLoading, setManualLoading] = useState(false);
+
+  // Auto-preview place name & address when pasting a Google Maps link
+  useEffect(() => {
+    const trimmed = url.trim();
+    if (!trimmed || !isGoogleMapsUrlInput(trimmed)) {
+      setResolvedPreviewAddress('');
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      const resolved = await resolvePlaceFromInput(trimmed, controller.signal).catch(
+        () => null
+      );
+      if (controller.signal.aborted || !resolved) return;
+      setHintName((prev) => (prev.trim() ? prev : resolved.name));
+      setResolvedPreviewAddress(resolved.address || resolved.name);
+    }, 150);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [url]);
 
   const handleUrlSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,9 +66,10 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
     try {
       const hint: Record<string, unknown> = {};
       if (hintName.trim()) hint.name = hintName.trim();
-      if (hintLat.trim()) hint.lat = parseFloat(hintLat);
-      if (hintLng.trim()) hint.lng = parseFloat(hintLng);
-      const res = await placesApi.importUrl({ url: url.trim(), hint: Object.keys(hint).length ? hint : undefined });
+      const res = await placesApi.importUrl({
+        url: url.trim(),
+        hint: Object.keys(hint).length ? hint : undefined,
+      });
       onCreated(res.data);
       onClose();
     } catch (err: unknown) {
@@ -57,16 +81,57 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
 
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) { setManualError('Name is required.'); return; }
     setManualLoading(true);
     setManualError('');
     try {
+      let finalName = name.trim();
+      let finalAddress = address.trim();
+      let finalLat =
+        selectedPlace && Number.isFinite(selectedPlace.lat)
+          ? selectedPlace.lat
+          : undefined;
+      let finalLng =
+        selectedPlace && Number.isFinite(selectedPlace.lng)
+          ? selectedPlace.lng
+          : undefined;
+      let finalGooglePlaceId = selectedPlace?.placeId || undefined;
+
+      const lookupInput = finalAddress || finalName;
+      if (
+        lookupInput &&
+        (finalLat == null ||
+          finalLng == null ||
+          isGoogleMapsUrlInput(finalAddress))
+      ) {
+        const resolved = await resolvePlaceFromInput(lookupInput).catch(() => null);
+        if (resolved) {
+          if (!finalName && resolved.name) finalName = resolved.name;
+          if (isGoogleMapsUrlInput(finalAddress)) {
+            finalAddress = resolved.address || resolved.name;
+          }
+          if (resolved.lat != null && resolved.lng != null) {
+            finalLat = resolved.lat;
+            finalLng = resolved.lng;
+          }
+          if (!finalGooglePlaceId && resolved.placeId) {
+            finalGooglePlaceId = resolved.placeId;
+          }
+        }
+      }
+
+      if (!finalName) {
+        setManualError('Name is required.');
+        setManualLoading(false);
+        return;
+      }
+
       const tagList = tags.split(',').map((t) => t.trim()).filter(Boolean);
       const res = await placesApi.create({
-        name: name.trim(),
-        address: address.trim() || undefined,
-        lat: lat ? parseFloat(lat) : undefined,
-        lng: lng ? parseFloat(lng) : undefined,
+        name: finalName,
+        address: finalAddress || undefined,
+        lat: finalLat,
+        lng: finalLng,
+        googlePlaceId: finalGooglePlaceId,
         category: category || undefined,
         tags: tagList.length ? tagList : undefined,
       });
@@ -86,6 +151,7 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
         {(['url', 'manual'] as Tab[]).map((t) => (
           <button
             key={t}
+            type="button"
             onClick={() => setTab(t)}
             className={`segmented-item flex-1 py-1.5 text-sm ${
               tab === t ? 'segmented-item-active' : ''
@@ -104,42 +170,33 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
             </div>
           )}
           <div>
-            <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">URL *</label>
+            <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+              Google Maps URL *
+            </label>
             <textarea
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://maps.google.com/… or any place URL"
+              placeholder="https://www.google.com/maps/place/… or https://maps.app.goo.gl/…"
               rows={3}
               required
               className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500 resize-none"
             />
+            {resolvedPreviewAddress && (
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                Resolved: {resolvedPreviewAddress}
+              </p>
+            )}
           </div>
-          <p className="text-xs text-[var(--text-muted)]">Optional hints to help parsing:</p>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="col-span-2">
-              <input
-                type="text"
-                value={hintName}
-                onChange={(e) => setHintName(e.target.value)}
-                placeholder="Place name (hint)"
-                className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500"
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+              Place name (optional)
+            </label>
             <input
-              type="number"
-              step="any"
-              value={hintLat}
-              onChange={(e) => setHintLat(e.target.value)}
-              placeholder="Lat (hint)"
-              className="bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500"
-            />
-            <input
-              type="number"
-              step="any"
-              value={hintLng}
-              onChange={(e) => setHintLng(e.target.value)}
-              placeholder="Lng (hint)"
-              className="bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500"
+              type="text"
+              value={hintName}
+              onChange={(e) => setHintName(e.target.value)}
+              placeholder="Auto-filled from link when available"
+              className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -163,43 +220,26 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Place name"
-              required
+              required={!isGoogleMapsUrlInput(address)}
               className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500"
             />
           </div>
           <div>
             <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Address</label>
-            <input
-              type="text"
+            <PlaceSearch
+              label="Address"
               value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="123 Main St, City, Country"
-              className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500"
+              placeholder="Search for an address or paste a Google Maps link"
+              onChange={(value) => {
+                setAddress(value);
+                setSelectedPlace(null);
+              }}
+              onSelect={(place) => {
+                setSelectedPlace(place);
+                setAddress(place.address || place.name);
+                setName((prev) => (prev.trim() ? prev : place.name));
+              }}
             />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Latitude</label>
-              <input
-                type="number"
-                step="any"
-                value={lat}
-                onChange={(e) => setLat(e.target.value)}
-                placeholder="48.8566"
-                className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Longitude</label>
-              <input
-                type="number"
-                step="any"
-                value={lng}
-                onChange={(e) => setLng(e.target.value)}
-                placeholder="2.3522"
-                className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500"
-              />
-            </div>
           </div>
           <div>
             <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Category</label>
@@ -224,7 +264,11 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={onClose} className="btn-ghost">Cancel</button>
-            <button type="submit" disabled={manualLoading || !name.trim()} className="btn-primary disabled:opacity-50">
+            <button
+              type="submit"
+              disabled={manualLoading || (!name.trim() && !isGoogleMapsUrlInput(address))}
+              className="btn-primary disabled:opacity-50"
+            >
               {manualLoading ? 'Saving…' : 'Add Place'}
             </button>
           </div>

@@ -27,11 +27,11 @@ export type ItineraryItem = {
 export type ItineraryItemInput = {
   tripId?: string;
   title?: string;
-  location?: string;
-  lat?: number;
-  lng?: number;
-  placeId?: string;
-  date?: string;
+  location?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  placeId?: string | null;
+  date?: string | null;
   startTime?: string;
   endTime?: string;
   notes?: string;

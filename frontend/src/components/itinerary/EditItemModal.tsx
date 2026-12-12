@@ -4,6 +4,9 @@ import OpeningStatusBadge from '@/components/map/OpeningStatusBadge';
 import { useState, useEffect, useMemo } from 'react';
 import { itineraryApi } from '@/lib/api';
 import PlaceSearch from '@/components/map/PlaceSearch';
+import { isGoogleMapsAuthFailed } from '@/lib/maps';
+import { resolvePlaceFromInput } from '@/lib/placeOptions';
+import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import { ItineraryItem, PlaceResult } from '@/types';
 import Modal from '@/components/ui/Modal';
 import { format } from 'date-fns';
@@ -19,8 +22,8 @@ export default function EditItemModal({ item, onClose }: Props) {
   const [form, setForm] = useState({
     title: item.title,
     location: item.location || '',
-    lat: item.lat || undefined,
-    lng: item.lng || undefined,
+    lat: item.lat ?? null,
+    lng: item.lng ?? null,
     placeId: item.placeId || '',
     date: item.date ? format(new Date(item.date), 'yyyy-MM-dd') : '',
     startTime: item.startTime || '',
@@ -36,19 +39,49 @@ export default function EditItemModal({ item, onClose }: Props) {
   const handlePlaceSelect = (place: PlaceResult) => {
     setForm(f => ({
       ...f,
-      title: f.title || place.name,
-      location: place.address,
-      lat: place.lat,
-      lng: place.lng,
-      placeId: place.placeId,
+      title: f.title.trim() ? f.title : place.name,
+      location: place.address || place.name,
+      lat: Number.isFinite(place.lat) ? place.lat : null,
+      lng: Number.isFinite(place.lng) ? place.lng : null,
+      placeId: place.placeId || '',
     }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setError('');
     try {
-      const res = await itineraryApi.update(item.id, form);
+      const nextForm = { ...form };
+      const locTrimmed = nextForm.location.trim();
+      if (
+        locTrimmed &&
+        (nextForm.lat == null ||
+          nextForm.lng == null ||
+          isGoogleMapsUrlInput(locTrimmed))
+      ) {
+        const resolved = await resolvePlaceFromInput(locTrimmed).catch(() => null);
+        if (resolved) {
+          if (!nextForm.title.trim() && resolved.name) {
+            nextForm.title = resolved.name;
+          }
+          if (isGoogleMapsUrlInput(locTrimmed)) {
+            nextForm.location = resolved.address || resolved.name;
+          }
+          if (resolved.lat != null && resolved.lng != null) {
+            nextForm.lat = resolved.lat;
+            nextForm.lng = resolved.lng;
+          }
+          if (!nextForm.placeId && resolved.placeId) {
+            nextForm.placeId = resolved.placeId;
+          }
+        }
+      }
+      const res = await itineraryApi.update(item.id, {
+        ...nextForm,
+        location: nextForm.location.trim() || null,
+        placeId: nextForm.placeId || null,
+      });
       updateItem(res.data);
       onClose();
     } catch {
@@ -74,9 +107,18 @@ export default function EditItemModal({ item, onClose }: Props) {
         <div>
           <label className="label">Location</label>
           <PlaceSearch
+            label="Location"
             onSelect={handlePlaceSelect}
             value={form.location}
-            onChange={v => setForm(f => ({ ...f, location: v }))}
+            onChange={v =>
+              setForm(f => ({
+                ...f,
+                location: v,
+                lat: null,
+                lng: null,
+                placeId: '',
+              }))
+            }
           />
         </div>
 
@@ -205,7 +247,7 @@ export function OpeningHoursSection({
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.google) return;
+    if (typeof window === 'undefined' || !window.google || isGoogleMapsAuthFailed()) return;
 
     const fetchDetails = (id: string) => {
       if (hoursDetailsCache.has(id)) {

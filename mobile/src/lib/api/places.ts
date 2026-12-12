@@ -1,4 +1,5 @@
 import { fetchProfile } from '@/lib/auth/session';
+import { resolveMobilePlaceInput } from '@/lib/locationSearch';
 import { parseGoogleMapsUrl } from '@/lib/placeParser';
 import { getSupabase } from '@/lib/supabase';
 import type {
@@ -106,19 +107,27 @@ export const placesApi = {
     hint?: Record<string, unknown>;
   }) => {
     const parsed = parseGoogleMapsUrl(data.url);
+    const resolved = await resolveMobilePlaceInput(data.url).catch(() => null);
     const hint = data.hint ? asRecord(data.hint) : {};
     const name =
-      (typeof hint.name === 'string' && hint.name) || parsed.name;
+      (typeof hint.name === 'string' && hint.name.trim()) ||
+      resolved?.name ||
+      parsed.name;
     if (!name) {
       throw new Error(
         'Please provide a place name with this Google Maps link.'
       );
     }
+    const address =
+      (typeof hint.address === 'string' && hint.address.trim()) ||
+      resolved?.address ||
+      undefined;
     return placesApi.create({
       name,
-      lat: (hint.lat as number | undefined) ?? parsed.lat,
-      lng: (hint.lng as number | undefined) ?? parsed.lng,
-      googlePlaceId: parsed.googlePlaceId,
+      ...(address ? { address } : {}),
+      lat: (hint.lat as number | undefined) ?? resolved?.lat ?? parsed.lat,
+      lng: (hint.lng as number | undefined) ?? resolved?.lng ?? parsed.lng,
+      googlePlaceId: resolved?.placeId || parsed.googlePlaceId,
       ...hint,
       importSourceUrl: data.url,
     } as CreatePlacePayload);

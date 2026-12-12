@@ -20,6 +20,8 @@ Pages in `frontend/src/app/` implement login, verification, trip creation and jo
 
 YouTube inspiration import uses a Next.js route handler at `/api/youtube/extract` (Firebase App Hosting runtime). It loads public video metadata with an optional server-only `YOUTUBE_DATA_API_KEY` (YouTube Data API v3) and falls back to oEmbed. Place candidates and short must-see notes prefer **Gemini Developer API** via server-only `GEMINI_API_KEY` (Firebase AI Logic free / Spark path, default model `gemini-3.5-flash-lite`); heuristic parse is the fallback when the key is missing, the model fails, or free-tier rate limits hit. Day-route planning stays algorithmic (`planDayRoute`); an optional `/api/ai/day-stop-notes` pass may fill empty itinerary `notes` after apply. Keys never ship to the client. Extracted candidates are confirmed in the UI, then saved into user-owned `place_lists` / `place_list_items` (notes → `place_notes.body`) and optionally seeded into an itinerary (`itinerary_items.notes`).
 
+Location autocomplete and Google Maps link resolution share `/api/places/autocomplete` and `/api/places/resolve` alongside client OpenStreetMap (Photon + Nominatim) fallbacks across web (`PlaceSearch`) and mobile (`LocationSearch`). Pasted Google Maps links (full `/maps/place/`, query/`@lat,lng`, and shortened `maps.app.goo.gl` / `goo.gl/maps`) expand safely and auto-fill human-readable names and addresses while storing coordinates and `googlePlaceId` behind the scenes.
+
 ## 4. React Native — Reference Architecture (deep research)
 
 > Current repo status: the Expo-managed app lives in `mobile/` (TypeScript,

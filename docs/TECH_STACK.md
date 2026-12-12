@@ -334,3 +334,12 @@ PR CI.
 - [CI_CD.md](../CI_CD.md) — staging verify and recovery
 - [supabase/README.md](../supabase/README.md) — Auth redirects and schema
 - [mobile/store/README.md](../mobile/store/README.md) — EAS / store
+
+### Location suggestions & Maps link resolution
+
+Web (`PlaceSearch`) and mobile (`LocationSearch`) provide worldwide debounced
+autocomplete and direct Google Maps link auto-fill across New Trip, New/Edit
+Activity, Suggest a Place, and Saved Places. `/api/places/autocomplete` and
+`/api/places/resolve` proxy OpenStreetMap Photon/Nominatim lookups and expand
+allowlisted `maps.app.goo.gl` / `goo.gl/maps` redirects without exposing raw
+latitude, longitude, or Google Place ID fields in the UI.

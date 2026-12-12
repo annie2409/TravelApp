@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
 import { tripsApi } from '@/lib/api';
+import PlaceSearch from '@/components/map/PlaceSearch';
+import { resolvePlaceFromInput } from '@/lib/placeOptions';
+import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import { Trip } from '@/types';
 import Modal from './Modal';
 
@@ -35,7 +38,14 @@ export default function CreateTripModal({ onClose, onCreate }: Props) {
     setError('');
     setLoading(true);
     try {
-      const res = await tripsApi.create(form);
+      let destination = form.destination.trim();
+      if (destination && isGoogleMapsUrlInput(destination)) {
+        const resolved = await resolvePlaceFromInput(destination).catch(() => null);
+        if (resolved) {
+          destination = resolved.address || resolved.name;
+        }
+      }
+      const res = await tripsApi.create({ ...form, destination });
       onCreate(res.data);
     } catch {
       setError('Failed to create trip');
@@ -61,11 +71,11 @@ export default function CreateTripModal({ onClose, onCreate }: Props) {
 
         <div>
           <label className="label">Destination</label>
-          <input
-            className="input"
+          <PlaceSearch
+            label="Destination"
             placeholder="e.g. Paris, France"
             value={form.destination}
-            onChange={e => setForm(f => ({ ...f, destination: e.target.value }))}
+            onChange={destination => setForm(f => ({ ...f, destination }))}
           />
         </div>
 

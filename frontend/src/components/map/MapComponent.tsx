@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { ItineraryItem } from '@/types';
-import { GoogleMap, useJsApiLoader, Marker, InfoWindow } from '@react-google-maps/api';
+import { GoogleMap, Marker, InfoWindow } from '@react-google-maps/api';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { format, addDays } from 'date-fns';
 import GooglePlaceModal from './GooglePlaceModal';
 import { getCategorySolidColor, getStatusBadgeClasses } from '@/lib/designTokens';
+import { googleMapsLoader, isGoogleMapsAuthFailed } from '@/lib/maps';
 
 interface Props {
   items: ItineraryItem[];
@@ -19,11 +20,32 @@ const mapContainerStyle = {
 };
 
 export default function MapComponent({ items, tripStartDate }: Props) {
-  const { isLoaded } = useJsApiLoader({
-    id: 'google-map-script',
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
-    libraries: ['places', 'geometry'] as any,
-  });
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [mapKeyUnavailable, setMapKeyUnavailable] = useState(false);
+
+  useEffect(() => {
+    if (!process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || isGoogleMapsAuthFailed()) {
+      setMapKeyUnavailable(true);
+      return;
+    }
+    let active = true;
+    googleMapsLoader
+      .load()
+      .then(() => {
+        if (!active) return;
+        if (isGoogleMapsAuthFailed()) {
+          setMapKeyUnavailable(true);
+        } else {
+          setIsLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (active) setMapKeyUnavailable(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const mapRef = useRef<google.maps.Map | null>(null);
   const [selectedMarker, setSelectedMarker] = useState<ItineraryItem | null>(null);
@@ -113,10 +135,21 @@ export default function MapComponent({ items, tripStartDate }: Props) {
       </div>
 
       {/* Map Container */}
-      <div className="relative rounded-2xl overflow-hidden border border-[var(--border)] h-[min(520px,65vh)] bg-white">
-        {!isLoaded ? (
-          <div className="w-full h-full bg-[var(--bg-card)] flex items-center justify-center">
-            <div className="w-8 h-8 border-2 border-sand-400 border-t-transparent rounded-full animate-spin" />
+      <div className="relative rounded-2xl overflow-hidden border border-[var(--border-subtle)] h-[min(520px,65vh)] bg-[var(--surface)]">
+        {mapKeyUnavailable ? (
+          <div className="w-full h-full bg-[var(--surface)] flex flex-col items-center justify-center p-6 text-center gap-2">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              Interactive map preview unavailable
+            </p>
+            <p className="text-xs text-[var(--text-muted)] max-w-sm">
+              {locatedItems.length > 0
+                ? `${locatedItems.length} stop${locatedItems.length !== 1 ? 's' : ''} saved with map coordinates below.`
+                : 'Add activity locations to build your trip route.'}
+            </p>
+          </div>
+        ) : !isLoaded ? (
+          <div className="w-full h-full bg-[var(--surface)] flex items-center justify-center">
+            <div className="w-8 h-8 border-2 border-[var(--accent-primary)] border-t-transparent rounded-full animate-spin" />
           </div>
         ) : (
           <GoogleMap
