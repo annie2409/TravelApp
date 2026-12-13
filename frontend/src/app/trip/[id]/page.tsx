@@ -73,7 +73,7 @@ function TripPageContent() {
       let errorMsgs: string[] = [];
 
       // Fetch the rest of the data in parallel with catch-handlers to avoid complete failure
-      const [itemsRes, msgsRes, suggestionsRes, notifsRes] = await Promise.all([
+      const [itemsRes, msgsRes, suggestionsRes, notifsRes, joinReqsRes] = await Promise.all([
         itineraryApi.list(tripId).catch(err => {
           console.error('[Frontend Flow Log] Failed to load itinerary items:', err);
           fetchFailed = true;
@@ -98,6 +98,7 @@ function TripPageContent() {
           errorMsgs.push('Notifications failed to load');
           return { data: store.notifications };
         }),
+        tripsApi.listJoinRequests(tripId).catch(() => ({ data: store.joinRequests })),
       ]);
 
       if (fetchFailed) {
@@ -112,6 +113,7 @@ function TripPageContent() {
       store.setMessages(msgsRes.data);
       store.setSuggestions(suggestionsRes.data);
       store.setNotifications(notifsRes.data);
+      store.setJoinRequests(joinReqsRes.data);
 
       setApiStatus('success');
       setLastSuccessTime(new Date().toLocaleTimeString());
@@ -157,9 +159,25 @@ function TripPageContent() {
     },
   ];
 
+  const refreshTripMembers = async () => {
+    try {
+      const tripRes = await tripsApi.get(tripId);
+      setTrip(tripRes.data);
+    } catch {
+      // ignore transient refresh failure
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[var(--canvas)] flex flex-col">
-      <TripHeader trip={trip} onBack={() => router.push('/dashboard')} />
+      <TripHeader
+        trip={trip}
+        onBack={() => router.push('/dashboard')}
+        openInviteInitially={searchParams.get('invite') === '1'}
+        onMembersChanged={() => {
+          void refreshTripMembers();
+        }}
+      />
       {loadError && (
         <div className="bg-[var(--status-warning-bg)] border-b border-[var(--status-warning-border)] px-4 py-2 flex items-center justify-between text-xs font-medium text-[var(--status-warning-fg)]">
           <div className="flex items-center gap-2">
@@ -233,8 +251,6 @@ function TripPageContent() {
           </div>
           {showDiagnostics && (
             <div className="space-y-1 font-mono">
-              <div><span className="text-[var(--text-muted)]">User ID:</span> <span className="text-[var(--status-warning-fg)] select-all">{user?.id || 'null'}</span></div>
-              <div><span className="text-[var(--text-muted)]">Trip ID:</span> <span className="text-[var(--status-warning-fg)] select-all">{tripId || 'null'}</span></div>
               <div><span className="text-[var(--text-muted)]">Days Loaded:</span> <span className="text-[var(--status-success-fg)]">{new Set(store.items.map(i => i.dayIndex)).size}</span></div>
               <div><span className="text-[var(--text-muted)]">Activities Loaded:</span> <span className="text-[var(--status-success-fg)]">{store.items.length}</span></div>
               <div>

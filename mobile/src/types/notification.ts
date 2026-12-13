@@ -7,7 +7,10 @@ export type NotificationType =
   | 'TRIP_EDITED'
   | 'SUGGESTION_CHANGED'
   | 'ACTIVITY_COMMENT'
-  | 'SUGGESTION_COMMENT';
+  | 'SUGGESTION_COMMENT'
+  | 'JOIN_REQUESTED'
+  | 'JOIN_REQUEST_APPROVED'
+  | 'JOIN_REQUEST_DECLINED';
 
 export type Notification = {
   id: string;

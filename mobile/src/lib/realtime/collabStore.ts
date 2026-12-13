@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import type { Message, PresenceUser, Suggestion } from '@/types/collab';
+import type { TripJoinRequest } from '@/types/trip';
 
 type TypingUser = { userId: string; name: string };
 
@@ -9,6 +10,7 @@ type CollabState = {
   suggestions: Suggestion[];
   onlineUsers: PresenceUser[];
   typingUsers: TypingUser[];
+  joinRequests: TripJoinRequest[];
   commentsRevision: number;
   setMessages: (messages: Message[]) => void;
   addMessage: (msg: Message) => void;
@@ -18,6 +20,8 @@ type CollabState = {
   deleteSuggestion: (id: string) => void;
   setOnlineUsers: (users: PresenceUser[]) => void;
   setTyping: (userId: string, name: string, isTyping: boolean) => void;
+  setJoinRequests: (requests: TripJoinRequest[]) => void;
+  removeJoinRequest: (id: string) => void;
   bumpCommentsRevision: () => void;
   reset: () => void;
 };
@@ -27,6 +31,7 @@ const empty = {
   suggestions: [] as Suggestion[],
   onlineUsers: [] as PresenceUser[],
   typingUsers: [] as TypingUser[],
+  joinRequests: [] as TripJoinRequest[],
   commentsRevision: 0,
 };
 
@@ -66,6 +71,12 @@ export const useCollabStore = create<CollabState>((set) => ({
           ? s.typingUsers
           : [...s.typingUsers, { userId, name }]
         : s.typingUsers.filter((t) => t.userId !== userId),
+    })),
+
+  setJoinRequests: (joinRequests) => set({ joinRequests }),
+  removeJoinRequest: (id) =>
+    set((s) => ({
+      joinRequests: s.joinRequests.filter((r) => r.id !== id),
     })),
 
   bumpCommentsRevision: () =>

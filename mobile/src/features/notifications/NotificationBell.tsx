@@ -28,6 +28,9 @@ const TYPE_ICONS: Record<string, string> = {
   SUGGESTION_CHANGED: '💡',
   ACTIVITY_COMMENT: '💬',
   SUGGESTION_COMMENT: '💬',
+  JOIN_REQUESTED: '🙋',
+  JOIN_REQUEST_APPROVED: '🎉',
+  JOIN_REQUEST_DECLINED: 'ℹ️',
 };
 
 function BellIcon({ color }: { color: string }) {

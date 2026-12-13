@@ -1,5 +1,5 @@
 import { getSupabase } from './supabase';
-import { supabaseItineraryApi, supabaseChatApi, supabaseVotingApi, supabaseNotificationsApi } from './supabaseApi';
+import { supabaseItineraryApi, supabaseChatApi, supabaseVotingApi, supabaseNotificationsApi, supabaseTripsApi } from './supabaseApi';
 import { useTripStore } from './stores/tripStore';
 import type { PresenceUser, User } from '@/types';
 import type { RealtimeChannel } from '@supabase/supabase-js';
@@ -66,14 +66,19 @@ export function subscribeSupabaseTrip(tripId: string, user: User, onError: (erro
     if (refreshing) { pending = true; return; }
     refreshing = true;
     try {
-      const [items, messages, suggestions, notifications] = await Promise.all([
-        supabaseItineraryApi.list(tripId), supabaseChatApi.messages(tripId),
-        supabaseVotingApi.list(tripId), supabaseNotificationsApi.list(),
+      const [items, messages, suggestions, notifications, joinRequests] = await Promise.all([
+        supabaseItineraryApi.list(tripId),
+        supabaseChatApi.messages(tripId),
+        supabaseVotingApi.list(tripId),
+        supabaseNotificationsApi.list(),
+        supabaseTripsApi.listJoinRequests?.(tripId)?.catch(() => ({ data: [] })) ??
+          Promise.resolve({ data: [] }),
       ]);
       if (!disposed) {
         const store = useTripStore.getState();
         store.setItems(items.data); store.setMessages(messages.data);
         store.setSuggestions(suggestions.data); store.setNotifications(notifications.data);
+        store.setJoinRequests?.(joinRequests.data);
       }
     } catch (error) { if (!disposed) onError(error); }
     finally {

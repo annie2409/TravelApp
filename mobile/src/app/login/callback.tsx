@@ -5,6 +5,10 @@ import * as Linking from 'expo-linking';
 
 import { Text } from '@/components/ui/Text';
 import { useAuthStore } from '@/features/auth/authStore';
+import {
+  clearPendingDestination,
+  readPendingDestination,
+} from '@/features/trips/pendingInvite';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
 
@@ -26,7 +30,21 @@ export default function LoginCallbackScreen() {
 
   useEffect(() => {
     if (user) {
-      router.replace('/dashboard');
+      void (async () => {
+        const pending = await readPendingDestination();
+        if (pending) {
+          await clearPendingDestination();
+          if (pending.kind === 'share') {
+            router.replace(
+              `/share/${encodeURIComponent(pending.token)}?requestJoin=1`
+            );
+            return;
+          }
+          router.replace(`/join/${encodeURIComponent(pending.code)}`);
+          return;
+        }
+        router.replace('/dashboard');
+      })();
     }
   }, [router, user]);
 
@@ -38,6 +56,18 @@ export default function LoginCallbackScreen() {
       try {
         const url = await resolveCallbackUrl(params);
         await finishAuthUrl(url);
+        const pending = await readPendingDestination();
+        if (pending) {
+          await clearPendingDestination();
+          if (pending.kind === 'share') {
+            router.replace(
+              `/share/${encodeURIComponent(pending.token)}?requestJoin=1`
+            );
+            return;
+          }
+          router.replace(`/join/${encodeURIComponent(pending.code)}`);
+          return;
+        }
         router.replace('/dashboard');
       } catch (err) {
         setError(

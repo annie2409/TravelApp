@@ -1,6 +1,6 @@
 // src/lib/stores/tripStore.ts
 import { create } from 'zustand';
-import { ItineraryItem, Message, Suggestion, Notification, PresenceUser } from '@/types';
+import { ItineraryItem, Message, Suggestion, Notification, PresenceUser, TripJoinRequest } from '@/types';
 
 interface TripState {
   // Itinerary
@@ -40,6 +40,11 @@ interface TripState {
   typingUsers: { userId: string; name: string }[];
   setTyping: (userId: string, name: string, isTyping: boolean) => void;
 
+  // Join Requests
+  joinRequests: TripJoinRequest[];
+  setJoinRequests: (requests: TripJoinRequest[]) => void;
+  removeJoinRequest: (id: string) => void;
+
   // Active Tab & Focused Map Marker
   activeTab: string;
   setActiveTab: (tab: string) => void;
@@ -56,6 +61,7 @@ export const useTripStore = create<TripState>((set) => ({
   onlineUsers: [],
   notifications: [],
   typingUsers: [],
+  joinRequests: [],
   activeTab: 'itinerary',
   focusedItemId: null,
 
@@ -125,6 +131,10 @@ export const useTripStore = create<TripState>((set) => ({
         : s.typingUsers.filter((t) => t.userId !== userId),
     })),
 
+  setJoinRequests: (joinRequests) => set({ joinRequests }),
+  removeJoinRequest: (id) =>
+    set((s) => ({ joinRequests: s.joinRequests.filter((r) => r.id !== id) })),
+
   setActiveTab: (tab) => set({ activeTab: tab }),
   setFocusedItemId: (id) => set({ focusedItemId: id }),
 
@@ -135,6 +145,7 @@ export const useTripStore = create<TripState>((set) => ({
       suggestions: [],
       onlineUsers: [],
       typingUsers: [],
+      joinRequests: [],
       activeTab: 'itinerary',
       focusedItemId: null,
     });

@@ -18,8 +18,8 @@ import { NotificationBell } from '@/features/notifications';
 import { CreateTripModal } from '@/features/trips/CreateTripModal';
 import { JoinTripModal } from '@/features/trips/JoinTripModal';
 import {
-  clearPendingInvite,
-  readPendingInvite,
+  clearPendingDestination,
+  readPendingDestination,
 } from '@/features/trips/pendingInvite';
 import { TripCard } from '@/features/trips/TripCard';
 import { getApiErrorMessage } from '@/lib/api/result';
@@ -69,10 +69,14 @@ export function DashboardScreen() {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const code = await readPendingInvite();
-      if (!code || cancelled) return;
-      await clearPendingInvite();
-      router.replace(`/join/${encodeURIComponent(code)}`);
+      const pending = await readPendingDestination();
+      if (!pending || cancelled) return;
+      await clearPendingDestination();
+      if (pending.kind === 'share') {
+        router.replace(`/share/${encodeURIComponent(pending.token)}?requestJoin=1`);
+        return;
+      }
+      router.replace(`/join/${encodeURIComponent(pending.code)}`);
     })();
     return () => {
       cancelled = true;

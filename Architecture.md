@@ -109,6 +109,8 @@ Activity and suggestion comment threads share the `trip_comments` table. Each co
 
 Unread comment badges use a private read position for each member and thread. Membership-checked database functions compute per-thread counts and advance the reader's position to the latest loaded comment without clearing comments that arrived after it.
 
+Trip sharing separates read-only previews from edit-access invitations without exposing raw IDs in the UI. Each trip carries an opaque `shareToken` alongside its `inviteCode`. Anonymous or signed-in visitors opening `/share/[shareToken]` load safe itinerary and map metadata via `get_shared_trip` and may submit a `trip_join_requests` entry (`request_to_join_trip`) after signing up or logging in; trip members review and approve or decline requests (`respond_trip_join_request`) from the `Invite` dialog. Direct collaborator links (`/join/[inviteCode]`) preview safe trip metadata (`preview_trip_invite`) and grant `EDITOR` membership after sign-in.
+
 ## 8. Agent Harness
 
 WanderSync uses a repo-local agent harness to keep future coding sessions fast,

@@ -6,11 +6,12 @@ import {
   Pressable,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
-import { extractInviteCode } from '@/features/trips/pendingInvite';
+import { parseTripLinkInput } from '@/features/trips/pendingInvite';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { tripsApi } from '@/lib/api/trips';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
@@ -27,6 +28,7 @@ export function JoinTripModal({
   onClose,
   onJoined,
 }: JoinTripModalProps) {
+  const router = useRouter();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [input, setInput] = useState('');
@@ -41,19 +43,25 @@ export function JoinTripModal({
   };
 
   const handleSubmit = async () => {
-    const code = extractInviteCode(input);
-    if (!code) {
-      setError('Please enter an invite code or link');
+    const parsed = parseTripLinkInput(input);
+    if (!parsed) {
+      setError('Please paste an invite or share link');
+      return;
+    }
+    if (parsed.kind === 'share') {
+      setInput('');
+      onClose();
+      router.push(`/share/${encodeURIComponent(parsed.token)}`);
       return;
     }
     setLoading(true);
     setError('');
     try {
-      const res = await tripsApi.join(code);
+      const res = await tripsApi.join(parsed.code);
       setInput('');
       onJoined(res.data.tripId);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Invalid invite code'));
+      setError(getApiErrorMessage(err, 'Invalid or expired invite link'));
       setLoading(false);
     }
   };
@@ -72,18 +80,19 @@ export function JoinTripModal({
         <Pressable style={styles.dismiss} onPress={handleClose} />
         <View style={styles.sheet}>
           <Text variant="subheading" style={styles.title}>
-            Join a Trip
+            Open or Join a Trip
           </Text>
           <Text
             variant="caption"
             color={colors.textMuted}
             style={styles.hint}
           >
-            Paste an invite link or code from someone in the trip.
+            Paste a collaborator invite link to join with edit access, or a shared trip link to
+            view and request access.
           </Text>
           <TextField
-            label="Invite Link or Code"
-            placeholder="wandersync://join/… or code"
+            label="Invite or Share Link"
+            placeholder="Paste trip invite or share link"
             value={input}
             onChangeText={(v) => {
               setInput(v);
@@ -100,7 +109,7 @@ export function JoinTripModal({
           <View style={styles.actions}>
             <Button label="Cancel" variant="ghost" onPress={handleClose} />
             <Button
-              label="Join Trip"
+              label="Continue"
               loading={loading}
               onPress={() => {
                 void handleSubmit();

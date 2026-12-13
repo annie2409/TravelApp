@@ -13,7 +13,16 @@ function exists(relativePath: string) {
 
 const JOURNEYS: Array<{ name: string; files: string[] }> = [
   { name: 'auth', files: ['app/login/page.tsx', 'app/login/verify/page.tsx'] },
-  { name: 'trips', files: ['app/dashboard/page.tsx', 'app/join/[code]/page.tsx'] },
+  {
+    name: 'trips',
+    files: [
+      'app/dashboard/page.tsx',
+      'app/join/[code]/page.tsx',
+      'app/share/[token]/page.tsx',
+      'components/trip/ShareTripModal.tsx',
+      'components/trip/CollaboratorInviteModal.tsx',
+    ],
+  },
   {
     name: 'itinerary',
     files: ['app/trip/[id]/page.tsx', 'lib/services/dayRoutePlanner.ts'],
