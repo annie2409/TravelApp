@@ -241,9 +241,13 @@ assert.equal(
   'Ichiran Shibuya, 1-22-7 Jinnan, Shibuya, Tokyo'
 );
 
-// 3. UI contract check on ItemFormModal.tsx
+// 3. UI contract check on ItemFormModal.tsx and VotingPanel.tsx
 const itemModalSrc = fs.readFileSync(
   path.join(root, 'src/features/itinerary/ItemFormModal.tsx'),
+  'utf8'
+);
+const votingPanelSrc = fs.readFileSync(
+  path.join(root, 'src/features/voting/VotingPanel.tsx'),
   'utf8'
 );
 assert(
@@ -256,8 +260,14 @@ assert(
 );
 assert(
   itemModalSrc.includes('label="Activity Name"') &&
-    itemModalSrc.includes('Optional with location'),
-  'ItemFormModal must label Activity Name as optional when location is provided'
+    !itemModalSrc.includes('Optional with location') &&
+    !itemModalSrc.includes('Defaults to location name'),
+  'ItemFormModal must keep Activity Name label clean without Optional with location clutter'
+);
+assert(
+  !votingPanelSrc.includes('Optional with location') &&
+    !votingPanelSrc.includes('Defaults to location name'),
+  'Mobile VotingPanel must keep Name label clean without Optional with location clutter'
 );
 
 console.log('ok - activity name -> location fallback & parity verified');

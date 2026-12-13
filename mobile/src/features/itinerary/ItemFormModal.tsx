@@ -202,9 +202,8 @@ export function ItemFormModal({
           >
             <TextField
               label="Activity Name"
-              hint="Optional with location"
               accessibilityLabel="Activity Name"
-              placeholder="Defaults to location name if left blank"
+              placeholder="e.g. Visit Eiffel Tower"
               value={title}
               onChangeText={(text) => {
                 setTitle(text);

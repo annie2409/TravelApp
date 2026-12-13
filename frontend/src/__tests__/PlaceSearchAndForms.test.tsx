@@ -191,14 +191,18 @@ describe('PlaceSearch & location forms across web', () => {
       />
     );
 
-    // 1. Both Activity Name and Location empty -> blocks with clear alert
+    // 1. Clean uncluttered Activity Name label (no "Optional with location" copy)
+    expect(screen.queryByText(/optional with location/i)).toBeNull();
+    expect(screen.queryByPlaceholderText(/defaults to location name/i)).toBeNull();
+
+    // 2. Both Activity Name and Location empty -> blocks with clear alert
     fireEvent.click(screen.getByRole('button', { name: 'Add Activity' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Enter an activity name or a location.'
     );
     expect(itineraryApi.create).not.toHaveBeenCalled();
 
-    // 2. Manual location with blank Activity Name -> uses concise primary location name
+    // 3. Manual location with blank Activity Name -> uses concise primary location name
     const locInput = screen.getByRole('combobox', { name: 'Location' });
     fireEvent.change(locInput, {
       target: { value: 'Tsukiji Outer Market, Chuo City, Tokyo' },
@@ -299,6 +303,7 @@ describe('PlaceSearch & location forms across web', () => {
       />
     );
 
+    expect(screen.queryByText(/optional with location/i)).toBeNull();
     fireEvent.change(screen.getByLabelText('Activity Name'), {
       target: { value: '' },
     });
@@ -407,6 +412,7 @@ describe('PlaceSearch & location forms across web', () => {
     });
     render(<VotingPanel tripId="trip-1" userId="u1" />);
     fireEvent.click(screen.getByRole('button', { name: 'Suggest Place' }));
+    expect(screen.queryByText(/optional with location/i)).toBeNull();
     const sugLoc = screen.getByRole('combobox', { name: 'Location' });
     fireEvent.change(sugLoc, {
       target: { value: 'https://maps.app.goo.gl/sydneyOperaLink' },

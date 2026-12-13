@@ -159,18 +159,13 @@ export default function AddItemModal({
     <Modal title="Add Activity" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <div className="flex items-baseline justify-between gap-2 mb-1.5">
-            <label htmlFor="add-activity-title" className="label !mb-0">
-              Activity Name
-            </label>
-            <span className="text-[11px] font-medium text-[var(--text-muted)]">
-              Optional with location
-            </span>
-          </div>
+          <label htmlFor="add-activity-title" className="label">
+            Activity Name
+          </label>
           <input
             id="add-activity-title"
             className="input"
-            placeholder="Defaults to location name if left blank"
+            placeholder="e.g. Visit Eiffel Tower"
             value={form.title}
             onChange={e => {
               setError('');

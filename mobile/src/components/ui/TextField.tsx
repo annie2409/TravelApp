@@ -2,19 +2,16 @@ import { useState } from 'react';
 import { TextInput, type TextInputProps, View } from 'react-native';
 
 import { Label } from '@/components/ui/Label';
-import { Text } from '@/components/ui/Text';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
 
 type TextFieldProps = TextInputProps & {
   label: string;
-  hint?: string;
 };
 
 /** Mirrors web `.input` + `.label` with >= 3:1 control border and visible focus ring. */
 export function TextField({
   label,
-  hint,
   style,
   onFocus,
   onBlur,
@@ -26,18 +23,7 @@ export function TextField({
 
   return (
     <View style={styles.wrap}>
-      {hint ? (
-        <View style={styles.labelRow}>
-          <Text variant="label" color={colors.textSecondary}>
-            {label}
-          </Text>
-          <Text variant="caption" color={colors.textMuted}>
-            {hint}
-          </Text>
-        </View>
-      ) : (
-        <Label>{label}</Label>
-      )}
+      <Label>{label}</Label>
       <TextInput
         placeholderTextColor={colors.textMuted}
         selectionColor={colors.accentPrimary}
@@ -60,13 +46,6 @@ export function TextField({
 const createStyles = (theme: AppTheme) => ({
   wrap: {
     width: '100%' as const,
-  },
-  labelRow: {
-    flexDirection: 'row' as const,
-    alignItems: 'baseline' as const,
-    justifyContent: 'space-between' as const,
-    gap: theme.spacing.sm,
-    marginBottom: 6,
   },
   input: {
     ...theme.typography.bodySmall,

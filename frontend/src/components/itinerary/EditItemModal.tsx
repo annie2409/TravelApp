@@ -144,18 +144,13 @@ export default function EditItemModal({ item, onClose }: Props) {
     <Modal title="Edit Activity" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <div className="flex items-baseline justify-between gap-2 mb-1.5">
-            <label htmlFor="edit-activity-title" className="label !mb-0">
-              Activity Name
-            </label>
-            <span className="text-[11px] font-medium text-[var(--text-muted)]">
-              Optional with location
-            </span>
-          </div>
+          <label htmlFor="edit-activity-title" className="label">
+            Activity Name
+          </label>
           <input
             id="edit-activity-title"
             className="input"
-            placeholder="Defaults to location name if left blank"
+            placeholder="e.g. Visit Eiffel Tower"
             value={form.title}
             onChange={e => {
               setError('');

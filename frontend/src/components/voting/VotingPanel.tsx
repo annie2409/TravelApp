@@ -332,16 +332,11 @@ function AddSuggestionModal({ tripId, onClose, onAdd }: {
     <Modal title="Suggest a Place" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <div className="flex items-baseline justify-between gap-2 mb-1.5">
-            <label htmlFor="suggest-place-title" className="label !mb-0">Name</label>
-            <span className="text-[11px] font-medium text-[var(--text-muted)]">
-              Optional with location
-            </span>
-          </div>
+          <label htmlFor="suggest-place-title" className="label">Name</label>
           <input
             id="suggest-place-title"
             className="input"
-            placeholder="Defaults to location name if left blank"
+            placeholder="e.g. Louvre Museum"
             value={form.title}
             onChange={e => {
               setError('');
