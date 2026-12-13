@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  TextInput,
   View,
 } from 'react-native';
 
+import { KeyboardAwareTextInput } from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { placeNotesApi } from '@/lib/api/places';
@@ -98,7 +98,7 @@ export function NoteList({ placeId }: NoteListProps) {
       </Text>
 
       <View style={styles.form}>
-        <TextInput
+        <KeyboardAwareTextInput
           value={body}
           onChangeText={setBody}
           placeholder="Add a note…"
@@ -108,7 +108,7 @@ export function NoteList({ placeId }: NoteListProps) {
           numberOfLines={3}
           style={[styles.input, styles.multiline]}
         />
-        <TextInput
+        <KeyboardAwareTextInput
           value={sourceUrl}
           onChangeText={setSourceUrl}
           placeholder="Source URL (optional)"
@@ -142,7 +142,7 @@ export function NoteList({ placeId }: NoteListProps) {
             <View key={note.id} style={styles.note}>
               {editingId === note.id ? (
                 <View style={styles.form}>
-                  <TextInput
+                  <KeyboardAwareTextInput
                     value={editBody}
                     onChangeText={setEditBody}
                     keyboardAppearance={isDark ? 'dark' : 'light'}
@@ -150,7 +150,7 @@ export function NoteList({ placeId }: NoteListProps) {
                     numberOfLines={3}
                     style={[styles.input, styles.multiline]}
                   />
-                  <TextInput
+                  <KeyboardAwareTextInput
                     value={editSourceUrl}
                     onChangeText={setEditSourceUrl}
                     placeholder="Source URL (optional)"

@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import {
   Modal,
-  Pressable,
   View,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
 } from 'react-native';
 
+import {
+  KeyboardAwareModalSheet,
+  KeyboardAwareScrollView,
+} from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
 import { LocationSearch } from '@/components/ui/LocationSearch';
 import { Text } from '@/components/ui/Text';
@@ -104,103 +104,77 @@ export function CreateTripModal({
       transparent
       onRequestClose={handleClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.backdrop}
-      >
-        <Pressable style={styles.dismiss} onPress={handleClose} />
-        <View style={styles.sheet}>
-          <Text variant="subheading" style={styles.title}>
-            New Trip
-          </Text>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.form}
-          >
-            <TextField
-              label="Trip Name *"
-              placeholder="e.g. Paris Summer 2025"
-              value={name}
-              onChangeText={setName}
-              autoFocus
+      <KeyboardAwareModalSheet onBackdropPress={handleClose} maxHeightRatio={0.88}>
+        <Text variant="subheading" style={styles.title}>
+          New Trip
+        </Text>
+        <KeyboardAwareScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.form}
+        >
+          <TextField
+            label="Trip Name *"
+            placeholder="e.g. Paris Summer 2025"
+            value={name}
+            onChangeText={setName}
+            autoFocus
+          />
+          <LocationSearch
+            label="Destination"
+            placeholder="e.g. Paris, France"
+            value={destination}
+            onChangeText={setDestination}
+          />
+          <TextField
+            label="Start Date (YYYY-MM-DD)"
+            placeholder="2025-07-01"
+            value={startDate}
+            onChangeText={setStartDate}
+            autoCapitalize="none"
+          />
+          <TextField
+            label="End Date (YYYY-MM-DD)"
+            placeholder="2025-07-10"
+            value={endDate}
+            onChangeText={setEndDate}
+            autoCapitalize="none"
+          />
+          <TextField
+            label="Description"
+            placeholder="Optional notes"
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            style={styles.notes}
+          />
+          {error || dateError ? (
+            <Text variant="caption" color={colors.status.danger.fg}>
+              {error || dateError}
+            </Text>
+          ) : null}
+          <View style={styles.actions}>
+            <Button label="Cancel" variant="ghost" onPress={handleClose} />
+            <Button
+              label="Create"
+              loading={loading}
+              onPress={() => {
+                void handleSubmit();
+              }}
             />
-            <LocationSearch
-              label="Destination"
-              placeholder="e.g. Paris, France"
-              value={destination}
-              onChangeText={setDestination}
-            />
-            <TextField
-              label="Start Date (YYYY-MM-DD)"
-              placeholder="2025-07-01"
-              value={startDate}
-              onChangeText={setStartDate}
-              autoCapitalize="none"
-            />
-            <TextField
-              label="End Date (YYYY-MM-DD)"
-              placeholder="2025-07-10"
-              value={endDate}
-              onChangeText={setEndDate}
-              autoCapitalize="none"
-            />
-            <TextField
-              label="Description"
-              placeholder="Optional notes"
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              style={styles.notes}
-            />
-            {error || dateError ? (
-              <Text variant="caption" color={colors.status.danger.fg}>
-                {error || dateError}
-              </Text>
-            ) : null}
-            <View style={styles.actions}>
-              <Button label="Cancel" variant="ghost" onPress={handleClose} />
-              <Button
-                label="Create"
-                loading={loading}
-                onPress={() => {
-                  void handleSubmit();
-                }}
-              />
-            </View>
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
+          </View>
+        </KeyboardAwareScrollView>
+      </KeyboardAwareModalSheet>
     </Modal>
   );
 }
 
 const createStyles = (theme: AppTheme) => ({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'flex-end' as const,
-    backgroundColor: theme.colors.scrim,
-  },
-  dismiss: {
-    flex: 1,
-  },
-  sheet: {
-    maxHeight: '88%' as const,
-    backgroundColor: theme.colors.surface,
-    borderTopLeftRadius: theme.radii.xl,
-    borderTopRightRadius: theme.radii.xl,
-    borderTopWidth: 1,
-    borderColor: theme.colors.borderSubtle,
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingTop: theme.spacing['2xl'],
-    paddingBottom: theme.spacing['3xl'],
-  },
   title: {
     marginBottom: theme.spacing.lg,
   },
   form: {
     gap: theme.spacing.lg,
-    paddingBottom: theme.spacing.xl,
+    paddingBottom: theme.spacing.md,
   },
   notes: {
     minHeight: 80,

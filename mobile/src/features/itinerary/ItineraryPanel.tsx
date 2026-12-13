@@ -5,10 +5,10 @@ import {
   Linking,
   Pressable,
   RefreshControl,
-  ScrollView,
   View,
 } from 'react-native';
 
+import { KeyboardAwareScrollView } from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
@@ -315,7 +315,7 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
           onEdit={openEdit}
         />
       ) : (
-        <ScrollView
+        <KeyboardAwareScrollView
           contentContainerStyle={styles.content}
           refreshControl={
             <RefreshControl
@@ -510,7 +510,7 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
               }}
             />
           ) : null}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
 
       {!readOnly ? (

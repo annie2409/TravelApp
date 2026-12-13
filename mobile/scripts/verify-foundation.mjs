@@ -253,6 +253,12 @@ assert(
   'useKeyboardBottomInset hook is required.'
 );
 assert(
+  fs.existsSync(path.join(root, 'src/lib/keyboard/keyboardAwareScroll.ts')) &&
+    fs.existsSync(path.join(root, 'src/components/keyboard/KeyboardAwareScrollView.tsx')) &&
+    fs.existsSync(path.join(root, 'src/components/keyboard/KeyboardAwareModalSheet.tsx')),
+  'Keyboard-aware scroll and modal sheet helpers are required.'
+);
+assert(
   fs
     .readFileSync(path.join(root, 'src/features/chat/ChatPanel.tsx'), 'utf8')
     .includes('useKeyboardBottomInset'),
