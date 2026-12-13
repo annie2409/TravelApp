@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0086 — Joyful cartoon travel app icon across mobile and web](../../change_log/0086-cartoon-travel-app-icon.md)
+
+- **Summary** Replaced the generic geometric line-art globe icon with a warm, slightly cartoonish travel app icon across Mobile (`mobile/`) and Web (`frontend/`). The new artwork depicts a chubby smiling airplane soaring along a bouncy dotted flight trail from…
+- **Why** The previous sparse monochrome wireframe globe read as a generic network utility rather than a joyful travel planner, and `frontend/src/app/` had no static `favicon.ico`, `icon.png`, or `apple-icon.png` assets at all.
+
 ### [0085 — Remove "Optional with location" copy from activity and suggestion forms](../../change_log/0085-remove-optional-with-location-copy.md)
 
 - **Summary** Removed the `"Optional with location"` label hint and instructional placeholder copy across Add Activity, Edit Activity, and Suggest a Place forms on Web (`frontend/`) and Mobile (`mobile/`). Leaving Activity Name blank when a Location is provided…
@@ -108,10 +113,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Mobile verification surfaced package-version drift for `expo` and `expo-router`, plus a fixable critical transitive `cross-spawn` advisory.
 - **Architecture decisions** Undocumented in the PR.
 - **Edge cases** Undocumented in the PR.
-
-### [0066 — Android standalone release for untethered testing](../../change_log/0066-android-standalone-untethered.md)
-
-- **Summary** Add `npm run mobile:android:release` to build/install a release APK with the JS bundle embedded so Pixel testing works without Metro or USB reverse. Document the debug red-screen cause and USB reverse / LAN bundler workarounds; keep a small `mobil…
-- **Why** Debug native installs die with “Unable to load script” when the cable or `adb reverse` drops. Benny needs an install-once, unplug-and-use path.
-- **Architecture decisions** &#96;assembleRelease&#96; with the existing local &#42;&#42;debug&#42;&#42; keystore (no new keys). Script passes &#96;-Pandroid.enableMinifyInReleaseBuilds=false&#96; — Expo’s default minify=true R8-stripped WorkManager and crashed on cold start.…
-- **Edge cases** &#96;install -r&#96; works when signing matches; script uninstalls/retries on mismatch. &#96;android/&#96; remains gitignored (CNG); minify override lives in the script.
