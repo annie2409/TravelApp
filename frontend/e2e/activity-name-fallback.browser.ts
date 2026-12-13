@@ -56,6 +56,7 @@ test('Add Activity defaults blank Activity Name to location name and blocks when
 
   // 1. Both Activity Name and Location empty -> blocks submission with clear feedback
   await page.getByRole('button', { name: '+ Add Activity', exact: true }).click();
+  await expect(page.getByText(/optional with location/i)).toHaveCount(0);
   const titleInput = page.getByLabel('Activity Name');
   const locationInput = page.getByRole('combobox', { name: 'Location' });
   await expect(titleInput).toHaveValue('');

@@ -92,6 +92,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0082](./0082-activity-name-location-fallback.md) | 2026-12-12 | Default blank activity name to location name | feat |
 | [0083](./0083-custom-map-sdk-theme.md) | 2026-12-12 | Custom 5-layer WanderSync Map SDK theme and decluttered chrome | feat |
 | [0084](./0084-trip-share-and-invite-flow.md) | 2026-12-13 | Trip read-only share, join requests, and collaborator invite flow | feat |
+| [0085](./0085-remove-optional-with-location-copy.md) | 2026-12-13 | Remove "Optional with location" copy from activity and suggestion forms | fix |
 
 ---
 

@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0085 — Remove "Optional with location" copy from activity and suggestion forms](../../change_log/0085-remove-optional-with-location-copy.md)
+
+- **Summary** Removed the `"Optional with location"` label hint and instructional placeholder copy across Add Activity, Edit Activity, and Suggest a Place forms on Web (`frontend/`) and Mobile (`mobile/`). Leaving Activity Name blank when a Location is provided…
+- **Why** The secondary `"Optional with location"` badge and `"Defaults to location name if left blank"` placeholder cluttered the Activity Name and Name fields across web modals and narrow mobile sheets when the fallback already works seamlessly in the bac…
+
 ### [0084 — Trip read-only share, join requests, and collaborator invite flow](../../change_log/0084-trip-share-and-invite-flow.md)
 
 - **Summary** Replaced exposed raw invite codes (`Invite · <code/ID>`) across web and mobile with two separate 3-tier semantic actions: **Share** (read-only `/share/[shareToken]` preview with **Request to Join**) and **Invite** (direct edit-access `/join/[invit…
@@ -110,10 +115,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Why** Debug native installs die with “Unable to load script” when the cable or `adb reverse` drops. Benny needs an install-once, unplug-and-use path.
 - **Architecture decisions** &#96;assembleRelease&#96; with the existing local &#42;&#42;debug&#42;&#42; keystore (no new keys). Script passes &#96;-Pandroid.enableMinifyInReleaseBuilds=false&#96; — Expo’s default minify=true R8-stripped WorkManager and crashed on cold start.…
 - **Edge cases** &#96;install -r&#96; works when signing matches; script uninstalls/retries on mismatch. &#96;android/&#96; remains gitignored (CNG); minify override lives in the script.
-
-### [0065 — Mobile PKCE S256 via WebCrypto polyfill](../../change_log/0065-mobile-pkce-s256-webcrypto.md)
-
-- **Summary** Supabase auth-js fell back to PKCE `plain` on React Native because Hermes lacks `crypto.subtle`, logging “WebCrypto API is not supported”. Install an `expo-crypto` WebCrypto polyfill before auth so Google OAuth uses `code_challenge_method=s256` in…
-- **Why** S256 is the secure PKCE method. The plain fallback is weaker and noisy in the debugger; Expo Go and `expo run:*` both ship `expo-crypto`.
-- **Architecture decisions** Use &#96;expo-crypto&#96; (already available in Expo Go) rather than a custom native module or silencing the warning. Core helpers are injectable for Node unit tests; Expo wiring lives in &#96;webCryptoPolyfill.ts&#96;.
-- **Edge cases** If the runtime already has &#96;subtle.digest&#96; + &#96;getRandomValues&#96;, the polyfill is a no-op. Only SHA-256 is polyfilled (what auth-js needs for PKCE).

@@ -436,13 +436,12 @@ function AddSuggestionModal({
           <Text variant="subheading">Suggest a Place</Text>
           <TextField
             label="Name"
-            hint="Optional with location"
             value={title}
             onChangeText={(val) => {
               setTitle(val);
               setError('');
             }}
-            placeholder="Defaults to location name if left blank"
+            placeholder="e.g. Louvre Museum"
           />
           <LocationSearch
             label="Location"
