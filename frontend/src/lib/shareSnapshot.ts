@@ -12,6 +12,8 @@ interface CompactStop {
   d?: string | null;
   st?: string | null;
   et?: string | null;
+  tz?: string | null;
+  tzm?: boolean | null;
   n?: string | null;
   o: number;
   di: number;
@@ -88,6 +90,8 @@ export function encodeFallbackShareToken(
       d: item.date ?? null,
       st: item.startTime ?? null,
       et: item.endTime ?? null,
+      tz: item.timeZone ?? null,
+      tzm: item.timeZoneManual ?? null,
       n: item.notes ? item.notes.slice(0, 180) : null,
       o: item.order,
       di: item.dayIndex,
@@ -126,6 +130,8 @@ export function decodeFallbackShareToken(token: string): SharedTripPreview | nul
             date: item.d ?? null,
             startTime: item.st ?? null,
             endTime: item.et ?? null,
+            timeZone: typeof item.tz === 'string' ? item.tz : null,
+            timeZoneManual: typeof item.tzm === 'boolean' ? item.tzm : null,
             notes: item.n ?? null,
             order: typeof item.o === 'number' ? item.o : 0,
             dayIndex: typeof item.di === 'number' ? item.di : 0,

@@ -3,6 +3,8 @@ import TripComments from '@/components/trip/TripComments';
 import { ItineraryItem } from '@/types';
 import Modal from '@/components/ui/Modal';
 import { format, addDays } from 'date-fns';
+import { resolveActivityTimeZone } from '@/lib/activityTimeZone';
+import { buildGoogleCalendarEventUrl } from '@/lib/googleCalendar';
 import { useTripStore } from '@/lib/stores/tripStore';
 
 import {
@@ -13,6 +15,8 @@ import {
 interface Props {
   item: ItineraryItem;
   tripStartDate: Date;
+  tripName?: string | null;
+  tripStartDateStr?: string | null;
   onClose: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -22,6 +26,8 @@ interface Props {
 export default function ActivityDetailModal({
   item,
   tripStartDate,
+  tripName,
+  tripStartDateStr,
   onClose,
   onEdit,
   onDelete,
@@ -31,6 +37,17 @@ export default function ActivityDetailModal({
   const itemDate = addDays(tripStartDate, item.dayIndex);
   const categoryClasses = getCategoryBadgeClasses(item.category);
   const statusClasses = getStatusBadgeClasses(item.status);
+  const resolvedTz = resolveActivityTimeZone({
+    lat: item.lat,
+    lng: item.lng,
+    location: item.location,
+    timeZone: item.timeZone,
+    timeZoneManual: item.timeZoneManual,
+  });
+  const googleCalendarUrl = buildGoogleCalendarEventUrl(item, {
+    tripName,
+    tripStartDate: tripStartDateStr || format(tripStartDate, 'yyyy-MM-dd'),
+  });
 
   const queryText =
     item.location ||
@@ -77,11 +94,21 @@ export default function ActivityDetailModal({
 
           <div className="flex items-start gap-3">
             <span className="w-5 text-center text-base">⏰</span>
-            <div>
+            <div className="min-w-0 flex-1">
               <p className="font-semibold text-[var(--text-primary)]">Time</p>
               <p className="text-xs text-[var(--text-muted)]">
                 {item.startTime ? `${item.startTime}${item.endTime ? ` – ${item.endTime}` : ''}` : 'All Day'}
+                {` · ${resolvedTz.timeZone}`}
               </p>
+              <a
+                href={googleCalendarUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="detail-gcal-export"
+                className="btn-soft text-[11px] px-3 py-1.5 rounded-lg mt-1.5"
+              >
+                📅 Add to Google Calendar
+              </a>
             </div>
           </div>
 

@@ -3,7 +3,9 @@ import TripComments from '@/components/trip/TripComments';
 import React, { useState, useMemo, useEffect } from 'react';
 import { format, addDays } from 'date-fns';
 import { ItineraryItem, Trip } from '@/types';
+import { resolveActivityTimeZone } from '@/lib/activityTimeZone';
 import { fetchDayStopNotes, getApiErrorMessage, itineraryApi } from '@/lib/api';
+import { buildGoogleCalendarEventUrl } from '@/lib/googleCalendar';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { googleMapsLoader } from '@/lib/maps';
 import { calculateTravelRoute, RouteEstimate } from '@/lib/services/routingService';
@@ -134,6 +136,8 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
       date: item.date || undefined,
       startTime: item.startTime || undefined,
       endTime: item.endTime || undefined,
+      timeZone: item.timeZone || undefined,
+      timeZoneManual: item.timeZoneManual || undefined,
       notes: item.notes || undefined,
       category: item.category || 'Attraction',
       budget: item.budget || 0,
@@ -474,12 +478,41 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
 
                             {/* Details list */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-1.5 text-xs text-[var(--text-secondary)]">
-                              {(item.startTime || item.endTime) && (
-                                <div className="flex items-center gap-1.5">
-                                  <span className="font-semibold text-[var(--text-primary)]">Time:</span>
-                                  <span>{item.startTime || 'All Day'}{item.endTime ? ` – ${item.endTime}` : ''}</span>
-                                </div>
-                              )}
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-semibold text-[var(--text-primary)]">Time:</span>
+                                <span>
+                                  {item.startTime || item.endTime
+                                    ? `${item.startTime || 'All Day'}${item.endTime ? ` – ${item.endTime}` : ''}`
+                                    : 'All Day'}
+                                </span>
+                                {(item.startTime || item.endTime || item.timeZoneManual) && (
+                                  <span className="text-[10px] font-medium text-[var(--text-muted)]">
+                                    ·{' '}
+                                    {
+                                      resolveActivityTimeZone({
+                                        lat: item.lat,
+                                        lng: item.lng,
+                                        location: item.location,
+                                        timeZone: item.timeZone,
+                                        timeZoneManual: item.timeZoneManual,
+                                      }).timeZone
+                                    }
+                                  </span>
+                                )}
+                                <a
+                                  href={buildGoogleCalendarEventUrl(item, {
+                                    tripName: trip.name,
+                                    tripStartDate: trip.startDate,
+                                  })}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  data-testid={`gcal-export-${item.id}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--accent-soft-fg)] bg-[var(--accent-soft)] hover:bg-[var(--accent-soft-hover)] border border-[var(--accent-soft-border)] px-2 py-0.5 rounded-md transition-all ml-1 flex-shrink-0"
+                                >
+                                  📅 Google Calendar
+                                </a>
+                              </div>
 
                               {item.location && (
                                 <div className="flex items-center gap-1.5 min-w-0">

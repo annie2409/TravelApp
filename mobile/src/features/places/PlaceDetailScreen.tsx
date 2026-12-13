@@ -10,10 +10,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import {
   KeyboardAwareScrollView,
-  KeyboardAwareTextInput,
 } from '@/components/keyboard';
 import { Screen } from '@/components/Screen';
 import { Button } from '@/components/ui/Button';
+import { DateTimeField } from '@/components/ui/DateTimeField';
 import { Label } from '@/components/ui/Label';
 import { LocationSearch } from '@/components/ui/LocationSearch';
 import { Text } from '@/components/ui/Text';
@@ -46,7 +46,7 @@ export function PlaceDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const placeId = typeof id === 'string' ? id : id?.[0] ?? '';
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
   const [place, setPlace] = useState<Place | null>(null);
@@ -319,23 +319,25 @@ export function PlaceDetailScreen() {
                   >
                     {day}
                   </Text>
-                  <KeyboardAwareTextInput
+                  <DateTimeField
+                    mode="time"
+                    compact
+                    clearable={false}
                     value={hours[day].open}
-                    onChangeText={(v) => setHourField(day, 'open', v)}
+                    defaultHour={9}
                     placeholder="09:00"
-                    placeholderTextColor={colors.textMuted}
-                    keyboardAppearance={isDark ? 'dark' : 'light'}
-                    style={styles.timeInput}
-                    autoCapitalize="none"
+                    accessibilityLabel={`${day} opening time`}
+                    onChange={(v) => setHourField(day, 'open', v)}
                   />
-                  <KeyboardAwareTextInput
+                  <DateTimeField
+                    mode="time"
+                    compact
+                    clearable={false}
                     value={hours[day].close}
-                    onChangeText={(v) => setHourField(day, 'close', v)}
+                    defaultHour={18}
                     placeholder="18:00"
-                    placeholderTextColor={colors.textMuted}
-                    keyboardAppearance={isDark ? 'dark' : 'light'}
-                    style={styles.timeInput}
-                    autoCapitalize="none"
+                    accessibilityLabel={`${day} closing time`}
+                    onChange={(v) => setHourField(day, 'close', v)}
                   />
                 </View>
               ))

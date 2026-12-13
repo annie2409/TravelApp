@@ -22,6 +22,8 @@ YouTube inspiration import uses a Next.js route handler at `/api/youtube/extract
 
 Location autocomplete and Google Maps link resolution share `/api/places/autocomplete` and `/api/places/resolve` alongside client OpenStreetMap (Photon + Nominatim) fallbacks across web (`PlaceSearch`) and mobile (`LocationSearch`). Pasted Google Maps links (full `/maps/place/`, query/`@lat,lng`, and shortened `maps.app.goo.gl` / `goo.gl/maps`) expand safely and auto-fill human-readable names and addresses while storing coordinates and `googlePlaceId` behind the scenes.
 
+Activity timezones and Google Calendar export share canonical pure helpers in `packages/shared/` (`activityTimeZone.ts`, `googleCalendar.ts`), mirrored 1:1 in `frontend/src/lib/` and `mobile/src/lib/`. Activities resolve their IANA timezone offline from coordinates (`@photostructure/tz-lookup`) and place text, fall back to the device/browser IANA timezone before a location is chosen, preserve local wall-clock date/time when location changes, and support manual IANA overrides (`timeZoneManual`). Mobile date and time inputs use `@react-native-community/datetimepicker` behind `mobile/src/lib/datetime/nativePicker.tsx` and `DateTimeField.tsx`.
+
 ## 4. React Native — Reference Architecture (deep research)
 
 > Current repo status: the Expo-managed app lives in `mobile/` (TypeScript,

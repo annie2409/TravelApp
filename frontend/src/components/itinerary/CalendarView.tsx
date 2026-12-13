@@ -197,6 +197,8 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
           date: dateAStr,
           startTime: timeStr || copiedItem.startTime || undefined,
           endTime: copiedItem.endTime || undefined,
+          timeZone: copiedItem.timeZone || undefined,
+          timeZoneManual: copiedItem.timeZoneManual || undefined,
           category: copiedItem.category || 'Attraction',
           budget: copiedItem.budget || 0,
           status: copiedItem.status || 'Planned',
@@ -354,6 +356,8 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
         <ActivityDetailModal
           item={detailItem}
           tripStartDate={tripStartDate}
+          tripName={trip.name}
+          tripStartDateStr={tripStartDateStr}
           onClose={() => setDetailItem(null)}
           onEdit={() => {
             onEditItem(detailItem);

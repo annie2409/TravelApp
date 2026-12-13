@@ -1,5 +1,13 @@
 import { getMagicLinkSender, getSupabase } from '@/lib/supabase';
-import { completeSupabaseSignIn, result, startSupabaseOAuth, supabaseAuthApi, supabaseProfile, supabaseItineraryApi } from '@/lib/supabaseApi';
+import {
+  completeSupabaseSignIn,
+  resetItineraryTimeZoneSupportCacheForTests,
+  result,
+  startSupabaseOAuth,
+  supabaseAuthApi,
+  supabaseItineraryApi,
+  supabaseProfile,
+} from '@/lib/supabaseApi';
 
 jest.mock('@/lib/supabase', () => ({ getMagicLinkSender: jest.fn(), getSupabase: jest.fn() }));
 
@@ -14,6 +22,8 @@ const from = jest.fn();
 
 beforeEach(() => {
   jest.resetAllMocks();
+  localStorage.clear();
+  resetItineraryTimeZoneSupportCacheForTests();
   window.history.replaceState(null, '', '/login');
   (getSupabase as jest.Mock).mockReturnValue({ auth: { signInWithOAuth, exchangeCodeForSession, setSession, getSession }, rpc, from });
   (getMagicLinkSender as jest.Mock).mockReturnValue({ auth: { signInWithOtp } });
@@ -115,4 +125,45 @@ it('defaults blank activity title to the primary location name at the API bounda
       createdById: user.id,
     })
   );
+});
+
+it('falls back cleanly when hosted Supabase does not yet have timeZone columns (PGRST204)', async () => {
+  const single = jest
+    .fn()
+    .mockResolvedValueOnce({
+      data: null,
+      error: {
+        code: 'PGRST204',
+        message: "Could not find the 'timeZone' column of 'itinerary_items' in the schema cache",
+      },
+    })
+    .mockResolvedValueOnce({
+      data: {
+        id: 'item-pre-mig',
+        title: 'Senso-ji',
+        location: 'Asakusa, Tokyo',
+      },
+      error: null,
+    });
+  const select = jest.fn().mockReturnValue({ single });
+  const insert = jest.fn().mockReturnValue({ select });
+  from.mockReturnValue({ insert });
+
+  const created = await supabaseItineraryApi.create({
+    tripId: 'trip-1',
+    title: 'Senso-ji',
+    location: 'Asakusa, Tokyo',
+    timeZone: 'America/New_York',
+    timeZoneManual: true,
+    dayIndex: 0,
+    order: 0,
+  });
+
+  expect(insert).toHaveBeenCalledTimes(2);
+  expect(insert).toHaveBeenNthCalledWith(
+    2,
+    expect.not.objectContaining({ timeZone: expect.anything() })
+  );
+  expect(created.data.timeZone).toBe('America/New_York');
+  expect(created.data.timeZoneManual).toBe(true);
 });

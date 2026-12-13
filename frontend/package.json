@@ -28,6 +28,7 @@
     "@fullcalendar/react": "^6.1.21",
     "@fullcalendar/timegrid": "^6.1.21",
     "@googlemaps/js-api-loader": "^1.16.6",
+    "@photostructure/tz-lookup": "^11.8.0",
     "@react-google-maps/api": "^2.20.8",
     "@supabase/supabase-js": "2.95.3",
     "date-fns": "^3.3.1",

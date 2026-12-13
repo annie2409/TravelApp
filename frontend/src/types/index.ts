@@ -45,6 +45,8 @@ export interface SharedTripItem {
   date?: string | null;
   startTime?: string | null;
   endTime?: string | null;
+  timeZone?: string | null;
+  timeZoneManual?: boolean | null;
   notes?: string | null;
   order: number;
   dayIndex: number;
@@ -106,6 +108,8 @@ export interface ItineraryItem {
   date?: string | null;
   startTime?: string | null;
   endTime?: string | null;
+  timeZone?: string | null;
+  timeZoneManual?: boolean | null;
   notes?: string | null;
   order: number;
   dayIndex: number;

@@ -251,10 +251,196 @@ function itemData(data: unknown): Record<string, unknown> {
   return value;
 }
 
+const LOCAL_TZ_STORAGE_KEY = 'wandersync:activity-tz-v1';
+type StoredTzEntry = { timeZone: string | null; timeZoneManual: boolean };
+const memoryTzOverrides = new Map<string, StoredTzEntry>();
+let dbSupportsTimeZoneColumns: boolean | null = null;
+
+function readStoredTzMap(): Record<string, StoredTzEntry> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(LOCAL_TZ_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, StoredTzEntry>;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return {};
+}
+
+function saveStoredTzEntry(itemId: string, entry: StoredTzEntry): void {
+  memoryTzOverrides.set(itemId, entry);
+  if (typeof window === 'undefined') return;
+  try {
+    const map = readStoredTzMap();
+    map[itemId] = entry;
+    window.localStorage.setItem(LOCAL_TZ_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function getStoredTzEntry(itemId: string): StoredTzEntry | undefined {
+  const inMem = memoryTzOverrides.get(itemId);
+  if (inMem) return inMem;
+  const fromStorage = readStoredTzMap()[itemId];
+  if (fromStorage) {
+    memoryTzOverrides.set(itemId, fromStorage);
+    return fromStorage;
+  }
+  return undefined;
+}
+
+function mergeStoredTimeZone(item: ItineraryItem): ItineraryItem {
+  if (!item || typeof item.id !== 'string') return item;
+  if (item.timeZone !== undefined && item.timeZone !== null) {
+    return item;
+  }
+  const cached = getStoredTzEntry(item.id);
+  if (!cached) return item;
+  return {
+    ...item,
+    timeZone: cached.timeZone,
+    timeZoneManual: cached.timeZoneManual,
+  };
+}
+
+function isMissingTimeZoneColumnError(
+  error: { message?: string; code?: string } | null | undefined
+): boolean {
+  if (!error) return false;
+  if (error.code === 'PGRST204' || error.code === '42703') return true;
+  const msg = String(error.message ?? '');
+  return /timeZone/i.test(msg) && (/column/i.test(msg) || /schema cache/i.test(msg));
+}
+
+function stripTimeZoneFields(payload: Record<string, unknown>): {
+  stripped: Record<string, unknown>;
+  tzEntry: StoredTzEntry | null;
+} {
+  const hasTz = 'timeZone' in payload || 'timeZoneManual' in payload;
+  if (!hasTz) return { stripped: payload, tzEntry: null };
+  const { timeZone, timeZoneManual, ...rest } = payload;
+  return {
+    stripped: rest,
+    tzEntry: {
+      timeZone: typeof timeZone === 'string' && timeZone.trim() ? timeZone.trim() : null,
+      timeZoneManual: Boolean(timeZoneManual),
+    },
+  };
+}
+
+export function resetItineraryTimeZoneSupportCacheForTests(): void {
+  dbSupportsTimeZoneColumns = null;
+  memoryTzOverrides.clear();
+}
+
 export const supabaseItineraryApi = {
-  list: (tripId: string) => result(getSupabase().from('itinerary_items').select(itemColumns).eq('tripId', tripId).order('dayIndex').order('order').returns<ItineraryItem[]>()),
-  create: async (data: unknown) => result(getSupabase().from('itinerary_items').insert({ ...itemData(data), createdById: (await supabaseProfile()).id }).select(itemColumns).single<ItineraryItem>()),
-  update: (id: string, data: unknown) => result(getSupabase().from('itinerary_items').update(itemData(data)).eq('id', id).select(itemColumns).single<ItineraryItem>()),
+  list: async (tripId: string) => {
+    const res = await result(
+      getSupabase()
+        .from('itinerary_items')
+        .select(itemColumns)
+        .eq('tripId', tripId)
+        .order('dayIndex')
+        .order('order')
+        .returns<ItineraryItem[]>()
+    );
+    return { data: res.data.map(mergeStoredTimeZone) };
+  },
+  create: async (data: unknown) => {
+    const prepared = {
+      ...itemData(data),
+      createdById: (await supabaseProfile()).id,
+    };
+    const { stripped, tzEntry } = stripTimeZoneFields(prepared);
+
+    if (tzEntry && dbSupportsTimeZoneColumns === false) {
+      const fallbackRes = await result(
+        getSupabase()
+          .from('itinerary_items')
+          .insert(stripped)
+          .select(itemColumns)
+          .single<ItineraryItem>()
+      );
+      saveStoredTzEntry(fallbackRes.data.id, tzEntry);
+      return { data: mergeStoredTimeZone(fallbackRes.data) };
+    }
+
+    const initial = await getSupabase()
+      .from('itinerary_items')
+      .insert(prepared)
+      .select(itemColumns)
+      .single<ItineraryItem>();
+
+    if (initial.error && tzEntry && isMissingTimeZoneColumnError(initial.error)) {
+      dbSupportsTimeZoneColumns = false;
+      const fallbackRes = await result(
+        getSupabase()
+          .from('itinerary_items')
+          .insert(stripped)
+          .select(itemColumns)
+          .single<ItineraryItem>()
+      );
+      saveStoredTzEntry(fallbackRes.data.id, tzEntry);
+      return { data: mergeStoredTimeZone(fallbackRes.data) };
+    }
+
+    if (!initial.error && tzEntry) {
+      dbSupportsTimeZoneColumns = true;
+    }
+    const confirmed = await result(Promise.resolve(initial));
+    if (tzEntry) saveStoredTzEntry(confirmed.data.id, tzEntry);
+    return { data: mergeStoredTimeZone(confirmed.data) };
+  },
+  update: async (id: string, data: unknown) => {
+    const prepared = itemData(data);
+    const { stripped, tzEntry } = stripTimeZoneFields(prepared);
+
+    if (tzEntry && dbSupportsTimeZoneColumns === false) {
+      const fallbackRes = await result(
+        getSupabase()
+          .from('itinerary_items')
+          .update(stripped)
+          .eq('id', id)
+          .select(itemColumns)
+          .single<ItineraryItem>()
+      );
+      saveStoredTzEntry(id, tzEntry);
+      return { data: mergeStoredTimeZone(fallbackRes.data) };
+    }
+
+    const initial = await getSupabase()
+      .from('itinerary_items')
+      .update(prepared)
+      .eq('id', id)
+      .select(itemColumns)
+      .single<ItineraryItem>();
+
+    if (initial.error && tzEntry && isMissingTimeZoneColumnError(initial.error)) {
+      dbSupportsTimeZoneColumns = false;
+      const fallbackRes = await result(
+        getSupabase()
+          .from('itinerary_items')
+          .update(stripped)
+          .eq('id', id)
+          .select(itemColumns)
+          .single<ItineraryItem>()
+      );
+      saveStoredTzEntry(id, tzEntry);
+      return { data: mergeStoredTimeZone(fallbackRes.data) };
+    }
+
+    if (!initial.error && tzEntry) {
+      dbSupportsTimeZoneColumns = true;
+    }
+    const confirmed = await result(Promise.resolve(initial));
+    if (tzEntry) saveStoredTzEntry(id, tzEntry);
+    return { data: mergeStoredTimeZone(confirmed.data) };
+  },
   delete: (id: string) => result(getSupabase().from('itinerary_items').delete().eq('id', id)),
   reorder: (items: { id: string; order: number; dayIndex: number }[]) => result(getSupabase().rpc('reorder_itinerary', { items })),
 };

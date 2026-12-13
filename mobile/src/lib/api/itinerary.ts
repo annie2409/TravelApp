@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import { supabaseProfile } from '@/lib/api/profile';
 import { record, result } from '@/lib/api/result';
 import { resolveActivityTitle } from '@/lib/placeParser';
@@ -10,6 +12,102 @@ import type {
 
 const profileColumns = 'id,email,name,avatar';
 const itemColumns = `*,createdBy:users(${profileColumns})`;
+const MOBILE_TZ_STORAGE_KEY = 'wandersync:activity-tz-v1';
+
+type StoredTzEntry = { timeZone: string | null; timeZoneManual: boolean };
+const memoryTzOverrides = new Map<string, StoredTzEntry>();
+let hydratedTzStorage = false;
+let dbSupportsTimeZoneColumns: boolean | null = null;
+
+async function ensureTzCacheHydrated(): Promise<void> {
+  if (hydratedTzStorage) return;
+  hydratedTzStorage = true;
+  try {
+    const raw = await AsyncStorage.getItem(MOBILE_TZ_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      for (const [id, entry] of Object.entries(
+        parsed as Record<string, StoredTzEntry>
+      )) {
+        if (!memoryTzOverrides.has(id) && entry && typeof entry === 'object') {
+          memoryTzOverrides.set(id, {
+            timeZone:
+              typeof entry.timeZone === 'string' ? entry.timeZone : null,
+            timeZoneManual: Boolean(entry.timeZoneManual),
+          });
+        }
+      }
+    }
+  } catch {
+    // Ignore AsyncStorage read errors in headless/test environments
+  }
+}
+
+async function persistTzEntry(
+  itemId: string,
+  entry: StoredTzEntry
+): Promise<void> {
+  await ensureTzCacheHydrated();
+  memoryTzOverrides.set(itemId, entry);
+  try {
+    const serialized: Record<string, StoredTzEntry> = {};
+    for (const [k, v] of memoryTzOverrides.entries()) {
+      serialized[k] = v;
+    }
+    await AsyncStorage.setItem(
+      MOBILE_TZ_STORAGE_KEY,
+      JSON.stringify(serialized)
+    );
+  } catch {
+    // Ignore AsyncStorage write errors
+  }
+}
+
+function mergeStoredTimeZone(item: ItineraryItem): ItineraryItem {
+  if (!item || typeof item.id !== 'string') return item;
+  if (item.timeZone !== undefined && item.timeZone !== null) {
+    return item;
+  }
+  const cached = memoryTzOverrides.get(item.id);
+  if (!cached) return item;
+  return {
+    ...item,
+    timeZone: cached.timeZone,
+    timeZoneManual: cached.timeZoneManual,
+  };
+}
+
+function isMissingTimeZoneColumnError(
+  error: { message?: string; code?: string } | null | undefined
+): boolean {
+  if (!error) return false;
+  if (error.code === 'PGRST204' || error.code === '42703') return true;
+  const msg = String(error.message ?? '');
+  return (
+    /timeZone/i.test(msg) &&
+    (/column/i.test(msg) || /schema cache/i.test(msg))
+  );
+}
+
+function stripTimeZoneFields(payload: Record<string, unknown>): {
+  stripped: Record<string, unknown>;
+  tzEntry: StoredTzEntry | null;
+} {
+  const hasTz = 'timeZone' in payload || 'timeZoneManual' in payload;
+  if (!hasTz) return { stripped: payload, tzEntry: null };
+  const { timeZone, timeZoneManual, ...rest } = payload;
+  return {
+    stripped: rest,
+    tzEntry: {
+      timeZone:
+        typeof timeZone === 'string' && timeZone.trim()
+          ? timeZone.trim()
+          : null,
+      timeZoneManual: Boolean(timeZoneManual),
+    },
+  };
+}
 
 function itemData(data: unknown): Record<string, unknown> {
   const value = { ...record(data) };
@@ -28,10 +126,17 @@ function itemData(data: unknown): Record<string, unknown> {
   return value;
 }
 
-/** Mobile parity with web `supabaseItineraryApi`. */
+export function resetMobileItineraryTimeZoneCacheForTests(): void {
+  dbSupportsTimeZoneColumns = null;
+  hydratedTzStorage = false;
+  memoryTzOverrides.clear();
+}
+
+/** Mobile parity with web `supabaseItineraryApi`, including pre-migration timezone fallback. */
 export const itineraryApi = {
-  list: (tripId: string) =>
-    result(
+  list: async (tripId: string) => {
+    await ensureTzCacheHydrated();
+    const res = await result(
       getSupabase()
         .from('itinerary_items')
         .select(itemColumns)
@@ -39,29 +144,103 @@ export const itineraryApi = {
         .order('dayIndex')
         .order('order')
         .returns<ItineraryItem[]>()
-    ),
+    );
+    return { data: res.data.map(mergeStoredTimeZone) };
+  },
 
-  create: async (data: ItineraryItemInput) =>
-    result(
-      getSupabase()
-        .from('itinerary_items')
-        .insert({
-          ...itemData(data),
-          createdById: (await supabaseProfile()).id,
-        })
-        .select(itemColumns)
-        .single<ItineraryItem>()
-    ),
+  create: async (data: ItineraryItemInput) => {
+    await ensureTzCacheHydrated();
+    const prepared = {
+      ...itemData(data),
+      createdById: (await supabaseProfile()).id,
+    };
+    const { stripped, tzEntry } = stripTimeZoneFields(prepared);
 
-  update: (id: string, data: ItineraryItemInput) =>
-    result(
-      getSupabase()
-        .from('itinerary_items')
-        .update(itemData(data))
-        .eq('id', id)
-        .select(itemColumns)
-        .single<ItineraryItem>()
-    ),
+    if (tzEntry && dbSupportsTimeZoneColumns === false) {
+      const fallbackRes = await result(
+        getSupabase()
+          .from('itinerary_items')
+          .insert(stripped)
+          .select(itemColumns)
+          .single<ItineraryItem>()
+      );
+      await persistTzEntry(fallbackRes.data.id, tzEntry);
+      return { data: mergeStoredTimeZone(fallbackRes.data) };
+    }
+
+    const initial = await getSupabase()
+      .from('itinerary_items')
+      .insert(prepared)
+      .select(itemColumns)
+      .single<ItineraryItem>();
+
+    if (initial.error && tzEntry && isMissingTimeZoneColumnError(initial.error)) {
+      dbSupportsTimeZoneColumns = false;
+      const fallbackRes = await result(
+        getSupabase()
+          .from('itinerary_items')
+          .insert(stripped)
+          .select(itemColumns)
+          .single<ItineraryItem>()
+      );
+      await persistTzEntry(fallbackRes.data.id, tzEntry);
+      return { data: mergeStoredTimeZone(fallbackRes.data) };
+    }
+
+    if (!initial.error && tzEntry) {
+      dbSupportsTimeZoneColumns = true;
+    }
+    const confirmed = await result(Promise.resolve(initial));
+    if (tzEntry) await persistTzEntry(confirmed.data.id, tzEntry);
+    return { data: mergeStoredTimeZone(confirmed.data) };
+  },
+
+  update: async (id: string, data: ItineraryItemInput) => {
+    await ensureTzCacheHydrated();
+    const prepared = itemData(data);
+    const { stripped, tzEntry } = stripTimeZoneFields(prepared);
+
+    if (tzEntry && dbSupportsTimeZoneColumns === false) {
+      const fallbackRes = await result(
+        getSupabase()
+          .from('itinerary_items')
+          .update(stripped)
+          .eq('id', id)
+          .select(itemColumns)
+          .single<ItineraryItem>()
+      );
+      await persistTzEntry(id, tzEntry);
+      return { data: mergeStoredTimeZone(fallbackRes.data) };
+    }
+
+    const initial = await getSupabase()
+      .from('itinerary_items')
+      .update(prepared)
+      .eq('id', id)
+      .select(itemColumns)
+      .single<ItineraryItem>();
+
+    if (initial.error && tzEntry && isMissingTimeZoneColumnError(initial.error)) {
+      dbSupportsTimeZoneColumns = false;
+      const fallbackRes = await result(
+        getSupabase()
+          .from('itinerary_items')
+          .update(stripped)
+          .eq('id', id)
+          .select(itemColumns)
+          .single<ItineraryItem>()
+      );
+      await persistTzEntry(id, tzEntry);
+      return { data: mergeStoredTimeZone(fallbackRes.data) };
+    }
+
+    if (!initial.error && tzEntry) {
+      dbSupportsTimeZoneColumns = true;
+    }
+    const confirmed = await result(Promise.resolve(initial));
+    if (tzEntry) await persistTzEntry(id, tzEntry);
+    return { data: mergeStoredTimeZone(confirmed.data) };
+  },
 
   delete: (id: string) =>
     result(getSupabase().from('itinerary_items').delete().eq('id', id)),

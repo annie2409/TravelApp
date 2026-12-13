@@ -18,6 +18,7 @@ import { TripMapPanel } from '@/features/map';
 import { OfflineBanner } from '@/features/offline';
 import { useActiveTripOffline } from '@/features/offline/useActiveTripOffline';
 import { CollaboratorInviteModal } from '@/features/trips/CollaboratorInviteModal';
+import { CreateTripModal } from '@/features/trips/CreateTripModal';
 import { formatTripDates } from '@/features/trips/formatTripDates';
 import { ShareTripModal } from '@/features/trips/ShareTripModal';
 import { VotingPanel } from '@/features/voting/VotingPanel';
@@ -69,9 +70,9 @@ export function TripWorkspaceScreen({
   const { trip, snapshot, loading, error, source, refresh } =
     useActiveTripOffline(tripId);
   const [tab, setTab] = useState<Tab>(() => normalizeTab(initialTab));
-  const [activeSheet, setActiveSheet] = useState<'share' | 'invite' | null>(
-    initialInvite ? 'invite' : null
-  );
+  const [activeSheet, setActiveSheet] = useState<
+    'share' | 'invite' | 'editTrip' | null
+  >(initialInvite ? 'invite' : null);
   const offline = source === 'cache';
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -187,6 +188,19 @@ export function TripWorkspaceScreen({
             </Text>
           ) : null}
           <View style={styles.shareActionsRow}>
+            {!offline ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Edit trip details and dates"
+                onPress={() => setActiveSheet('editTrip')}
+                style={styles.sharePill}
+              >
+                <Text variant="caption" color={colors.textPrimary}>
+                  Edit trip
+                </Text>
+              </Pressable>
+            ) : null}
+
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Share read-only trip link"
@@ -280,6 +294,15 @@ export function TripWorkspaceScreen({
           trip={trip}
           onClose={() => setActiveSheet(null)}
           onMembersChanged={refresh}
+        />
+
+        <CreateTripModal
+          visible={activeSheet === 'editTrip'}
+          trip={trip}
+          onClose={() => setActiveSheet(null)}
+          onUpdated={() => {
+            void refresh();
+          }}
         />
       </Screen>
     </TripCommentUnread>

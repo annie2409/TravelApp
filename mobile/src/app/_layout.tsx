@@ -123,6 +123,15 @@ function AuthGate({ children }: { children: ReactNode }) {
       const joinCode = parseJoinCode(url);
       if (joinCode) {
         router.push(`/join/${encodeURIComponent(joinCode)}`);
+        return;
+      }
+
+      if (__DEV__ && url.includes('dev/datetime-preview')) {
+        const params = authCallbackParams(url);
+        router.replace({
+          pathname: '/dev/datetime-preview',
+          params,
+        });
       }
     };
 
@@ -137,8 +146,9 @@ function AuthGate({ children }: { children: ReactNode }) {
     const onLogin = root === 'login';
     const onJoin = root === 'join';
     const onShare = root === 'share';
+    const onDevPreview = __DEV__ && root === 'dev';
 
-    if (!user && !onLogin && !onJoin && !onShare) {
+    if (!user && !onLogin && !onJoin && !onShare && !onDevPreview) {
       router.replace('/login');
     } else if (user && onLogin) {
       void (async () => {
