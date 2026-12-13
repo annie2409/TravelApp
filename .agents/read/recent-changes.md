@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0087 — Mobile keyboard visibility across modals and typing surfaces](../../change_log/0087-mobile-keyboard-visibility.md)
+
+- **Summary** Eliminates software-keyboard overlap across Add/Edit Activity (`Notes` and all form fields) and every other typing surface in `mobile/`, while preserving the flush Chat composer from PRs #59 and #61.
+- **Why** On Android `<Modal>` / edge-to-edge windows, `KeyboardAvoidingView` (`behavior={undefined}`) did not lift modal sheets above Gboard, and on both iOS and Android `ScrollView` failed to scroll lower fields (`Notes`, CTAs) or keep scrolling as multil…
+
 ### [0086 — Joyful cartoon travel app icon across mobile and web](../../change_log/0086-cartoon-travel-app-icon.md)
 
 - **Summary** Replaced the generic geometric line-art globe icon with a warm, slightly cartoonish travel app icon across Mobile (`mobile/`) and Web (`frontend/`). The new artwork depicts a chubby smiling airplane soaring along a bouncy dotted flight trail from…
@@ -104,12 +109,5 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Wired mobile activity comment threads into itinerary activity cards. Mobile now uses the existing trip comment component for itinerary items, matching the web activity-comment workflow.
 - **Why** The parity audit found that suggestion comments were available on mobile, but activity comments were only exposed in the web itinerary UI.
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** Undocumented in the PR.
-
-### [0067 — Mobile Expo dependency alignment](../../change_log/0067-mobile-expo-dependency-alignment.md)
-
-- **Summary** Aligned the mobile Expo SDK 58 patch dependencies with Expo Doctor's expected versions. The update keeps the current SDK line while refreshing the lockfile.
-- **Why** Mobile verification surfaced package-version drift for `expo` and `expo-router`, plus a fixable critical transitive `cross-spawn` advisory.
 - **Architecture decisions** Undocumented in the PR.
 - **Edge cases** Undocumented in the PR.

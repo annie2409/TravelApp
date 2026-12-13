@@ -94,6 +94,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0084](./0084-trip-share-and-invite-flow.md) | 2026-12-13 | Trip read-only share, join requests, and collaborator invite flow | feat |
 | [0085](./0085-remove-optional-with-location-copy.md) | 2026-12-13 | Remove "Optional with location" copy from activity and suggestion forms | fix |
 | [0086](./0086-cartoon-travel-app-icon.md) | 2026-12-13 | Joyful cartoon travel app icon across mobile and web | feat |
+| [0087](./0087-mobile-keyboard-visibility.md) | 2026-12-13 | Mobile keyboard visibility across modals and typing surfaces | fix |
 
 ---
 
