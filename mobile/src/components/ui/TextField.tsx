@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { TextInput, type TextInputProps, View } from 'react-native';
+import { type TextInputProps, View } from 'react-native';
 
+import { KeyboardAwareTextInput } from '@/components/keyboard/KeyboardAwareTextInput';
 import { Label } from '@/components/ui/Label';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
@@ -24,7 +25,7 @@ export function TextField({
   return (
     <View style={styles.wrap}>
       <Label>{label}</Label>
-      <TextInput
+      <KeyboardAwareTextInput
         placeholderTextColor={colors.textMuted}
         selectionColor={colors.accentPrimary}
         keyboardAppearance={isDark ? 'dark' : 'light'}

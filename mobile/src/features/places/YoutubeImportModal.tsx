@@ -2,12 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Modal,
   Pressable,
-  ScrollView,
   Switch,
-  TextInput,
   View,
 } from 'react-native';
 
+import {
+  KeyboardAwareModalSheet,
+  KeyboardAwareScrollView,
+  KeyboardAwareTextInput,
+} from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
@@ -209,251 +212,239 @@ export function YoutubeImportModal({ visible, onClose, onImported }: Props) {
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleClose}>
-      <View style={styles.backdrop}>
-        <Pressable style={styles.dismiss} onPress={handleClose} />
-        <View style={styles.sheet}>
-          <Text variant="subheading" style={styles.title}>
-            Import from YouTube
-          </Text>
-          <ScrollView contentContainerStyle={styles.body}>
-            {step === 'paste' && (
-              <>
-                <Text variant="caption" color={colors.textMuted}>
-                  Paste a watch, youtu.be, or Shorts URL.
-                </Text>
-                <TextField
-                  label="YouTube URL"
-                  value={url}
-                  onChangeText={setUrl}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  placeholder="https://youtube.com/…"
-                />
-              </>
-            )}
+      <KeyboardAwareModalSheet
+        onBackdropPress={handleClose}
+        maxHeightRatio={0.88}
+        sheetStyle={styles.sheet}
+      >
+        <Text variant="subheading" style={styles.title}>
+          Import from YouTube
+        </Text>
+        <KeyboardAwareScrollView contentContainerStyle={styles.body}>
+          {step === 'paste' && (
+            <>
+              <Text variant="caption" color={colors.textMuted}>
+                Paste a watch, youtu.be, or Shorts URL.
+              </Text>
+              <TextField
+                label="YouTube URL"
+                value={url}
+                onChangeText={setUrl}
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="https://youtube.com/…"
+              />
+            </>
+          )}
 
-            {step === 'review' && (
-              <>
-                <Text variant="body">{extract?.title}</Text>
-                {rows.map((row, idx) => (
-                  <View key={`${row.name}-${idx}`} style={styles.reviewBlock}>
-                    <View style={styles.row}>
-                      <Switch
-                        value={row.selected}
-                        trackColor={{
-                          false: colors.borderSubtle,
-                          true: colors.accentPrimary,
-                        }}
-                        thumbColor={colors.surface}
-                        onValueChange={(checked) =>
-                          setRows((prev) =>
-                            prev.map((r, i) =>
-                              i === idx ? { ...r, selected: checked } : r
-                            )
+          {step === 'review' && (
+            <>
+              <Text variant="body">{extract?.title}</Text>
+              {rows.map((row, idx) => (
+                <View key={`${row.name}-${idx}`} style={styles.reviewBlock}>
+                  <View style={styles.row}>
+                    <Switch
+                      value={row.selected}
+                      trackColor={{
+                        false: colors.borderSubtle,
+                        true: colors.accentPrimary,
+                      }}
+                      thumbColor={colors.surface}
+                      onValueChange={(checked) =>
+                        setRows((prev) =>
+                          prev.map((r, i) =>
+                            i === idx ? { ...r, selected: checked } : r
                           )
-                        }
-                      />
-                      <TextInput
-                        value={row.editedName}
-                        keyboardAppearance={isDark ? 'dark' : 'light'}
-                        onChangeText={(value) =>
-                          setRows((prev) =>
-                            prev.map((r, i) =>
-                              i === idx ? { ...r, editedName: value } : r
-                            )
-                          )
-                        }
-                        style={styles.rowInput}
-                        accessibilityLabel="Place name"
-                      />
-                    </View>
-                    <TextInput
-                      value={row.editedNotes}
+                        )
+                      }
+                    />
+                    <KeyboardAwareTextInput
+                      value={row.editedName}
                       keyboardAppearance={isDark ? 'dark' : 'light'}
                       onChangeText={(value) =>
                         setRows((prev) =>
                           prev.map((r, i) =>
-                            i === idx ? { ...r, editedNotes: value } : r
+                            i === idx ? { ...r, editedName: value } : r
                           )
                         )
                       }
-                      style={styles.notesInput}
-                      placeholder="Why visit / must-see note (optional)"
-                      placeholderTextColor={colors.textMuted}
-                      multiline
-                      accessibilityLabel="Place notes"
-                    />
-                  </View>
-                ))}
-              </>
-            )}
-
-            {step === 'destination' && (
-              <>
-                <View style={styles.modeRow}>
-                  {(
-                    [
-                      ['lists', 'Lists'],
-                      ['existing_trip', 'Trip'],
-                      ['new_trip', 'New'],
-                    ] as const
-                  ).map(([mode, label]) => (
-                    <Pressable
-                      key={mode}
-                      onPress={() => setDestMode(mode)}
-                      style={[
-                        styles.modeChip,
-                        destMode === mode && styles.modeChipActive,
-                      ]}
-                    >
-                      <Text
-                        variant="caption"
-                        color={
-                          destMode === mode
-                            ? colors.accentSoftFg
-                            : colors.textSecondary
-                        }
-                      >
-                        {label}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-                {destMode === 'lists' &&
-                  lists.map((list) => (
-                    <Pressable
-                      key={list.id}
-                      style={styles.listRow}
-                      onPress={() =>
-                        setSelectedListIds((prev) =>
-                          prev.includes(list.id)
-                            ? prev.filter((id) => id !== list.id)
-                            : [...prev, list.id]
-                        )
-                      }
-                    >
-                      <Text variant="body">
-                        {selectedListIds.includes(list.id) ? '✓ ' : ''}
-                        {list.name}
-                      </Text>
-                    </Pressable>
-                  ))}
-                {destMode === 'lists' && (
-                  <View style={styles.newListRow}>
-                    <TextInput
-                      value={newListName}
-                      onChangeText={setNewListName}
-                      placeholder="New list"
-                      placeholderTextColor={colors.textMuted}
-                      keyboardAppearance={isDark ? 'dark' : 'light'}
                       style={styles.rowInput}
-                    />
-                    <Button
-                      label="Add"
-                      onPress={async () => {
-                        if (!newListName.trim()) return;
-                        const res = await placeListsApi.create(newListName.trim());
-                        setLists((prev) =>
-                          [...prev, { ...res.data, _count: { items: 0 } }].sort(
-                            (a, b) => a.name.localeCompare(b.name)
-                          )
-                        );
-                        setSelectedListIds((prev) => [...prev, res.data.id]);
-                        setNewListName('');
-                      }}
+                      accessibilityLabel="Place name"
                     />
                   </View>
-                )}
-                {destMode === 'existing_trip' &&
-                  trips.map((trip) => (
-                    <Pressable
-                      key={trip.id}
-                      style={styles.listRow}
-                      onPress={() => setTripId(trip.id)}
-                    >
-                      <Text variant="body">
-                        {tripId === trip.id ? '✓ ' : ''}
-                        {trip.name}
-                      </Text>
-                    </Pressable>
-                  ))}
-                {destMode === 'new_trip' && (
-                  <TextField
-                    label="Trip name"
-                    value={newTripName}
-                    onChangeText={setNewTripName}
+                  <KeyboardAwareTextInput
+                    value={row.editedNotes}
+                    keyboardAppearance={isDark ? 'dark' : 'light'}
+                    onChangeText={(value) =>
+                      setRows((prev) =>
+                        prev.map((r, i) =>
+                          i === idx ? { ...r, editedNotes: value } : r
+                        )
+                      )
+                    }
+                    style={styles.notesInput}
+                    placeholder="Why visit / must-see note (optional)"
+                    placeholderTextColor={colors.textMuted}
+                    multiline
+                    accessibilityLabel="Place notes"
                   />
-                )}
-              </>
-            )}
+                </View>
+              ))}
+            </>
+          )}
 
-            {step === 'done' && (
-              <Text variant="body">
-                Saved {savedCount} place{savedCount === 1 ? '' : 's'}.
-              </Text>
-            )}
+          {step === 'destination' && (
+            <>
+              <View style={styles.modeRow}>
+                {(
+                  [
+                    ['lists', 'Lists'],
+                    ['existing_trip', 'Trip'],
+                    ['new_trip', 'New'],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <Pressable
+                    key={mode}
+                    onPress={() => setDestMode(mode)}
+                    style={[
+                      styles.modeChip,
+                      destMode === mode && styles.modeChipActive,
+                    ]}
+                  >
+                    <Text
+                      variant="caption"
+                      color={
+                        destMode === mode
+                          ? colors.accentSoftFg
+                          : colors.textSecondary
+                      }
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              {destMode === 'lists' &&
+                lists.map((list) => (
+                  <Pressable
+                    key={list.id}
+                    style={styles.listRow}
+                    onPress={() =>
+                      setSelectedListIds((prev) =>
+                        prev.includes(list.id)
+                          ? prev.filter((id) => id !== list.id)
+                          : [...prev, list.id]
+                      )
+                    }
+                  >
+                    <Text variant="body">
+                      {selectedListIds.includes(list.id) ? '✓ ' : ''}
+                      {list.name}
+                    </Text>
+                  </Pressable>
+                ))}
+              {destMode === 'lists' && (
+                <View style={styles.newListRow}>
+                  <KeyboardAwareTextInput
+                    value={newListName}
+                    onChangeText={setNewListName}
+                    placeholder="New list"
+                    placeholderTextColor={colors.textMuted}
+                    keyboardAppearance={isDark ? 'dark' : 'light'}
+                    style={styles.rowInput}
+                  />
+                  <Button
+                    label="Add"
+                    onPress={async () => {
+                      if (!newListName.trim()) return;
+                      const res = await placeListsApi.create(newListName.trim());
+                      setLists((prev) =>
+                        [...prev, { ...res.data, _count: { items: 0 } }].sort(
+                          (a, b) => a.name.localeCompare(b.name)
+                        )
+                      );
+                      setSelectedListIds((prev) => [...prev, res.data.id]);
+                      setNewListName('');
+                    }}
+                  />
+                </View>
+              )}
+              {destMode === 'existing_trip' &&
+                trips.map((trip) => (
+                  <Pressable
+                    key={trip.id}
+                    style={styles.listRow}
+                    onPress={() => setTripId(trip.id)}
+                  >
+                    <Text variant="body">
+                      {tripId === trip.id ? '✓ ' : ''}
+                      {trip.name}
+                    </Text>
+                  </Pressable>
+                ))}
+              {destMode === 'new_trip' && (
+                <TextField
+                  label="Trip name"
+                  value={newTripName}
+                  onChangeText={setNewTripName}
+                />
+              )}
+            </>
+          )}
 
-            {error ? (
-              <Text variant="caption" color={colors.status.danger.fg}>
-                {error}
-              </Text>
-            ) : null}
-          </ScrollView>
+          {step === 'done' && (
+            <Text variant="body">
+              Saved {savedCount} place{savedCount === 1 ? '' : 's'}.
+            </Text>
+          )}
 
-          <View style={styles.actions}>
-            {step === 'paste' && (
-              <Button
-                label={loading ? 'Extracting…' : 'Extract'}
-                onPress={() => void handleExtract()}
-                disabled={loading}
-              />
-            )}
-            {step === 'review' && (
-              <Button
-                label={`Continue (${selectedRows.length})`}
-                onPress={() => setStep('destination')}
-                disabled={!selectedRows.length}
-              />
-            )}
-            {step === 'destination' && (
-              <Button
-                label={loading ? 'Saving…' : 'Save'}
-                onPress={() => void handleSave()}
-                disabled={loading}
-              />
-            )}
-            {step === 'done' && <Button label="Done" onPress={handleClose} />}
-            {step !== 'done' && step !== 'paste' && (
-              <Button
-                label="Back"
-                variant="ghost"
-                onPress={() =>
-                  setStep(step === 'destination' ? 'review' : 'paste')
-                }
-              />
-            )}
-          </View>
+          {error ? (
+            <Text variant="caption" color={colors.status.danger.fg}>
+              {error}
+            </Text>
+          ) : null}
+        </KeyboardAwareScrollView>
+
+        <View style={styles.actions}>
+          {step === 'paste' && (
+            <Button
+              label={loading ? 'Extracting…' : 'Extract'}
+              onPress={() => void handleExtract()}
+              disabled={loading}
+            />
+          )}
+          {step === 'review' && (
+            <Button
+              label={`Continue (${selectedRows.length})`}
+              onPress={() => setStep('destination')}
+              disabled={!selectedRows.length}
+            />
+          )}
+          {step === 'destination' && (
+            <Button
+              label={loading ? 'Saving…' : 'Save'}
+              onPress={() => void handleSave()}
+              disabled={loading}
+            />
+          )}
+          {step === 'done' && <Button label="Done" onPress={handleClose} />}
+          {step !== 'done' && step !== 'paste' && (
+            <Button
+              label="Back"
+              variant="ghost"
+              onPress={() =>
+                setStep(step === 'destination' ? 'review' : 'paste')
+              }
+            />
+          )}
         </View>
-      </View>
+      </KeyboardAwareModalSheet>
     </Modal>
   );
 }
 
 const createStyles = (theme: AppTheme) => ({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'flex-end' as const,
-    backgroundColor: theme.colors.scrim,
-  },
-  dismiss: { flex: 1 },
   sheet: {
-    maxHeight: '88%' as const,
-    backgroundColor: theme.colors.surface,
-    borderTopLeftRadius: theme.radii.lg,
-    borderTopRightRadius: theme.radii.lg,
-    borderTopWidth: 1,
-    borderColor: theme.colors.borderSubtle,
-    padding: theme.spacing.xl,
     gap: theme.spacing.md,
   },
   title: { marginBottom: theme.spacing.sm },

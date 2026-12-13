@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 
+import { KeyboardAwareScrollView } from '@/components/keyboard';
 import { Screen } from '@/components/Screen';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -165,7 +165,7 @@ export function SharedTripScreen({
         <Badge label="Read-only preview" tone="sage" />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <KeyboardAwareScrollView contentContainerStyle={styles.content}>
         <Card style={styles.heroCard}>
           <Text variant="heading">{sharedTrip.name}</Text>
           {sharedTrip.destination ? (
@@ -232,6 +232,8 @@ export function SharedTripScreen({
               placeholder="e.g., Excited to add food spots!"
               value={note}
               onChangeText={setNote}
+              multiline
+              autoFocus
             />
             {requestError ? (
               <Text variant="caption" color={colors.status.danger.fg}>
@@ -313,7 +315,7 @@ export function SharedTripScreen({
             ))
           )}
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }

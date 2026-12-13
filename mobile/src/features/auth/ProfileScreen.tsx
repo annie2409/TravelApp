@@ -3,11 +3,11 @@ import {
   Alert,
   Image,
   Pressable,
-  ScrollView,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 
+import { KeyboardAwareScrollView } from '@/components/keyboard';
 import { Screen } from '@/components/Screen';
 import { AppearanceSelector } from '@/components/ui/AppearanceSelector';
 import { Button } from '@/components/ui/Button';
@@ -127,9 +127,8 @@ export function ProfileScreen() {
         <View style={styles.navSpacer} />
       </View>
 
-      <ScrollView
+      <KeyboardAwareScrollView
         contentContainerStyle={styles.body}
-        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <Card style={styles.card}>
@@ -231,7 +230,7 @@ export function ProfileScreen() {
           onPress={onSignOut}
           accessibilityLabel="Sign out of WanderSync"
         />
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }

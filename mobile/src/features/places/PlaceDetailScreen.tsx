@@ -3,13 +3,15 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
-  ScrollView,
   Switch,
-  TextInput,
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
+import {
+  KeyboardAwareScrollView,
+  KeyboardAwareTextInput,
+} from '@/components/keyboard';
 import { Screen } from '@/components/Screen';
 import { Button } from '@/components/ui/Button';
 import { Label } from '@/components/ui/Label';
@@ -234,10 +236,7 @@ export function PlaceDetailScreen() {
         </Pressable>
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
+      <KeyboardAwareScrollView contentContainerStyle={styles.content}>
         <Text variant="title" numberOfLines={2}>
           {place.name}
         </Text>
@@ -320,7 +319,7 @@ export function PlaceDetailScreen() {
                   >
                     {day}
                   </Text>
-                  <TextInput
+                  <KeyboardAwareTextInput
                     value={hours[day].open}
                     onChangeText={(v) => setHourField(day, 'open', v)}
                     placeholder="09:00"
@@ -329,7 +328,7 @@ export function PlaceDetailScreen() {
                     style={styles.timeInput}
                     autoCapitalize="none"
                   />
-                  <TextInput
+                  <KeyboardAwareTextInput
                     value={hours[day].close}
                     onChangeText={(v) => setHourField(day, 'close', v)}
                     placeholder="18:00"
@@ -363,7 +362,7 @@ export function PlaceDetailScreen() {
             }}
           />
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }

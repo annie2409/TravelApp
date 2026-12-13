@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Modal,
-  Platform,
-  Pressable,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 
+import {
+  KeyboardAwareModalSheet,
+  KeyboardAwareScrollView,
+} from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
@@ -73,12 +74,11 @@ export function JoinTripModal({
       transparent
       onRequestClose={handleClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.backdrop}
-      >
-        <Pressable style={styles.dismiss} onPress={handleClose} />
-        <View style={styles.sheet}>
+      <KeyboardAwareModalSheet onBackdropPress={handleClose}>
+        <KeyboardAwareScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.form}
+        >
           <Text variant="subheading" style={styles.title}>
             Open or Join a Trip
           </Text>
@@ -116,31 +116,16 @@ export function JoinTripModal({
               }}
             />
           </View>
-        </View>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
+      </KeyboardAwareModalSheet>
     </Modal>
   );
 }
 
 const createStyles = (theme: AppTheme) => ({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'flex-end' as const,
-    backgroundColor: theme.colors.scrim,
-  },
-  dismiss: {
-    flex: 1,
-  },
-  sheet: {
-    backgroundColor: theme.colors.surface,
-    borderTopLeftRadius: theme.radii.xl,
-    borderTopRightRadius: theme.radii.xl,
-    borderTopWidth: 1,
-    borderColor: theme.colors.borderSubtle,
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingTop: theme.spacing['2xl'],
-    paddingBottom: theme.spacing['3xl'],
+  form: {
     gap: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
   },
   title: {
     marginBottom: theme.spacing.xs,

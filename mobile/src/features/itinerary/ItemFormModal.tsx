@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
-  ScrollView,
   View,
 } from 'react-native';
 
+import {
+  KeyboardAwareModalSheet,
+  KeyboardAwareScrollView,
+} from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
 import { LocationSearch } from '@/components/ui/LocationSearch';
 import { Text } from '@/components/ui/Text';
@@ -186,149 +187,124 @@ export function ItemFormModal({
       transparent
       onRequestClose={handleClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.backdrop}
-      >
-        <Pressable style={styles.dismiss} onPress={handleClose} />
-        <View style={styles.sheet}>
-          <Text variant="subheading" style={styles.title}>
-            {editing ? 'Edit Activity' : 'Add Activity'}
-          </Text>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.form}
-          >
-            <TextField
-              label="Activity Name"
-              accessibilityLabel="Activity Name"
-              placeholder="e.g. Visit Eiffel Tower"
-              value={title}
-              onChangeText={(text) => {
-                setTitle(text);
-                setError('');
-              }}
-              autoFocus
-            />
-            <LocationSearch
-              label="Location"
-              placeholder="Search for a place or paste a Google Maps link"
-              value={location}
-              onChangeText={handleLocationChange}
-              onSelect={handlePlaceSelect}
-            />
-            <TextField
-              label="Date (YYYY-MM-DD)"
-              placeholder="2025-07-01"
-              value={date}
-              onChangeText={setDate}
-              autoCapitalize="none"
-            />
-            <View style={styles.row}>
-              <View style={styles.half}>
-                <TextField
-                  label="Start (HH:mm)"
-                  placeholder="09:00"
-                  value={startTime}
-                  onChangeText={setStartTime}
-                  autoCapitalize="none"
-                />
-              </View>
-              <View style={styles.half}>
-                <TextField
-                  label="End (HH:mm)"
-                  placeholder="11:00"
-                  value={endTime}
-                  onChangeText={setEndTime}
-                  autoCapitalize="none"
-                />
-              </View>
-            </View>
-            <Text variant="label" color={colors.textSecondary}>
-              Category
-            </Text>
-            <View style={styles.categories}>
-              {CATEGORIES.map((c) => (
-                <Pressable
-                  key={c}
-                  onPress={() => setCategory(c)}
-                  style={[
-                    styles.chip,
-                    category === c && styles.chipActive,
-                  ]}
-                >
-                  <Text
-                    variant="caption"
-                    color={
-                      category === c ? colors.accentSoftFg : colors.textSecondary
-                    }
-                  >
-                    {c}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            <TextField
-              label="Notes"
-              placeholder="Optional"
-              value={notes}
-              onChangeText={setNotes}
-              multiline
-              style={styles.notes}
-            />
-            {error ? (
-              <Text
-                variant="caption"
-                color={colors.status.danger.fg}
-                accessibilityRole="alert"
-              >
-                {error}
-              </Text>
-            ) : null}
-            <View style={styles.actions}>
-              <Button label="Cancel" variant="ghost" onPress={handleClose} />
-              <Button
-                label={editing ? 'Save' : 'Add Activity'}
-                loading={loading}
-                onPress={() => {
-                  void handleSubmit();
-                }}
+      <KeyboardAwareModalSheet onBackdropPress={handleClose}>
+        <Text variant="subheading" style={styles.title}>
+          {editing ? 'Edit Activity' : 'Add Activity'}
+        </Text>
+        <KeyboardAwareScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.form}
+        >
+          <TextField
+            label="Activity Name"
+            accessibilityLabel="Activity Name"
+            placeholder="e.g. Visit Eiffel Tower"
+            value={title}
+            onChangeText={(text) => {
+              setTitle(text);
+              setError('');
+            }}
+            autoFocus
+          />
+          <LocationSearch
+            label="Location"
+            placeholder="Search for a place or paste a Google Maps link"
+            value={location}
+            onChangeText={handleLocationChange}
+            onSelect={handlePlaceSelect}
+          />
+          <TextField
+            label="Date (YYYY-MM-DD)"
+            placeholder="2025-07-01"
+            value={date}
+            onChangeText={setDate}
+            autoCapitalize="none"
+          />
+          <View style={styles.row}>
+            <View style={styles.half}>
+              <TextField
+                label="Start (HH:mm)"
+                placeholder="09:00"
+                value={startTime}
+                onChangeText={setStartTime}
+                autoCapitalize="none"
               />
             </View>
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
+            <View style={styles.half}>
+              <TextField
+                label="End (HH:mm)"
+                placeholder="11:00"
+                value={endTime}
+                onChangeText={setEndTime}
+                autoCapitalize="none"
+              />
+            </View>
+          </View>
+          <Text variant="label" color={colors.textSecondary}>
+            Category
+          </Text>
+          <View style={styles.categories}>
+            {CATEGORIES.map((c) => (
+              <Pressable
+                key={c}
+                onPress={() => setCategory(c)}
+                style={[
+                  styles.chip,
+                  category === c && styles.chipActive,
+                ]}
+              >
+                <Text
+                  variant="caption"
+                  color={
+                    category === c ? colors.accentSoftFg : colors.textSecondary
+                  }
+                >
+                  {c}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <TextField
+            label="Notes"
+            accessibilityLabel="Notes"
+            placeholder="Optional"
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+            style={styles.notes}
+          />
+          {error ? (
+            <Text
+              variant="caption"
+              color={colors.status.danger.fg}
+              accessibilityRole="alert"
+            >
+              {error}
+            </Text>
+          ) : null}
+          <View style={styles.actions}>
+            <Button label="Cancel" variant="ghost" onPress={handleClose} />
+            <Button
+              label={editing ? 'Save' : 'Add Activity'}
+              loading={loading}
+              onPress={() => {
+                void handleSubmit();
+              }}
+            />
+          </View>
+        </KeyboardAwareScrollView>
+      </KeyboardAwareModalSheet>
     </Modal>
   );
 }
 
 const createStyles = (theme: AppTheme) => ({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'flex-end' as const,
-    backgroundColor: theme.colors.scrim,
-  },
-  dismiss: {
-    flex: 1,
-  },
-  sheet: {
-    maxHeight: '90%' as const,
-    backgroundColor: theme.colors.surface,
-    borderTopLeftRadius: theme.radii.xl,
-    borderTopRightRadius: theme.radii.xl,
-    borderTopWidth: 1,
-    borderColor: theme.colors.borderSubtle,
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingTop: theme.spacing['2xl'],
-    paddingBottom: theme.spacing['3xl'],
-  },
   title: {
     marginBottom: theme.spacing.lg,
   },
   form: {
     gap: theme.spacing.lg,
-    paddingBottom: theme.spacing.xl,
+    paddingBottom: theme.spacing.md,
   },
   row: {
     flexDirection: 'row' as const,

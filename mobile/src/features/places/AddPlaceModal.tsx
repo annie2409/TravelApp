@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
-  ScrollView,
-  TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import {
+  KeyboardAwareScrollView,
+  KeyboardAwareTextInput,
+} from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
 import { Label } from '@/components/ui/Label';
 import { LocationSearch } from '@/components/ui/LocationSearch';
@@ -38,6 +42,7 @@ export function AddPlaceModal({
 }: AddPlaceModalProps) {
   const { colors, isDark } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>('url');
 
   const [url, setUrl] = useState('');
@@ -195,7 +200,14 @@ export function AddPlaceModal({
       presentationStyle="pageSheet"
       onRequestClose={handleClose}
     >
-      <View style={styles.sheet}>
+      <View
+        style={[
+          styles.sheet,
+          Platform.OS === 'android' && insets.top > 0
+            ? { paddingTop: insets.top }
+            : null,
+        ]}
+      >
         <View style={styles.sheetHeader}>
           <Text variant="heading">Add a Place</Text>
           <Pressable onPress={handleClose} accessibilityRole="button">
@@ -222,10 +234,7 @@ export function AddPlaceModal({
           ))}
         </View>
 
-        <ScrollView
-          contentContainerStyle={styles.form}
-          keyboardShouldPersistTaps="handled"
-        >
+        <KeyboardAwareScrollView contentContainerStyle={styles.form}>
           {tab === 'url' ? (
             <View style={styles.fields}>
               {urlError ? (
@@ -237,7 +246,7 @@ export function AddPlaceModal({
               ) : null}
               <View>
                 <Label>Google Maps URL *</Label>
-                <TextInput
+                <KeyboardAwareTextInput
                   value={url}
                   onChangeText={setUrl}
                   placeholder="https://www.google.com/maps/place/… or https://maps.app.goo.gl/…"
@@ -348,7 +357,7 @@ export function AddPlaceModal({
               />
             </View>
           )}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </View>
     </Modal>
   );

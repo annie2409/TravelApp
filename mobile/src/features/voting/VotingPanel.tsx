@@ -2,15 +2,16 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
-  ScrollView,
-  TextInput,
   View,
 } from 'react-native';
 
+import {
+  KeyboardAwareModalSheet,
+  KeyboardAwareScrollView,
+  KeyboardAwareTextInput,
+} from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { LocationSearch } from '@/components/ui/LocationSearch';
@@ -102,10 +103,7 @@ export function VotingPanel({ tripId }: Props) {
         <Button label="Suggest" onPress={() => setShowAdd(true)} />
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.list}
-        keyboardShouldPersistTaps="handled"
-      >
+      <KeyboardAwareScrollView contentContainerStyle={styles.list}>
         {suggestions.length === 0 ? (
           <View style={styles.empty}>
             <Text variant="subheading" color={colors.textSecondary}>
@@ -129,7 +127,7 @@ export function VotingPanel({ tripId }: Props) {
             />
           ))
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <AddSuggestionModal
         visible={showAdd}
@@ -417,23 +415,19 @@ function AddSuggestionModal({
       transparent
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.modalBackdrop}
+      <KeyboardAwareModalSheet
+        onBackdropPress={() => {
+          reset();
+          onClose();
+        }}
       >
-        <Pressable
-          style={{ flex: 1 }}
-          onPress={() => {
-            reset();
-            onClose();
-          }}
-        />
-        <ScrollView
-          style={styles.modalSheet}
+        <Text variant="subheading" style={styles.modalTitle}>
+          Suggest a Place
+        </Text>
+        <KeyboardAwareScrollView
+          showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.modalCard}
-          keyboardShouldPersistTaps="handled"
         >
-          <Text variant="subheading">Suggest a Place</Text>
           <TextField
             label="Name"
             value={title}
@@ -463,7 +457,7 @@ function AddSuggestionModal({
             <Text variant="label" color={colors.textSecondary}>
               Why visit?
             </Text>
-            <TextInput
+            <KeyboardAwareTextInput
               value={description}
               onChangeText={setDescription}
               placeholder="Tell the group why this is worth visiting..."
@@ -494,8 +488,8 @@ function AddSuggestionModal({
               onPress={() => void submit()}
             />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
+      </KeyboardAwareModalSheet>
     </Modal>
   );
 }
@@ -602,22 +596,11 @@ const createStyles = (theme: AppTheme) => ({
     backgroundColor: theme.colors.status.danger.bg,
     borderColor: theme.colors.status.danger.border,
   },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: theme.colors.scrim,
-    justifyContent: 'flex-end' as const,
-  },
-  modalSheet: {
-    maxHeight: '90%' as const,
-    flexGrow: 0,
-    backgroundColor: theme.colors.surface,
-    borderTopLeftRadius: theme.radii.xl,
-    borderTopRightRadius: theme.radii.xl,
-    borderTopWidth: 1,
-    borderColor: theme.colors.borderSubtle,
+  modalTitle: {
+    marginBottom: theme.spacing.lg,
   },
   modalCard: {
-    padding: theme.spacing['2xl'],
+    paddingBottom: theme.spacing.md,
     gap: theme.spacing.lg,
   },
   descInput: {

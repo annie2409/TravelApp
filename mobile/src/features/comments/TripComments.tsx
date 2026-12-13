@@ -3,10 +3,10 @@ import {
   ActivityIndicator,
   AppState,
   Pressable,
-  TextInput,
   View,
 } from 'react-native';
 
+import { KeyboardAwareTextInput } from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import {
@@ -154,7 +154,7 @@ function CommentThread({ tripId, targetId, kind }: Props) {
           <Text variant="bodySmall">{comment.content}</Text>
         </View>
       ))}
-      <TextInput
+      <KeyboardAwareTextInput
         accessibilityLabel="Write a comment"
         value={draft}
         onChangeText={setDraft}

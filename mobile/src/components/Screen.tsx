@@ -1,7 +1,8 @@
 import type { PropsWithChildren } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { KeyboardAwareScrollView } from '@/components/keyboard';
 import { useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
 
@@ -17,13 +18,12 @@ export function Screen({ children, inset = true, scroll = false }: ScreenProps) 
   return (
     <SafeAreaView style={styles.safeArea}>
       {scroll ? (
-        <ScrollView
+        <KeyboardAwareScrollView
           contentContainerStyle={[styles.scrollContent, bodyStyle]}
-          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {children}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       ) : (
         <View style={[styles.fill, bodyStyle]}>{children}</View>
       )}

@@ -19,6 +19,7 @@ import { AddPlaceModal } from '@/features/places/AddPlaceModal';
 import { MapsImportModal } from '@/features/places/MapsImportModal';
 import { PlaceCard } from '@/features/places/PlaceCard';
 import { YoutubeImportModal } from '@/features/places/YoutubeImportModal';
+import { useKeyboardBottomInset } from '@/hooks/useKeyboardBottomInset';
 import { placeListsApi, type PlaceList } from '@/lib/api/placeLists';
 import { placesApi } from '@/lib/api/places';
 import type { Place } from '@/types/place';
@@ -29,6 +30,7 @@ export function PlacesScreen() {
   const router = useRouter();
   const { colors, isDark } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const keyboardInset = useKeyboardBottomInset();
   const [places, setPlaces] = useState<Place[]>([]);
   const [allPlaces, setAllPlaces] = useState<Place[]>([]);
   const [lists, setLists] = useState<PlaceList[]>([]);
@@ -198,9 +200,12 @@ export function PlacesScreen() {
         <FlatList
           data={places}
           keyExtractor={(item) => item.id}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           contentContainerStyle={[
             styles.list,
             places.length === 0 && styles.emptyList,
+            keyboardInset > 0 ? { paddingBottom: keyboardInset } : null,
           ]}
           refreshControl={
             <RefreshControl

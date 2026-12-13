@@ -2,12 +2,15 @@ import { useMemo, useState } from 'react';
 import {
   Modal,
   Pressable,
-  ScrollView,
   Switch,
-  TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import {
+  KeyboardAwareScrollView,
+  KeyboardAwareTextInput,
+} from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { fetchMapsListImport } from '@/lib/api/mapsImport';
@@ -35,6 +38,7 @@ type Props = {
 export function MapsImportModal({ visible, onClose, onImported }: Props) {
   const { colors, isDark } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>('paste');
   const [step, setStep] = useState<Step>('input');
   const [paste, setPaste] = useState('');
@@ -158,7 +162,12 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={handleClose}>
-      <View style={styles.shell}>
+      <View
+        style={[
+          styles.shell,
+          insets.top > 0 ? { paddingTop: Math.max(insets.top, 24) } : null,
+        ]}
+      >
         <View style={styles.header}>
           <Text variant="heading">Import Google Maps</Text>
           <Pressable onPress={handleClose} hitSlop={8} accessibilityRole="button">
@@ -168,7 +177,7 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
           </Pressable>
         </View>
 
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScrollView contentContainerStyle={styles.body}>
           {step === 'input' ? (
             <View style={styles.section}>
               <Text variant="caption" color={colors.textMuted}>
@@ -201,7 +210,7 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
 
               {tab === 'paste' ? (
                 <>
-                  <TextInput
+                  <KeyboardAwareTextInput
                     value={paste}
                     onChangeText={setPaste}
                     multiline
@@ -220,7 +229,7 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
                 </>
               ) : (
                 <>
-                  <TextInput
+                  <KeyboardAwareTextInput
                     value={listUrl}
                     onChangeText={setListUrl}
                     autoCapitalize="none"
@@ -280,7 +289,7 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
                     }
                   />
                   <View style={styles.rowBody}>
-                    <TextInput
+                    <KeyboardAwareTextInput
                       value={row.editedName}
                       keyboardAppearance={isDark ? 'dark' : 'light'}
                       onChangeText={(text) =>
@@ -334,7 +343,7 @@ export function MapsImportModal({ visible, onClose, onImported }: Props) {
               <Button label="Done" onPress={handleClose} />
             </View>
           ) : null}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </View>
     </Modal>
   );
