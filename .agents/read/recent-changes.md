@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0088 — Native mobile date/time pickers, location-aware timezones, and Google Calendar export](../../change_log/0088-native-datetime-pickers-and-activity-timezones.md)
+
+- **Summary** Replaced plain-text mobile date/time fields with native `@react-native-community/datetimepicker` controls across Add/Edit Activity, Create/Edit Trip, and Place opening-hour overrides. Added offline location-aware IANA timezone resolution (`@photos…
+- **Why** Typing `YYYY-MM-DD` and `HH:mm` strings on mobile was error-prone, and activities lacked explicit timezone modeling—causing cross-timezone trips (e.g., planning Tokyo stops from Sydney) to lose local wall-clock intent when viewing or exporting eve…
+
 ### [0087 — Mobile keyboard visibility across modals and typing surfaces](../../change_log/0087-mobile-keyboard-visibility.md)
 
 - **Summary** Eliminates software-keyboard overlap across Add/Edit Activity (`Notes` and all form fields) and every other typing surface in `mobile/`, while preserving the flush Chat composer from PRs #59 and #61.
@@ -102,12 +107,5 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Added a native share action beside the mobile trip invite code. Trip members can now send a `wandersync://join/{code}` link from the workspace header.
 - **Why** The parity audit found mobile showed the invite code but did not provide an easy share flow, while the web app exposes invite links more directly.
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** Undocumented in the PR.
-
-### [0068 — Mobile activity comments](../../change_log/0068-mobile-activity-comments.md)
-
-- **Summary** Wired mobile activity comment threads into itinerary activity cards. Mobile now uses the existing trip comment component for itinerary items, matching the web activity-comment workflow.
-- **Why** The parity audit found that suggestion comments were available on mobile, but activity comments were only exposed in the web itinerary UI.
 - **Architecture decisions** Undocumented in the PR.
 - **Edge cases** Undocumented in the PR.

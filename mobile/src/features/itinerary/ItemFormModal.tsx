@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -10,12 +10,18 @@ import {
   KeyboardAwareScrollView,
 } from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
+import { DateTimeField } from '@/components/ui/DateTimeField';
 import { LocationSearch } from '@/components/ui/LocationSearch';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
-import { getApiErrorMessage } from '@/lib/api/result';
-import { itineraryApi } from '@/lib/api/itinerary';
+import { TimeZoneSelector } from '@/components/ui/TimeZoneSelector';
 import { prepareMobileActivitySubmission } from '@/features/itinerary/activityForm';
+import {
+  resolveActivityTimeZone,
+} from '@/lib/activityTimeZone';
+import { itineraryApi } from '@/lib/api/itinerary';
+import { getApiErrorMessage } from '@/lib/api/result';
+import { addDaysToYmd, isValidYmd } from '@/lib/datetime/wallClock';
 import {
   resolveMobilePlaceInput,
   type LocationResult,
@@ -30,7 +36,10 @@ type ItemFormModalProps = {
   tripId: string;
   dayIndex: number;
   defaultOrder: number;
+  tripStartDate?: string | null;
   item?: ItineraryItem | null;
+  initialExpandedPicker?: 'date' | 'start' | 'end';
+  initialTimeZoneOpen?: boolean;
   onClose: () => void;
   onSaved: (item: ItineraryItem) => void;
 };
@@ -55,13 +64,25 @@ export function ItemFormModal({
   tripId,
   dayIndex,
   defaultOrder,
+  tripStartDate,
   item,
+  initialExpandedPicker,
+  initialTimeZoneOpen = false,
   onClose,
   onSaved,
 }: ItemFormModalProps) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const editing = Boolean(item);
+
+  const defaultDayDate = useMemo(() => {
+    const startClean = tripStartDate?.slice(0, 10);
+    if (startClean && isValidYmd(startClean)) {
+      return addDaysToYmd(startClean, Math.max(0, dayIndex));
+    }
+    return '';
+  }, [dayIndex, tripStartDate]);
+
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
   const [hiddenMeta, setHiddenMeta] = useState<HiddenPlaceMeta>({
@@ -74,6 +95,8 @@ export function ItemFormModal({
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
+  const [manualTimeZone, setManualTimeZone] = useState<string | null>(null);
+  const [timeZoneManual, setTimeZoneManual] = useState(false);
   const [notes, setNotes] = useState('');
   const [category, setCategory] = useState<string>('Attraction');
   const [loading, setLoading] = useState(false);
@@ -89,14 +112,40 @@ export function ItemFormModal({
       placeId: item?.placeId ?? '',
     });
     setSelectedPlace(null);
-    setDate(item?.date ? item.date.slice(0, 10) : '');
+    setDate(item?.date ? item.date.slice(0, 10) : defaultDayDate);
     setStartTime(item?.startTime ?? '');
     setEndTime(item?.endTime ?? '');
+    const initialManual = Boolean(item?.timeZoneManual && item?.timeZone);
+    setTimeZoneManual(initialManual);
+    setManualTimeZone(initialManual ? (item?.timeZone ?? null) : null);
     setNotes(item?.notes ?? '');
     setCategory(item?.category ?? 'Attraction');
     setError('');
     setLoading(false);
-  }, [visible, item]);
+  }, [defaultDayDate, item, visible]);
+
+  const resolvedTz = useMemo(
+    () =>
+      resolveActivityTimeZone({
+        lat: hiddenMeta.lat,
+        lng: hiddenMeta.lng,
+        location,
+        timeZone: timeZoneManual ? manualTimeZone : (item?.timeZone ?? null),
+        timeZoneManual,
+      }),
+    [hiddenMeta.lat, hiddenMeta.lng, item?.timeZone, location, manualTimeZone, timeZoneManual]
+  );
+
+  const autoPreviewTz = useMemo(
+    () =>
+      resolveActivityTimeZone({
+        lat: hiddenMeta.lat,
+        lng: hiddenMeta.lng,
+        location,
+        timeZoneManual: false,
+      }).timeZone,
+    [hiddenMeta.lat, hiddenMeta.lng, location]
+  );
 
   const handleClose = () => {
     onClose();
@@ -141,6 +190,8 @@ export function ItemFormModal({
         date,
         startTime,
         endTime,
+        timeZone: resolvedTz.timeZone,
+        timeZoneManual: resolvedTz.isManual,
         notes,
         category,
         status: item?.status ?? 'Planned',
@@ -204,7 +255,6 @@ export function ItemFormModal({
               setTitle(text);
               setError('');
             }}
-            autoFocus
           />
           <LocationSearch
             label="Location"
@@ -213,33 +263,63 @@ export function ItemFormModal({
             onChangeText={handleLocationChange}
             onSelect={handlePlaceSelect}
           />
-          <TextField
-            label="Date (YYYY-MM-DD)"
-            placeholder="2025-07-01"
+          <DateTimeField
+            mode="date"
+            label="Date"
+            placeholder="Select activity date"
             value={date}
-            onChangeText={setDate}
-            autoCapitalize="none"
+            defaultDate={defaultDayDate}
+            initiallyExpanded={initialExpandedPicker === 'date'}
+            onChange={setDate}
+            accessibilityLabel="Activity Date"
           />
           <View style={styles.row}>
             <View style={styles.half}>
-              <TextField
-                label="Start (HH:mm)"
-                placeholder="09:00"
+              <DateTimeField
+                mode="time"
+                label="Start"
+                placeholder="Select start"
                 value={startTime}
-                onChangeText={setStartTime}
-                autoCapitalize="none"
+                defaultHour={9}
+                initiallyExpanded={initialExpandedPicker === 'start'}
+                onChange={(nextStart) => {
+                  setStartTime(nextStart);
+                  setError('');
+                }}
+                accessibilityLabel="Start Time"
               />
             </View>
             <View style={styles.half}>
-              <TextField
-                label="End (HH:mm)"
-                placeholder="11:00"
+              <DateTimeField
+                mode="time"
+                label="End"
+                placeholder="Select end"
                 value={endTime}
-                onChangeText={setEndTime}
-                autoCapitalize="none"
+                defaultHour={11}
+                initiallyExpanded={initialExpandedPicker === 'end'}
+                onChange={(nextEnd) => {
+                  setEndTime(nextEnd);
+                  setError('');
+                }}
+                accessibilityLabel="End Time"
               />
             </View>
           </View>
+          <TimeZoneSelector
+            timeZone={resolvedTz.timeZone}
+            source={resolvedTz.source}
+            referenceDate={date || defaultDayDate}
+            autoTimeZonePreview={autoPreviewTz}
+            initiallyOpen={initialTimeZoneOpen}
+            onSelectManual={(tz) => {
+              setManualTimeZone(tz);
+              setTimeZoneManual(true);
+            }}
+            onResetToAuto={() => {
+              setManualTimeZone(null);
+              setTimeZoneManual(false);
+            }}
+          />
           <Text variant="label" color={colors.textSecondary}>
             Category
           </Text>

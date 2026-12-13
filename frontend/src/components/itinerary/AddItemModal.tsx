@@ -1,7 +1,9 @@
 'use client';
 // src/components/itinerary/AddItemModal.tsx
 import OpeningStatusBadge from '@/components/map/OpeningStatusBadge';
+import ActivityTimeZoneControl from '@/components/itinerary/ActivityTimeZoneControl';
 import { useState, useEffect, useMemo } from 'react';
+import { resolveActivityTimeZone } from '@/lib/activityTimeZone';
 import { itineraryApi } from '@/lib/api';
 import PlaceSearch from '@/components/map/PlaceSearch';
 import { isGoogleMapsAuthFailed } from '@/lib/maps';
@@ -54,8 +56,33 @@ export default function AddItemModal({
   const [selectedPlace, setSelectedPlace] = useState<SelectedPlaceSnapshot | null>(
     null
   );
+  const [manualTimeZone, setManualTimeZone] = useState<string | null>(null);
+  const [timeZoneManual, setTimeZoneManual] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const resolvedTz = useMemo(
+    () =>
+      resolveActivityTimeZone({
+        lat: form.lat ?? null,
+        lng: form.lng ?? null,
+        location: form.location,
+        timeZone: timeZoneManual ? manualTimeZone : null,
+        timeZoneManual,
+      }),
+    [form.lat, form.lng, form.location, manualTimeZone, timeZoneManual]
+  );
+
+  const autoPreviewTz = useMemo(
+    () =>
+      resolveActivityTimeZone({
+        lat: form.lat ?? null,
+        lng: form.lng ?? null,
+        location: form.location,
+        timeZoneManual: false,
+      }).timeZone,
+    [form.lat, form.lng, form.location]
+  );
 
   const handlePlaceSelect = (place: PlaceResult) => {
     const nextLocation = place.address || place.name;
@@ -140,11 +167,21 @@ export default function AddItemModal({
       nextForm.title = finalTitle;
       nextForm.location = nextForm.location.trim();
 
+      const finalTz = resolveActivityTimeZone({
+        lat: nextForm.lat ?? null,
+        lng: nextForm.lng ?? null,
+        location: nextForm.location,
+        timeZone: timeZoneManual ? manualTimeZone : null,
+        timeZoneManual,
+      });
+
       const res = await itineraryApi.create({
         tripId,
         dayIndex,
         order: defaultOrder,
         ...nextForm,
+        timeZone: finalTz.timeZone,
+        timeZoneManual: finalTz.isManual,
       });
       addItem(res.data);
       onClose();
@@ -208,8 +245,9 @@ export default function AddItemModal({
 
         <div className="grid grid-cols-3 gap-3">
           <div>
-            <label className="label">Date</label>
+            <label htmlFor="add-activity-date" className="label">Date</label>
             <input
+              id="add-activity-date"
               className="input"
               type="date"
               value={form.date}
@@ -217,8 +255,9 @@ export default function AddItemModal({
             />
           </div>
           <div>
-            <label className="label">Start</label>
+            <label htmlFor="add-activity-start" className="label">Start</label>
             <input
+              id="add-activity-start"
               className="input"
               type="time"
               value={form.startTime}
@@ -226,8 +265,9 @@ export default function AddItemModal({
             />
           </div>
           <div>
-            <label className="label">End</label>
+            <label htmlFor="add-activity-end" className="label">End</label>
             <input
+              id="add-activity-end"
               className="input"
               type="time"
               value={form.endTime}
@@ -235,6 +275,21 @@ export default function AddItemModal({
             />
           </div>
         </div>
+
+        <ActivityTimeZoneControl
+          timeZone={resolvedTz.timeZone}
+          source={resolvedTz.source}
+          referenceDate={form.date}
+          autoTimeZonePreview={autoPreviewTz}
+          onSelectManual={(tz) => {
+            setManualTimeZone(tz);
+            setTimeZoneManual(true);
+          }}
+          onResetToAuto={() => {
+            setManualTimeZone(null);
+            setTimeZoneManual(false);
+          }}
+        />
 
         <div className="grid grid-cols-3 gap-3">
           <div>

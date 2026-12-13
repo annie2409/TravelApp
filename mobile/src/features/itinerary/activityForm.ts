@@ -1,4 +1,7 @@
 import {
+  resolveActivityTimeZone,
+} from '../../lib/activityTimeZone.ts';
+import {
   ACTIVITY_NAME_OR_LOCATION_REQUIRED_MESSAGE,
   isGoogleMapsUrlInput,
   parseGoogleMapsUrl,
@@ -19,6 +22,9 @@ export type ActivityFormValues = {
   date: string;
   startTime: string;
   endTime: string;
+  timeZone?: string | null;
+  timeZoneManual?: boolean;
+  systemTimeZone?: string | null;
   notes: string;
   category: string;
   status: string;
@@ -104,6 +110,15 @@ export async function prepareMobileActivitySubmission(
     return { error: ACTIVITY_NAME_OR_LOCATION_REQUIRED_MESSAGE };
   }
 
+  const resolvedTz = resolveActivityTimeZone({
+    lat: finalLat,
+    lng: finalLng,
+    location: finalLocation,
+    timeZone: values.timeZone ?? null,
+    timeZoneManual: values.timeZoneManual ?? false,
+    systemTimeZone: values.systemTimeZone,
+  });
+
   return {
     payload: {
       title: finalTitle,
@@ -114,6 +129,8 @@ export async function prepareMobileActivitySubmission(
       date: dateValue || undefined,
       startTime: startValue || undefined,
       endTime: endValue || undefined,
+      timeZone: resolvedTz.timeZone,
+      timeZoneManual: resolvedTz.isManual,
       notes: values.notes.trim() || undefined,
       category: values.category,
       status: values.status,

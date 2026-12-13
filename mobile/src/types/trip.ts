@@ -38,6 +38,8 @@ export type SharedTripItem = {
   date?: string | null;
   startTime?: string | null;
   endTime?: string | null;
+  timeZone?: string | null;
+  timeZoneManual?: boolean | null;
   notes?: string | null;
   order: number;
   dayIndex: number;

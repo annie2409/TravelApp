@@ -19,6 +19,8 @@
     "mobile:doctor": "npm run doctor --prefix mobile",
     "frontend:test:fuzz": "npm run test:fuzz --prefix frontend",
     "frontend:test:journeys": "npm run test:journeys --prefix frontend",
+    "shared:typecheck": "npm run typecheck --prefix packages/shared",
+    "shared:test": "npm test --prefix packages/shared",
     "agent:context": "node scripts/update-agent-context.mjs",
     "agent:context:check": "node scripts/update-agent-context.mjs --check",
     "agent:check": "node scripts/check-agent-harness.mjs"

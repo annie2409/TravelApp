@@ -1,7 +1,10 @@
 'use client';
 // src/components/itinerary/EditItemModal.tsx
 import OpeningStatusBadge from '@/components/map/OpeningStatusBadge';
+import ActivityTimeZoneControl from '@/components/itinerary/ActivityTimeZoneControl';
 import { useState, useEffect, useMemo } from 'react';
+import { resolveActivityTimeZone } from '@/lib/activityTimeZone';
+import { extractYmd } from '@/lib/googleCalendar';
 import { itineraryApi } from '@/lib/api';
 import PlaceSearch from '@/components/map/PlaceSearch';
 import { isGoogleMapsAuthFailed } from '@/lib/maps';
@@ -31,7 +34,7 @@ export default function EditItemModal({ item, onClose }: Props) {
     lat: item.lat ?? null,
     lng: item.lng ?? null,
     placeId: item.placeId || '',
-    date: item.date ? format(new Date(item.date), 'yyyy-MM-dd') : '',
+    date: extractYmd(item.date) || (item.date ? format(new Date(item.date), 'yyyy-MM-dd') : ''),
     startTime: item.startTime || '',
     endTime: item.endTime || '',
     notes: item.notes || '',
@@ -42,8 +45,37 @@ export default function EditItemModal({ item, onClose }: Props) {
   const [selectedPlace, setSelectedPlace] = useState<SelectedPlaceSnapshot | null>(
     null
   );
+  const [manualTimeZone, setManualTimeZone] = useState<string | null>(
+    item.timeZoneManual && item.timeZone ? item.timeZone : null
+  );
+  const [timeZoneManual, setTimeZoneManual] = useState<boolean>(
+    Boolean(item.timeZoneManual && item.timeZone)
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const resolvedTz = useMemo(
+    () =>
+      resolveActivityTimeZone({
+        lat: form.lat,
+        lng: form.lng,
+        location: form.location,
+        timeZone: timeZoneManual ? manualTimeZone : (item.timeZone ?? null),
+        timeZoneManual,
+      }),
+    [form.lat, form.lng, form.location, item.timeZone, manualTimeZone, timeZoneManual]
+  );
+
+  const autoPreviewTz = useMemo(
+    () =>
+      resolveActivityTimeZone({
+        lat: form.lat,
+        lng: form.lng,
+        location: form.location,
+        timeZoneManual: false,
+      }).timeZone,
+    [form.lat, form.lng, form.location]
+  );
 
   const handlePlaceSelect = (place: PlaceResult) => {
     const nextLocation = place.address || place.name;
@@ -126,10 +158,19 @@ export default function EditItemModal({ item, onClose }: Props) {
       }
 
       nextForm.title = finalTitle;
+      const finalTz = resolveActivityTimeZone({
+        lat: nextForm.lat,
+        lng: nextForm.lng,
+        location: nextForm.location,
+        timeZone: timeZoneManual ? manualTimeZone : (item.timeZone ?? null),
+        timeZoneManual,
+      });
       const res = await itineraryApi.update(item.id, {
         ...nextForm,
         location: nextForm.location.trim() || null,
         placeId: nextForm.placeId || null,
+        timeZone: finalTz.timeZone,
+        timeZoneManual: finalTz.isManual,
       });
       updateItem(res.data);
       onClose();
@@ -193,8 +234,9 @@ export default function EditItemModal({ item, onClose }: Props) {
 
         <div className="grid grid-cols-3 gap-3">
           <div>
-            <label className="label">Date</label>
+            <label htmlFor="edit-activity-date" className="label">Date</label>
             <input
+              id="edit-activity-date"
               className="input"
               type="date"
               value={form.date}
@@ -202,16 +244,31 @@ export default function EditItemModal({ item, onClose }: Props) {
             />
           </div>
           <div>
-            <label className="label">Start</label>
-            <input className="input" type="time" value={form.startTime}
+            <label htmlFor="edit-activity-start" className="label">Start</label>
+            <input id="edit-activity-start" className="input" type="time" value={form.startTime}
               onChange={e => setForm(f => ({ ...f, startTime: e.target.value }))} />
           </div>
           <div>
-            <label className="label">End</label>
-            <input className="input" type="time" value={form.endTime}
+            <label htmlFor="edit-activity-end" className="label">End</label>
+            <input id="edit-activity-end" className="input" type="time" value={form.endTime}
               onChange={e => setForm(f => ({ ...f, endTime: e.target.value }))} />
           </div>
         </div>
+
+        <ActivityTimeZoneControl
+          timeZone={resolvedTz.timeZone}
+          source={resolvedTz.source}
+          referenceDate={form.date}
+          autoTimeZonePreview={autoPreviewTz}
+          onSelectManual={(tz) => {
+            setManualTimeZone(tz);
+            setTimeZoneManual(true);
+          }}
+          onResetToAuto={() => {
+            setManualTimeZone(null);
+            setTimeZoneManual(false);
+          }}
+        />
 
         <div className="grid grid-cols-3 gap-3">
           <div>

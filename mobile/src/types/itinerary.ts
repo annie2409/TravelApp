@@ -12,6 +12,8 @@ export type ItineraryItem = {
   date?: string | null;
   startTime?: string | null;
   endTime?: string | null;
+  timeZone?: string | null;
+  timeZoneManual?: boolean | null;
   notes?: string | null;
   order: number;
   dayIndex: number;
@@ -34,6 +36,8 @@ export type ItineraryItemInput = {
   date?: string | null;
   startTime?: string;
   endTime?: string;
+  timeZone?: string | null;
+  timeZoneManual?: boolean;
   notes?: string;
   category?: string;
   budget?: number;

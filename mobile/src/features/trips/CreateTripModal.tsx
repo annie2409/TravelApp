@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Modal,
   View,
@@ -9,11 +9,13 @@ import {
   KeyboardAwareScrollView,
 } from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
+import { DateTimeField } from '@/components/ui/DateTimeField';
 import { LocationSearch } from '@/components/ui/LocationSearch';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
-import { tripsApi } from '@/lib/api/trips';
 import { getApiErrorMessage } from '@/lib/api/result';
+import { tripsApi } from '@/lib/api/trips';
+import { addDaysToYmd, isValidYmd } from '@/lib/datetime/wallClock';
 import { resolveMobilePlaceInput } from '@/lib/locationSearch';
 import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import type { Trip } from '@/types/trip';
@@ -22,17 +24,23 @@ import type { AppTheme } from '@/theme/tokens';
 
 type CreateTripModalProps = {
   visible: boolean;
+  trip?: Trip | null;
   onClose: () => void;
-  onCreate: (trip: Trip) => void;
+  onCreate?: (trip: Trip) => void;
+  onUpdated?: (trip: Trip) => void;
 };
 
 export function CreateTripModal({
   visible,
+  trip,
   onClose,
   onCreate,
+  onUpdated,
 }: CreateTripModalProps) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const editing = Boolean(trip);
+
   const [name, setName] = useState('');
   const [destination, setDestination] = useState('');
   const [description, setDescription] = useState('');
@@ -41,10 +49,26 @@ export function CreateTripModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (!visible) return;
+    setName(trip?.name ?? '');
+    setDestination(trip?.destination ?? '');
+    setDescription(trip?.description ?? '');
+    setStartDate(trip?.startDate ? trip.startDate.slice(0, 10) : '');
+    setEndDate(trip?.endDate ? trip.endDate.slice(0, 10) : '');
+    setError('');
+    setLoading(false);
+  }, [trip, visible]);
+
   const dateError =
     startDate && endDate && endDate <= startDate
       ? 'End date must be after start date.'
       : '';
+
+  const startMax =
+    endDate && isValidYmd(endDate) ? addDaysToYmd(endDate, -1) : undefined;
+  const endMin =
+    startDate && isValidYmd(startDate) ? addDaysToYmd(startDate, 1) : undefined;
 
   const reset = () => {
     setName('');
@@ -57,7 +81,7 @@ export function CreateTripModal({
   };
 
   const handleClose = () => {
-    reset();
+    if (!editing) reset();
     onClose();
   };
 
@@ -82,17 +106,35 @@ export function CreateTripModal({
           nextDestination = resolved.address || resolved.name;
         }
       }
-      const res = await tripsApi.create({
-        name: name.trim(),
-        destination: nextDestination || undefined,
-        description: description.trim() || undefined,
-        startDate: startDate || undefined,
-        endDate: endDate || undefined,
-      });
-      reset();
-      onCreate(res.data);
+      if (editing && trip) {
+        const res = await tripsApi.update(trip.id, {
+          name: name.trim(),
+          destination: nextDestination || null,
+          description: description.trim() || null,
+          startDate: startDate || null,
+          endDate: endDate || null,
+        });
+        setLoading(false);
+        onUpdated?.({ ...trip, ...res.data });
+        onClose();
+      } else {
+        const res = await tripsApi.create({
+          name: name.trim(),
+          destination: nextDestination || undefined,
+          description: description.trim() || undefined,
+          startDate: startDate || undefined,
+          endDate: endDate || undefined,
+        });
+        reset();
+        onCreate?.(res.data);
+      }
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to create trip'));
+      setError(
+        getApiErrorMessage(
+          err,
+          editing ? 'Failed to update trip' : 'Failed to create trip'
+        )
+      );
       setLoading(false);
     }
   };
@@ -106,7 +148,7 @@ export function CreateTripModal({
     >
       <KeyboardAwareModalSheet onBackdropPress={handleClose} maxHeightRatio={0.88}>
         <Text variant="subheading" style={styles.title}>
-          New Trip
+          {editing ? 'Edit Trip' : 'New Trip'}
         </Text>
         <KeyboardAwareScrollView
           showsVerticalScrollIndicator={false}
@@ -117,7 +159,6 @@ export function CreateTripModal({
             placeholder="e.g. Paris Summer 2025"
             value={name}
             onChangeText={setName}
-            autoFocus
           />
           <LocationSearch
             label="Destination"
@@ -125,19 +166,24 @@ export function CreateTripModal({
             value={destination}
             onChangeText={setDestination}
           />
-          <TextField
-            label="Start Date (YYYY-MM-DD)"
-            placeholder="2025-07-01"
+          <DateTimeField
+            mode="date"
+            label="Start Date"
+            placeholder="Select start date"
             value={startDate}
-            onChangeText={setStartDate}
-            autoCapitalize="none"
+            maximumDate={startMax}
+            onChange={setStartDate}
+            accessibilityLabel="Start Date"
           />
-          <TextField
-            label="End Date (YYYY-MM-DD)"
-            placeholder="2025-07-10"
+          <DateTimeField
+            mode="date"
+            label="End Date"
+            placeholder="Select end date"
             value={endDate}
-            onChangeText={setEndDate}
-            autoCapitalize="none"
+            minimumDate={endMin}
+            defaultDate={endMin}
+            onChange={setEndDate}
+            accessibilityLabel="End Date"
           />
           <TextField
             label="Description"
@@ -155,7 +201,7 @@ export function CreateTripModal({
           <View style={styles.actions}>
             <Button label="Cancel" variant="ghost" onPress={handleClose} />
             <Button
-              label="Create"
+              label={editing ? 'Save Changes' : 'Create'}
               loading={loading}
               onPress={() => {
                 void handleSubmit();

@@ -17,8 +17,10 @@ import { GoogleMapsExportModal } from '@/features/itinerary/GoogleMapsExportModa
 import { ItemFormModal } from '@/features/itinerary/ItemFormModal';
 import { TripComments } from '@/features/comments/TripComments';
 import { useOfflineItinerary } from '@/features/offline/useOfflineItinerary';
+import { resolveActivityTimeZone } from '@/lib/activityTimeZone';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { itineraryApi } from '@/lib/api/itinerary';
+import { buildGoogleCalendarEventUrl } from '@/lib/googleCalendar';
 import { googleMapsSearchUrl } from '@/lib/maps';
 import {
   DEFAULT_TRANSPORT_MODE,
@@ -412,6 +414,17 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
                           {[item.startTime, item.endTime]
                             .filter(Boolean)
                             .join(' – ') || 'Time TBD'}
+                          {item.startTime || item.endTime || item.timeZoneManual
+                            ? ` · ${
+                                resolveActivityTimeZone({
+                                  lat: item.lat,
+                                  lng: item.lng,
+                                  location: item.location,
+                                  timeZone: item.timeZone,
+                                  timeZoneManual: item.timeZoneManual,
+                                }).timeZone
+                              }`
+                            : ''}
                           {item.category ? ` · ${item.category}` : ''}
                         </Text>
                       </Pressable>
@@ -485,6 +498,23 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
                               </Text>
                             </Pressable>
                           ) : null}
+                          <Pressable
+                            accessibilityRole="link"
+                            accessibilityLabel={`Add ${item.title} to Google Calendar`}
+                            onPress={() => {
+                              void Linking.openURL(
+                                buildGoogleCalendarEventUrl(item, {
+                                  tripName: trip?.name,
+                                  tripStartDate: trip?.startDate,
+                                })
+                              );
+                            }}
+                            style={styles.iconBtn}
+                          >
+                            <Text variant="caption" color={colors.accentText}>
+                              Google Calendar
+                            </Text>
+                          </Pressable>
                         </View>
                       ) : null}
                       {!readOnly ? (
@@ -519,6 +549,7 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
           tripId={tripId}
           dayIndex={addDayIndex}
           defaultOrder={defaultOrderForDay(addDayIndex)}
+          tripStartDate={trip?.startDate}
           item={editItem}
           onClose={() => {
             setFormVisible(false);
@@ -622,6 +653,7 @@ const createStyles = (theme: AppTheme) => ({
   },
   itemActions: {
     flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     gap: theme.spacing.md,
     marginTop: theme.spacing.sm,
   },
