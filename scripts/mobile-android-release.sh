@@ -57,6 +57,10 @@ set +a
 # meta-data, mounting MapView kills the process. JS also guards when empty.
 node "$ROOT/scripts/ensure-android-maps-api-key.mjs"
 
+# Sync launcher mipmaps and splash drawables from mobile/assets/* into the
+# existing local mobile/android res tree without wiping debug.keystore/Gradle cache.
+node "$ROOT/scripts/sync-android-launcher-icons.mjs"
+
 cd "$ANDROID"
 # Local untethered APKs embed JS in the release variant. Disable R8 minify for
 # this scripted build — Expo's default android.enableMinifyInReleaseBuilds=true

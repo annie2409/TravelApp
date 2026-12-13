@@ -57,9 +57,9 @@ profiles above. The web app deploys separately to Firebase staging.
 
 | File | Role |
 |---|---|
-| `../assets/icon.png` | 1024² App Store / Play icon (sage globe on `#F0EEEA`) |
-| `../assets/splash-icon.png` | Splash mark (transparent; splash bg `#F0EEEA`) |
-| `../assets/android-icon-*.png` | Adaptive icon layers |
+| `../assets/icon.png` | 1024² App Store / Play full-bleed square icon (cartoon airplane, dotted route & terracotta pin on coastal sage sky, opaque RGB) |
+| `../assets/splash-icon.png` | Splash mark (transparent cartoon travel motif; splash bg `#F0EEEA`) |
+| `../assets/android-icon-*.png` | Adaptive icon layers (transparent 66%-safe foreground, coastal sage sky background, monochrome silhouette) |
 | `screenshots/*.png` | Draft listing captures from the Expo shell |
 
 Regenerate icons only in this release stream; do not restyle feature UI here.
