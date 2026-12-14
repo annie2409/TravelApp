@@ -34,11 +34,24 @@ test('reorders timed and all-day activities without changing other days', async 
   const day = (number: number) => page.getByText(`Day ${number}`, { exact: true }).locator('xpath=ancestor::div[contains(@class,"overflow-hidden")][1]');
   const titles = (number: number) => day(number).locator('[draggable="true"] h4');
   const card = (name: string) => page.locator('[draggable="true"]').filter({ has: page.getByRole('heading', { name, exact: true }) });
+  const dragPoint = (name: string) => card(name).evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    const point = { x: rect.left + 38, y: rect.top + 8 };
+    return element.contains(document.elementFromPoint(point.x, point.y)) ? point : null;
+  });
   const dragBefore = async (dayNumber: number, source: string, target: string) => {
-    // Sticky tabs can cover the target; scrolling after mouse-down can prevent the native drag from starting.
+    // Locator drag autoscroll can move the source after mouse-down when sticky tabs cover the target.
     await day(dayNumber).evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    const upperPadding = { x: 38, y: 8 };
-    await card(source).dragTo(card(target), { sourcePosition: upperPadding, targetPosition: upperPadding });
+    const from = await dragPoint(source);
+    const to = await dragPoint(target);
+    if (!from || !to) throw new Error(`Drag points must be visible: ${source} → ${target}`);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    // Cross the drag threshold inside the source, then send a second move over the target for dragover.
+    await page.mouse.move(from.x + 12, from.y);
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.move(to.x, to.y);
+    await page.mouse.up();
   };
   await expect(titles(1)).toHaveText(['Senso-ji Temple', 'Ichiran Ramen', 'Tokyo National Museum']);
   await dragBefore(1, 'Ichiran Ramen', 'Senso-ji Temple');
