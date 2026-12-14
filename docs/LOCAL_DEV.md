@@ -16,7 +16,7 @@ chat, PRs, or docs.
 | **Google Cloud SDK** (`gcloud`) | `npm run env:pull` from Secret Manager |
 | GCP IAM on `travel-app-505913` | At least **Secret Manager Secret Accessor** (`roles/secretmanager.secretAccessor`); Owner/Editor also works |
 | **Expo Go** or a dev client | Mobile |
-| **Docker** + **Supabase CLI ~3.4.0** | Only if you run a **local** Supabase stack (SQL tests / isolated DB) |
+| **Docker**, **Supabase CLI 3.4.0**, and **psql** | Disposable Supabase stack and SQL suites |
 | Chrome | Optional Playwright UI tests |
 
 ```sh
@@ -289,23 +289,63 @@ HTTP referrers to `http://localhost:3000/*` and the staging origin.
 trips as [staging web](https://wandersync-staging--travel-app-505913.asia-southeast1.hosted.app/login).
 Do **not** run destructive SQL or test fixtures against hosted data.
 
-### Local CLI (isolated DB / SQL suites)
+### Disposable Supabase (migrations, authorization, and activity tests)
 
-Matches CI (Supabase CLI **3.4.0**, Docker required):
+Start your local Docker daemon first. `docker info` must report a server, not
+just a client. On macOS with Docker Desktop, `docker desktop start` starts it.
+Put `psql` and the [Supabase CLI 3.4.0 release binary](https://github.com/supabase/cli/releases/tag/v3.4.0)
+for your OS and architecture on `PATH`. This is the same CLI version as CI;
+check the archive against the release's `checksums.txt` before extracting it.
+No global install, Supabase login, project link, or `env:pull` is needed.
+
+From the repository root, in Bash or Zsh:
 
 ```sh
-# Install CLI ~3.4.0, then from repo root:
-supabase start -x studio,postgres-meta,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,mailpit
-# CLI prints local API URL + anon/publishable key — put those into
-# frontend/.env.local and mobile/.env (do not commit).
-psql --dbname=postgresql://postgres:postgres@127.0.0.1:54322/postgres \
-  -X -v ON_ERROR_STOP=1 -f supabase/tests/<suite>.sql
+scratch=$(mktemp -d)
+stack="$scratch/stack"
+bash scripts/local-supabase.sh start "$stack"
+bash scripts/local-supabase.sh test "$stack"
 ```
 
-`supabase/config.toml` sets local DB port **54322**. Seed is disabled. Local
-Auth will **not** share staging Google OAuth users unless you reconfigure
-providers and redirect URLs for that stack. Prefer hosted Supabase for
-day-to-day UI work; use local for migration/RLS verification.
+Start copies the current worktree's migrations, applies them to a fresh
+PostgreSQL 17 database, and leaves Auth, PostgREST, Realtime and Mailpit running.
+Test runs every repository SQL suite against that stack. Its API (54321),
+database (54322) and mail inbox (54324) bind to loopback. Only one stack using
+these ports can run at once. Use a clean worktree and local-only test accounts;
+no real accounts or trips belong in this stack.
+
+To run the apps against it, use `bash scripts/local-supabase.sh status "$stack"`
+to recover the local API URL and **publishable** key. Do not use an admin key
+in either client. Pass the settings to the dev servers without editing staging
+configuration. With Node 22 and the client dependencies installed:
+
+```sh
+# Web terminal (open http://localhost:3000):
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 \
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY='<local publishable key>' npm run dev
+
+# Mobile terminal (iOS Simulator on the same Mac):
+EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 \
+  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY='<local publishable key>' \
+  npm --prefix mobile run dev -- --localhost --port 8082
+```
+
+Use email magic links, not Google sign-in. Open the links in the local
+[Mailpit inbox](http://127.0.0.1:54324). Open the web link in the browser and
+copy the mobile link into the simulator so the callback opens the app there.
+Create a trip and an activity in one client, open the trip in the other, and
+check that an edit survives a refresh. For a permissions check, use a separate
+account without trip membership; it should not see or update the activity.
+This loopback setup does not serve a physical phone over Wi-Fi.
+
+Stop both dev servers when done. Then discard only this stack and its data:
+
+```sh
+bash scripts/local-supabase.sh stop "$stack" && rm -rf -- "$scratch"
+```
+
+To test another migration revision, stop the current stack and start again
+with a new temporary directory. Do not use a linked or hosted reset.
 
 ## Optional: Firebase App Hosting notes
 

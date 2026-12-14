@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0089 — Disposable local Supabase validation](../../change_log/0089-disposable-local-supabase-validation.md)
+
+- **Summary** Added an isolated workflow to apply migrations, run the SQL suites, and point web and mobile at one local Supabase backend.
+- **Why** The SQL-only instructions excluded the local email inbox. Testing authenticated activity persistence across clients should not require staging sign-in, shared data, or cloud credentials.
+
 ### [0088 — Native mobile date/time pickers, location-aware timezones, and Google Calendar export](../../change_log/0088-native-datetime-pickers-and-activity-timezones.md)
 
 - **Summary** Replaced plain-text mobile date/time fields with native `@react-native-community/datetimepicker` controls across Add/Edit Activity, Create/Edit Trip, and Place opening-hour overrides. Added offline location-aware IANA timezone resolution (`@photos…
@@ -100,12 +105,5 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Mobile itinerary activity forms now preserve location metadata needed by maps and day-route planning: latitude, longitude, and Google Place IDs.
 - **Why** The parity audit found that mobile-created stops could have plain location text but no coordinates, leaving map pins and route planning empty for those stops.
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** Undocumented in the PR.
-
-### [0069 — Mobile invite share](../../change_log/0069-mobile-invite-share.md)
-
-- **Summary** Added a native share action beside the mobile trip invite code. Trip members can now send a `wandersync://join/{code}` link from the workspace header.
-- **Why** The parity audit found mobile showed the invite code but did not provide an easy share flow, while the web app exposes invite links more directly.
 - **Architecture decisions** Undocumented in the PR.
 - **Edge cases** Undocumented in the PR.
