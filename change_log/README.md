@@ -96,6 +96,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0086](./0086-cartoon-travel-app-icon.md) | 2026-12-13 | Joyful cartoon travel app icon across mobile and web | feat |
 | [0087](./0087-mobile-keyboard-visibility.md) | 2026-12-13 | Mobile keyboard visibility across modals and typing surfaces | fix |
 | [0088](./0088-native-datetime-pickers-and-activity-timezones.md) | 2026-12-13 | Native mobile date/time pickers, location-aware timezones, and Google Calendar export | feat |
+| [0089](./0089-disposable-local-supabase-validation.md) | 2026-12-14 | Disposable local Supabase validation | infra |
 
 ---
 

@@ -20,7 +20,7 @@ WanderSync is a TypeScript monorepo for collaborative travel planning.
 |---|---|
 | Root setup | `npm run setup` |
 | Frontend dev server | `npm run dev` |
-| Database authorization and collaboration tests | `supabase/tests/` on the runner-local database, as described in [CI/CD](../../CI_CD.md). |
+| Database authorization and collaboration tests | `supabase/tests/` on a [disposable local Supabase stack](../../docs/LOCAL_DEV.md#disposable-supabase-migrations-authorization-and-activity-tests) or the [CI runner](../../CI_CD.md). |
 | Frontend tests | `npm test --prefix frontend` |
 | Frontend typecheck | `npm run typecheck --prefix frontend` |
 | Refresh context from numbered changelog entries in the working tree | `npm run agent:context` |
