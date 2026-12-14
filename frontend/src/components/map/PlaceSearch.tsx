@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Image from 'next/image';
 import {
   resolvePlaceFromInput,
@@ -30,6 +30,7 @@ export default function PlaceSearch({
   const listId = useId();
   const scheme = useThemeStore((s) => s.scheme);
   const containerRef = useRef<HTMLDivElement>(null);
+  const pointerDownOutside = useRef(false);
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<PlaceOption[]>([]);
   const [active, setActive] = useState(-1);
@@ -42,24 +43,45 @@ export default function PlaceSearch({
   const callbacksRef = useRef({ onChange, onSelect });
   callbacksRef.current = { onChange, onSelect };
 
-  // Close dropdown on outside click
+  const dismiss = useCallback(() => {
+    session.current = null;
+    setOpen(false);
+    setActive(-1);
+  }, []);
+
   useEffect(() => {
-    const handleOutside = (event: MouseEvent | TouchEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setOpen(false);
-        setActive(-1);
+    const isOutside = (target: EventTarget | null) =>
+      target instanceof Node && !containerRef.current?.contains(target);
+    const trackPress = (event: PointerEvent) => {
+      if (event.isPrimary) {
+        pointerDownOutside.current = event.button === 0 && isOutside(event.target);
       }
     };
-    document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('touchstart', handleOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('touchstart', handleOutside);
+    const clearPress = () => {
+      pointerDownOutside.current = false;
     };
-  }, []);
+    const cancelPress = (event: PointerEvent) => {
+      if (!event.isPrimary) return;
+      if (pointerDownOutside.current && isOutside(document.activeElement)) {
+        dismiss();
+      }
+      clearPress();
+    };
+    const finishClick = (event: MouseEvent) => {
+      clearPress();
+      if (isOutside(event.target)) dismiss();
+    };
+    document.addEventListener('pointerdown', trackPress, true);
+    document.addEventListener('pointercancel', cancelPress, true);
+    document.addEventListener('keydown', clearPress, true);
+    document.addEventListener('click', finishClick, true);
+    return () => {
+      document.removeEventListener('pointerdown', trackPress, true);
+      document.removeEventListener('pointercancel', cancelPress, true);
+      document.removeEventListener('keydown', clearPress, true);
+      document.removeEventListener('click', finishClick, true);
+    };
+  }, [dismiss]);
 
   // Auto-resolve pasted Google Maps links (full, @lat,lng/query, or maps.app.goo.gl / goo.gl/maps)
   useEffect(() => {
@@ -219,7 +241,16 @@ export default function PlaceSearch({
   const showDropdown = open && options.length > 0;
 
   return (
-    <div ref={containerRef} className="relative">
+    <div
+      ref={containerRef}
+      className="relative"
+      onBlur={(event) => {
+        // Collapsing the inline list during a press can move the click target before release.
+        if (!pointerDownOutside.current && !event.currentTarget.contains(event.relatedTarget)) {
+          dismiss();
+        }
+      }}
+    >
       <input
         id={id}
         className="input"
@@ -243,18 +274,6 @@ export default function PlaceSearch({
         }}
         onFocus={() => {
           setOpen(true);
-        }}
-        onBlur={(event) => {
-          if (
-            containerRef.current &&
-            event.relatedTarget &&
-            containerRef.current.contains(event.relatedTarget as Node)
-          ) {
-            return;
-          }
-          session.current = null;
-          setOpen(false);
-          setActive(-1);
         }}
         autoComplete="off"
         onKeyDown={(event) => {
