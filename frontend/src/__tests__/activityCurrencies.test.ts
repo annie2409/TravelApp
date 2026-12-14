@@ -1,4 +1,4 @@
-import { formatActivityBudget, parseActivityBudget, searchActivityCurrencies } from '@/lib/activityCurrencies';
+import { budgetDraftUnchanged, formatActivityBudget, parseActivityBudget, searchActivityCurrencies } from '@/lib/activityCurrencies';
 
 describe('TRAV-6 activity budget currency', () => {
   it('finds currencies by country, code and name', () => {
@@ -25,6 +25,10 @@ describe('TRAV-6 activity budget currency', () => {
     expect(parseActivityBudget('1000000000000000.13', 'AUD', '.')).toHaveProperty('error');
     expect(parseActivityBudget('25,50', 'AUD', ',')).toEqual({ budget: 25.5, budgetCurrency: 'AUD' });
     expect(parseActivityBudget('1.000', 'AUD', ',')).toHaveProperty('error');
+    expect(parseActivityBudget('٢٥٫٥٠', 'AUD', '٫', 'ar-EG')).toEqual({ budget: 25.5, budgetCurrency: 'AUD' });
+    expect(parseActivityBudget('١٬٠٠٠', 'AUD', '٫', 'ar-EG')).toHaveProperty('error');
+    expect(budgetDraftUnchanged('', 'AUD', null, null)).toBe(true);
+    expect(budgetDraftUnchanged('1e-7', '', 1e-7, null, 'en-US')).toBe(true);
   });
 
   it('shows explicit codes and identifies legacy dollar values', () => {

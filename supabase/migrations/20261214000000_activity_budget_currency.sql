@@ -6,12 +6,20 @@ ALTER TABLE public.itinerary_items ADD CONSTRAINT itinerary_items_budget_currenc
 
 GRANT UPDATE ("budgetCurrency") ON public.itinerary_items TO authenticated;
 
-ALTER TABLE public.itinerary_items ADD CONSTRAINT itinerary_items_coded_budget_valid
-  CHECK ("budgetCurrency" IS NULL OR (
+CREATE FUNCTION public.valid_coded_budget(budget double precision, "budgetCurrency" text)
+RETURNS boolean
+LANGUAGE sql IMMUTABLE
+SET extra_float_digits = 3
+AS $$
+  SELECT (
     budget IS NOT NULL AND budget >= 0
     AND budget::text NOT IN ('NaN', 'Infinity', '-Infinity')
     AND budget::text::numeric = round(budget::text::numeric, CASE
       WHEN "budgetCurrency" IN ('BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF') THEN 0
       WHEN "budgetCurrency" IN ('BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND') THEN 3
       ELSE 2 END)
-  ));
+  );
+$$;
+
+ALTER TABLE public.itinerary_items ADD CONSTRAINT itinerary_items_coded_budget_valid
+  CHECK ("budgetCurrency" IS NULL OR public.valid_coded_budget(budget, "budgetCurrency"));

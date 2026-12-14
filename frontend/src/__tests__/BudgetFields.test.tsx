@@ -22,7 +22,7 @@ test('TRAV-6: search by country and choose a currency without converting the amo
   expect(amount).toHaveValue('150000');
   expect(screen.getByText('Changing currency does not convert the amount.')).toBeVisible();
   const search = screen.getByLabelText('Search currency by country, name or code');
-  fireEvent.keyDown(search, { key: 'Enter' });
+  expect(fireEvent.keyDown(search, { key: 'Enter' })).toBe(false);
   expect(currency).toHaveFocus();
   expect(currency).toHaveValue('VND');
 });

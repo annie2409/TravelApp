@@ -41,6 +41,25 @@ test('TRAV-6: restoring an uncoded budget omits it on save', async () => {
   expect(payload).not.toHaveProperty('budgetCurrency');
 });
 
+test('TRAV-6: choosing a currency for an empty budget does not clear a concurrent save', async () => {
+  render(<EditItemModal item={{ ...legacy, budget: null }} onClose={jest.fn()} />);
+  fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'AUD' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await waitFor(() => expect(itineraryApi.update).toHaveBeenCalledTimes(1));
+  expect(jest.mocked(itineraryApi.update).mock.calls[0][1]).not.toHaveProperty('budget');
+  expect(jest.mocked(itineraryApi.update).mock.calls[0][1]).not.toHaveProperty('budgetCurrency');
+});
+
+test('TRAV-6: restoring a legacy exponent-form budget permits an unrelated edit', async () => {
+  render(<EditItemModal item={{ ...legacy, budget: 1e-7 }} onClose={jest.fn()} />);
+  const amount = screen.getByLabelText('Amount');
+  fireEvent.change(amount, { target: { value: '1' } });
+  fireEvent.change(amount, { target: { value: '1e-7' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await waitFor(() => expect(itineraryApi.update).toHaveBeenCalledTimes(1));
+  expect(jest.mocked(itineraryApi.update).mock.calls[0][1]).not.toHaveProperty('budget');
+});
+
 test('TRAV-6: a new zero budget needs a currency and then submits the pair', async () => {
   render(<AddItemModal tripId="trip" dayIndex={0} defaultOrder={0} onClose={jest.fn()} />);
   fireEvent.change(screen.getByLabelText('Activity Name'), { target: { value: 'Airport train' } });

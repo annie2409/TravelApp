@@ -1335,24 +1335,32 @@ export const CURRENCIES = [
 
 export type BudgetResult = { budget: number | null; budgetCurrency: string | null; error?: never } | { error: string; budget?: never; budgetCurrency?: never };
 
-export function budgetDecimalSeparator(): string {
-  return new Intl.NumberFormat().formatToParts(1.1).find(part => part.type === 'decimal')?.value ?? '.';
+export function budgetDecimalSeparator(locale?: string): string {
+  return new Intl.NumberFormat(locale).formatToParts(1.1).find(part => part.type === 'decimal')?.value ?? '.';
 }
 
-export function budgetDraftUnchanged(amount: string, code: string, savedAmount?: number | null, savedCode?: string | null): boolean {
-  const separator = budgetDecimalSeparator();
+function normalizeBudgetDigits(text: string, locale?: string): string {
+  const formatter = new Intl.NumberFormat(locale, { useGrouping: false });
+  return Array.from({ length: 10 }, (_, digit) => formatter.format(digit))
+    .reduce((value, symbol, digit) => value.split(symbol).join(String(digit)), text);
+}
+
+export function budgetDraftUnchanged(amount: string, code: string, savedAmount?: number | null, savedCode?: string | null, locale?: string): boolean {
+  const separator = budgetDecimalSeparator(locale);
   const raw = amount.trim();
+  if (!raw) return savedAmount == null && !savedCode;
+  const originalDraft = savedAmount == null ? '' : String(savedAmount).replace('.', separator);
+  if (raw === originalDraft && code === (savedCode ?? '')) return true;
   if (separator !== '.' && raw.includes('.')) return false;
-  const text = raw.replace(separator, '.');
-  if (!text) return savedAmount == null && !code && !savedCode;
+  const text = normalizeBudgetDigits(raw, locale).replace(separator, '.');
   const canonical = (value: string) => value.replace(/^0+(?=\d)/, '').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
   return /^\d+(?:\.\d+)?$/.test(text) && savedAmount != null && canonical(text) === canonical(String(savedAmount)) && code === (savedCode ?? '');
 }
 
-export function parseActivityBudget(amount: string, code: string, separator = budgetDecimalSeparator()): BudgetResult {
+export function parseActivityBudget(amount: string, code: string, separator = budgetDecimalSeparator(), locale?: string): BudgetResult {
   const raw = amount.trim();
   if (separator !== '.' && raw.includes('.')) return { error: 'Use the decimal separator on your keyboard.' };
-  const text = raw.replace(separator, '.');
+  const text = normalizeBudgetDigits(raw, locale).replace(separator, '.');
   if (!text) return { budget: null, budgetCurrency: null };
   const currency = CURRENCIES.find(entry => entry.code === code);
   if (!currency) return { error: 'Choose a currency for the budget.' };

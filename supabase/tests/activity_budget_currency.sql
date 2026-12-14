@@ -51,6 +51,12 @@ BEGIN
     RAISE EXCEPTION 'Excess precision accepted';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
+  PERFORM set_config('extra_float_digits', '-15', true);
+  BEGIN
+    UPDATE public.itinerary_items SET budget = 100000000000000.5, "budgetCurrency" = 'JPY' WHERE id = 'budget-vnd';
+    RAISE EXCEPTION 'Session float formatting bypassed JPY precision';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
   shared := public.get_shared_trip(current_setting('test.share_token'));
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(shared->'itineraryItems') item WHERE item ? 'budget' OR item ? 'budgetCurrency') THEN
     RAISE EXCEPTION 'Public trip exposed budget';
