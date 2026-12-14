@@ -1,7 +1,7 @@
 'use client';
 // src/components/itinerary/EditItemModal.tsx
 import BudgetFields from '@/components/itinerary/BudgetFields';
-import { parseActivityBudget } from '@/lib/activityCurrencies';
+import { budgetDecimalSeparator, budgetDraftUnchanged, parseActivityBudget } from '@/lib/activityCurrencies';
 import OpeningStatusBadge from '@/components/map/OpeningStatusBadge';
 import ActivityTimeZoneControl from '@/components/itinerary/ActivityTimeZoneControl';
 import { useState, useEffect, useMemo } from 'react';
@@ -43,7 +43,7 @@ export default function EditItemModal({ item, onClose }: Props) {
     category: item.category || 'Attraction',
     status: item.status || 'Planned',
   });
-  const [budgetAmount, setBudgetAmount] = useState(item.budget == null ? '' : String(item.budget));
+  const [budgetAmount, setBudgetAmount] = useState(item.budget == null ? '' : String(item.budget).replace('.', budgetDecimalSeparator()));
   const [budgetCurrency, setBudgetCurrency] = useState(item.budgetCurrency ?? '');
   const [budgetDirty, setBudgetDirty] = useState(false);
   const [selectedPlace, setSelectedPlace] = useState<SelectedPlaceSnapshot | null>(
@@ -105,7 +105,8 @@ export default function EditItemModal({ item, onClose }: Props) {
       return;
     }
     const budget = parseActivityBudget(budgetAmount, budgetCurrency);
-    if (budgetDirty && budget.error) { setError(budget.error); return; }
+    const budgetChanged = budgetDirty && !budgetDraftUnchanged(budgetAmount, budgetCurrency, item.budget, item.budgetCurrency);
+    if (budgetChanged && budget.error) { setError(budget.error); return; }
     setLoading(true);
     setError('');
     try {
@@ -173,7 +174,7 @@ export default function EditItemModal({ item, onClose }: Props) {
       });
       const res = await itineraryApi.update(item.id, {
         ...nextForm,
-        ...(budgetDirty ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency } : {}),
+        ...(budgetChanged ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency } : {}),
         location: nextForm.location.trim() || null,
         placeId: nextForm.placeId || null,
         timeZone: finalTz.timeZone,

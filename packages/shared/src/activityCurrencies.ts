@@ -1204,14 +1204,6 @@ export const CURRENCIES = [
     ]
   },
   {
-    "code": "VED",
-    "name": "Bolívar Soberano",
-    "digits": 2,
-    "countries": [
-      "VENEZUELA (BOLIVARIAN REPUBLIC OF)"
-    ]
-  },
-  {
     "code": "VES",
     "name": "Bolívar Soberano",
     "digits": 2,
@@ -1241,14 +1233,6 @@ export const CURRENCIES = [
     "digits": 2,
     "countries": [
       "SAMOA"
-    ]
-  },
-  {
-    "code": "XAD",
-    "name": "Arab Accounting Dinar",
-    "digits": 2,
-    "countries": [
-      "ARAB MONETARY FUND"
     ]
   },
   {
@@ -1351,8 +1335,24 @@ export const CURRENCIES = [
 
 export type BudgetResult = { budget: number | null; budgetCurrency: string | null; error?: never } | { error: string; budget?: never; budgetCurrency?: never };
 
-export function parseActivityBudget(amount: string, code: string): BudgetResult {
-  const text = amount.trim();
+export function budgetDecimalSeparator(): string {
+  return new Intl.NumberFormat().formatToParts(1.1).find(part => part.type === 'decimal')?.value ?? '.';
+}
+
+export function budgetDraftUnchanged(amount: string, code: string, savedAmount?: number | null, savedCode?: string | null): boolean {
+  const separator = budgetDecimalSeparator();
+  const raw = amount.trim();
+  if (separator !== '.' && raw.includes('.')) return false;
+  const text = raw.replace(separator, '.');
+  if (!text) return savedAmount == null && !code && !savedCode;
+  const canonical = (value: string) => value.replace(/^0+(?=\d)/, '').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  return /^\d+(?:\.\d+)?$/.test(text) && savedAmount != null && canonical(text) === canonical(String(savedAmount)) && code === (savedCode ?? '');
+}
+
+export function parseActivityBudget(amount: string, code: string, separator = budgetDecimalSeparator()): BudgetResult {
+  const raw = amount.trim();
+  if (separator !== '.' && raw.includes('.')) return { error: 'Use the decimal separator on your keyboard.' };
+  const text = raw.replace(separator, '.');
   if (!text) return { budget: null, budgetCurrency: null };
   const currency = CURRENCIES.find(entry => entry.code === code);
   if (!currency) return { error: 'Choose a currency for the budget.' };
@@ -1363,17 +1363,17 @@ export function parseActivityBudget(amount: string, code: string): BudgetResult 
     return { error: `Enter an amount with at most ${currency.digits} decimal places for ${code}.` };
   }
   const canonical = (input: string) => input.replace(/^0+(?=\d)/, '').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
-  if (canonical(value.toFixed(decimals)) !== canonical(text)) {
+  if (canonical(String(value)) !== canonical(text)) {
     return { error: 'Enter an amount that can be saved without rounding.' };
   }
   return { budget: value, budgetCurrency: code };
 }
 
 export function searchActivityCurrencies(query: string) {
-  const normalize = (value: string) => value.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const normalize = (value: string) => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
   const term = normalize(query);
   return CURRENCIES.filter(entry =>
-    [entry.code, entry.name, ...entry.countries].some(value => normalize(value).includes(term))
+    [entry.code, entry.name, ...entry.countries, ...(entry.code === 'KRW' ? ['South Korea'] : entry.code === 'TRY' ? ['Turkey', 'Türkiye'] : [])].some(value => normalize(value).includes(term))
   );
 }
 

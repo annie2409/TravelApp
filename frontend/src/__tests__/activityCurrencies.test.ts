@@ -5,6 +5,10 @@ describe('TRAV-6 activity budget currency', () => {
     expect(searchActivityCurrencies('Vietnam').map(entry => entry.code)).toContain('VND');
     expect(searchActivityCurrencies('AUD').map(entry => entry.code)).toContain('AUD');
     expect(searchActivityCurrencies('Kuwaiti dinar').map(entry => entry.code)).toContain('KWD');
+    expect(searchActivityCurrencies('South Korea').map(entry => entry.code)).toContain('KRW');
+    expect(searchActivityCurrencies('Turkey').map(entry => entry.code)).toContain('TRY');
+    expect(searchActivityCurrencies('XAD')).toHaveLength(0);
+    expect(searchActivityCurrencies('VED')).toHaveLength(0);
   });
 
   it('validates an explicit currency and its minor units without rounding', () => {
@@ -18,6 +22,9 @@ describe('TRAV-6 activity budget currency', () => {
     expect(parseActivityBudget('1', '')).toHaveProperty('error');
     expect(parseActivityBudget('-1', 'AUD')).toHaveProperty('error');
     expect(parseActivityBudget('9007199254740993', 'VND')).toHaveProperty('error');
+    expect(parseActivityBudget('1000000000000000.13', 'AUD', '.')).toHaveProperty('error');
+    expect(parseActivityBudget('25,50', 'AUD', ',')).toEqual({ budget: 25.5, budgetCurrency: 'AUD' });
+    expect(parseActivityBudget('1.000', 'AUD', ',')).toHaveProperty('error');
   });
 
   it('shows explicit codes and identifies legacy dollar values', () => {

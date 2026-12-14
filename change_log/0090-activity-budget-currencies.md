@@ -22,4 +22,4 @@ Apply the additive migration before clients write currency codes. Verify currenc
 
 ## Verification
 
-Local SQL suites passed against a disposable Supabase stack. Web lint, typecheck, Jest, build and browser journeys passed; mobile typecheck, the Android bundle and the mobile suite passed, the last using a space-free path alias. Cross-client live verification is pending.
+Earlier local SQL, web, mobile and browser checks passed; the mobile suite required a space-free path alias. After rebasing, the browser gate failed a filtered-drag journey that also failed on clean main. Current-version checks and cross-client live verification remain pending.

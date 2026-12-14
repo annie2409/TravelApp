@@ -15,6 +15,8 @@ SELECT set_config('test.share_token', :'share_token', true);
 INSERT INTO public.itinerary_items(id, "tripId", "createdById", title, "dayIndex", "order", budget, "budgetCurrency") VALUES
   ('budget-vnd', :'trip_id', :'owner_id', 'Lantern workshop', 0, 0, 150000, 'VND'),
   ('budget-legacy', :'trip_id', :'owner_id', 'Airport train', 0, 1, 25.5, NULL);
+INSERT INTO public.itinerary_items(id, "tripId", "createdById", title, "dayIndex", "order")
+VALUES ('budget-empty', :'trip_id', :'owner_id', 'Museum', 0, 2);
 
 DO $$
 DECLARE shared jsonb;
@@ -23,12 +25,30 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.itinerary_items WHERE id = 'budget-vnd' AND budget = 25.5 AND "budgetCurrency" = 'AUD') THEN
     RAISE EXCEPTION 'Member budget update did not round-trip';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.itinerary_items WHERE id = 'budget-empty' AND budget IS NULL AND "budgetCurrency" IS NULL) THEN
+    RAISE EXCEPTION 'Blank budget was not null';
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM public.itinerary_items WHERE id = 'budget-legacy' AND budget = 25.5 AND "budgetCurrency" IS NULL) THEN
     RAISE EXCEPTION 'Legacy budget changed';
   END IF;
   BEGIN
     UPDATE public.itinerary_items SET "budgetCurrency" = 'BAD' WHERE id = 'budget-vnd';
     RAISE EXCEPTION 'Invalid currency accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE public.itinerary_items SET budget = NULL, "budgetCurrency" = 'AUD' WHERE id = 'budget-vnd';
+    RAISE EXCEPTION 'Coded null budget accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE public.itinerary_items SET budget = -1, "budgetCurrency" = 'AUD' WHERE id = 'budget-vnd';
+    RAISE EXCEPTION 'Negative coded budget accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE public.itinerary_items SET budget = 1.234, "budgetCurrency" = 'AUD' WHERE id = 'budget-vnd';
+    RAISE EXCEPTION 'Excess precision accepted';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
   shared := public.get_shared_trip(current_setting('test.share_token'));

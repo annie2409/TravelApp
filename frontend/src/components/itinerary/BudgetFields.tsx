@@ -20,7 +20,12 @@ export default function BudgetFields({ amount, currency, onAmountChange, onCurre
       <label htmlFor={`${id}-amount`} className="label">Amount</label>
       <input id={`${id}-amount`} className="input" type="text" inputMode="decimal" value={amount} onChange={e => onAmountChange(e.target.value)} />
       <label htmlFor={`${id}-search`} className="label">Search currency by country, name or code</label>
-      <input id={`${id}-search`} className="input" value={search} onChange={e => setSearch(e.target.value)} />
+      <input id={`${id}-search`} className="input" value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          document.getElementById(`${id}-currency`)?.focus();
+        }
+      }} />
       <label htmlFor={`${id}-currency`} className="label">Currency</label>
       <select id={`${id}-currency`} className="input" value={currency} onChange={e => onCurrencyChange(e.target.value)}>
         <option value="">Choose a currency</option>

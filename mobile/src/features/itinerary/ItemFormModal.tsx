@@ -15,7 +15,7 @@ import { LocationSearch } from '@/components/ui/LocationSearch';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { TimeZoneSelector } from '@/components/ui/TimeZoneSelector';
-import { parseActivityBudget, searchActivityCurrencies } from '@/lib/activityCurrencies';
+import { budgetDecimalSeparator, budgetDraftUnchanged, parseActivityBudget, searchActivityCurrencies } from '@/lib/activityCurrencies';
 import { prepareMobileActivitySubmission } from '@/features/itinerary/activityForm';
 import {
   resolveActivityTimeZone,
@@ -125,7 +125,7 @@ export function ItemFormModal({
     const initialManual = Boolean(item?.timeZoneManual && item?.timeZone);
     setTimeZoneManual(initialManual);
     setManualTimeZone(initialManual ? (item?.timeZone ?? null) : null);
-    setBudgetAmount(item?.budget == null ? '' : String(item.budget));
+    setBudgetAmount(item?.budget == null ? '' : String(item.budget).replace('.', budgetDecimalSeparator()));
     setBudgetCurrency(item?.budgetCurrency ?? '');
     setBudgetSearch('');
     setBudgetDirty(false);
@@ -188,7 +188,8 @@ export function ItemFormModal({
 
   const handleSubmit = async () => {
     const budget = parseActivityBudget(budgetAmount, budgetCurrency);
-    if ((!editing || budgetDirty) && budget.error) { setError(budget.error); return; }
+    const budgetChanged = !editing || (budgetDirty && !budgetDraftUnchanged(budgetAmount, budgetCurrency, item?.budget, item?.budgetCurrency));
+    if (budgetChanged && budget.error) { setError(budget.error); return; }
     setLoading(true);
     setError('');
 
@@ -219,7 +220,7 @@ export function ItemFormModal({
       return;
     }
 
-    const payload = { ...prepared.payload, ...(!editing || budgetDirty ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency } : {}) };
+    const payload = { ...prepared.payload, ...(budgetChanged ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency } : {}) };
 
     try {
       const res =

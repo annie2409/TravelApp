@@ -29,6 +29,18 @@ test('TRAV-6: an unrelated edit omits both legacy budget fields', async () => {
   expect(payload).not.toHaveProperty('budgetCurrency');
 });
 
+test('TRAV-6: restoring an uncoded budget omits it on save', async () => {
+  render(<EditItemModal item={legacy} onClose={jest.fn()} />);
+  const amount = screen.getByLabelText('Amount');
+  fireEvent.change(amount, { target: { value: '81' } });
+  fireEvent.change(amount, { target: { value: '80' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await waitFor(() => expect(itineraryApi.update).toHaveBeenCalledTimes(1));
+  const payload = jest.mocked(itineraryApi.update).mock.calls[0][1];
+  expect(payload).not.toHaveProperty('budget');
+  expect(payload).not.toHaveProperty('budgetCurrency');
+});
+
 test('TRAV-6: a new zero budget needs a currency and then submits the pair', async () => {
   render(<AddItemModal tripId="trip" dayIndex={0} defaultOrder={0} onClose={jest.fn()} />);
   fireEvent.change(screen.getByLabelText('Activity Name'), { target: { value: 'Airport train' } });
