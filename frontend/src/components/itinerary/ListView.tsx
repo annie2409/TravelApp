@@ -1,4 +1,5 @@
 'use client';
+import { formatActivityBudget } from '@/lib/activityCurrencies';
 import TripComments from '@/components/trip/TripComments';
 import React, { useState, useMemo, useEffect } from 'react';
 import { format, addDays } from 'date-fns';
@@ -129,7 +130,8 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
       timeZoneManual: item.timeZoneManual || undefined,
       notes: item.notes || undefined,
       category: item.category || 'Attraction',
-      budget: item.budget || 0,
+      budget: item.budget ?? null,
+      budgetCurrency: item.budgetCurrency ?? null,
       status: item.status || 'Planned',
       order: item.order + 1,
       dayIndex: item.dayIndex,
@@ -557,7 +559,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                               {item.budget !== undefined && item.budget !== null && (
                                 <div className="flex items-center gap-1.5">
                                   <span className="font-semibold text-[var(--text-primary)]">Budget:</span>
-                                  <span>${item.budget}</span>
+                                  <span>{formatActivityBudget(item.budget, item.budgetCurrency)}</span>
                                 </div>
                               )}
                             </div>

@@ -19,6 +19,7 @@ export type ItineraryItem = {
   dayIndex: number;
   category?: string | null;
   budget?: number | null;
+  budgetCurrency?: string | null;
   status?: string | null;
   transportMode?: string | null;
   createdAt: string;
@@ -40,7 +41,8 @@ export type ItineraryItemInput = {
   timeZoneManual?: boolean;
   notes?: string;
   category?: string;
-  budget?: number;
+  budget?: number | null;
+  budgetCurrency?: string | null;
   status?: string;
   dayIndex?: number;
   order?: number;

@@ -15,6 +15,7 @@ import { LocationSearch } from '@/components/ui/LocationSearch';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { TimeZoneSelector } from '@/components/ui/TimeZoneSelector';
+import { parseActivityBudget, searchActivityCurrencies } from '@/lib/activityCurrencies';
 import { prepareMobileActivitySubmission } from '@/features/itinerary/activityForm';
 import {
   resolveActivityTimeZone,
@@ -97,6 +98,12 @@ export function ItemFormModal({
   const [endTime, setEndTime] = useState('');
   const [manualTimeZone, setManualTimeZone] = useState<string | null>(null);
   const [timeZoneManual, setTimeZoneManual] = useState(false);
+  const [budgetAmount, setBudgetAmount] = useState('');
+  const [budgetCurrency, setBudgetCurrency] = useState('');
+  const [budgetSearch, setBudgetSearch] = useState('');
+  const [budgetDirty, setBudgetDirty] = useState(false);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
+  const currencyResults = useMemo(() => searchActivityCurrencies(budgetSearch), [budgetSearch]);
   const [notes, setNotes] = useState('');
   const [category, setCategory] = useState<string>('Attraction');
   const [loading, setLoading] = useState(false);
@@ -118,6 +125,11 @@ export function ItemFormModal({
     const initialManual = Boolean(item?.timeZoneManual && item?.timeZone);
     setTimeZoneManual(initialManual);
     setManualTimeZone(initialManual ? (item?.timeZone ?? null) : null);
+    setBudgetAmount(item?.budget == null ? '' : String(item.budget));
+    setBudgetCurrency(item?.budgetCurrency ?? '');
+    setBudgetSearch('');
+    setBudgetDirty(false);
+    setCurrencyOpen(false);
     setNotes(item?.notes ?? '');
     setCategory(item?.category ?? 'Attraction');
     setError('');
@@ -175,6 +187,8 @@ export function ItemFormModal({
   };
 
   const handleSubmit = async () => {
+    const budget = parseActivityBudget(budgetAmount, budgetCurrency);
+    if ((!editing || budgetDirty) && budget.error) { setError(budget.error); return; }
     setLoading(true);
     setError('');
 
@@ -195,7 +209,6 @@ export function ItemFormModal({
         notes,
         category,
         status: item?.status ?? 'Planned',
-        budget: item?.budget ?? 0,
       },
       (input) => resolveMobilePlaceInput(input)
     );
@@ -206,7 +219,7 @@ export function ItemFormModal({
       return;
     }
 
-    const payload = prepared.payload;
+    const payload = { ...prepared.payload, ...(!editing || budgetDirty ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency } : {}) };
 
     try {
       const res =
@@ -344,6 +357,50 @@ export function ItemFormModal({
               </Pressable>
             ))}
           </View>
+          <Text variant="label" color={colors.textSecondary}>Budget</Text>
+          <TextField
+            label="Amount"
+            accessibilityLabel="Budget amount"
+            keyboardType="decimal-pad"
+            value={budgetAmount}
+            onChangeText={(value) => { setBudgetAmount(value); setBudgetDirty(true); }}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={budgetCurrency ? `Currency: ${budgetCurrency}` : 'Choose currency'}
+            accessibilityState={{ expanded: currencyOpen }}
+            onPress={() => setCurrencyOpen(!currencyOpen)}
+            style={styles.chip}
+          >
+            <Text>{budgetCurrency || 'Choose a currency'}</Text>
+          </Pressable>
+          {currencyOpen ? (
+            <View>
+              <TextField
+                label="Search currency by country, name or code"
+                accessibilityLabel="Search currency"
+                value={budgetSearch}
+                onChangeText={setBudgetSearch}
+              />
+              {currencyResults.length > 30 ? (
+                <Text variant="caption" color={colors.textMuted}>Search to find more currencies.</Text>
+              ) : null}
+              {currencyResults.length === 0 ? (
+                <Text variant="caption" color={colors.textMuted}>No currencies found.</Text>
+              ) : null}
+              {currencyResults.slice(0, 30).map((entry) => (
+                <Pressable
+                  key={entry.code}
+                  accessibilityRole="button"
+                  onPress={() => { setBudgetCurrency(entry.code); setBudgetDirty(true); setCurrencyOpen(false); }}
+                  style={styles.chip}
+                >
+                  <Text>{entry.code} · {entry.name}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          <Text variant="caption" color={colors.textMuted}>Changing currency does not convert the amount.</Text>
           <TextField
             label="Notes"
             accessibilityLabel="Notes"

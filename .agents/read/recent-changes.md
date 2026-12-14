@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0089 — Activity budget currencies](../../change_log/0090-activity-budget-currencies.md)
+
+- **Summary** Activity budgets can carry an explicitly selected currency on web and mobile. Currency search uses a pinned offline ISO 4217 circulating-currency catalogue and accepts country, currency name and code.
+- **Why** A dollar sign alone does not identify the currency of an activity in a multi-country itinerary.
+
 ### [0089 — Disposable local Supabase validation](../../change_log/0089-disposable-local-supabase-validation.md)
 
 - **Summary** Added an isolated workflow to apply migrations, run the SQL suites, and point web and mobile at one local Supabase backend.
@@ -98,12 +103,5 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Mobile users can now edit their profile name, email, and avatar URL from the profile screen, matching the web profile modal.
 - **Why** The parity audit found the mobile profile screen was read-only while web users could update account details.
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** Undocumented in the PR.
-
-### [0070 — Mobile itinerary place coordinates](../../change_log/0070-mobile-itinerary-place-coordinates.md)
-
-- **Summary** Mobile itinerary activity forms now preserve location metadata needed by maps and day-route planning: latitude, longitude, and Google Place IDs.
-- **Why** The parity audit found that mobile-created stops could have plain location text but no coordinates, leaving map pins and route planning empty for those stops.
 - **Architecture decisions** Undocumented in the PR.
 - **Edge cases** Undocumented in the PR.

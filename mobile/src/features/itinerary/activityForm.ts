@@ -28,7 +28,7 @@ export type ActivityFormValues = {
   notes: string;
   category: string;
   status: string;
-  budget: number;
+  budget?: number;
 };
 
 export async function prepareMobileActivitySubmission(
@@ -134,7 +134,7 @@ export async function prepareMobileActivitySubmission(
       notes: values.notes.trim() || undefined,
       category: values.category,
       status: values.status,
-      budget: values.budget,
+      ...(values.budget !== undefined ? { budget: values.budget } : {}),
     },
   };
 }

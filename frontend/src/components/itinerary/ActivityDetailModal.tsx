@@ -1,4 +1,5 @@
 'use client';
+import { formatActivityBudget } from '@/lib/activityCurrencies';
 import TripComments from '@/components/trip/TripComments';
 import { ItineraryItem } from '@/types';
 import Modal from '@/components/ui/Modal';
@@ -141,7 +142,7 @@ export default function ActivityDetailModal({
               <span className="w-5 text-center text-base">💵</span>
               <div>
                 <p className="font-semibold text-[var(--text-primary)]">Budget</p>
-                <p className="text-xs text-[var(--text-muted)]">${item.budget}</p>
+                <p className="text-xs text-[var(--text-muted)]">{formatActivityBudget(item.budget, item.budgetCurrency)}</p>
               </div>
             </div>
           )}

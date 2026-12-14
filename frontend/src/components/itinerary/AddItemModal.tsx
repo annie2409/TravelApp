@@ -1,5 +1,7 @@
 'use client';
 // src/components/itinerary/AddItemModal.tsx
+import BudgetFields from '@/components/itinerary/BudgetFields';
+import { parseActivityBudget } from '@/lib/activityCurrencies';
 import OpeningStatusBadge from '@/components/map/OpeningStatusBadge';
 import ActivityTimeZoneControl from '@/components/itinerary/ActivityTimeZoneControl';
 import { useState, useEffect, useMemo } from 'react';
@@ -50,9 +52,10 @@ export default function AddItemModal({
     endTime: prefilledEndTime || '',
     notes: '',
     category: 'Attraction',
-    budget: 0,
     status: 'Planned',
   });
+  const [budgetAmount, setBudgetAmount] = useState('');
+  const [budgetCurrency, setBudgetCurrency] = useState('');
   const [selectedPlace, setSelectedPlace] = useState<SelectedPlaceSnapshot | null>(
     null
   );
@@ -107,6 +110,8 @@ export default function AddItemModal({
       setError(ACTIVITY_NAME_OR_LOCATION_REQUIRED_MESSAGE);
       return;
     }
+    const budget = parseActivityBudget(budgetAmount, budgetCurrency);
+    if (budget.error) { setError(budget.error); return; }
     setLoading(true);
     setError('');
     try {
@@ -180,6 +185,8 @@ export default function AddItemModal({
         dayIndex,
         order: defaultOrder,
         ...nextForm,
+        budget: budget.budget,
+        budgetCurrency: budget.budgetCurrency,
         timeZone: finalTz.timeZone,
         timeZoneManual: finalTz.isManual,
       });
@@ -291,7 +298,7 @@ export default function AddItemModal({
           }}
         />
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="label">Category</label>
             <select
@@ -308,17 +315,6 @@ export default function AddItemModal({
             </select>
           </div>
           <div>
-            <label className="label">Budget ($)</label>
-            <input
-              className="input"
-              type="number"
-              min="0"
-              step="any"
-              value={form.budget || ''}
-              onChange={e => setForm(f => ({ ...f, budget: parseFloat(e.target.value) || 0 }))}
-            />
-          </div>
-          <div>
             <label className="label">Status</label>
             <select
               className="input pr-8"
@@ -331,6 +327,10 @@ export default function AddItemModal({
             </select>
           </div>
         </div>
+
+        <BudgetFields amount={budgetAmount} currency={budgetCurrency}
+            onAmountChange={setBudgetAmount}
+            onCurrencyChange={setBudgetCurrency} />
 
         <div>
           <label className="label">Notes</label>
