@@ -93,20 +93,9 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
         grouped[item.dayIndex].push(item);
       }
     });
-    // Sort each day's items chronologically
     Object.keys(grouped).forEach(key => {
       const idx = parseInt(key, 10);
-      grouped[idx].sort((a, b) => {
-        const timeToMinutes = (t?: string | null) => {
-          if (!t) return 9999;
-          const parts = t.split(':');
-          return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
-        };
-        const aMins = timeToMinutes(a.startTime);
-        const bMins = timeToMinutes(b.startTime);
-        if (aMins !== bMins) return aMins - bMins;
-        return a.order - b.order;
-      });
+      grouped[idx].sort((a, b) => a.order - b.order || (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
     });
     return grouped;
   }, [filteredItems, maxDaysCount]);
@@ -159,6 +148,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
   };
 
   const handleDrop = async (e: React.DragEvent, targetDayIndex: number) => {
+    if (e.defaultPrevented) return;
     e.preventDefault();
     const itemId = e.dataTransfer.getData('text/plain');
     const item = items.find(i => i.id === itemId);
@@ -172,6 +162,33 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
     } catch (err) {
       console.error(err);
       setItems(items);
+    }
+  };
+
+  const handleCardDrop = async (e: React.DragEvent, target: ItineraryItem) => {
+    const itemId = e.dataTransfer.getData('text/plain');
+    const source = items.find(i => i.id === itemId);
+    if (!source || source.dayIndex !== target.dayIndex) return;
+    e.preventDefault();
+    if (source.id === target.id) return;
+
+    const dayItems = items.filter(i => i.dayIndex === target.dayIndex)
+      .sort((a, b) => a.order - b.order || (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
+    const remaining = dayItems.filter(i => i.id !== source.id);
+    const targetIndex = remaining.findIndex(i => i.id === target.id);
+    const after = e.clientY > e.currentTarget.getBoundingClientRect().top + e.currentTarget.getBoundingClientRect().height / 2;
+    remaining.splice(targetIndex + (after ? 1 : 0), 0, source);
+    const updates = remaining.map((item, order) => ({ id: item.id, order, dayIndex: target.dayIndex }));
+    setItems(items.map(item => {
+      const update = updates.find(u => u.id === item.id);
+      return update ? { ...item, order: update.order } : item;
+    }));
+    try {
+      await itineraryApi.reorder(updates);
+    } catch (err) {
+      console.error(err);
+      setItems(items);
+      setPlanMessage('Could not save activity order. Please try again.');
     }
   };
 
@@ -443,6 +460,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                           <div
                             draggable
                             onDragStart={e => handleDragStart(e, item.id)}
+                            onDrop={e => void handleCardDrop(e, item)}
                             className="flex flex-col sm:flex-row items-start gap-4 p-4 border border-[var(--border-subtle)] hover:border-[var(--border)] rounded-xl transition-all hover:shadow-xs bg-[var(--surface)] relative group cursor-grab active:cursor-grabbing"
                           >
                           {/* Checkbox status marker */}
