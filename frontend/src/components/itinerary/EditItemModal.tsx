@@ -174,7 +174,7 @@ export default function EditItemModal({ item, onClose }: Props) {
       });
       const res = await itineraryApi.update(item.id, {
         ...nextForm,
-        ...(budgetChanged ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency } : {}),
+        ...(budgetChanged ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency, budgetWriteVersion: 1 } : {}),
         location: nextForm.location.trim() || null,
         placeId: nextForm.placeId || null,
         timeZone: finalTz.timeZone,

@@ -4,7 +4,7 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
-### [0089 — Activity budget currencies](../../change_log/0090-activity-budget-currencies.md)
+### [0090 — Activity budget currencies](../../change_log/0090-activity-budget-currencies.md)
 
 - **Summary** Activity budgets can carry an explicitly selected currency on web and mobile. Currency search uses a pinned offline ISO 4217 circulating-currency catalogue and accepts country, currency name and code.
 - **Why** A dollar sign alone does not identify the currency of an activity in a multi-country itinerary.

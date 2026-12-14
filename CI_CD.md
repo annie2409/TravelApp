@@ -22,7 +22,7 @@ GitHub Releases lists tagged versions. This workflow publishes directly to Fireb
 
 Releases are serialized. Google account selection and consent remain interactive.
 
-Activity budget currencies require the additive database migration before either client writes currency codes. Verify the currency-aware web release before distributing native editing. Once coded budgets exist, retain currency-aware web rendering during rollback; an older web build would incorrectly label every amount with a dollar sign.
+Activity budget currencies require the additive database migration before either client writes currency codes. Older clients can still save other changes, but their budget changes are ignored to protect the stored pair. Verify the currency-aware web release before distributing native editing. Once coded budgets exist, retain currency-aware web rendering during rollback; an older web build would incorrectly label every amount with a dollar sign.
 
 ## Firebase App Hosting
 

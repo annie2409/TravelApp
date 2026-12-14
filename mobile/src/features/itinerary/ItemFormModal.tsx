@@ -220,7 +220,7 @@ export function ItemFormModal({
       return;
     }
 
-    const payload = { ...prepared.payload, ...(budgetChanged ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency } : {}) };
+    const payload = { ...prepared.payload, ...(budgetChanged ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency, ...(editing ? { budgetWriteVersion: 1 } : {}) } : {}) };
 
     try {
       const res =

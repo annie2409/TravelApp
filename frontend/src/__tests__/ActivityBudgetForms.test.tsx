@@ -60,6 +60,14 @@ test('TRAV-6: restoring a legacy exponent-form budget permits an unrelated edit'
   expect(jest.mocked(itineraryApi.update).mock.calls[0][1]).not.toHaveProperty('budget');
 });
 
+test('TRAV-11: a deliberate budget edit sends the pair-aware write version', async () => {
+  render(<EditItemModal item={legacy} onClose={jest.fn()} />);
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '150000' } });
+  fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'VND' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await waitFor(() => expect(itineraryApi.update).toHaveBeenCalledWith('lantern', expect.objectContaining({ budget: 150000, budgetCurrency: 'VND', budgetWriteVersion: 1 })));
+});
+
 test('TRAV-6: a new zero budget needs a currency and then submits the pair', async () => {
   render(<AddItemModal tripId="trip" dayIndex={0} defaultOrder={0} onClose={jest.fn()} />);
   fireEvent.change(screen.getByLabelText('Activity Name'), { target: { value: 'Airport train' } });

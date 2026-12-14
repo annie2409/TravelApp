@@ -1,4 +1,4 @@
-# 0089 — Activity budget currencies
+# 0090 — Activity budget currencies
 
 - **Date (UTC)**: 2026-12-14
 - **Type**: feat
@@ -14,7 +14,7 @@ A dollar sign alone does not identify the currency of an activity in a multi-cou
 
 ## How
 
-The nullable currency column is constrained to supported codes and uses existing trip-member policies. Existing amounts are not rewritten or assigned a currency. Uncoded values remain labelled as currency not recorded. Currency changes do not convert amounts; unrelated edits leave the budget pair untouched. Duplicate and calendar paste copy both fields.
+The nullable currency column is constrained to supported codes and uses existing trip-member policies. Existing amounts are not rewritten or assigned a currency. Uncoded values remain labelled as currency not recorded. Currency changes do not convert amounts; unrelated edits leave the budget pair untouched. Duplicate and calendar paste copy both fields. A version-aware write boundary preserves the saved pair when an older client resends a stale amount; its other edits still save.
 
 ## Migration / Rollout
 
@@ -22,4 +22,4 @@ Apply the additive migration before clients write currency codes. Verify currenc
 
 ## Verification
 
-Earlier local SQL, web, mobile and browser checks passed; the mobile suite required a space-free path alias. After rebasing, the browser gate failed a filtered-drag journey that also failed on clean main. Current-version checks and cross-client live verification remain pending.
+Earlier local SQL, web, mobile and browser checks passed; the mobile suite required a space-free path alias. An earlier browser gate failed a filtered-drag journey that also failed on clean main; its test repair has since merged. Current-version checks and cross-client live verification remain pending.
