@@ -115,6 +115,7 @@ export interface ItineraryItem {
   dayIndex: number;
   category?: string | null;
   budget?: number | null;
+  budgetCurrency?: string | null;
   status?: string | null;
   transportMode?: string | null;
   createdAt: string;

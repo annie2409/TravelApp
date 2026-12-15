@@ -1,5 +1,7 @@
 'use client';
 // src/components/itinerary/EditItemModal.tsx
+import BudgetFields from '@/components/itinerary/BudgetFields';
+import { budgetDecimalSeparator, budgetDraftUnchanged, parseActivityBudget } from '@/lib/activityCurrencies';
 import OpeningStatusBadge from '@/components/map/OpeningStatusBadge';
 import ActivityTimeZoneControl from '@/components/itinerary/ActivityTimeZoneControl';
 import { useState, useEffect, useMemo } from 'react';
@@ -39,9 +41,11 @@ export default function EditItemModal({ item, onClose }: Props) {
     endTime: item.endTime || '',
     notes: item.notes || '',
     category: item.category || 'Attraction',
-    budget: item.budget || 0,
     status: item.status || 'Planned',
   });
+  const [budgetAmount, setBudgetAmount] = useState(item.budget == null ? '' : String(item.budget).replace('.', budgetDecimalSeparator()));
+  const [budgetCurrency, setBudgetCurrency] = useState(item.budgetCurrency ?? '');
+  const [budgetDirty, setBudgetDirty] = useState(false);
   const [selectedPlace, setSelectedPlace] = useState<SelectedPlaceSnapshot | null>(
     null
   );
@@ -100,6 +104,9 @@ export default function EditItemModal({ item, onClose }: Props) {
       setError(ACTIVITY_NAME_OR_LOCATION_REQUIRED_MESSAGE);
       return;
     }
+    const budget = parseActivityBudget(budgetAmount, budgetCurrency);
+    const budgetChanged = budgetDirty && !budgetDraftUnchanged(budgetAmount, budgetCurrency, item.budget, item.budgetCurrency);
+    if (budgetChanged && budget.error) { setError(budget.error); return; }
     setLoading(true);
     setError('');
     try {
@@ -167,6 +174,7 @@ export default function EditItemModal({ item, onClose }: Props) {
       });
       const res = await itineraryApi.update(item.id, {
         ...nextForm,
+        ...(budgetChanged ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency, budgetWriteVersion: 1 } : {}),
         location: nextForm.location.trim() || null,
         placeId: nextForm.placeId || null,
         timeZone: finalTz.timeZone,
@@ -270,7 +278,7 @@ export default function EditItemModal({ item, onClose }: Props) {
           }}
         />
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="label">Category</label>
             <select
@@ -287,17 +295,6 @@ export default function EditItemModal({ item, onClose }: Props) {
             </select>
           </div>
           <div>
-            <label className="label">Budget ($)</label>
-            <input
-              className="input"
-              type="number"
-              min="0"
-              step="any"
-              value={form.budget || ''}
-              onChange={e => setForm(f => ({ ...f, budget: parseFloat(e.target.value) || 0 }))}
-            />
-          </div>
-          <div>
             <label className="label">Status</label>
             <select
               className="input pr-8"
@@ -310,6 +307,10 @@ export default function EditItemModal({ item, onClose }: Props) {
             </select>
           </div>
         </div>
+
+        <BudgetFields amount={budgetAmount} currency={budgetCurrency}
+            onAmountChange={value => { setBudgetAmount(value); setBudgetDirty(true); }}
+            onCurrencyChange={value => { setBudgetCurrency(value); setBudgetDirty(true); }} />
 
         <div>
           <label className="label">Notes</label>

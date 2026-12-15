@@ -22,6 +22,8 @@ GitHub Releases lists tagged versions. This workflow publishes directly to Fireb
 
 Releases are serialized. Google account selection and consent remain interactive.
 
+Activity budget currencies require the additive database migration before either client writes currency codes. Older clients can still save other changes, but their budget changes are ignored to protect the stored pair. Verify the currency-aware web release before distributing native editing. Once coded budgets exist, retain currency-aware web rendering during rollback; an older web build would incorrectly label every amount with a dollar sign.
+
 ## Firebase App Hosting
 
 Project `travel-app-505913` hosts backend `wandersync-staging` in `asia-southeast1`. Actions archives the tracked contents of `frontend/` and adds a public release revision before deploying with the Firebase CLI. App Hosting scales between zero and two runtime instances. Select `wandersync-staging` in the console to view its rollout history. [Firebase App Hosting console](https://console.firebase.google.com/project/travel-app-505913/apphosting)

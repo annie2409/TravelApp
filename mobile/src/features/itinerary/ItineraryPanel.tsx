@@ -1,3 +1,4 @@
+import { formatActivityBudget } from '@/lib/activityCurrencies';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -402,6 +403,7 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
                         <Text variant="body" style={styles.itemTitle}>
                           {item.title}
                         </Text>
+                        {item.budget != null ? <Text variant="caption" color={colors.textSecondary}>{formatActivityBudget(item.budget, item.budgetCurrency)}</Text> : null}
                         {item.location ? (
                           <Text
                             variant="caption"

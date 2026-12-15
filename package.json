@@ -23,6 +23,6 @@
     "shared:test": "npm test --prefix packages/shared",
     "agent:context": "node scripts/update-agent-context.mjs",
     "agent:context:check": "node scripts/update-agent-context.mjs --check",
-    "agent:check": "node scripts/check-agent-harness.mjs"
+    "agent:check": "node scripts/check-agent-harness.mjs && node --experimental-strip-types scripts/check-activity-currencies.mjs"
   }
 }
