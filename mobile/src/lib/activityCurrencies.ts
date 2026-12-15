@@ -1336,7 +1336,16 @@ export const CURRENCIES = [
 export type BudgetResult = { budget: number | null; budgetCurrency: string | null; error?: never } | { error: string; budget?: never; budgetCurrency?: never };
 
 export function budgetDecimalSeparator(locale?: string): string {
-  return new Intl.NumberFormat(locale).formatToParts(1.1).find(part => part.type === 'decimal')?.value ?? '.';
+  const formatter = new Intl.NumberFormat(locale, { useGrouping: false });
+  if (typeof formatter.formatToParts === 'function') {
+    return formatter.formatToParts(1.1).find(part => part.type === 'decimal')?.value ?? '.';
+  }
+  const one = formatter.format(1);
+  const formatted = formatter.format(1.1);
+  if (formatted.startsWith(one) && formatted.endsWith(one) && formatted.length > one.length * 2) {
+    return formatted.slice(one.length, formatted.length - one.length);
+  }
+  return '.';
 }
 
 function normalizeBudgetDigits(text: string, locale?: string): string {

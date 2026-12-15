@@ -1,4 +1,4 @@
-import { budgetDraftUnchanged, formatActivityBudget, parseActivityBudget, searchActivityCurrencies } from '@/lib/activityCurrencies';
+import { budgetDecimalSeparator, budgetDraftUnchanged, formatActivityBudget, parseActivityBudget, searchActivityCurrencies } from '@/lib/activityCurrencies';
 
 describe('TRAV-6 activity budget currency', () => {
   it('finds currencies by country, code and name', () => {
@@ -35,5 +35,26 @@ describe('TRAV-6 activity budget currency', () => {
     expect(formatActivityBudget(25.5, 'AUD')).toBe('AUD 25.50');
     expect(formatActivityBudget(150000, 'VND')).toBe('VND 150,000');
     expect(formatActivityBudget(0, null)).toBe('$0 · Currency not recorded');
+  });
+
+  it('detects decimal separators without Intl.NumberFormat.formatToParts (Hermes)', () => {
+    const original = Intl.NumberFormat.prototype.formatToParts;
+    Object.defineProperty(Intl.NumberFormat.prototype, 'formatToParts', {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+    try {
+      expect(budgetDecimalSeparator('en-US')).toBe('.');
+      expect(budgetDecimalSeparator('de-DE')).toBe(',');
+      expect(budgetDecimalSeparator('ar-EG')).toBe('٫');
+      expect(parseActivityBudget('25.50', 'AUD')).toEqual({ budget: 25.5, budgetCurrency: 'AUD' });
+    } finally {
+      Object.defineProperty(Intl.NumberFormat.prototype, 'formatToParts', {
+        value: original,
+        configurable: true,
+        writable: true,
+      });
+    }
   });
 });
