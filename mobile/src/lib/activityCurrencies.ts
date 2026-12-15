@@ -1354,6 +1354,15 @@ function normalizeBudgetDigits(text: string, locale?: string): string {
     .reduce((value, symbol, digit) => value.split(symbol).join(String(digit)), text);
 }
 
+function canonicalBudgetDecimal(value: string): string {
+  const [rawInt, rawFrac = ''] = value.split('.');
+  const intPart = rawInt.replace(/^0+(?=\d)/, '');
+  let end = rawFrac.length;
+  while (end > 0 && rawFrac[end - 1] === '0') end -= 1;
+  const fracPart = rawFrac.slice(0, end);
+  return fracPart ? `${intPart}.${fracPart}` : intPart;
+}
+
 export function budgetDraftUnchanged(amount: string, code: string, savedAmount?: number | null, savedCode?: string | null, locale?: string): boolean {
   const separator = budgetDecimalSeparator(locale);
   const raw = amount.trim();
@@ -1362,8 +1371,7 @@ export function budgetDraftUnchanged(amount: string, code: string, savedAmount?:
   if (raw === originalDraft && code === (savedCode ?? '')) return true;
   if (separator !== '.' && raw.includes('.')) return false;
   const text = normalizeBudgetDigits(raw, locale).replace(separator, '.');
-  const canonical = (value: string) => value.replace(/^0+(?=\d)/, '').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
-  return /^\d+(?:\.\d+)?$/.test(text) && savedAmount != null && canonical(text) === canonical(String(savedAmount)) && code === (savedCode ?? '');
+  return /^\d+(?:\.\d+)?$/.test(text) && savedAmount != null && canonicalBudgetDecimal(text) === canonicalBudgetDecimal(String(savedAmount)) && code === (savedCode ?? '');
 }
 
 export function parseActivityBudget(amount: string, code: string, separator = budgetDecimalSeparator(), locale?: string): BudgetResult {
@@ -1379,8 +1387,7 @@ export function parseActivityBudget(amount: string, code: string, separator = bu
   if (!Number.isFinite(value) || decimals > currency.digits) {
     return { error: `Enter an amount with at most ${currency.digits} decimal places for ${code}.` };
   }
-  const canonical = (input: string) => input.replace(/^0+(?=\d)/, '').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
-  if (canonical(String(value)) !== canonical(text)) {
+  if (canonicalBudgetDecimal(String(value)) !== canonicalBudgetDecimal(text)) {
     return { error: 'Enter an amount that can be saved without rounding.' };
   }
   return { budget: value, budgetCurrency: code };
