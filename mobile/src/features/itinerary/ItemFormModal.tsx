@@ -38,6 +38,8 @@ type ItemFormModalProps = {
   dayIndex: number;
   defaultOrder: number;
   tripStartDate?: string | null;
+  tripEndDate?: string | null;
+  orderForDay?: (day: number) => number;
   item?: ItineraryItem | null;
   initialExpandedPicker?: 'date' | 'start' | 'end';
   initialTimeZoneOpen?: boolean;
@@ -66,6 +68,8 @@ export function ItemFormModal({
   dayIndex,
   defaultOrder,
   tripStartDate,
+  tripEndDate,
+  orderForDay,
   item,
   initialExpandedPicker,
   initialTimeZoneOpen = false,
@@ -75,14 +79,19 @@ export function ItemFormModal({
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const editing = Boolean(item);
+  const startBound = tripStartDate?.slice(0, 10);
+  const endBound = tripEndDate?.slice(0, 10);
+  const hasRange = Boolean(startBound && endBound && isValidYmd(startBound) && isValidYmd(endBound) && startBound <= endBound);
+  const dateIndex = (ymd: string) => Math.round((Date.parse(ymd + 'T00:00:00Z') - Date.parse(startBound + 'T00:00:00Z')) / 86400000);
 
   const defaultDayDate = useMemo(() => {
     const startClean = tripStartDate?.slice(0, 10);
-    if (startClean && isValidYmd(startClean)) {
-      return addDaysToYmd(startClean, Math.max(0, dayIndex));
+    if (hasRange && startClean && isValidYmd(startClean)) {
+      const suggested = addDaysToYmd(startClean, Math.max(0, dayIndex));
+      return endBound && suggested > endBound ? startClean : suggested;
     }
     return '';
-  }, [dayIndex, tripStartDate]);
+  }, [dayIndex, tripStartDate, endBound, hasRange]);
 
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
@@ -187,6 +196,12 @@ export function ItemFormModal({
   };
 
   const handleSubmit = async () => {
+    if (hasRange && (!isValidYmd(date) || date < startBound! || date > endBound!)) {
+      setError('Choose an activity date within the trip dates.');
+      return;
+    }
+    const selectedDay = hasRange ? dateIndex(date) : dayIndex;
+    const selectedOrder = selectedDay !== dayIndex ? orderForDay?.(selectedDay) ?? defaultOrder : defaultOrder;
     const budget = parseActivityBudget(budgetAmount, budgetCurrency);
     const budgetChanged = !editing || (budgetDirty && !budgetDraftUnchanged(budgetAmount, budgetCurrency, item?.budget, item?.budgetCurrency));
     if (budgetChanged && budget.error) { setError(budget.error); return; }
@@ -202,7 +217,7 @@ export function ItemFormModal({
         lng: hiddenMeta.lng,
         placeId: hiddenMeta.placeId,
         selectedPlace,
-        date,
+        date: hasRange ? date : '',
         startTime,
         endTime,
         timeZone: resolvedTz.timeZone,
@@ -220,7 +235,7 @@ export function ItemFormModal({
       return;
     }
 
-    const payload = { ...prepared.payload, ...(budgetChanged ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency, ...(editing ? { budgetWriteVersion: 1 } : {}) } : {}) };
+    const payload = { ...prepared.payload, ...(hasRange ? { dayIndex: selectedDay, ...(selectedDay !== dayIndex ? { order: selectedOrder } : {}) } : {}), ...(budgetChanged ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency, ...(editing ? { budgetWriteVersion: 1 } : {}) } : {}) };
 
     try {
       const res =
@@ -228,8 +243,8 @@ export function ItemFormModal({
           ? await itineraryApi.update(item.id, payload)
           : await itineraryApi.create({
               tripId,
-              dayIndex,
-              order: defaultOrder,
+              dayIndex: selectedDay,
+              order: selectedOrder,
               ...payload,
             });
       onSaved(res.data);
@@ -277,16 +292,19 @@ export function ItemFormModal({
             onChangeText={handleLocationChange}
             onSelect={handlePlaceSelect}
           />
-          <DateTimeField
+          {hasRange ? <DateTimeField
             mode="date"
             label="Date"
             placeholder="Select activity date"
             value={date}
             defaultDate={defaultDayDate}
+            minimumDate={hasRange ? startBound : undefined}
+            maximumDate={hasRange ? endBound : undefined}
+            clearable={!hasRange}
             initiallyExpanded={initialExpandedPicker === 'date'}
             onChange={setDate}
             accessibilityLabel="Activity Date"
-          />
+          /> : <Text variant="caption" color={colors.textSecondary}>Set trip dates to schedule activities.</Text>}
           <View style={styles.row}>
             <View style={styles.half}>
               <DateTimeField

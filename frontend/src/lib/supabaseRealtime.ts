@@ -89,7 +89,8 @@ export function subscribeSupabaseTrip(tripId: string, user: User, onError: (erro
 
   const topic = `realtime:trip:${tripId}`;
   const refreshComments = () => window.dispatchEvent(new CustomEvent('trip-comments-changed', { detail: tripId }));
-  const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
+  const refreshTripDates = () => window.dispatchEvent(new CustomEvent('trip-dates-changed', { detail: tripId }));
+  const onVisible = () => { if (document.visibilityState === 'visible') { void refresh(); refreshTripDates(); } };
 
   const lease: TripLease = {
     refs: 1,
@@ -118,7 +119,7 @@ export function subscribeSupabaseTrip(tripId: string, user: User, onError: (erro
 
     channel.on('broadcast', { event: 'refresh' }, ({ payload }) => {
       if (payload?.table === 'trip_comments') refreshComments();
-      else void refresh();
+      else { if (payload?.table === 'trips') refreshTripDates(); void refresh(); }
     })
       .on('broadcast', { event: 'typing' }, ({ payload }) => {
         if (typeof payload.userId !== 'string' || typeof payload.name !== 'string' || typeof payload.isTyping !== 'boolean') return;

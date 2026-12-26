@@ -60,13 +60,12 @@ export function CalendarScheduleView({
     let span = 3;
     const endRaw = tripEndDate?.substring(0, 10);
     if (endRaw && /^\d{4}-\d{2}-\d{2}$/.test(endRaw)) {
-      const end = parseTripStartLocal(endRaw);
-      const ms = end.getTime() - start.getTime();
-      const days = Math.floor(ms / (24 * 60 * 60 * 1000)) + 1;
+      const startRaw = tripStartDate?.slice(0, 10);
+      const days = startRaw ? Math.round((Date.parse(endRaw + 'T00:00:00Z') - Date.parse(startRaw + 'T00:00:00Z')) / 86400000) + 1 : 0;
       if (days > 0) span = days;
     }
     return Math.max(1, maxItemDay + 1, span);
-  }, [items, tripEndDate, start]);
+  }, [items, tripEndDate, tripStartDate]);
 
   const [selectedDay, setSelectedDay] = useState(0);
 

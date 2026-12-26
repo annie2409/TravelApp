@@ -1,4 +1,5 @@
 'use client';
+import { dateForTripDay, nextDayOrder, tripDateRange } from '@/lib/tripDates';
 import { useState, useMemo, useRef } from 'react';
 import { format, addDays, differenceInDays } from 'date-fns';
 import { ItineraryItem, Trip } from '@/types';
@@ -38,6 +39,7 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
   const [detailItem, setDetailItem] = useState<ItineraryItem | null>(null);
   const [pasteError, setPasteError] = useState<string | null>(null);
   const calendarRef = useRef<FullCalendar | null>(null);
+  const range = tripDateRange(trip);
 
   const tripStartDateStr = useMemo(() => {
     if (trip.startDate) {
@@ -104,7 +106,7 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
   const dayIndexFromDate = (date: Date) => {
     const dA = new Date(localDateString(date) + 'T00:00:00');
     const dB = new Date(tripStartDateStr + 'T00:00:00');
-    return Math.max(0, differenceInDays(dA, dB));
+    return differenceInDays(dA, dB);
   };
 
   const handleEventDrop = async (info: EventDropArg) => {
@@ -116,6 +118,9 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
     }
 
     const newDayIndex = dayIndexFromDate(event.start);
+    if (newDayIndex < 0 || (range && newDayIndex >= range.days)) { info.revert(); return; }
+    const date = dateForTripDay(trip, newDayIndex) || null;
+    const order = newDayIndex === item.dayIndex ? item.order : nextDayOrder(items, newDayIndex, item.id);
     const newStartTime = event.allDay ? null : format(event.start, 'HH:mm');
     const newEndTime = event.allDay || !event.end ? null : format(event.end, 'HH:mm');
 
@@ -126,6 +131,7 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
           ? {
               ...i,
               dayIndex: newDayIndex,
+              date, order,
               startTime: newStartTime,
               endTime: newEndTime,
             }
@@ -136,6 +142,7 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
     try {
       await itineraryApi.update(item.id, {
         dayIndex: newDayIndex,
+        date, order,
         startTime: newStartTime,
         endTime: newEndTime,
       });
@@ -181,6 +188,7 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
     const start = selectInfo.start;
     const dateAStr = localDateString(start);
     const dayIdx = dayIndexFromDate(start);
+    if (dayIdx < 0 || (range && dayIdx >= range.days)) return;
 
     if (copiedItem) {
       const timeStr = selectInfo.allDay ? undefined : formatTime(start);
@@ -194,7 +202,7 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
           lat: copiedItem.lat || undefined,
           lng: copiedItem.lng || undefined,
           placeId: copiedItem.placeId || undefined,
-          date: dateAStr,
+          date: range ? dateAStr : null,
           startTime: timeStr || copiedItem.startTime || undefined,
           endTime: copiedItem.endTime || undefined,
           timeZone: copiedItem.timeZone || undefined,

@@ -1,4 +1,5 @@
 'use client';
+import { dateForTripDay, nextDayOrder, tripDateRange } from '@/lib/tripDates';
 import { formatActivityBudget } from '@/lib/activityCurrencies';
 import TripComments from '@/components/trip/TripComments';
 import React, { useState, useMemo, useEffect } from 'react';
@@ -64,13 +65,14 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
   };
 
   const tripStartDate = useMemo(() => {
-    return trip.startDate ? new Date(trip.startDate) : new Date();
+    return trip.startDate ? new Date(trip.startDate.slice(0, 10) + 'T00:00:00') : new Date();
   }, [trip.startDate]);
 
+  const range = tripDateRange(trip);
   const maxDaysCount = useMemo(() => {
     const maxItemDay = items.reduce((max, i) => Math.max(max, i.dayIndex), 0);
-    return Math.max(5, maxItemDay + 1);
-  }, [items]);
+    return Math.max(range?.days ?? 5, maxItemDay + 1);
+  }, [items, range?.days]);
 
   // Toggle day collapse
   const toggleCollapse = (dayIdx: number) => {
@@ -154,13 +156,14 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
     e.preventDefault();
     const itemId = e.dataTransfer.getData('text/plain');
     const item = items.find(i => i.id === itemId);
-    if (!item || item.dayIndex === targetDayIndex) return;
+    if (!item || item.dayIndex === targetDayIndex || (range && targetDayIndex >= range.days)) return;
 
-    // Optimistically update Day Index
-    setItems(items.map(i => i.id === itemId ? { ...i, dayIndex: targetDayIndex } : i));
+    const date = dateForTripDay(trip, targetDayIndex) || null;
+    const order = nextDayOrder(items, targetDayIndex, itemId);
+    setItems(items.map(i => i.id === itemId ? { ...i, dayIndex: targetDayIndex, date, order } : i));
 
     try {
-      await itineraryApi.update(itemId, { dayIndex: targetDayIndex });
+      await itineraryApi.update(itemId, { dayIndex: targetDayIndex, date, order });
     } catch (err) {
       console.error(err);
       setItems(items);
@@ -402,8 +405,8 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                     Day {dayIndex + 1}
                   </span>
                   <span className="text-xs font-semibold text-[var(--text-secondary)] truncate">
-                    <span className="sm:hidden">{format(dayDate, 'EEE, MMM d')}</span>
-                    <span className="hidden sm:inline">{format(dayDate, 'eeee, MMMM d, yyyy')}</span>
+                    <span className="sm:hidden">{range && dayIndex < range.days ? format(dayDate, 'EEE, MMM d') : range ? 'Outside trip dates' : 'Date not set'}</span>
+                    <span className="hidden sm:inline">{range && dayIndex < range.days ? format(dayDate, 'eeee, MMMM d, yyyy') : range ? 'Outside trip dates' : 'Date not set'}</span>
                   </span>
                 </div>
 
@@ -437,6 +440,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                     </>
                   ) : null}
                   <button
+                    disabled={Boolean(range && dayIndex >= range.days)}
                     onClick={() => onAddItem(dayIndex)}
                     className="btn-ghost text-xs px-2.5 py-1.5 rounded-lg"
                   >
