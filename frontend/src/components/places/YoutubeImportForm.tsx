@@ -218,6 +218,7 @@ export default function YoutubeImportForm({ onClose, onImported, loading, setLoa
           </p>
           <input
             type="url"
+            aria-label="YouTube video URL"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://www.youtube.com/watch?v=… or /shorts/…"

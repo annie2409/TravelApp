@@ -72,7 +72,7 @@ it('offers YouTube, manual entry and URL-only Maps review under one Add action',
   expect(container.querySelector('input[type="file"]')).toBeNull();
   expect(screen.queryByText(/Takeout/i)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'YouTube' }));
-  expect(screen.getByPlaceholderText(/youtube\.com/i)).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'YouTube video URL' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Manual' }));
   expect(screen.getByRole('button', { name: 'Add Place' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Google Maps' }));

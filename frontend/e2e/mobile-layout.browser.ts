@@ -61,7 +61,7 @@ test.describe('mobile web layout @ 390x844', () => {
       await assertVisibleInViewport(page, page.getByRole('button', { name }));
     }
     await page.getByRole('button', { name: 'YouTube' }).click();
-    await expect(page.getByPlaceholder(/youtube\.com/i)).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'YouTube video URL' })).toBeVisible();
     await assertNoHorizontalOverflow(page);
     await page.getByRole('button', { name: 'Close' }).click();
     await assertNoHorizontalOverflow(page);
