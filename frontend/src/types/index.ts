@@ -174,6 +174,7 @@ export interface PresenceUser {
 }
 
 export interface PlaceResult {
+  types?: string[];
   placeId: string;
   name: string;
   address: string;

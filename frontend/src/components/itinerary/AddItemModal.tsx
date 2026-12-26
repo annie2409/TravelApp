@@ -17,7 +17,8 @@ import {
   resolveActivityTitle,
   type SelectedPlaceSnapshot,
 } from '@/lib/placeParser';
-import { PlaceResult } from '@/types';
+import { groupOf } from '@/lib/placeGroups';
+import { Place, PlaceResult } from '@/types';
 import Modal from '@/components/ui/Modal';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { activityDateError, dateDayIndex, dateForTripDay, nextDayOrder, tripDateRange, type TripDates } from '@/lib/tripDates';
@@ -27,6 +28,7 @@ interface Props {
   trip?: TripDates | null;
   dayIndex: number;
   defaultOrder: number;
+  initialPlace?: Place;
   prefilledStartTime?: string;
   prefilledEndTime?: string;
   prefilledDate?: string;
@@ -38,6 +40,7 @@ export default function AddItemModal({
   trip,
   dayIndex,
   defaultOrder,
+  initialPlace,
   prefilledStartTime,
   prefilledEndTime,
   prefilledDate,
@@ -45,17 +48,18 @@ export default function AddItemModal({
 }: Props) {
   const { addItem, items } = useTripStore();
   const range = tripDateRange(trip);
+  const initialCategory: string = initialPlace ? groupOf(initialPlace) : 'Attraction';
   const [form, setForm] = useState({
-    title: '',
-    location: '',
-    lat: undefined as number | undefined,
-    lng: undefined as number | undefined,
-    placeId: '',
+    title: initialPlace?.name ?? '',
+    location: initialPlace?.address || initialPlace?.name || '',
+    lat: initialPlace?.lat ?? undefined,
+    lng: initialPlace?.lng ?? undefined,
+    placeId: initialPlace?.googlePlaceId || '',
     date: trip ? (prefilledDate && !activityDateError(trip, prefilledDate) ? prefilledDate : dateForTripDay(trip, dayIndex)) : prefilledDate || '',
     startTime: prefilledStartTime || '',
     endTime: prefilledEndTime || '',
     notes: '',
-    category: 'Attraction',
+    category: initialCategory,
     status: 'Planned',
   });
   const [budgetAmount, setBudgetAmount] = useState('');

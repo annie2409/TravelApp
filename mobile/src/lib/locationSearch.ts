@@ -11,6 +11,7 @@ export interface LocationResult {
   lat: number;
   lng: number;
   placeId: string;
+  types?: string[];
   source?: 'google' | 'osm';
 }
 
@@ -20,6 +21,7 @@ export interface ResolvedMobilePlace {
   address: string;
   lat?: number;
   lng?: number;
+  types?: string[];
   source?: 'google' | 'osm';
 }
 
@@ -30,6 +32,7 @@ type PhotonFeature = {
 
 type NominatimItem = {
   place_id?: number | string;
+  type?: string;
   osm_type?: string;
   osm_id?: number | string;
   lat?: string | number;
@@ -141,6 +144,7 @@ export function parsePhotonResults(data: {
       lat,
       lng,
       placeId: '',
+      types: typeof props.osm_value === 'string' ? [props.osm_value] : undefined,
       source: 'osm',
     });
   }
@@ -197,6 +201,7 @@ export function parseNominatimResults(items: NominatimItem[]): LocationResult[] 
       lat,
       lng,
       placeId: '',
+      types: item.type ? [item.type] : undefined,
       source: 'osm',
     });
   }
@@ -524,6 +529,7 @@ export async function resolveMobilePlaceInput(
             lat?: number;
             lng?: number;
             placeId?: string;
+            types?: string[];
             source?: 'google' | 'osm';
           } | null;
         };
@@ -534,6 +540,7 @@ export async function resolveMobilePlaceInput(
             address: json.place.address,
             lat: typeof json.place.lat === 'number' ? json.place.lat : undefined,
             lng: typeof json.place.lng === 'number' ? json.place.lng : undefined,
+            ...(json.place.types && { types: json.place.types }),
             source: json.place.source,
           };
         }
@@ -586,6 +593,7 @@ export async function resolveMobilePlaceInput(
         placeId: parsed.googlePlaceId ?? '',
         name: finalName,
         address: finalAddress,
+        types: reversed?.name.toLowerCase() === finalName.toLowerCase() ? reversed.types : undefined,
         lat: parsed.lat,
         lng: parsed.lng,
         source: parsed.googlePlaceId ? 'google' : 'osm',
@@ -605,6 +613,7 @@ export async function resolveMobilePlaceInput(
           placeId: parsed.googlePlaceId || best.placeId,
           name: finalName,
           address: finalAddress,
+          ...(best.types && { types: best.types }),
           lat: best.lat,
           lng: best.lng,
           source: parsed.googlePlaceId ? 'google' : 'osm',
@@ -632,6 +641,7 @@ export async function resolveMobilePlaceInput(
         address: first.address,
         lat: first.lat,
         lng: first.lng,
+        ...(first.types && { types: first.types }),
         source: first.source,
       };
     }

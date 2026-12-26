@@ -11,6 +11,7 @@ import { isGoogleMapsUrlInput, parseGoogleMapsUrl } from './placeParser';
 import type { PlaceResult } from '@/types';
 
 export interface ResolvedPlaceResult {
+  types?: string[];
   placeId: string;
   name: string;
   address: string;
@@ -119,6 +120,7 @@ async function tryGoogleBrowserAutocomplete(
                   toPlace: () => {
                     id: string;
                     displayName?: string;
+                    types?: string[];
                     formattedAddress?: string;
                     location?: { lat: () => number; lng: () => number };
                     fetchFields: (opts: { fields: string[] }) => Promise<unknown>;
@@ -155,7 +157,7 @@ async function tryGoogleBrowserAutocomplete(
               resolve: async () => {
                 const place = prediction.toPlace();
                 await place.fetchFields({
-                  fields: ['id', 'displayName', 'formattedAddress', 'location'],
+                  fields: ['id', 'displayName', 'formattedAddress', 'location', 'types'],
                 });
                 session.current = null;
                 if (!place.location) {
@@ -164,6 +166,7 @@ async function tryGoogleBrowserAutocomplete(
                   );
                 }
                 return {
+                  types: place.types,
                   placeId: place.id,
                   name: place.displayName || mainName,
                   address: place.formattedAddress || place.displayName || fullLabel,
@@ -233,7 +236,7 @@ async function tryGoogleBrowserAutocomplete(
                   detailsService.getDetails(
                     {
                       placeId: pred.place_id,
-                      fields: ['place_id', 'name', 'formatted_address', 'geometry'],
+                      fields: ['place_id', 'name', 'formatted_address', 'geometry', 'types'],
                       sessionToken: session.current ?? undefined,
                     },
                     (place, status) => {
@@ -253,6 +256,7 @@ async function tryGoogleBrowserAutocomplete(
                 }
               );
               return {
+                types: details.types,
                 placeId: details.place_id || pred.place_id,
                 name: details.name || mainName,
                 address: details.formatted_address || pred.description,
@@ -306,6 +310,7 @@ export async function searchPlaceOptions(
           lat: number;
           lng: number;
           placeId?: string;
+          types?: string[];
           source?: 'google' | 'osm';
         }>;
       };
@@ -316,6 +321,7 @@ export async function searchPlaceOptions(
           label: loc.address,
           source: loc.source === 'google' ? 'google' : 'osm',
           resolve: async () => ({
+            types: loc.types,
             placeId: loc.placeId ?? '',
             name: loc.name,
             address: loc.address,
@@ -341,6 +347,7 @@ export async function searchPlaceOptions(
     label: loc.address,
     source: 'osm',
     resolve: async () => ({
+      types: loc.types,
       placeId: loc.placeId,
       name: loc.name,
       address: loc.address,
@@ -377,10 +384,12 @@ export async function resolvePlaceFromInput(
           lat?: number;
           lng?: number;
           placeId?: string;
+          types?: string[];
         } | null;
       };
       if (json.place) {
         return {
+          types: json.place.types,
           placeId: json.place.placeId ?? '',
           name: json.place.name,
           address: json.place.address,
@@ -402,6 +411,7 @@ export async function resolvePlaceFromInput(
     );
     if (!enriched) return null;
     return {
+      types: enriched.types,
       placeId: enriched.placeId,
       name: enriched.name,
       address: enriched.address,
@@ -418,6 +428,7 @@ export async function resolvePlaceFromInput(
     const first = matches[0];
     if (first) {
       return {
+        types: first.types,
         placeId: first.placeId,
         name: first.name,
         address: first.address,

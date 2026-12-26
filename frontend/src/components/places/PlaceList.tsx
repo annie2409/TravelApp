@@ -1,11 +1,15 @@
 'use client';
 // src/components/places/PlaceList.tsx
 import { Place } from '@/types';
+import { groupPlaces } from '@/lib/placeGroups';
+import { groupLayout, PlaceGroup } from './PlaceGroup';
 import PlaceCard from './PlaceCard';
 
 interface Props {
   places: Place[];
   loading?: boolean;
+  recent?: boolean;
+  filtered?: boolean;
   onSelect: (id: string) => void;
 }
 
@@ -28,7 +32,7 @@ function SkeletonCard() {
   );
 }
 
-export default function PlaceList({ places, loading, onSelect }: Props) {
+export default function PlaceList({ places, loading, onSelect, recent, filtered }: Props) {
   if (loading) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -37,6 +41,9 @@ export default function PlaceList({ places, loading, onSelect }: Props) {
     );
   }
 
+  if (!places.length && filtered) {
+    return <p className="py-10 text-center text-[var(--text-secondary)]">No matching places. Try a different list or search.</p>;
+  }
   if (places.length === 0) {
     return (
       <div className="text-center py-24">
@@ -53,10 +60,18 @@ export default function PlaceList({ places, loading, onSelect }: Props) {
     );
   }
 
+  const sections = groupPlaces(places, recent);
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      {places.map((place) => (
-        <PlaceCard key={place.id} place={place} onClick={() => onSelect(place.id)} />
+    <div className={groupLayout(sections.length)}>
+      {sections.map(({ title, group, data }) => (
+        <section key={title} className="min-w-0 space-y-3">
+          {group && <PlaceGroup group={group} count={data.length} />}
+          <div className={sections.length === 1 ? 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3' : 'grid gap-3'}>
+            {data.map((place) => (
+              <PlaceCard key={place.id} place={place} onClick={() => onSelect(place.id)} />
+            ))}
+          </div>
+        </section>
       ))}
     </div>
   );

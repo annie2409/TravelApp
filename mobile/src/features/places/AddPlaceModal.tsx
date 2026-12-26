@@ -1,4 +1,9 @@
-import { useEffect, useState } from 'react';
+import { inferCategory } from '@/lib/placeGroups';
+import { MapsImportReview } from './MapsImportReview';
+import type { MapsImportCandidate } from '@/lib/mapsImport';
+import { YoutubeImportForm } from './YoutubeImportForm';
+import { fetchMapsListImport } from '@/lib/api/mapsImport';
+import { useEffect, useRef, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -11,6 +16,10 @@ import {
   KeyboardAwareScrollView,
   KeyboardAwareTextInput,
 } from '@/components/keyboard';
+import { Chip } from '@/components/ui/Chip';
+import { placeListsApi } from '@/lib/api/placeLists';
+import { tripsApi } from '@/lib/api/trips';
+import type { Trip } from '@/types/trip';
 import { Button } from '@/components/ui/Button';
 import { Label } from '@/components/ui/Label';
 import { LocationSearch } from '@/components/ui/LocationSearch';
@@ -22,21 +31,27 @@ import {
   resolveMobilePlaceInput,
   type LocationResult,
 } from '@/lib/locationSearch';
+import { myMapsUrl, previewMapLink, type MapPreview } from '@/lib/mapImport';
 import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import type { Place } from '@/types/place';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
 
-type Tab = 'url' | 'manual';
+const sources = { url: 'Google Maps', youtube: 'YouTube', manual: 'Manual' };
+type Tab = keyof typeof sources;
 
 type AddPlaceModalProps = {
   visible: boolean;
   onClose: () => void;
-  onCreated: (place: Place) => void;
+  initialUrl?: string;
+  onImported: (places: Place[]) => void;
+  onCreated: (place: Place, tripId?: string) => void;
 };
 
 export function AddPlaceModal({
   visible,
+  initialUrl = '',
+  onImported,
   onClose,
   onCreated,
 }: AddPlaceModalProps) {
@@ -45,85 +60,123 @@ export function AddPlaceModal({
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>('url');
 
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState(initialUrl);
+  const [trips, setTrips] = useState<Trip[] | null>(null);
+  const [tripId, setTripId] = useState('');
+  const [tripError, setTripError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [savedPlace, setSavedPlace] = useState<Place | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    tripsApi.list()
+      .then(({ data }) => { if (active) setTrips(data); })
+      .catch(() => { if (active) setTripError(true); });
+    return () => { active = false; };
+  }, [attempt]);
   const [hintName, setHintName] = useState('');
   const [resolvedPreviewAddress, setResolvedPreviewAddress] = useState('');
+  const [lookingUp, setLookingUp] = useState(isGoogleMapsUrlInput(initialUrl));
   const [urlError, setUrlError] = useState('');
-  const [urlLoading, setUrlLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const collectionUrl = myMapsUrl(url);
+  const [review, setReview] = useState<{
+    candidates: MapsImportCandidate[];
+    warnings: string[];
+  } | null>(null);
 
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [selectedPlace, setSelectedPlace] = useState<LocationResult | null>(
     null
   );
+  const [choosingCategory, setChoosingCategory] = useState(false);
+  const [linkCategory, setLinkCategory] = useState('');
+  const [linkTypes, setLinkTypes] = useState<string[]>();
+  const suggested = inferCategory(hintName, linkTypes);
   const [category, setCategory] = useState('');
   const [tags, setTags] = useState('');
   const [manualError, setManualError] = useState('');
-  const [manualLoading, setManualLoading] = useState(false);
+
+  const preview = useRef<{ input: string; request: Promise<MapPreview | null> } | null>(null);
 
   useEffect(() => {
-    const trimmed = url.trim();
-    if (!trimmed || !isGoogleMapsUrlInput(trimmed)) {
-      setResolvedPreviewAddress('');
-      return;
-    }
+    const input = url.trim();
+    if (!input || collectionUrl) return;
     const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      const resolved = await resolveMobilePlaceInput(
-        trimmed,
-        controller.signal
-      ).catch(() => null);
-      if (controller.signal.aborted || !resolved) return;
-      setHintName((prev) => (prev.trim() ? prev : resolved.name));
+    const request = previewMapLink(input, resolveMobilePlaceInput, controller.signal).catch(() => null);
+    preview.current = { input, request };
+    void request.then((resolved) => {
+      if (controller.signal.aborted) return;
+      setLookingUp(false);
+      if (!resolved) return;
+      setLinkTypes(resolved.types);
+      setHintName((prev) => prev.trim() ? prev : resolved.name);
       setResolvedPreviewAddress(resolved.address || resolved.name);
-    }, 150);
+    });
     return () => {
-      clearTimeout(timer);
       controller.abort();
+      preview.current = null;
     };
-  }, [url]);
+  }, [url, collectionUrl]);
 
-  const reset = () => {
-    setTab('url');
-    setUrl('');
+  function changeUrl(value: string) {
+    setLookingUp(isGoogleMapsUrlInput(value));
     setHintName('');
-    setResolvedPreviewAddress('');
+    setLinkCategory('');
+    setLinkTypes(undefined);
     setUrlError('');
-    setName('');
-    setAddress('');
-    setSelectedPlace(null);
-    setCategory('');
-    setTags('');
-    setManualError('');
-  };
+    setResolvedPreviewAddress('');
+    setUrl(value);
+  }
 
   const handleClose = () => {
-    reset();
+    if (loading) return;
+    if (savedPlace) onCreated(savedPlace);
     onClose();
   };
 
   const handleUrlSubmit = async () => {
     if (!url.trim()) return;
-    setUrlLoading(true);
+    setLoading(true);
     setUrlError('');
     try {
+      if (collectionUrl) {
+        const data = await fetchMapsListImport(collectionUrl);
+        if (!Array.isArray(data.candidates) || !data.candidates.length) {
+          throw new Error('No places found. Check that the map is public.');
+        }
+        setReview({ candidates: data.candidates, warnings: data.warnings ?? [] });
+        return;
+      }
       const hint: Record<string, unknown> = {};
+      if (linkCategory) hint.category = linkCategory;
       if (hintName.trim()) hint.name = hintName.trim();
-      const res = await placesApi.importUrl({
+      const place = savedPlace ?? (await placesApi.importUrl({
         url: url.trim(),
+        preview: preview.current?.input === url.trim() ? preview.current.request : undefined,
         hint: Object.keys(hint).length ? hint : undefined,
-      });
-      onCreated(res.data);
-      handleClose();
+      })).data;
+      if (tripId) {
+        try {
+          await placeListsApi.addToTrip(place.userId, tripId, place.id);
+        } catch {
+          setSavedPlace(place);
+          setUrlError('Saved in My Saved Places. Could not add it to this trip. Retry or choose another trip.');
+          return;
+        }
+      }
+      onCreated(place, tripId);
+      onClose();
     } catch (err: unknown) {
       setUrlError(getApiErrorMessage(err, 'Could not import this place.'));
     } finally {
-      setUrlLoading(false);
+      setLoading(false);
     }
   };
 
   const handleManualSubmit = async () => {
-    setManualLoading(true);
+    setLoading(true);
     setManualError('');
     try {
       let finalName = name.trim();
@@ -136,6 +189,7 @@ export function AddPlaceModal({
         selectedPlace && Number.isFinite(selectedPlace.lng)
           ? selectedPlace.lng
           : undefined;
+      let types = selectedPlace?.types;
       let finalGooglePlaceId = selectedPlace?.placeId || undefined;
 
       const lookupInput = finalAddress || finalName;
@@ -149,6 +203,7 @@ export function AddPlaceModal({
           () => null
         );
         if (resolved) {
+          types = resolved.types;
           if (!finalName && resolved.name) finalName = resolved.name;
           if (isGoogleMapsUrlInput(finalAddress)) {
             finalAddress = resolved.address || resolved.name;
@@ -165,7 +220,7 @@ export function AddPlaceModal({
 
       if (!finalName) {
         setManualError('Name is required.');
-        setManualLoading(false);
+        setLoading(false);
         return;
       }
 
@@ -179,19 +234,23 @@ export function AddPlaceModal({
         lat: finalLat,
         lng: finalLng,
         googlePlaceId: finalGooglePlaceId,
-        category: category || undefined,
+        category: category || inferCategory(finalName, types),
         tags: tagList.length ? tagList : undefined,
       });
       onCreated(res.data);
-      handleClose();
+      onClose();
     } catch (err: unknown) {
       setManualError(
         getApiErrorMessage(err, 'Something went wrong. Please try again.')
       );
     } finally {
-      setManualLoading(false);
+      setLoading(false);
     }
   };
+
+  const saveLabel = tripId
+    ? (savedPlace ? 'Retry adding to trip' : 'Save to trip')
+    : 'Save place';
 
   return (
     <Modal
@@ -218,24 +277,44 @@ export function AddPlaceModal({
         </View>
 
         <View style={styles.tabs}>
-          {(['url', 'manual'] as Tab[]).map((t) => (
+          {(Object.keys(sources) as Tab[]).map((t) => (
             <Pressable
               key={t}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === t }}
+              disabled={loading || !!savedPlace}
               onPress={() => setTab(t)}
               style={[styles.tab, tab === t && styles.tabActive]}
             >
               <Text
+                style={{ textAlign: 'center' }}
                 variant="button"
                 color={tab === t ? colors.accentPrimaryFg : colors.textSecondary}
               >
-                {t === 'url' ? 'Paste URL' : 'Manual'}
+                {sources[t]}
               </Text>
             </Pressable>
           ))}
         </View>
 
-        <KeyboardAwareScrollView contentContainerStyle={styles.form}>
-          {tab === 'url' ? (
+        <KeyboardAwareScrollView key={tab} contentContainerStyle={styles.form}>
+          {tab === 'youtube' ? (
+            <YoutubeImportForm
+              loading={loading}
+              setLoading={setLoading}
+              onClose={onClose}
+              onImported={onImported}
+            />
+          ) : tab === 'url' && review ? (
+            <MapsImportReview
+              {...review}
+              loading={loading}
+              setLoading={setLoading}
+              onBack={() => setReview(null)}
+              onClose={onClose}
+              onImported={onImported}
+            />
+          ) : tab === 'url' ? (
             <View style={styles.fields}>
               {urlError ? (
                 <View style={styles.errorBox}>
@@ -245,11 +324,12 @@ export function AddPlaceModal({
                 </View>
               ) : null}
               <View>
-                <Label>Google Maps URL *</Label>
+                <Label>Place or public My Maps URL *</Label>
                 <KeyboardAwareTextInput
                   value={url}
-                  onChangeText={setUrl}
-                  placeholder="https://www.google.com/maps/place/… or https://maps.app.goo.gl/…"
+                  onChangeText={changeUrl}
+                  editable={!loading && !savedPlace}
+                  placeholder="Paste a Google Maps or Apple Maps link"
                   placeholderTextColor={colors.textMuted}
                   keyboardAppearance={isDark ? 'dark' : 'light'}
                   multiline
@@ -258,7 +338,11 @@ export function AddPlaceModal({
                   autoCorrect={false}
                   style={[styles.input, styles.multiline]}
                 />
-                {resolvedPreviewAddress ? (
+                {!collectionUrl && lookingUp ? (
+                  <Text variant="caption" color={colors.textMuted} style={styles.preview}>
+                    Looking up place…
+                  </Text>
+                ) : resolvedPreviewAddress ? (
                   <Text
                     variant="caption"
                     color={colors.textMuted}
@@ -268,15 +352,66 @@ export function AddPlaceModal({
                   </Text>
                 ) : null}
               </View>
-              <TextField
-                label="Place name (optional)"
-                placeholder="Auto-filled from link when available"
-                value={hintName}
-                onChangeText={setHintName}
-              />
+              {!collectionUrl && (
+                <>
+                  <TextField
+                    label="Place name (optional)"
+                    placeholder="Auto-filled from link when available"
+                    value={hintName}
+                    editable={!loading && !savedPlace}
+                    onChangeText={setHintName}
+                  />
+                  <View style={{ gap: 6 }}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: choosingCategory }}
+                      disabled={loading || !!savedPlace}
+                      onPress={() => setChoosingCategory(!choosingCategory)}
+                      style={{ flexDirection: 'row', minHeight: 44, alignItems: 'center', justifyContent: 'space-between' }}
+                    >
+                      <Text variant="bodySmall" color={colors.textSecondary}>Category</Text>
+                      <Text variant="button" color={colors.accentText}>
+                        {linkCategory || (suggested ? 'Auto · ' + suggested : 'Auto')} {choosingCategory ? '⌃' : '⌄'}
+                      </Text>
+                    </Pressable>
+                    {choosingCategory && (
+                      <View style={styles.categoryWrap}>
+                        {['', ...PLACE_CATEGORIES].map((value) => (
+                          <Chip key={value} label={value || 'Auto'} selected={linkCategory === value}
+                            onPress={() => { setLinkCategory(value); setChoosingCategory(false); }} />
+                        ))}
+                      </View>
+                    )}
+                  </View>
+                  <View style={{ gap: 8 }}>
+                    <Label>Save to</Label>
+                    <View style={styles.categoryWrap} pointerEvents={loading ? 'none' : 'auto'}>
+                      <Chip label="My Saved Places" selected={!tripId} onPress={() => setTripId('')} />
+                      {trips?.map((trip) => (
+                        <Chip
+                          key={trip.id}
+                          label={trip.name}
+                          selected={trip.id === tripId}
+                          onPress={() => setTripId(trip.id)}
+                        />
+                      ))}
+                    </View>
+                    {tripError ? (
+                      <Button label="Retry loading trips" variant="ghost" onPress={() => {
+                        setTripError(false);
+                        setAttempt((value) => value + 1);
+                      }} />
+                    ) : !trips ? (
+                      <Text variant="caption" color={colors.textMuted}>Loading trips…</Text>
+                    ) : tripId ? (
+                      <Text variant="caption" color={colors.textSecondary}>Also saved in My Saved Places.</Text>
+                    ) : null}
+                  </View>
+                </>
+              )}
               <Button
-                label={urlLoading ? 'Importing…' : 'Import'}
-                loading={urlLoading}
+                label={collectionUrl ? 'Fetch places' : saveLabel}
+                loading={loading}
                 disabled={!url.trim()}
                 onPress={() => {
                   void handleUrlSubmit();
@@ -313,7 +448,7 @@ export function AddPlaceModal({
                 placeholder="Search for an address or paste a Google Maps link"
               />
               <View>
-                <Label>Category</Label>
+                <Label>{category ? 'Category' : 'Category · Auto'}</Label>
                 <View style={styles.categoryWrap}>
                   {PLACE_CATEGORIES.map((c) => (
                     <Pressable
@@ -348,8 +483,8 @@ export function AddPlaceModal({
                 autoCapitalize="none"
               />
               <Button
-                label={manualLoading ? 'Saving…' : 'Add Place'}
-                loading={manualLoading}
+                label={loading ? 'Saving…' : 'Add Place'}
+                loading={loading}
                 disabled={!name.trim() && !isGoogleMapsUrlInput(address)}
                 onPress={() => {
                   void handleManualSubmit();
@@ -387,7 +522,9 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.xs,
   },
   tab: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    justifyContent: 'center' as const,
     alignItems: 'center' as const,
     paddingVertical: 10,
     borderRadius: theme.radii.sm,

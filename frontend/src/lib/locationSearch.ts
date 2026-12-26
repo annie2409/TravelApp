@@ -7,6 +7,7 @@ export interface LocationResult {
   lat: number;
   lng: number;
   placeId: string;
+  types?: string[];
   source?: 'google' | 'osm';
 }
 
@@ -17,6 +18,7 @@ type PhotonFeature = {
 
 type NominatimItem = {
   place_id?: number | string;
+  type?: string;
   osm_type?: string;
   osm_id?: number | string;
   lat?: string | number;
@@ -110,6 +112,7 @@ export function parsePhotonResults(data: {
       lat,
       lng,
       placeId: '',
+      types: typeof props.osm_value === 'string' ? [props.osm_value] : undefined,
       source: 'osm',
     });
   }
@@ -166,6 +169,7 @@ export function parseNominatimResults(items: NominatimItem[]): LocationResult[] 
       lat,
       lng,
       placeId: '',
+      types: item.type ? [item.type] : undefined,
       source: 'osm',
     });
   }
@@ -383,6 +387,7 @@ export async function enrichParsedGoogleMapsPlace(
         : `coords:${parsed.lat.toFixed(5)},${parsed.lng.toFixed(5)}`,
       name: finalName,
       address: finalAddress,
+      types: reversed?.name.toLowerCase() === finalName.toLowerCase() ? reversed.types : undefined,
       lat: parsed.lat,
       lng: parsed.lng,
       placeId: parsed.googlePlaceId ?? '',
@@ -407,6 +412,7 @@ export async function enrichParsedGoogleMapsPlace(
         id: parsed.googlePlaceId ? `gpid:${parsed.googlePlaceId}` : best.id,
         name: finalName,
         address: finalAddress,
+        types: best.types,
         lat: best.lat,
         lng: best.lng,
         placeId: parsed.googlePlaceId ?? best.placeId,

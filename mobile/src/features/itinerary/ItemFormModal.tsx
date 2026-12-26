@@ -1,3 +1,5 @@
+import { groupOf } from '@/lib/placeGroups';
+import type { Place } from '@/types/place';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Modal,
@@ -37,6 +39,7 @@ type ItemFormModalProps = {
   tripId: string;
   dayIndex: number;
   defaultOrder: number;
+  initialPlace?: Place;
   tripStartDate?: string | null;
   tripEndDate?: string | null;
   orderForDay?: (day: number) => number;
@@ -67,6 +70,7 @@ export function ItemFormModal({
   tripId,
   dayIndex,
   defaultOrder,
+  initialPlace,
   tripStartDate,
   tripEndDate,
   orderForDay,
@@ -120,12 +124,12 @@ export function ItemFormModal({
 
   useEffect(() => {
     if (!visible) return;
-    setTitle(item?.title ?? '');
-    setLocation(item?.location ?? '');
+    setTitle(item?.title ?? initialPlace?.name ?? '');
+    setLocation(item?.location ?? initialPlace?.address ?? initialPlace?.name ?? '');
     setHiddenMeta({
-      lat: item?.lat ?? null,
-      lng: item?.lng ?? null,
-      placeId: item?.placeId ?? '',
+      lat: item?.lat ?? initialPlace?.lat ?? null,
+      lng: item?.lng ?? initialPlace?.lng ?? null,
+      placeId: item?.placeId ?? initialPlace?.googlePlaceId ?? '',
     });
     setSelectedPlace(null);
     setDate(item?.date ? item.date.slice(0, 10) : defaultDayDate);
@@ -140,10 +144,10 @@ export function ItemFormModal({
     setBudgetDirty(false);
     setCurrencyOpen(false);
     setNotes(item?.notes ?? '');
-    setCategory(item?.category ?? 'Attraction');
+    setCategory(item?.category ?? (initialPlace ? groupOf(initialPlace) : 'Attraction'));
     setError('');
     setLoading(false);
-  }, [defaultDayDate, item, visible]);
+  }, [defaultDayDate, item, visible, initialPlace]);
 
   const resolvedTz = useMemo(
     () =>

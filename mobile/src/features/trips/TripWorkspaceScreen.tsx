@@ -4,6 +4,8 @@ import {
   Pressable,
   View,
 } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import type { Place } from '@/types/place';
 import { useRouter } from 'expo-router';
 
 import { Screen } from '@/components/Screen';
@@ -13,6 +15,7 @@ import { PresenceBar } from '@/features/chat/PresenceBar';
 import { TripCommentUnread } from '@/features/comments/TripCommentUnread';
 import { useAuthStore } from '@/features/auth/authStore';
 import { NotificationBell } from '@/features/notifications';
+import { TripPlaces } from '@/features/places/TripPlaces';
 import { ItineraryPanel } from '@/features/itinerary/ItineraryPanel';
 import { TripMapPanel } from '@/features/map';
 import { OfflineBanner } from '@/features/offline';
@@ -28,10 +31,19 @@ import { useTripRealtimeEnabled } from '@/lib/realtime/useTripRealtime';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
 
-type Tab = 'itinerary' | 'map' | 'voting' | 'chat';
+type Tab = 'itinerary' | 'saved' | 'map' | 'voting' | 'chat';
+
+const icons: Record<Tab, string> = {
+  itinerary: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 14h3m2 0h3M8 17h3',
+  saved: 'M6 3h12v18l-6-4-6 4V3Z',
+  map: 'M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3V6Zm7-3v15m6-12v15',
+  voting: 'M9 18c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9H9Zm1 3h4',
+  chat: 'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2ZM8 9h8m-8 4h5',
+};
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'itinerary', label: 'Itinerary' },
+  { id: 'saved', label: 'Saved' },
   { id: 'map', label: 'Map' },
   { id: 'voting', label: 'Voting' },
   { id: 'chat', label: 'Chat' },
@@ -43,6 +55,7 @@ function normalizeTab(value?: string | string[]): Tab {
     raw === 'voting' ||
     raw === 'chat' ||
     raw === 'itinerary' ||
+    raw === 'saved' ||
     raw === 'map'
   ) {
     return raw;
@@ -69,6 +82,7 @@ export function TripWorkspaceScreen({
 
   const { trip, snapshot, loading, error, source, refresh } =
     useActiveTripOffline(tripId);
+  const [plannedPlace, setPlannedPlace] = useState<Place>();
   const [tab, setTab] = useState<Tab>(() => normalizeTab(initialTab));
   const [activeSheet, setActiveSheet] = useState<
     'share' | 'invite' | 'editTrip' | null
@@ -158,7 +172,7 @@ export function TripWorkspaceScreen({
                 hitSlop={8}
               >
                 <Text variant="caption" color={colors.accentText}>
-                  Places
+                  My places
                 </Text>
               </Pressable>
               <NotificationBell />
@@ -177,14 +191,9 @@ export function TripWorkspaceScreen({
           <Text variant="heading" style={styles.tripName}>
             {trip.name}
           </Text>
-          {trip.destination ? (
-            <Text variant="caption" color={colors.textSecondary}>
-              {trip.destination}
-            </Text>
-          ) : null}
-          {dates ? (
-            <Text variant="caption" color={colors.textMuted}>
-              {dates}
+          {trip.destination || dates ? (
+            <Text variant="caption" color={colors.textSecondary} numberOfLines={2}>
+              {[trip.destination, dates].filter(Boolean).join('  ·  ')}
             </Text>
           ) : null}
           <View style={styles.shareActionsRow}>
@@ -248,14 +257,16 @@ export function TripWorkspaceScreen({
               key={t.id}
               accessibilityRole="tab"
               accessibilityState={{ selected: tab === t.id }}
-              onPress={() => setTab(t.id)}
+              onPress={() => { setPlannedPlace(undefined); setTab(t.id); }}
               style={[styles.tab, tab === t.id && styles.tabActive]}
             >
-              <Text
-                variant={tab === t.id ? 'button' : 'caption'}
-                color={
-                  tab === t.id ? colors.accentText : colors.textSecondary
-                }
+              <Svg width={19} height={19} viewBox="0 0 24 24">
+                <Path d={icons[t.id]} stroke={tab === t.id ? colors.accentSoftFg : colors.textSecondary}
+                  strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" fill="none" />
+              </Svg>
+              <Text variant="caption"
+                style={tab === t.id ? styles.activeLabel : styles.tabLabel}
+                color={tab === t.id ? colors.accentSoftFg : colors.textSecondary}
               >
                 {t.label}
               </Text>
@@ -265,7 +276,15 @@ export function TripWorkspaceScreen({
 
         <View style={styles.body}>
           {tab === 'itinerary' ? (
-            <ItineraryPanel tripId={tripId} trip={trip} />
+            <ItineraryPanel tripId={tripId} trip={trip} initialPlace={plannedPlace}
+              onFinishPlan={() => setPlannedPlace(undefined)} />
+          ) : tab === 'saved' ? (
+            offline || !user ? (
+              <OfflineTabHint label="Saved places need a connection" />
+            ) : (
+              <TripPlaces key={user.id + tripId} userId={user.id} tripId={tripId}
+                onPlan={(place) => { setPlannedPlace(place); setTab('itinerary'); }} />
+            )
           ) : tab === 'map' ? (
             <TripMapPanel tripId={tripId} tripStartDate={trip.startDate} />
           ) : tab === 'voting' ? (
@@ -331,7 +350,7 @@ const createStyles = (theme: AppTheme) => ({
   header: {
     paddingHorizontal: theme.spacing['2xl'],
     paddingTop: theme.spacing.md,
-    paddingBottom: theme.spacing.lg,
+    paddingBottom: theme.spacing.sm,
     gap: theme.spacing.xs,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.borderSubtle,
@@ -347,13 +366,13 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.md,
   },
   tripName: {
-    marginTop: theme.spacing.sm,
+    marginTop: theme.spacing.xs,
   },
   shareActionsRow: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: theme.spacing.sm,
-    marginTop: theme.spacing.sm,
+    marginTop: theme.spacing.xs,
   },
   sharePill: {
     flexDirection: 'row' as const,
@@ -396,21 +415,23 @@ const createStyles = (theme: AppTheme) => ({
   },
   tabs: {
     flexDirection: 'row' as const,
-    paddingHorizontal: theme.spacing.lg,
-    gap: theme.spacing.sm,
+    padding: 6,
+    gap: 3,
     backgroundColor: theme.colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.borderSubtle,
   },
   tab: {
-    paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.md,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+    flex: 1,
+    gap: 3,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    paddingVertical: 6,
+    borderRadius: theme.radii.lg,
   },
-  tabActive: {
-    borderBottomColor: theme.colors.accentPrimary,
-  },
+  tabActive: { backgroundColor: theme.colors.accentSoft },
+  tabLabel: { fontFamily: theme.fontFamilies.bodyMedium, fontSize: 12 },
+  activeLabel: { fontFamily: theme.fontFamilies.bodyBold, fontSize: 12 },
   body: {
     flex: 1,
   },

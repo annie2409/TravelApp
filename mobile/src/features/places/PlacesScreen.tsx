@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { groupPlaces, matchesPlace } from '@/lib/placeGroups';
+import { PlaceGroup } from './PlaceGroup';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
+  SectionList,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   TextInput,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { clearSharedPayloads, getSharedPayloads } from 'expo-sharing';
 
 import { BrandMark } from '@/components/brand/BrandMark';
 import { Screen } from '@/components/Screen';
@@ -16,9 +20,7 @@ import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { Text } from '@/components/ui/Text';
 import { AddPlaceModal } from '@/features/places/AddPlaceModal';
-import { MapsImportModal } from '@/features/places/MapsImportModal';
 import { PlaceCard } from '@/features/places/PlaceCard';
-import { YoutubeImportModal } from '@/features/places/YoutubeImportModal';
 import { useKeyboardBottomInset } from '@/hooks/useKeyboardBottomInset';
 import { placeListsApi, type PlaceList } from '@/lib/api/placeLists';
 import { placesApi } from '@/lib/api/places';
@@ -31,7 +33,6 @@ export function PlacesScreen() {
   const { colors, isDark } = useTheme();
   const styles = useThemedStyles(createStyles);
   const keyboardInset = useKeyboardBottomInset();
-  const [places, setPlaces] = useState<Place[]>([]);
   const [allPlaces, setAllPlaces] = useState<Place[]>([]);
   const [lists, setLists] = useState<PlaceList[]>([]);
   const [activeListId, setActiveListId] = useState('all');
@@ -39,11 +40,13 @@ export function PlacesScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
+  const [recent, setRecent] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
-  const [showYoutube, setShowYoutube] = useState(false);
-  const [showMapsImport, setShowMapsImport] = useState(false);
+  const [sharedText, setSharedText] = useState('');
+  const refreshId = useRef(0);
+  const listRequest = useRef(0);
+  const list = useRef<SectionList<Place>>(null);
   const [error, setError] = useState('');
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const applyFilters = useCallback(
     (source: Place[], q: string, ids: Set<string> | null) => {
@@ -51,8 +54,8 @@ export function PlacesScreen() {
       return source.filter((p) => {
         if (ids && !ids.has(p.id)) return false;
         if (!query) return true;
-        return [p.name, p.address, ...(p.notes ?? []).map((n) => n.body)].some(
-          (v) => v?.toLowerCase().includes(query)
+        return matchesPlace(p, query) || (p.notes ?? []).some(
+          (note) => note.body.toLowerCase().includes(query)
         );
       });
     },
@@ -60,15 +63,16 @@ export function PlacesScreen() {
   );
 
   const fetchPlaces = useCallback(async () => {
+    const request = ++refreshId.current;
     setError('');
     try {
       const [placeRes, listRes] = await Promise.all([
         placesApi.list(),
         placeListsApi.list(),
       ]);
+      if (request !== refreshId.current) return;
       setAllPlaces(placeRes.data);
       setLists(listRes.data);
-      setPlaces(applyFilters(placeRes.data, search, listPlaceIds));
     } catch (err: unknown) {
       setError(
         err instanceof Error ? err.message : 'Could not load places.'
@@ -77,21 +81,29 @@ export function PlacesScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [applyFilters, listPlaceIds, search]);
-
-  useEffect(() => {
-    void fetchPlaces();
   }, []);
 
-  useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      setPlaces(applyFilters(allPlaces, search, listPlaceIds));
-    }, 200);
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, [search, listPlaceIds, allPlaces, applyFilters]);
+  useFocusEffect(useCallback(() => {
+    void fetchPlaces();
+    if (Platform.OS === 'web') return;
+    const text = getSharedPayloads()
+      .filter((item) => item.shareType === 'text' || item.shareType === 'url')
+      .map((item) => item.value)
+      .join('\n')
+      .trim();
+    if (text) {
+      clearSharedPayloads();
+      setSharedText(text);
+      setShowAdd(true);
+    }
+  }, [fetchPlaces]));
+
+  const places = useMemo(
+    () => applyFilters(allPlaces, search, listPlaceIds),
+    [allPlaces, search, listPlaceIds, applyFilters]
+  );
+
+  const sections = useMemo(() => groupPlaces(places, recent), [places, recent]);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -99,6 +111,7 @@ export function PlacesScreen() {
   };
 
   const handleListChange = async (value: string) => {
+    const request = ++listRequest.current;
     setActiveListId(value);
     if (value === 'all') {
       setListPlaceIds(null);
@@ -106,9 +119,9 @@ export function PlacesScreen() {
     }
     try {
       const res = await placeListsApi.placeIds(value);
-      setListPlaceIds(new Set(res.data));
+      if (request === listRequest.current) setListPlaceIds(new Set(res.data));
     } catch {
-      setListPlaceIds(new Set());
+      if (request === listRequest.current) setListPlaceIds(new Set());
     }
   };
 
@@ -129,13 +142,25 @@ export function PlacesScreen() {
           <BrandMark size="sm" />
         </View>
         <Text variant="title">My Saved Places</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text variant="caption" color={colors.textMuted}>
           {places.length} {places.length === 1 ? 'place' : 'places'} saved
         </Text>
+        <View style={{ flexDirection: 'row', borderRadius: 12, padding: 3, backgroundColor: colors.surfaceSubtle }}>
+          {['By type', 'Recent'].map((label, index) => (
+            <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: recent === !!index }}
+              onPress={() => setRecent(!!index)}
+              style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 9, backgroundColor: recent === !!index ? colors.surface : 'transparent' }}>
+              <Text variant="caption" color={recent === !!index ? colors.accentText : colors.textSecondary}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        </View>
       </View>
 
       <ScrollView
         horizontal
+        style={styles.listStrip}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.listChips}
       >
@@ -166,18 +191,6 @@ export function PlacesScreen() {
           style={styles.search}
         />
         <Button
-          label="Maps"
-          variant="secondary"
-          onPress={() => setShowMapsImport(true)}
-          style={styles.addBtn}
-        />
-        <Button
-          label="YT"
-          onPress={() => setShowYoutube(true)}
-          variant="warm"
-          style={styles.addBtn}
-        />
-        <Button
           label="Add"
           onPress={() => setShowAdd(true)}
           style={styles.addBtn}
@@ -197,8 +210,14 @@ export function PlacesScreen() {
           <ActivityIndicator color={colors.accent} size="large" />
         </View>
       ) : (
-        <FlatList
-          data={places}
+        <SectionList
+          style={styles.placeList}
+          ref={list}
+          sections={sections}
+          stickySectionHeadersEnabled={false}
+          renderSectionHeader={({ section }) => section.group
+            ? <PlaceGroup group={section.group} count={section.data.length} />
+            : null}
           keyExtractor={(item) => item.id}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -217,17 +236,15 @@ export function PlacesScreen() {
           ListEmptyComponent={
             <View style={styles.empty}>
               <Text variant="heading" color={colors.textSecondary}>
-                No places saved yet
+                {search.trim() || activeListId !== 'all' ? 'No matching places' : 'No places saved yet'}
               </Text>
               <Text
                 variant="body"
                 color={colors.textMuted}
                 style={styles.emptyBody}
               >
-                Save restaurants, hotels, attractions and more to build your
-                personal place library.
+                {search.trim() || activeListId !== 'all' ? 'Try a different list or search.' : 'Use Add to save a map link or enter a place.'}
               </Text>
-              <Button label="Add place" onPress={() => setShowAdd(true)} />
             </View>
           }
           renderItem={({ item }) => (
@@ -240,30 +257,28 @@ export function PlacesScreen() {
         />
       )}
 
-      <AddPlaceModal
-        visible={showAdd}
-        onClose={() => setShowAdd(false)}
-        onCreated={(place) => {
-          setAllPlaces((prev) => [place, ...prev]);
-        }}
-      />
-      <YoutubeImportModal
-        visible={showYoutube}
-        onClose={() => setShowYoutube(false)}
-        onImported={(imported) => {
-          setAllPlaces((prev) => [...imported, ...prev]);
-          void fetchPlaces();
-        }}
-      />
-
-      <MapsImportModal
-        visible={showMapsImport}
-        onClose={() => setShowMapsImport(false)}
-        onImported={(imported) => {
-          setAllPlaces((prev) => [...imported, ...prev]);
-          void fetchPlaces();
-        }}
-      />
+      {showAdd && (
+        <AddPlaceModal
+          key={sharedText}
+          initialUrl={sharedText}
+          visible
+          onClose={() => { setShowAdd(false); setSharedText(''); }}
+          onImported={(imported) => {
+            setAllPlaces((prev) => [...imported, ...prev]);
+            void fetchPlaces();
+          }}
+          onCreated={(place, tripId) => {
+            refreshId.current++;
+            listRequest.current++;
+            setSearch('');
+            setActiveListId('all');
+            setListPlaceIds(null);
+            setAllPlaces((prev) => [place, ...prev.filter((item) => item.id !== place.id)]);
+            list.current?.getScrollResponder()?.scrollTo({ y: 0, animated: false });
+            if (tripId) router.push({ pathname: '/trip/[id]', params: { id: tripId, tab: 'saved' } });
+          }}
+        />
+      )}
     </Screen>
   );
 }
@@ -284,7 +299,10 @@ const createStyles = (theme: AppTheme) => ({
     justifyContent: 'space-between' as const,
     marginBottom: theme.spacing.sm,
   },
+  placeList: { flex: 1 },
+  listStrip: { flexGrow: 0, flexShrink: 0 },
   listChips: {
+    alignItems: 'center' as const,
     paddingHorizontal: theme.spacing['2xl'],
     paddingTop: theme.spacing.md,
     gap: theme.spacing.sm,

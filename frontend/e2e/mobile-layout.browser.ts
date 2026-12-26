@@ -55,17 +55,25 @@ test.describe('mobile web layout @ 390x844', () => {
     await page.goto('/places');
     await expect(page.getByRole('heading', { name: 'My Saved Places' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add place' })).toBeVisible();
-    await assertVisibleInViewport(page, page.getByRole('button', { name: 'YouTube' }));
+    await expect(page.getByRole('button', { name: 'YouTube' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Add place' }).click();
+    for (const name of ['Google Maps', 'YouTube', 'Manual']) {
+      await assertVisibleInViewport(page, page.getByRole('button', { name }));
+    }
+    await page.getByRole('button', { name: 'YouTube' }).click();
+    await expect(page.getByPlaceholder(/youtube\.com/i)).toBeVisible();
+    await assertNoHorizontalOverflow(page);
+    await page.getByRole('button', { name: 'Close' }).click();
     await assertNoHorizontalOverflow(page);
 
     await page.goto(`/trip/${FIXTURE_TRIP_ID}`);
     await expect(page.getByRole('heading', { name: 'Trip Itinerary' })).toBeVisible();
-    await expect(page.getByLabel('Itinerary')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Itinerary', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '+ Add Activity' })).toBeVisible();
     await expect(page.getByText('Plan day route')).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
-    await page.getByLabel('Map').click();
+    await page.getByRole('button', { name: 'Map', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Interactive Trip Map' })).toBeVisible();
     await assertNoHorizontalOverflow(page);
 

@@ -25,6 +25,29 @@ const {
   searchLocations,
 } = await import(searchPath);
 
+const { inferCategory, groupPlaces, tripDays } = await import('../src/lib/placeGroups.ts');
+assert.equal(inferCategory('Senso-ji', ['temple']), 'Attraction');
+assert.equal(inferCategory('星光咖啡'), 'Café');
+assert.equal(inferCategory('Grand Hotel'), 'Hotel');
+assert.equal(inferCategory('Parkinson'), undefined);
+assert.deepEqual(groupPlaces([{ name: 'Bistro' }, { name: 'Castle', category: 'Bar' }]).map((s) => s.group), ['Food']);
+assert.deepEqual(tripDays('2026-04-01', '2026-04-03', [{ dayIndex: 5 }]), [0, 1, 2, 5]);
+
+const { myMapsUrl, previewMapLink } = await import('../src/lib/mapImport.ts');
+const collection = 'https://www.google.com/maps/d/viewer?mid=map1';
+assert.equal(myMapsUrl('My stops\n' + collection), collection);
+assert.equal(myMapsUrl('https://maps.app.goo.gl/abc'), undefined);
+assert.equal(myMapsUrl('https://example.org/maps/d/viewer?mid=map1'), undefined);
+const noLookup = async () => { throw new Error('Unexpected provider lookup'); };
+assert.deepEqual(
+  await previewMapLink('https://maps.apple.com/place?name=Old+Port&coordinate=0,-123&address=Pier+1', noLookup),
+  { name: 'Old Port', address: 'Pier 1', lat: 0, lng: -123 }
+);
+assert.equal((await previewMapLink('Museum\nhttps://maps.apple/p/xyz', noLookup)).name, 'Museum');
+assert.equal((await previewMapLink('https://www.openstreetmap.org/?mlat=51&mlon=1', noLookup)).lat, 51);
+assert.equal(await previewMapLink('plain text', noLookup), null);
+assert.equal((await previewMapLink('Cafe\nhttps://maps.app.goo.gl/abc', async () => null)).name, 'Cafe');
+
 // 1. Full Google Maps place URL with exact !3d!4d pin coordinates & !1sChIJ Place ID
 const fullParsed = parseGoogleMapsUrl(
   'https://www.google.com/maps/place/Eiffel+Tower/@48.8583701,2.2922926,17z/data=!3m1!4b1!4m6!3m5!1sChIJLU7jZClu5kcR4PcOOO6p3I0!8m2!3d48.8583701!4d2.2944813'
@@ -167,6 +190,7 @@ globalThis.fetch = async (url) => {
           properties: {
             osm_type: 'W',
             osm_id: 99,
+            osm_value: 'temple',
             name: 'Senso-ji',
             district: 'Asakusa',
             city: 'Tokyo',
@@ -188,6 +212,7 @@ assert.deepEqual(resolvedShort, {
   address: 'Senso-ji, Asakusa, Tokyo, Japan',
   lat: 35.7147651,
   lng: 139.7966553,
+  types: ['temple'],
   source: 'google',
 });
 

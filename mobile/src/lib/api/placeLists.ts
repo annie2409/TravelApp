@@ -44,13 +44,38 @@ async function rpcString(
 
 type PlaceListRow = PlaceList & { items?: { count: number }[] };
 
+// Private lists use a stable key across trip renames and devices. Only
+// place_list_items are removed when a traveler takes a place off a shortlist.
+export function tripListId(userId: string, tripId: string) {
+  return 'trip:' + JSON.stringify([userId, tripId]);
+}
+
 export const placeListsApi = {
+  addToTrip: async (userId: string, tripId: string, placeId: string) => {
+    const id = tripListId(userId, tripId);
+    await result(
+      getSupabase().from('place_lists').upsert(
+        { id, userId, name: 'Trip · ' + tripId },
+        { onConflict: 'id', ignoreDuplicates: true }
+      )
+    );
+    return placeListsApi.addPlaces(id, [placeId]);
+  },
+
+  removeFromTrip: (userId: string, tripId: string, placeId: string) =>
+    result(
+      getSupabase().from('place_list_items').delete()
+        .eq('listId', tripListId(userId, tripId))
+        .eq('placeId', placeId)
+    ),
+
   list: async () => {
     await rpcString('ensure_want_to_go_list');
     const { data } = await result(
       getSupabase()
         .from('place_lists')
         .select('*,items:place_list_items(count)')
+        .not('id', 'like', 'trip:%')
         .order('name')
         .returns<PlaceListRow[]>()
     );
@@ -83,7 +108,7 @@ export const placeListsApi = {
     return result(
       getSupabase()
         .from('place_list_items')
-        .upsert(rows, { onConflict: 'listId,placeId' })
+        .upsert(rows, { onConflict: 'listId,placeId', ignoreDuplicates: true })
     );
   },
 

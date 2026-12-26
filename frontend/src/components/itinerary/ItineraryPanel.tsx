@@ -2,10 +2,10 @@
 import { useState, useMemo } from 'react';
 import { addDays } from 'date-fns';
 import { useTripStore } from '@/lib/stores/tripStore';
-import { ItineraryItem, Trip } from '@/types';
+import { ItineraryItem, Trip, Place } from '@/types';
 import { itineraryApi } from '@/lib/api';
 import { parseTripStartLocal } from '@/lib/googleMapsExport';
-import { tripDateRange } from '@/lib/tripDates';
+import { nextDayOrder, tripDateRange } from '@/lib/tripDates';
 import AddItemModal from './AddItemModal';
 import EditItemModal from './EditItemModal';
 import GoogleMapsExportModal from './GoogleMapsExportModal';
@@ -19,15 +19,17 @@ interface Props {
   tripId: string;
   userId: string;
   trip?: Trip | null;
+  initialPlace?: Place;
+  onFinishPlan?: () => void;
 }
 
 function localDateString(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export default function ItineraryPanel({ tripId, userId, trip }: Props) {
+export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onFinishPlan }: Props) {
   const { items, deleteItem } = useTripStore();
-  const [showAdd, setShowAdd] = useState(false);
+  const [showAdd, setShowAdd] = useState(!!initialPlace);
   const [showMapsExport, setShowMapsExport] = useState(false);
   const [editItem, setEditItem] = useState<ItineraryItem | null>(null);
   const [addDayIndex, setAddDayIndex] = useState(0);
@@ -68,20 +70,20 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-4xl mx-auto space-y-3 sm:space-y-4">
       {/* Title & View Selector */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)] tracking-tight">Trip Itinerary</h2>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">Plan and view your trip timeline</p>
+        <div className="contents">
+          <h2 className="sr-only sm:not-sr-only font-display text-2xl font-semibold text-[var(--text-primary)] tracking-tight">Trip Itinerary</h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full items-center justify-between gap-2 sm:w-auto">
           <button
             type="button"
             onClick={() => setShowMapsExport(true)}
             disabled={!trip}
-            className="btn-secondary text-xs px-3 py-1.5"
+            aria-label="Export to Google Maps"
+            className="btn-secondary order-last text-xs min-h-10 px-3 py-1.5"
             title="Open trip route in Google Maps or download a Google My Maps (.kml) file"
           >
             <svg
@@ -96,29 +98,33 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
               <path d="M12 21s-7-5.686-7-11a7 7 0 1114 0c0 5.314-7 11-7 11z" />
               <circle cx="12" cy="10" r="2.5" />
             </svg>
-            Export to Google Maps
+            <span>Export<span className="hidden sm:inline"> to Google Maps</span></span>
           </button>
 
           <div className="segmented">
             <button
               type="button"
+              aria-pressed={viewMode === 'list'}
+              aria-label="List view"
               onClick={() => setViewMode('list')}
               className={`segmented-item capitalize ${
                 viewMode === 'list' ? 'segmented-item-active' : ''
               }`}
             >
-              List view
+              List<span className="hidden sm:inline"> view</span>
             </button>
             <button
               type="button"
               disabled={Boolean(trip && !range)}
               title={trip && !range ? 'Set trip dates to use calendar view' : undefined}
+              aria-pressed={viewMode === 'calendar'}
+              aria-label="Calendar view"
               onClick={() => setViewMode('calendar')}
               className={`segmented-item capitalize ${
                 viewMode === 'calendar' ? 'segmented-item-active' : ''
               }`}
             >
-              Calendar view
+              Calendar<span className="hidden sm:inline"> view</span>
             </button>
           </div>
         </div>
@@ -154,11 +160,13 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
           tripId={tripId}
           trip={trip}
           dayIndex={addDayIndex}
-          defaultOrder={items.filter(i => i.dayIndex === addDayIndex).length}
+          defaultOrder={nextDayOrder(items, addDayIndex)}
           prefilledStartTime={prefilledStartTime}
           prefilledEndTime={prefilledEndTime}
           prefilledDate={prefilledDate}
+          initialPlace={initialPlace}
           onClose={() => {
+            if (initialPlace) onFinishPlan?.();
             setShowAdd(false);
             setPrefilledStartTime(undefined);
             setPrefilledEndTime(undefined);

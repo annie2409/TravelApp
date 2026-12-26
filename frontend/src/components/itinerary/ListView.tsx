@@ -1,5 +1,7 @@
 'use client';
 import { dateForTripDay, nextDayOrder, tripDateRange } from '@/lib/tripDates';
+import { tripDays } from '@/lib/placeGroups';
+import { parseTripStartLocal } from '@/lib/googleMapsExport';
 import { formatActivityBudget } from '@/lib/activityCurrencies';
 import TripComments from '@/components/trip/TripComments';
 import React, { useState, useMemo, useEffect } from 'react';
@@ -64,15 +66,11 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
     }
   };
 
-  const tripStartDate = useMemo(() => {
-    return trip.startDate ? new Date(trip.startDate.slice(0, 10) + 'T00:00:00') : new Date();
-  }, [trip.startDate]);
-
   const range = tripDateRange(trip);
-  const maxDaysCount = useMemo(() => {
-    const maxItemDay = items.reduce((max, i) => Math.max(max, i.dayIndex), 0);
-    return Math.max(range?.days ?? 5, maxItemDay + 1);
-  }, [items, range?.days]);
+  const tripStartDate = useMemo(() => parseTripStartLocal(trip.startDate), [trip.startDate]);
+  const [activeDay, setActiveDay] = useState<number | null>(null);
+  const days = useMemo(() => tripDays(trip.startDate, trip.endDate, items, 5), [trip.startDate, trip.endDate, items]);
+  const selectedDay = activeDay != null && days.includes(activeDay) ? activeDay : null;
 
   // Toggle day collapse
   const toggleCollapse = (dayIdx: number) => {
@@ -88,7 +86,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
   // Group by dayIndex
   const daysGrouped = useMemo(() => {
     const grouped: Record<number, ItineraryItem[]> = {};
-    for (let d = 0; d < maxDaysCount; d++) {
+    for (const d of days) {
       grouped[d] = [];
     }
     filteredItems.forEach(item => {
@@ -101,7 +99,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
       grouped[idx].sort((a, b) => a.order - b.order || (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
     });
     return grouped;
-  }, [filteredItems, maxDaysCount]);
+  }, [filteredItems, days]);
 
   // Mark completion status
   const handleToggleStatus = async (item: ItineraryItem) => {
@@ -335,10 +333,10 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-4">
       {/* Filters bar */}
-      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 p-4 border border-[var(--border-subtle)] rounded-2xl bg-[var(--surface)] shadow-xs">
-        <div className="min-w-0 w-full sm:flex-1 flex items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1 sm:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0 flex-1 flex items-center gap-1.5 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <span className="text-xs font-bold text-[var(--text-secondary)] mr-1 shrink-0">Filter:</span>
           {['All', ...Object.keys(CATEGORY_BADGE_CLASSES)].map(category => (
             <button
@@ -355,8 +353,9 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
         </div>
 
         <button
-          onClick={() => onAddItem(0)}
-          className="btn-primary text-xs px-3.5 py-2 rounded-xl shadow-xs self-start sm:self-auto"
+          disabled={Boolean(range && selectedDay !== null && selectedDay >= range.days)}
+          onClick={() => onAddItem(selectedDay ?? 0)}
+          className="btn-primary shrink-0 text-xs px-3.5 min-h-10 py-2 rounded-xl"
         >
           + Add Activity
         </button>
@@ -375,10 +374,29 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
         </div>
       ) : null}
 
+      {days.length > 1 && (
+        <div role="group" aria-label="Itinerary days" className="flex gap-2 overflow-x-auto pb-1">
+          {[null, ...days].map((day) => (
+            <button key={day ?? 'all'} aria-pressed={selectedDay === day}
+              aria-label={(day === null ? 'All days' : 'Day ' + (day + 1)) + ' (' + (day === null ? filteredItems.length : daysGrouped[day].length) + ')'}
+              onClick={() => {
+                setActiveDay(day);
+                if (day !== null) setCollapsedDays((prev) => ({ ...prev, [day]: false }));
+              }}
+              className={'flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold ' +
+                (selectedDay === day ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                  : 'bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)]')}>
+              {day === null ? 'All days' : 'Day ' + (day + 1)}
+              <span className="grid size-5 place-items-center rounded-full bg-black/10 text-xs font-medium tabular-nums">
+                {day === null ? filteredItems.length : daysGrouped[day].length}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       {/* Days List */}
       <div className="space-y-4">
-        {Array.from({ length: maxDaysCount }).map((_, index) => {
-          const dayIndex = index;
+        {(selectedDay === null ? days : [selectedDay]).map((dayIndex) => {
           const dayDate = addDays(tripStartDate, dayIndex);
           const dayItems = daysGrouped[dayIndex] || [];
           const isCollapsed = collapsedDays[dayIndex] || false;
@@ -395,7 +413,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
               {/* Day Header Block */}
               <div
                 onClick={() => toggleCollapse(dayIndex)}
-                className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-4 cursor-pointer hover:bg-[var(--input-bg)] select-none border-b border-[var(--border-subtle)]"
+                className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between p-3 cursor-pointer hover:bg-[var(--input-bg)] select-none border-b border-[var(--border-subtle)]"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="text-xs text-[var(--text-secondary)] transform transition-transform duration-200 font-bold shrink-0">
@@ -467,10 +485,13 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                             draggable
                             onDragStart={e => handleDragStart(e, item.id)}
                             onDrop={e => void handleCardDrop(e, item)}
-                            className="flex flex-col sm:flex-row items-start gap-4 p-4 border border-[var(--border-subtle)] hover:border-[var(--border)] rounded-xl transition-all hover:shadow-xs bg-[var(--surface)] relative group cursor-grab active:cursor-grabbing"
+                            className="flex flex-col sm:flex-row items-start gap-3 p-3 border border-[var(--border-subtle)] hover:border-[var(--border)] rounded-xl transition-all hover:shadow-xs bg-[var(--surface)] relative group cursor-grab active:cursor-grabbing"
                           >
                           {/* Checkbox status marker */}
-                          <div className="flex items-center mt-1">
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="grid size-6 place-items-center rounded-full bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent-soft-fg)]">
+                              {idx + 1}
+                            </span>
                             <input
                               type="checkbox"
                               checked={item.status === 'Completed'}
@@ -587,14 +608,17 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                           </div>
 
                           {/* Action menu — always visible on touch; hover-reveal on desktop */}
-                          <div className="absolute right-2 top-2 flex items-center gap-0.5 sm:opacity-0 group-hover:opacity-100 transition-opacity bg-[var(--surface)] pl-1 rounded-lg">
+                          <div className="absolute right-2 top-2 flex items-center gap-0.5 sm:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity bg-[var(--surface)] pl-1 rounded-lg">
                             <button
                               onClick={() => onEditItem(item)}
                               className="min-w-9 min-h-9 p-2 rounded-md text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:bg-[var(--surface-subtle)] transition-colors"
                               title="Edit"
                               aria-label="Edit activity"
                             >
-                              ✎
+                              <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M14 5l5 5M4 15l12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1 1-6Z" />
+                              </svg>
                             </button>
                             <button
                               onClick={() => handleDuplicate(item)}
@@ -602,7 +626,10 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                               title="Duplicate"
                               aria-label="Duplicate activity"
                             >
-                              📋
+                              <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M9 9h11v12H9zM15 6V3H4v12h2" />
+                              </svg>
                             </button>
                             <button
                               onClick={() => onDeleteItem(item.id)}
@@ -610,7 +637,10 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                               title="Delete"
                               aria-label="Delete activity"
                             >
-                              ✕
+                              <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M3 6h18m-12 0V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7" />
+                              </svg>
                             </button>
                           </div>
                         </div>

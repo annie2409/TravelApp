@@ -1,73 +1,110 @@
 'use client';
 // src/components/places/AddPlaceModal.tsx
-import { useEffect, useState } from 'react';
+import { inferCategory } from '@/lib/placeGroups';
+import { MapsImportReview } from './MapsImportReview';
+import type { MapsImportCandidate } from '@/lib/mapsImport';
+import YoutubeImportForm from './YoutubeImportForm';
+import { useEffect, useRef, useState } from 'react';
 import Modal from '@/components/ui/Modal';
 import PlaceSearch from '@/components/map/PlaceSearch';
-import { getApiErrorMessage, placesApi } from '@/lib/api';
+import { fetchMapsListImport, getApiErrorMessage, placesApi } from '@/lib/api';
 import { resolvePlaceFromInput } from '@/lib/placeOptions';
+import { myMapsUrl, previewMapLink, type MapPreview } from '@/lib/mapImport';
 import { isGoogleMapsUrlInput } from '@/lib/placeParser';
 import { Place, PlaceResult } from '@/types';
 
 interface Props {
   onClose: () => void;
+  onImported: (places: Place[]) => void;
   onCreated: (place: Place) => void;
 }
 
-type Tab = 'url' | 'manual';
+const sources = { url: 'Google Maps', youtube: 'YouTube', manual: 'Manual' };
+type Tab = keyof typeof sources;
 
 const CATEGORIES = ['Restaurant', 'Hotel', 'Attraction', 'Café', 'Bar', 'Museum', 'Park', 'Shopping', 'Other'];
 
-export default function AddPlaceModal({ onClose, onCreated }: Props) {
+export default function AddPlaceModal({ onClose, onCreated, onImported }: Props) {
   const [tab, setTab] = useState<Tab>('url');
 
   // URL tab state
   const [url, setUrl] = useState('');
   const [hintName, setHintName] = useState('');
   const [resolvedPreviewAddress, setResolvedPreviewAddress] = useState('');
+  const [lookingUp, setLookingUp] = useState(false);
   const [urlError, setUrlError] = useState('');
-  const [urlLoading, setUrlLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const collectionUrl = myMapsUrl(url);
+  const [review, setReview] = useState<{
+    candidates: MapsImportCandidate[];
+    warnings: string[];
+  } | null>(null);
 
   // Manual tab state (coordinates & Google Place ID stay hidden from UI)
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [selectedPlace, setSelectedPlace] = useState<PlaceResult | null>(null);
+  const [linkCategory, setLinkCategory] = useState('');
+  const [linkTypes, setLinkTypes] = useState<string[]>();
+  const suggested = inferCategory(hintName, linkTypes);
+  const manualSuggestion = inferCategory(name, selectedPlace?.types);
   const [category, setCategory] = useState('');
   const [tags, setTags] = useState('');
   const [manualError, setManualError] = useState('');
-  const [manualLoading, setManualLoading] = useState(false);
 
   // Auto-preview place name & address when pasting a Google Maps link
+  const preview = useRef<{ input: string; request: Promise<MapPreview | null> } | null>(null);
+
   useEffect(() => {
-    const trimmed = url.trim();
-    if (!trimmed || !isGoogleMapsUrlInput(trimmed)) {
-      setResolvedPreviewAddress('');
-      return;
-    }
+    const input = url.trim();
+    if (!input || collectionUrl) return;
     const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      const resolved = await resolvePlaceFromInput(trimmed, controller.signal).catch(
-        () => null
-      );
-      if (controller.signal.aborted || !resolved) return;
-      setHintName((prev) => (prev.trim() ? prev : resolved.name));
+    const request = previewMapLink(input, resolvePlaceFromInput, controller.signal).catch(() => null);
+    preview.current = { input, request };
+    void request.then((resolved) => {
+      if (controller.signal.aborted) return;
+      setLookingUp(false);
+      if (!resolved) return;
+      setLinkTypes(resolved.types);
+      setHintName((prev) => prev.trim() ? prev : resolved.name);
       setResolvedPreviewAddress(resolved.address || resolved.name);
-    }, 150);
+    });
     return () => {
-      clearTimeout(timer);
       controller.abort();
+      preview.current = null;
     };
-  }, [url]);
+  }, [url, collectionUrl]);
+
+  function changeUrl(value: string) {
+    setLookingUp(isGoogleMapsUrlInput(value));
+    setHintName('');
+    setLinkCategory('');
+    setLinkTypes(undefined);
+    setUrlError('');
+    setResolvedPreviewAddress('');
+    setUrl(value);
+  }
 
   const handleUrlSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!url.trim()) return;
-    setUrlLoading(true);
+    setLoading(true);
     setUrlError('');
     try {
+      if (collectionUrl) {
+        const data = await fetchMapsListImport(collectionUrl);
+        if (!Array.isArray(data.candidates) || !data.candidates.length) {
+          throw new Error('No places found. Check that the map is public.');
+        }
+        setReview({ candidates: data.candidates, warnings: data.warnings ?? [] });
+        return;
+      }
       const hint: Record<string, unknown> = {};
+      if (linkCategory) hint.category = linkCategory;
       if (hintName.trim()) hint.name = hintName.trim();
       const res = await placesApi.importUrl({
         url: url.trim(),
+        preview: preview.current?.input === url.trim() ? preview.current.request : undefined,
         hint: Object.keys(hint).length ? hint : undefined,
       });
       onCreated(res.data);
@@ -75,13 +112,13 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
     } catch (err: unknown) {
       setUrlError(getApiErrorMessage(err, 'Could not import this place.'));
     } finally {
-      setUrlLoading(false);
+      setLoading(false);
     }
   };
 
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setManualLoading(true);
+    setLoading(true);
     setManualError('');
     try {
       let finalName = name.trim();
@@ -94,6 +131,7 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
         selectedPlace && Number.isFinite(selectedPlace.lng)
           ? selectedPlace.lng
           : undefined;
+      let types = selectedPlace?.types;
       let finalGooglePlaceId = selectedPlace?.placeId || undefined;
 
       const lookupInput = finalAddress || finalName;
@@ -105,6 +143,7 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
       ) {
         const resolved = await resolvePlaceFromInput(lookupInput).catch(() => null);
         if (resolved) {
+          types = resolved.types;
           if (!finalName && resolved.name) finalName = resolved.name;
           if (isGoogleMapsUrlInput(finalAddress)) {
             finalAddress = resolved.address || resolved.name;
@@ -121,7 +160,7 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
 
       if (!finalName) {
         setManualError('Name is required.');
-        setManualLoading(false);
+        setLoading(false);
         return;
       }
 
@@ -132,7 +171,7 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
         lat: finalLat,
         lng: finalLng,
         googlePlaceId: finalGooglePlaceId,
-        category: category || undefined,
+        category: category || inferCategory(finalName, types),
         tags: tagList.length ? tagList : undefined,
       });
       onCreated(res.data);
@@ -140,29 +179,47 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
     } catch (err: unknown) {
       setManualError(getApiErrorMessage(err, 'Something went wrong. Please try again.'));
     } finally {
-      setManualLoading(false);
+      setLoading(false);
     }
   };
 
   return (
-    <Modal title="Add a Place" onClose={onClose} width="max-w-lg">
+    <Modal title="Add a Place" onClose={() => { if (!loading) onClose(); }} width="max-w-xl">
       {/* Tabs */}
       <div className="segmented flex w-full mb-5">
-        {(['url', 'manual'] as Tab[]).map((t) => (
+        {(Object.keys(sources) as Tab[]).map((t) => (
           <button
             key={t}
             type="button"
+            disabled={loading}
+            aria-pressed={tab === t}
             onClick={() => setTab(t)}
             className={`segmented-item flex-1 py-1.5 text-sm ${
               tab === t ? 'segmented-item-active' : ''
             }`}
           >
-            {t === 'url' ? 'Paste URL' : 'Manual'}
+            {sources[t]}
           </button>
         ))}
       </div>
 
-      {tab === 'url' ? (
+      {tab === 'youtube' ? (
+        <YoutubeImportForm
+          loading={loading}
+          setLoading={setLoading}
+          onClose={onClose}
+          onImported={onImported}
+        />
+      ) : tab === 'url' && review ? (
+        <MapsImportReview
+          {...review}
+          loading={loading}
+          setLoading={setLoading}
+          onBack={() => setReview(null)}
+          onClose={onClose}
+          onImported={onImported}
+        />
+      ) : tab === 'url' ? (
         <form onSubmit={handleUrlSubmit} className="space-y-3">
           {urlError && (
             <div className="text-sm text-[var(--status-danger-fg)] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg px-3 py-2">
@@ -170,39 +227,54 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
             </div>
           )}
           <div>
-            <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-              Google Maps URL *
+            <label htmlFor="map-url" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+              Place or public My Maps URL *
             </label>
             <textarea
+              id="map-url"
               value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://www.google.com/maps/place/… or https://maps.app.goo.gl/…"
+              onChange={(e) => changeUrl(e.target.value)}
+              disabled={loading}
+              placeholder="Paste a Google Maps or Apple Maps link"
               rows={3}
               required
               className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500 resize-none"
             />
+            {!collectionUrl && lookingUp && <p role="status" className="mt-1 text-xs text-[var(--text-muted)]">Looking up place…</p>}
             {resolvedPreviewAddress && (
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Resolved: {resolvedPreviewAddress}
               </p>
             )}
           </div>
-          <div>
-            <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-              Place name (optional)
+          {!collectionUrl && (
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+                Place name (optional)
+              </label>
+              <input
+                type="text"
+                value={hintName}
+                onChange={(e) => setHintName(e.target.value)}
+                placeholder="Auto-filled from link when available"
+                className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500"
+              />
+            </div>
+          )}
+          {!collectionUrl && (
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              Category
+              <select className="input mt-1" value={linkCategory} disabled={loading}
+                onChange={(e) => setLinkCategory(e.target.value)}>
+                <option value="">{suggested ? 'Auto · ' + suggested : 'Auto'}</option>
+                {CATEGORIES.map((value) => <option key={value}>{value}</option>)}
+              </select>
             </label>
-            <input
-              type="text"
-              value={hintName}
-              onChange={(e) => setHintName(e.target.value)}
-              placeholder="Auto-filled from link when available"
-              className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500"
-            />
-          </div>
+          )}
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={onClose} className="btn-ghost">Cancel</button>
-            <button type="submit" disabled={urlLoading || !url.trim()} className="btn-primary disabled:opacity-50">
-              {urlLoading ? 'Importing…' : 'Import'}
+            <button type="submit" disabled={loading || !url.trim()} className="btn-primary disabled:opacity-50">
+              {collectionUrl ? (loading ? 'Fetching…' : 'Fetch places') : (loading ? 'Importing…' : 'Import')}
             </button>
           </div>
         </form>
@@ -248,7 +320,7 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
               onChange={(e) => setCategory(e.target.value)}
               className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-sand-500"
             >
-              <option value="">Select category…</option>
+              <option value="">{manualSuggestion ? 'Auto · ' + manualSuggestion : 'Auto'}</option>
               {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
@@ -266,10 +338,10 @@ export default function AddPlaceModal({ onClose, onCreated }: Props) {
             <button type="button" onClick={onClose} className="btn-ghost">Cancel</button>
             <button
               type="submit"
-              disabled={manualLoading || (!name.trim() && !isGoogleMapsUrlInput(address))}
+              disabled={loading || (!name.trim() && !isGoogleMapsUrlInput(address))}
               className="btn-primary disabled:opacity-50"
             >
-              {manualLoading ? 'Saving…' : 'Add Place'}
+              {loading ? 'Saving…' : 'Add Place'}
             </button>
           </div>
         </form>

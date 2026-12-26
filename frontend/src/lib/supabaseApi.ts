@@ -1,6 +1,8 @@
+import { inferCategory } from '@/lib/placeGroups';
+import { previewMapLink, type MapPreview } from '@/lib/mapImport';
 import { getMagicLinkSender, getSupabase } from './supabase';
 import { resolvePlaceFromInput } from './placeOptions';
-import { parseGoogleMapsUrl, resolveActivityTitle } from './placeParser';
+import { extractUrlAndShareTitle, resolveActivityTitle } from './placeParser';
 import { decodeFallbackShareToken, isFallbackShareToken } from './shareSnapshot';
 import type {
   User,
@@ -508,6 +510,10 @@ export const supabasePlacesApi = {
   },
   get: (id: string) => result(getSupabase().from('places').select(placeColumns).eq('id', id).single<Place>()),
   create: async (payload: unknown) => {
+    const fields = record(payload);
+    if (!fields.category && typeof fields.name === 'string') {
+      payload = { ...fields, category: inferCategory(fields.name) };
+    }
     const data = await rpcString('save_place', { payload });
     return supabasePlacesApi.get(data);
   },
@@ -515,29 +521,31 @@ export const supabasePlacesApi = {
     const data = await rpcString('save_place', { payload, place_id: id });
     return supabasePlacesApi.get(data);
   },
-  importUrl: async (data: { url: string; hint?: unknown }) => {
-    const parsed = parseGoogleMapsUrl(data.url);
-    const resolved = await resolvePlaceFromInput(data.url).catch(() => null);
+  importUrl: async (data: {
+    url: string;
+    hint?: Record<string, unknown>;
+    preview?: Promise<MapPreview | null>;
+  }) => {
+    const { url } = extractUrlAndShareTitle(data.url);
+    if (!url) throw new Error('Paste a map link to continue.');
+    const resolved = await (data.preview ?? previewMapLink(data.url, resolvePlaceFromInput));
+    if (!resolved) throw new Error('Check the map link and try again.');
     const hint = data.hint ? record(data.hint) : {};
-    const name =
-      (typeof hint.name === 'string' && hint.name.trim()) ||
-      resolved?.name ||
-      parsed.name;
-    if (!name) throw new Error('Please provide a place name with this Google Maps link.');
-    const address =
-      (typeof hint.address === 'string' && hint.address.trim()) ||
-      resolved?.address ||
-      undefined;
-    return supabasePlacesApi.create({
-      name,
-      ...(address ? { address } : {}),
-      lat: resolved?.lat ?? parsed.lat,
-      lng: resolved?.lng ?? parsed.lng,
-      googlePlaceId: resolved?.placeId || parsed.googlePlaceId,
+    const name = (typeof hint.name === 'string' && hint.name.trim()) || resolved.name.trim();
+    if (!name) throw new Error('Enter a place name for this link.');
+    const payload = {
+      address: resolved.address || undefined,
+      lat: resolved.lat,
+      lng: resolved.lng,
+      googlePlaceId: resolved.placeId || undefined,
+      category: inferCategory(name, resolved.types),
       ...hint,
-      importSourceUrl: data.url,
-    });
+      name,
+      importSourceUrl: url,
+    };
+    return supabasePlacesApi.create(payload);
   },
+
   /** Bulk import with partial-failure tolerance (created | skipped | failed). */
   importBatch: async (
     payloads: Record<string, unknown>[]
@@ -604,7 +612,31 @@ export const supabasePlaceNotesApi = {
 
 type PlaceListRow = PlaceList & { items?: { count: number }[] };
 
+// Private lists use a stable key across trip renames and devices. Only
+// place_list_items are removed when a traveler takes a place off a shortlist.
+export function tripListId(userId: string, tripId: string) {
+  return 'trip:' + JSON.stringify([userId, tripId]);
+}
+
 export const supabasePlaceListsApi = {
+  addToTrip: async (userId: string, tripId: string, placeId: string) => {
+    const id = tripListId(userId, tripId);
+    await result(
+      getSupabase().from('place_lists').upsert(
+        { id, userId, name: 'Trip · ' + tripId },
+        { onConflict: 'id', ignoreDuplicates: true }
+      )
+    );
+    return supabasePlaceListsApi.addPlaces(id, [placeId]);
+  },
+
+  removeFromTrip: (userId: string, tripId: string, placeId: string) =>
+    result(
+      getSupabase().from('place_list_items').delete()
+        .eq('listId', tripListId(userId, tripId))
+        .eq('placeId', placeId)
+    ),
+
   list: async () => {
     const { data: ensured } = await result<unknown>(getSupabase().rpc('ensure_want_to_go_list'));
     if (typeof ensured !== 'string') throw new Error('Could not load place lists.');
@@ -612,6 +644,7 @@ export const supabasePlaceListsApi = {
       getSupabase()
         .from('place_lists')
         .select('*,items:place_list_items(count)')
+        .not('id', 'like', 'trip:%')
         .order('name')
         .returns<PlaceListRow[]>()
     );
@@ -639,7 +672,7 @@ export const supabasePlaceListsApi = {
   addPlaces: async (listId: string, placeIds: string[]) => {
     if (!placeIds.length) return { data: null };
     const rows = placeIds.map((placeId) => ({ listId, placeId }));
-    return result(getSupabase().from('place_list_items').upsert(rows, { onConflict: 'listId,placeId' }));
+    return result(getSupabase().from('place_list_items').upsert(rows, { onConflict: 'listId,placeId', ignoreDuplicates: true }));
   },
   placeIds: async (listId: string) => {
     const { data } = await result(
