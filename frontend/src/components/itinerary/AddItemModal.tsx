@@ -6,7 +6,7 @@ import OpeningStatusBadge from '@/components/map/OpeningStatusBadge';
 import ActivityTimeZoneControl from '@/components/itinerary/ActivityTimeZoneControl';
 import { useState, useEffect, useMemo } from 'react';
 import { resolveActivityTimeZone } from '@/lib/activityTimeZone';
-import { itineraryApi } from '@/lib/api';
+import { itineraryApi, getApiErrorMessage } from '@/lib/api';
 import PlaceSearch from '@/components/map/PlaceSearch';
 import { isGoogleMapsAuthFailed } from '@/lib/maps';
 import { resolvePlaceFromInput } from '@/lib/placeOptions';
@@ -20,9 +20,11 @@ import {
 import { PlaceResult } from '@/types';
 import Modal from '@/components/ui/Modal';
 import { useTripStore } from '@/lib/stores/tripStore';
+import { activityDateError, dateDayIndex, dateForTripDay, nextDayOrder, tripDateRange, type TripDates } from '@/lib/tripDates';
 
 interface Props {
   tripId: string;
+  trip?: TripDates | null;
   dayIndex: number;
   defaultOrder: number;
   prefilledStartTime?: string;
@@ -33,6 +35,7 @@ interface Props {
 
 export default function AddItemModal({
   tripId,
+  trip,
   dayIndex,
   defaultOrder,
   prefilledStartTime,
@@ -40,14 +43,15 @@ export default function AddItemModal({
   prefilledDate,
   onClose,
 }: Props) {
-  const { addItem } = useTripStore();
+  const { addItem, items } = useTripStore();
+  const range = tripDateRange(trip);
   const [form, setForm] = useState({
     title: '',
     location: '',
     lat: undefined as number | undefined,
     lng: undefined as number | undefined,
     placeId: '',
-    date: prefilledDate || '',
+    date: trip ? (prefilledDate && !activityDateError(trip, prefilledDate) ? prefilledDate : dateForTripDay(trip, dayIndex)) : prefilledDate || '',
     startTime: prefilledStartTime || '',
     endTime: prefilledEndTime || '',
     notes: '',
@@ -110,6 +114,9 @@ export default function AddItemModal({
       setError(ACTIVITY_NAME_OR_LOCATION_REQUIRED_MESSAGE);
       return;
     }
+    const invalidDate = activityDateError(trip, form.date);
+    if (invalidDate) { setError(invalidDate); return; }
+    const selectedDay = range ? dateDayIndex(range.start, form.date) : dayIndex;
     const budget = parseActivityBudget(budgetAmount, budgetCurrency);
     if (budget.error) { setError(budget.error); return; }
     setLoading(true);
@@ -182,8 +189,8 @@ export default function AddItemModal({
 
       const res = await itineraryApi.create({
         tripId,
-        dayIndex,
-        order: defaultOrder,
+        dayIndex: selectedDay,
+        order: selectedDay === dayIndex ? defaultOrder : nextDayOrder(items, selectedDay),
         ...nextForm,
         budget: budget.budget,
         budgetCurrency: budget.budgetCurrency,
@@ -192,8 +199,8 @@ export default function AddItemModal({
       });
       addItem(res.data);
       onClose();
-    } catch {
-      setError('Failed to add activity');
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to add activity'));
     } finally {
       setLoading(false);
     }
@@ -257,6 +264,10 @@ export default function AddItemModal({
               id="add-activity-date"
               className="input"
               type="date"
+              min={range?.start}
+              max={range?.end}
+              required={Boolean(range)}
+              disabled={Boolean(trip && !range)}
               value={form.date}
               onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
             />
@@ -282,6 +293,8 @@ export default function AddItemModal({
             />
           </div>
         </div>
+
+        {trip && !range && <p className="text-xs text-[var(--text-muted)]">Set trip dates to schedule activities.</p>}
 
         <ActivityTimeZoneControl
           timeZone={resolvedTz.timeZone}

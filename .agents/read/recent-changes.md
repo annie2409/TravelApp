@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0091 — Edit trip date range and constrain activities](../../change_log/0091-edit-trip-date-range.md)
+
+- **Summary** An Edit dates action in the trip header opens an inclusive date-range editor. Moving the start preserves the trip duration and shifts activities by relative day; travelers can change the end independently. Shortening is blocked if it would strand…
+- **Why** Trips could not easily be rescheduled on web, and activity date inputs accepted dates outside the trip while the stored relative day could disagree with the calendar date.
+
 ### [0090 — Activity budget currencies](../../change_log/0090-activity-budget-currencies.md)
 
 - **Summary** Activity budgets can carry an explicitly selected currency on web and mobile. Currency search uses a pinned offline ISO 4217 circulating-currency catalogue and accepts country, currency name and code.
@@ -98,10 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Standalone Android builds crashed when the trip Map tab mounted `react-native-maps` without `com.google.android.geo.API_KEY` in the manifest. MapCanvas now skips native MapView until `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` is configured, and release/pre…
 - **Why** Pixel logcat showed `IllegalStateException: API key not found` from `com.rnmaps.maps.MapView` — a process-killing native crash on Map tab.
-
-### [0071 — Mobile profile editing](../../change_log/0071-mobile-profile-editing.md)
-
-- **Summary** Mobile users can now edit their profile name, email, and avatar URL from the profile screen, matching the web profile modal.
-- **Why** The parity audit found the mobile profile screen was read-only while web users could update account details.
-- **Architecture decisions** Undocumented in the PR.
-- **Edge cases** Undocumented in the PR.

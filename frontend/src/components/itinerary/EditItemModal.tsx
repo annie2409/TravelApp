@@ -7,7 +7,7 @@ import ActivityTimeZoneControl from '@/components/itinerary/ActivityTimeZoneCont
 import { useState, useEffect, useMemo } from 'react';
 import { resolveActivityTimeZone } from '@/lib/activityTimeZone';
 import { extractYmd } from '@/lib/googleCalendar';
-import { itineraryApi } from '@/lib/api';
+import { itineraryApi, getApiErrorMessage } from '@/lib/api';
 import PlaceSearch from '@/components/map/PlaceSearch';
 import { isGoogleMapsAuthFailed } from '@/lib/maps';
 import { resolvePlaceFromInput } from '@/lib/placeOptions';
@@ -22,21 +22,24 @@ import { ItineraryItem, PlaceResult } from '@/types';
 import Modal from '@/components/ui/Modal';
 import { format } from 'date-fns';
 import { useTripStore } from '@/lib/stores/tripStore';
+import { activityDateError, dateDayIndex, dateForTripDay, nextDayOrder, tripDateRange, type TripDates } from '@/lib/tripDates';
 
 interface Props {
   item: ItineraryItem;
+  trip?: TripDates | null;
   onClose: () => void;
 }
 
-export default function EditItemModal({ item, onClose }: Props) {
-  const { updateItem } = useTripStore();
+export default function EditItemModal({ item, trip, onClose }: Props) {
+  const { updateItem, items } = useTripStore();
+  const range = tripDateRange(trip);
   const [form, setForm] = useState({
     title: item.title,
     location: item.location || '',
     lat: item.lat ?? null,
     lng: item.lng ?? null,
     placeId: item.placeId || '',
-    date: extractYmd(item.date) || (item.date ? format(new Date(item.date), 'yyyy-MM-dd') : ''),
+    date: trip ? (extractYmd(item.date) || dateForTripDay(trip, item.dayIndex)) : extractYmd(item.date) || (item.date ? format(new Date(item.date), 'yyyy-MM-dd') : ''),
     startTime: item.startTime || '',
     endTime: item.endTime || '',
     notes: item.notes || '',
@@ -104,6 +107,9 @@ export default function EditItemModal({ item, onClose }: Props) {
       setError(ACTIVITY_NAME_OR_LOCATION_REQUIRED_MESSAGE);
       return;
     }
+    const invalidDate = activityDateError(trip, trip && !range ? '' : form.date);
+    if (invalidDate) { setError(invalidDate); return; }
+    const selectedDay = range ? dateDayIndex(range.start, form.date) : item.dayIndex;
     const budget = parseActivityBudget(budgetAmount, budgetCurrency);
     const budgetChanged = budgetDirty && !budgetDraftUnchanged(budgetAmount, budgetCurrency, item.budget, item.budgetCurrency);
     if (budgetChanged && budget.error) { setError(budget.error); return; }
@@ -174,6 +180,8 @@ export default function EditItemModal({ item, onClose }: Props) {
       });
       const res = await itineraryApi.update(item.id, {
         ...nextForm,
+        ...(trip && !range ? { date: undefined } : {}),
+        ...(range ? { dayIndex: selectedDay, ...(selectedDay !== item.dayIndex ? { order: nextDayOrder(items, selectedDay, item.id) } : {}) } : {}),
         ...(budgetChanged ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency, budgetWriteVersion: 1 } : {}),
         location: nextForm.location.trim() || null,
         placeId: nextForm.placeId || null,
@@ -182,8 +190,8 @@ export default function EditItemModal({ item, onClose }: Props) {
       });
       updateItem(res.data);
       onClose();
-    } catch {
-      setError('Failed to update activity');
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to update activity'));
     } finally {
       setLoading(false);
     }
@@ -247,6 +255,10 @@ export default function EditItemModal({ item, onClose }: Props) {
               id="edit-activity-date"
               className="input"
               type="date"
+              min={range?.start}
+              max={range?.end}
+              required={Boolean(range)}
+              disabled={Boolean(trip && !range)}
               value={form.date}
               onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
             />
@@ -262,6 +274,8 @@ export default function EditItemModal({ item, onClose }: Props) {
               onChange={e => setForm(f => ({ ...f, endTime: e.target.value }))} />
           </div>
         </div>
+
+        {trip && !range && <p className="text-xs text-[var(--text-muted)]">Set trip dates to schedule activities.</p>}
 
         <ActivityTimeZoneControl
           timeZone={resolvedTz.timeZone}

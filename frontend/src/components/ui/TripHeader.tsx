@@ -11,6 +11,8 @@ import { useTripStore } from '@/lib/stores/tripStore';
 import ProfileModal from './ProfileModal';
 import ShareTripModal from '@/components/trip/ShareTripModal';
 import CollaboratorInviteModal from '@/components/trip/CollaboratorInviteModal';
+import EditTripDatesModal from './EditTripDatesModal';
+import { extractYmd } from '@/lib/googleCalendar';
 
 interface Props {
   trip: Trip;
@@ -18,6 +20,7 @@ interface Props {
   openInviteInitially?: boolean;
   onInviteModalClosed?: () => void;
   onMembersChanged?: () => void;
+  onDatesChanged?: (trip: Trip) => void;
 }
 
 export default function TripHeader({
@@ -26,8 +29,9 @@ export default function TripHeader({
   openInviteInitially = false,
   onInviteModalClosed,
   onMembersChanged,
+  onDatesChanged,
 }: Props) {
-  const [activeDialog, setActiveDialog] = useState<'share' | 'invite' | null>(
+  const [activeDialog, setActiveDialog] = useState<'share' | 'invite' | 'dates' | null>(
     openInviteInitially ? 'invite' : null
   );
   const [showProfile, setShowProfile] = useState(false);
@@ -70,15 +74,15 @@ export default function TripHeader({
             <h1 className="font-display font-semibold text-[var(--text-primary)] text-sm sm:text-base truncate tracking-tight">
               {trip.name}
             </h1>
-            {(trip.destination || trip.startDate) && (
-              <p className="text-[11px] sm:text-xs text-[var(--text-muted)] truncate">
-                {trip.destination}
-                {trip.destination && trip.startDate && ' · '}
-                {trip.startDate && format(new Date(trip.startDate), 'MMM d')}
+            <div className="flex items-center gap-1 min-w-0 text-[11px] sm:text-xs text-[var(--text-muted)]">
+              <span className="truncate">
+                {trip.destination}{trip.destination && trip.startDate && ' · '}
+                {trip.startDate && format(new Date(extractYmd(trip.startDate) + 'T00:00:00'), 'MMM d')}
                 {trip.startDate && trip.endDate && ' – '}
-                {trip.endDate && format(new Date(trip.endDate), 'MMM d, yyyy')}
-              </p>
-            )}
+                {trip.endDate && format(new Date(extractYmd(trip.endDate) + 'T00:00:00'), 'MMM d, yyyy')}
+              </span>
+              {onDatesChanged && <button type="button" className="shrink-0 font-semibold underline text-[var(--accent-primary)] min-h-5" aria-label="Edit trip dates" onClick={() => setActiveDialog('dates')}>{trip.startDate && trip.endDate ? 'Edit dates' : 'Set dates'}</button>}
+            </div>
           </div>
 
           {/* Members preview with hover popup */}
@@ -182,6 +186,8 @@ export default function TripHeader({
           )}
         </div>
       </nav>
+
+      {activeDialog === 'dates' && onDatesChanged && <EditTripDatesModal trip={trip} items={items} onClose={() => setActiveDialog(null)} onSaved={onDatesChanged} />}
 
       {activeDialog === 'share' && (
         <ShareTripModal

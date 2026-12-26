@@ -61,14 +61,14 @@ export function CreateTripModal({
   }, [trip, visible]);
 
   const dateError =
-    startDate && endDate && endDate <= startDate
-      ? 'End date must be after start date.'
+    startDate && endDate && (editing ? endDate < startDate : endDate <= startDate)
+      ? 'End date must be on or after the start date.'
       : '';
 
   const startMax =
-    endDate && isValidYmd(endDate) ? addDaysToYmd(endDate, -1) : undefined;
+    !editing && endDate && isValidYmd(endDate) ? addDaysToYmd(endDate, -1) : undefined;
   const endMin =
-    startDate && isValidYmd(startDate) ? addDaysToYmd(startDate, 1) : undefined;
+    startDate && isValidYmd(startDate) ? addDaysToYmd(startDate, editing ? 0 : 1) : undefined;
 
   const reset = () => {
     setName('');
@@ -166,13 +166,20 @@ export function CreateTripModal({
             value={destination}
             onChangeText={setDestination}
           />
+          {editing && <Text variant="caption" color={colors.textSecondary}>Changing the start date moves the itinerary, keeping activities on the same trip day. Shortening cannot leave activities outside the new dates.</Text>}
           <DateTimeField
             mode="date"
             label="Start Date"
             placeholder="Select start date"
             value={startDate}
             maximumDate={startMax}
-            onChange={setStartDate}
+            onChange={(value) => {
+              if (editing && isValidYmd(value) && isValidYmd(startDate) && isValidYmd(endDate) && startDate <= endDate) {
+                const days = Math.round((Date.parse(endDate + 'T00:00:00Z') - Date.parse(startDate + 'T00:00:00Z')) / 86400000);
+                setEndDate(addDaysToYmd(value, days));
+              }
+              setStartDate(value);
+            }}
             accessibilityLabel="Start Date"
           />
           <DateTimeField

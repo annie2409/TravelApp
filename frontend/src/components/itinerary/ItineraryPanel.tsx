@@ -5,6 +5,7 @@ import { useTripStore } from '@/lib/stores/tripStore';
 import { ItineraryItem, Trip } from '@/types';
 import { itineraryApi } from '@/lib/api';
 import { parseTripStartLocal } from '@/lib/googleMapsExport';
+import { tripDateRange } from '@/lib/tripDates';
 import AddItemModal from './AddItemModal';
 import EditItemModal from './EditItemModal';
 import GoogleMapsExportModal from './GoogleMapsExportModal';
@@ -35,6 +36,7 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
   const [prefilledDate, setPrefilledDate] = useState<string | undefined>(undefined);
   const [viewMode, setViewMode] = useState<'calendar' | 'list'>('list');
 
+  const range = tripDateRange(trip);
   const tripStartDate = useMemo(
     () => parseTripStartLocal(trip?.startDate),
     [trip?.startDate]
@@ -56,11 +58,12 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
     end?: string,
     dateStr?: string
   ) => {
+    if (range && (dayIdx < 0 || dayIdx >= range.days)) return;
     setAddDayIndex(dayIdx);
     setPrefilledStartTime(start);
     setPrefilledEndTime(end);
     const calculatedDate = addDays(tripStartDate, dayIdx);
-    setPrefilledDate(dateStr || localDateString(calculatedDate));
+    setPrefilledDate(!trip || range ? dateStr || localDateString(calculatedDate) : undefined);
     setShowAdd(true);
   };
 
@@ -108,6 +111,8 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
             </button>
             <button
               type="button"
+              disabled={Boolean(trip && !range)}
+              title={trip && !range ? 'Set trip dates to use calendar view' : undefined}
               onClick={() => setViewMode('calendar')}
               className={`segmented-item capitalize ${
                 viewMode === 'calendar' ? 'segmented-item-active' : ''
@@ -119,8 +124,9 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
         </div>
       </div>
 
-      {viewMode === 'calendar' && trip ? (
+      {viewMode === 'calendar' && trip && range ? (
         <CalendarView
+          key={`${trip.startDate}/${trip.endDate}`}
           trip={trip}
           userId={userId}
           onEditItem={setEditItem}
@@ -131,6 +137,7 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
         <EmptyState
           onAdd={() => openAdd(0)}
           onSwitchToCalendar={() => setViewMode('calendar')}
+          calendarAvailable={Boolean(!trip || range)}
         />
       ) : (
         <ListView
@@ -145,6 +152,7 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
       {showAdd && (
         <AddItemModal
           tripId={tripId}
+          trip={trip}
           dayIndex={addDayIndex}
           defaultOrder={items.filter(i => i.dayIndex === addDayIndex).length}
           prefilledStartTime={prefilledStartTime}
@@ -162,6 +170,7 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
       {editItem && (
         <EditItemModal
           item={editItem}
+          trip={trip}
           onClose={() => setEditItem(null)}
         />
       )}
@@ -184,9 +193,11 @@ export default function ItineraryPanel({ tripId, userId, trip }: Props) {
 function EmptyState({
   onAdd,
   onSwitchToCalendar,
+  calendarAvailable,
 }: {
   onAdd: () => void;
   onSwitchToCalendar: () => void;
+  calendarAvailable: boolean;
 }) {
   return (
     <div className="text-center py-20 border border-dashed border-[var(--border)] rounded-2xl bg-[var(--bg-card)]">
@@ -206,6 +217,8 @@ function EmptyState({
         <button
           type="button"
           onClick={onSwitchToCalendar}
+          disabled={!calendarAvailable}
+          title={!calendarAvailable ? 'Set trip dates to use the calendar' : undefined}
           className="btn-ghost text-xs px-4 py-2"
         >
           Open calendar

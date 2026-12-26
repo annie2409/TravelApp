@@ -13,6 +13,7 @@ import ChatPanel from '@/components/chat/ChatPanel';
 import VotingPanel from '@/components/voting/VotingPanel';
 import MapComponent from '@/components/map/MapComponent';
 import TripHeader from '@/components/ui/TripHeader';
+import { dateForTripDay } from '@/lib/tripDates';
 import PresenceBar from '@/components/ui/PresenceBar';
 
 type Tab = 'itinerary' | 'map' | 'voting' | 'chat';
@@ -47,6 +48,15 @@ function TripPageContent() {
   const [showDiagnostics, setShowDiagnostics] = useState(false);
 
   useTripRealtime(tripId);
+  useEffect(() => {
+    let active = true;
+    const refresh = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== tripId) return;
+      void tripsApi.get(tripId).then(result => { if (active) setTrip(result.data); }).catch(() => {});
+    };
+    window.addEventListener('trip-dates-changed', refresh);
+    return () => { active = false; window.removeEventListener('trip-dates-changed', refresh); };
+  }, [tripId]);
 
   useEffect(() => { hydrate(); }, []);
   useEffect(() => {
@@ -173,6 +183,13 @@ function TripPageContent() {
       <TripHeader
         trip={trip}
         onBack={() => router.push('/dashboard')}
+        onDatesChanged={(updated) => {
+          setTrip(updated);
+          store.setItems(store.items.map(item => ({
+            ...item, date: dateForTripDay(updated, item.dayIndex) || item.date,
+          })));
+          void itineraryApi.list(tripId).then(result => store.setItems(result.data)).catch(() => setLoadError('Trip dates saved. Retry to refresh activities.'));
+        }}
         openInviteInitially={searchParams.get('invite') === '1'}
         onMembersChanged={() => {
           void refreshTripMembers();

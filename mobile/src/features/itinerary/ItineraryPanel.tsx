@@ -75,6 +75,12 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
 
   const openAdd = (dayIndex: number) => {
     if (readOnly) return;
+    const start = trip?.startDate?.slice(0, 10);
+    const end = trip?.endDate?.slice(0, 10);
+    if (start && end && dayIndex > Math.round((Date.parse(end + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / 86400000)) {
+      Alert.alert('Outside trip dates', 'Choose an activity day within your trip or edit the trip dates.');
+      return;
+    }
     setAddDayIndex(dayIndex);
     setEditItem(null);
     setFormVisible(true);
@@ -552,6 +558,8 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
           dayIndex={addDayIndex}
           defaultOrder={defaultOrderForDay(addDayIndex)}
           tripStartDate={trip?.startDate}
+          tripEndDate={trip?.endDate}
+          orderForDay={defaultOrderForDay}
           item={editItem}
           onClose={() => {
             setFormVisible(false);
