@@ -38,7 +38,7 @@ async function searchGooglePlacesServer(
         'Content-Type': 'application/json',
         'X-Goog-Api-Key': serverApiKey,
         'X-Goog-FieldMask':
-          'places.id,places.displayName,places.formattedAddress,places.location',
+          'places.id,places.displayName,places.formattedAddress,places.location,places.types',
       },
       body: JSON.stringify({ textQuery: query, maxResultCount: 6 }),
       signal: AbortSignal.timeout(4000),
@@ -47,6 +47,7 @@ async function searchGooglePlacesServer(
     const json = (await res.json()) as {
       places?: Array<{
         id?: string;
+        types?: string[];
         displayName?: { text?: string };
         formattedAddress?: string;
         location?: { latitude?: number; longitude?: number };
@@ -74,6 +75,7 @@ async function searchGooglePlacesServer(
         lat,
         lng,
         placeId: p.id ?? '',
+        types: p.types,
         source: 'google',
       });
     }

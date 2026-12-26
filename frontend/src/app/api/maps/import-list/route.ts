@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error:
-          'That does not look like a My Maps or shared list URL. Upload Takeout JSON/KML instead, or paste a My Maps link with mid=.',
+          'Paste a public Google My Maps URL.',
       },
       { status: 400 }
     );
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error:
-          'Google Maps Saved list share links cannot be fetched server-side without scraping. Export the list via Google Takeout (Saved Places.json) or My Maps → KML, then upload the file.',
+          'For Google Maps saved lists, share individual place links or paste a public My Maps URL.',
         kind: info.kind,
       },
       { status: 422 }
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            'Could not download that My Maps KML. Confirm the map is public and try again, or export KML manually.',
+            'Could not download that map. Check that it is public and try again.',
         },
         { status: 502 }
       );

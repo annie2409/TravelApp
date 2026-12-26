@@ -2,8 +2,9 @@ import 'react-native-gesture-handler';
 import '@/lib/crypto/webCryptoPolyfill';
 
 import { useEffect, type ReactNode } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
+import { getSharedPayloads } from 'expo-sharing';
 import * as Linking from 'expo-linking';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -162,7 +163,7 @@ function AuthGate({ children }: { children: ReactNode }) {
           router.replace(`/join/${encodeURIComponent(pending.code)}`);
           return;
         }
-        router.replace('/dashboard');
+        router.replace(Platform.OS !== 'web' && getSharedPayloads().length ? '/places' : '/dashboard');
       })();
     }
   }, [isLoading, router, segments, user]);

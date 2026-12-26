@@ -300,7 +300,6 @@ const modalSheetSurfaces = [
   'src/features/trips/CreateTripModal.tsx',
   'src/features/trips/JoinTripModal.tsx',
   'src/features/voting/VotingPanel.tsx',
-  'src/features/places/YoutubeImportModal.tsx',
 ];
 for (const rel of modalSheetSurfaces) {
   const src = fs.readFileSync(path.join(mobileRoot, rel), 'utf8');
@@ -321,7 +320,6 @@ const scrollSurfaces = [
   'src/features/trips/SharedTripScreen.tsx',
   'src/features/itinerary/ItineraryPanel.tsx',
   'src/features/places/AddPlaceModal.tsx',
-  'src/features/places/MapsImportModal.tsx',
   'src/features/places/PlaceDetailScreen.tsx',
 ];
 for (const rel of scrollSurfaces) {
@@ -330,6 +328,14 @@ for (const rel of scrollSurfaces) {
     src.includes('KeyboardAwareScrollView'),
     `${rel} must use KeyboardAwareScrollView`
   );
+}
+
+const addPlace = fs.readFileSync(path.join(mobileRoot, 'src/features/places/AddPlaceModal.tsx'), 'utf8');
+const form = addPlace.slice(addPlace.indexOf('<KeyboardAwareScrollView'), addPlace.indexOf('</KeyboardAwareScrollView>'));
+for (const name of ['MapsImportReview', 'YoutubeImportForm']) {
+  assert.ok(form.includes('<' + name), name + ' must be inside the Add Place scroll view');
+  const src = fs.readFileSync(path.join(mobileRoot, 'src/features/places', name + '.tsx'), 'utf8');
+  assert.ok(src.includes('KeyboardAwareTextInput'), name + ' must use keyboard-aware inputs');
 }
 
 // Preserve PR #59/#61 flush Chat composer contract

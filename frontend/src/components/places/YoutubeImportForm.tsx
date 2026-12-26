@@ -1,7 +1,7 @@
 'use client';
 
+import { groupOf } from '@/lib/placeGroups';
 import { useEffect, useMemo, useState } from 'react';
-import Modal from '@/components/ui/Modal';
 import {
   extractYoutube,
   getApiErrorMessage,
@@ -24,15 +24,16 @@ type ReviewRow = YoutubeCandidate & {
 };
 
 interface Props {
+  loading: boolean;
+  setLoading: (value: boolean) => void;
   onClose: () => void;
   onImported: (places: Place[]) => void;
 }
 
-export default function YoutubeImportModal({ onClose, onImported }: Props) {
+export default function YoutubeImportForm({ onClose, onImported, loading, setLoading }: Props) {
   const [step, setStep] = useState<Step>('paste');
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
   const [extract, setExtract] = useState<YoutubeExtractResult | null>(null);
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [lists, setLists] = useState<PlaceList[]>([]);
@@ -115,7 +116,6 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
     for (const row of selectedRows) {
       const res = await placesApi.create({
         name: row.editedName.trim(),
-        category: 'Attraction',
         tags: ['youtube'],
         importSourceUrl: extract?.canonicalUrl,
       });
@@ -185,7 +185,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
             dayIndex: 0,
             order: order++,
             notes: itemNotes,
-            category: place.category || 'Attraction',
+            category: groupOf(place),
             status: 'Planned',
           });
         }
@@ -210,7 +210,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
   };
 
   return (
-    <Modal title="Import from YouTube" onClose={onClose} width="max-w-xl">
+    <>
       {step === 'paste' && (
         <form onSubmit={handleExtract} className="space-y-4">
           <p className="text-sm text-[var(--text-muted)]">
@@ -218,6 +218,7 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
           </p>
           <input
             type="url"
+            aria-label="YouTube video URL"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://www.youtube.com/watch?v=… or /shorts/…"
@@ -423,6 +424,6 @@ export default function YoutubeImportModal({ onClose, onImported }: Props) {
           </button>
         </div>
       )}
-    </Modal>
+    </>
   );
 }

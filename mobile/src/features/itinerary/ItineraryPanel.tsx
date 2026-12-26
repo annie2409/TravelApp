@@ -1,3 +1,6 @@
+import type { Place } from '@/types/place';
+import { tripDays } from '@/lib/placeGroups';
+import { Chip } from '@/components/ui/Chip';
 import { formatActivityBudget } from '@/lib/activityCurrencies';
 import { useMemo, useState } from 'react';
 import {
@@ -6,6 +9,7 @@ import {
   Linking,
   Pressable,
   RefreshControl,
+  ScrollView,
   View,
 } from 'react-native';
 
@@ -40,9 +44,11 @@ import type { AppTheme } from '@/theme/tokens';
 type ItineraryPanelProps = {
   tripId: string;
   trip?: Trip | null;
+  initialPlace?: Place;
+  onFinishPlan?: () => void;
 };
 
-export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
+export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: ItineraryPanelProps) {
   const {
     items,
     setItems,
@@ -55,7 +61,7 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
   const styles = useThemedStyles(createStyles);
 
   const [refreshing, setRefreshing] = useState(false);
-  const [formVisible, setFormVisible] = useState(false);
+  const [formVisible, setFormVisible] = useState(!!initialPlace);
   const [exportVisible, setExportVisible] = useState(false);
   const [editItem, setEditItem] = useState<ItineraryItem | null>(null);
   const [addDayIndex, setAddDayIndex] = useState(0);
@@ -63,6 +69,9 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
   const [dayModes, setDayModes] = useState<Record<number, TransportModeName>>({});
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
 
+  const [activeDay, setActiveDay] = useState<number | null>(null);
+  const days = useMemo(() => tripDays(trip?.startDate, trip?.endDate, items), [trip?.startDate, trip?.endDate, items]);
+  const selectedDay = activeDay != null && days.includes(activeDay) ? activeDay : null;
   const grouped = useMemo(() => {
     const map = new Map<number, ItineraryItem[]>();
     for (const item of items) {
@@ -70,8 +79,10 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
       list.push(item);
       map.set(item.dayIndex, list);
     }
-    return [...map.entries()].sort(([a], [b]) => a - b);
-  }, [items]);
+    if (selectedDay !== null && !map.has(selectedDay)) map.set(selectedDay, []);
+    return [...map.entries()].filter(([day]) => selectedDay === null || day === selectedDay)
+      .sort(([a], [b]) => a - b);
+  }, [items, selectedDay]);
 
   const openAdd = (dayIndex: number) => {
     if (readOnly) return;
@@ -314,6 +325,18 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
         />
       </View>
 
+      {viewMode === 'list' && days.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0, flexShrink: 0 }}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 10, alignItems: 'center' }}>
+          <Chip label="All days" selected={selectedDay === null} onPress={() => setActiveDay(null)} />
+          {days.map((day) => (
+            <Chip key={day} label={'Day ' + (day + 1)} selected={selectedDay === day}
+              onPress={() => setActiveDay(day)} />
+          ))}
+        </ScrollView>
+      )}
+
       {viewMode === 'calendar' ? (
         <CalendarScheduleView
           items={items}
@@ -360,7 +383,7 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
                   : 'Add the first stop on this trip'}
               </Text>
               {!readOnly ? (
-                <Button label="Create First Activity" onPress={() => openAdd(0)} />
+                <Button label="Create First Activity" onPress={() => openAdd(selectedDay ?? 0)} />
               ) : null}
               <Button
                 label="Open calendar"
@@ -400,15 +423,19 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
                     </View>
                   ) : null}
                 </View>
+                {!dayItems.length && <Text variant="caption" color={colors.textMuted}>No activities for this day.</Text>}
                 {dayItems
                   .slice()
                   .sort((a, b) => a.order - b.order)
                   .map((item, idx, arr) => (
                     <Card key={item.id} style={styles.item}>
                       <Pressable onPress={() => openEdit(item)}>
-                        <Text variant="body" style={styles.itemTitle}>
-                          {item.title}
-                        </Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                          <View style={{ minWidth: 24, minHeight: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft }}>
+                            <Text variant="caption" color={colors.accentSoftFg}>{idx + 1}</Text>
+                          </View>
+                          <Text variant="body" style={[styles.itemTitle, { flex: 1 }]}>{item.title}</Text>
+                        </View>
                         {item.budget != null ? <Text variant="caption" color={colors.textSecondary}>{formatActivityBudget(item.budget, item.budgetCurrency)}</Text> : null}
                         {item.location ? (
                           <Text
@@ -544,7 +571,7 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
               variant="ghost"
               onPress={() => {
                 const maxDay = Math.max(...items.map((i) => i.dayIndex));
-                openAdd(maxDay);
+                openAdd(selectedDay ?? maxDay);
               }}
             />
           ) : null}
@@ -561,11 +588,14 @@ export function ItineraryPanel({ tripId, trip }: ItineraryPanelProps) {
           tripEndDate={trip?.endDate}
           orderForDay={defaultOrderForDay}
           item={editItem}
+          initialPlace={initialPlace}
           onClose={() => {
+            if (initialPlace) onFinishPlan?.();
             setFormVisible(false);
             setEditItem(null);
           }}
           onSaved={(saved) => {
+            if (initialPlace) setActiveDay(saved.dayIndex);
             setItems((prev) => {
               const exists = prev.some((i) => i.id === saved.id);
               if (exists)
@@ -618,7 +648,7 @@ const createStyles = (theme: AppTheme) => ({
     backgroundColor: theme.colors.accentPrimary,
   },
   content: {
-    padding: theme.spacing['2xl'],
+    padding: theme.spacing.lg,
     gap: theme.spacing.lg,
     paddingBottom: theme.spacing['4xl'],
   },
@@ -642,6 +672,8 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.sm,
   },
   dayActions: {
+    flexShrink: 1,
+    justifyContent: 'flex-end' as const,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     flexWrap: 'wrap' as const,

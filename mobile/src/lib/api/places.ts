@@ -1,6 +1,8 @@
+import { inferCategory } from '@/lib/placeGroups';
+import { previewMapLink, type MapPreview } from '@/lib/mapImport';
 import { fetchProfile } from '@/lib/auth/session';
 import { resolveMobilePlaceInput } from '@/lib/locationSearch';
-import { parseGoogleMapsUrl } from '@/lib/placeParser';
+import { dedupeKey, extractUrlAndShareTitle } from '@/lib/placeParser';
 import { getSupabase } from '@/lib/supabase';
 import type {
   CreatePlacePayload,
@@ -90,6 +92,7 @@ export const placesApi = {
     ),
 
   create: async (payload: CreatePlacePayload) => {
+    if (!payload.category) payload = { ...payload, category: inferCategory(payload.name) };
     const id = await rpcString('save_place', { payload });
     return placesApi.get(id);
   },
@@ -105,32 +108,35 @@ export const placesApi = {
   importUrl: async (data: {
     url: string;
     hint?: Record<string, unknown>;
+    preview?: Promise<MapPreview | null>;
   }) => {
-    const parsed = parseGoogleMapsUrl(data.url);
-    const resolved = await resolveMobilePlaceInput(data.url).catch(() => null);
+    const { url } = extractUrlAndShareTitle(data.url);
+    if (!url) throw new Error('Paste a map link to continue.');
+    const resolved = await (data.preview ?? previewMapLink(data.url, resolveMobilePlaceInput));
+    if (!resolved) throw new Error('Check the map link and try again.');
     const hint = data.hint ? asRecord(data.hint) : {};
-    const name =
-      (typeof hint.name === 'string' && hint.name.trim()) ||
-      resolved?.name ||
-      parsed.name;
-    if (!name) {
-      throw new Error(
-        'Please provide a place name with this Google Maps link.'
+    const name = (typeof hint.name === 'string' && hint.name.trim()) || resolved.name.trim();
+    if (!name) throw new Error('Enter a place name for this link.');
+    const payload = {
+      address: resolved.address || undefined,
+      lat: resolved.lat,
+      lng: resolved.lng,
+      googlePlaceId: resolved.placeId || undefined,
+      category: inferCategory(name, resolved.types),
+      ...hint,
+      name,
+      importSourceUrl: url,
+    };
+    // A repeated share can add an existing library entry to another trip.
+    const { data: id, error } = await getSupabase().rpc('save_place', { payload });
+    if (error?.code === '23505') {
+      return result(
+        getSupabase().from('places').select(placeColumns)
+          .eq('dedupeKey', dedupeKey(payload)).single<Place>()
       );
     }
-    const address =
-      (typeof hint.address === 'string' && hint.address.trim()) ||
-      resolved?.address ||
-      undefined;
-    return placesApi.create({
-      name,
-      ...(address ? { address } : {}),
-      lat: (hint.lat as number | undefined) ?? resolved?.lat ?? parsed.lat,
-      lng: (hint.lng as number | undefined) ?? resolved?.lng ?? parsed.lng,
-      googlePlaceId: resolved?.placeId || parsed.googlePlaceId,
-      ...hint,
-      importSourceUrl: data.url,
-    } as CreatePlacePayload);
+    if (error || typeof id !== 'string') throw new Error('Could not save this place. Try again.');
+    return placesApi.get(id);
   },
 
   /** Bulk import with partial-failure tolerance (created | skipped | failed). */

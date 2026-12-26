@@ -9,6 +9,11 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Summary** An Edit dates action in the trip header opens an inclusive date-range editor. Moving the start preserves the trip duration and shifts activities by relative day; travelers can change the end independently. Shortening is blocked if it would strand…
 - **Why** Trips could not easily be rescheduled on web, and activity date inputs accepted dates outside the trip while the stored relative day could disagree with the calendar date.
 
+### [0092 — Map sharing and private trip shortlists](../../change_log/0092-trip-saved-places.md)
+
+- **Summary** Share map links to My Saved Places or a trip. Organize personal and trip lists by type, then open an editable activity from a private shortlist.
+- **Why** Saving a place used to repeat the preview lookup and delay list updates. Travelers also needed a way to collect candidates before choosing an itinerary.
+
 ### [0090 — Activity budget currencies](../../change_log/0090-activity-budget-currencies.md)
 
 - **Summary** Activity budgets can carry an explicitly selected currency on web and mobile. Currency search uses a pinned offline ISO 4217 circulating-currency catalogue and accepts country, currency name and code.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Keeps the trip chat composer visible while the software keyboard is open. Pads the chat panel from Keyboard metrics (minus safe-area bottom) and sets Android `softwareKeyboardLayoutMode` to `resize`.
 - **Why** Typing in Chat covered the input: nested workspace layout + Android edge-to-edge meant SoftInput adjustResize alone did not keep the composer above the keyboard.
-
-### [0072 — Android Maps API key guard](../../change_log/0072-android-maps-api-key-guard.md)
-
-- **Summary** Standalone Android builds crashed when the trip Map tab mounted `react-native-maps` without `com.google.android.geo.API_KEY` in the manifest. MapCanvas now skips native MapView until `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` is configured, and release/pre…
-- **Why** Pixel logcat showed `IllegalStateException: API key not found` from `com.rnmaps.maps.MapView` — a process-killing native crash on Map tab.

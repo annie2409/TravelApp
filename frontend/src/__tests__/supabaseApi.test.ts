@@ -7,6 +7,9 @@ import {
   supabaseAuthApi,
   supabaseItineraryApi,
   supabaseProfile,
+  supabasePlaceListsApi,
+  supabasePlacesApi,
+  tripListId,
 } from '@/lib/supabaseApi';
 
 jest.mock('@/lib/supabase', () => ({ getMagicLinkSender: jest.fn(), getSupabase: jest.fn() }));
@@ -166,4 +169,35 @@ it('falls back cleanly when hosted Supabase does not yet have timeZone columns (
   );
   expect(created.data.timeZone).toBe('America/New_York');
   expect(created.data.timeZoneManual).toBe(true);
+});
+
+it('scopes trip lists to one profile and adds existing references idempotently', async () => {
+  const listId = tripListId('me', 'trip');
+  expect(listId).not.toBe(tripListId('other', 'trip'));
+  expect(listId).not.toBe(tripListId('me', 'another'));
+  const upsert = jest.fn().mockResolvedValue({ data: null, error: null });
+  from.mockReturnValue({ upsert });
+  await supabasePlaceListsApi.addToTrip('me', 'trip', 'place');
+  expect(from.mock.calls).toEqual([['place_lists'], ['place_list_items']]);
+  expect(upsert).toHaveBeenNthCalledWith(1, expect.objectContaining({ id: listId, userId: 'me' }),
+    { onConflict: 'id', ignoreDuplicates: true });
+  expect(upsert).toHaveBeenNthCalledWith(2, [{ listId, placeId: 'place' }],
+    { onConflict: 'listId,placeId', ignoreDuplicates: true });
+});
+
+it('stores the resolved venue category for an opaque name and respects an explicit correction', async () => {
+  rpc.mockResolvedValue({ data: 'p1', error: null });
+  from.mockReturnValue({
+    select: () => ({ eq: () => ({ single: async () => ({ data: { id: 'p1' }, error: null }) }) }),
+  });
+  const input = {
+    url: 'https://maps.app.goo.gl/abc',
+    preview: Promise.resolve({ name: 'Luna', address: 'Rome', types: ['italian_restaurant'] }),
+  };
+  await supabasePlacesApi.importUrl(input);
+  expect(rpc).toHaveBeenCalledWith('save_place', { payload: expect.objectContaining({ category: 'Restaurant' }) });
+  await supabasePlacesApi.importUrl({ ...input, hint: { category: 'Bar' } });
+  expect(rpc).toHaveBeenLastCalledWith('save_place', { payload: expect.objectContaining({ category: 'Bar' }) });
+  await supabasePlacesApi.importBatch([{ name: 'Luna Hostel' }]);
+  expect(rpc).toHaveBeenLastCalledWith('save_place', { payload: expect.objectContaining({ category: 'Hotel' }) });
 });

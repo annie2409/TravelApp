@@ -75,8 +75,8 @@ test.describe('Activity timezone resolution, manual override, and Google Calenda
       'Device default'
     );
 
-    await page.getByLabel('Start').fill('09:30');
-    await page.getByLabel('End').fill('11:30');
+    await page.getByLabel('Start', { exact: true }).fill('09:30');
+    await page.getByLabel('End', { exact: true }).fill('11:30');
 
     const locInput = page.getByRole('combobox', { name: 'Location' });
     await locInput.click();
@@ -93,8 +93,8 @@ test.describe('Activity timezone resolution, manual override, and Google Calenda
     await expect(page.getByTestId('activity-timezone-source')).toHaveText(
       'Location auto'
     );
-    await expect(page.getByLabel('Start')).toHaveValue('09:30');
-    await expect(page.getByLabel('End')).toHaveValue('11:30');
+    await expect(page.getByLabel('Start', { exact: true })).toHaveValue('09:30');
+    await expect(page.getByLabel('End', { exact: true })).toHaveValue('11:30');
 
     const autoTzScreenshot = process.env.WEB_AUTO_TZ_SCREENSHOT_PATH;
     if (autoTzScreenshot) {

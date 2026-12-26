@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
+import { categoryOf, groupOf } from '@/lib/placeGroups';
 import { formatUpdatedAgo } from '@/features/places/relativeTime';
 import type { Place } from '@/types/place';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
@@ -16,6 +17,7 @@ type PlaceCardProps = {
 export function PlaceCard({ place, onPress }: PlaceCardProps) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const tone = colors.category[groupOf(place)];
   const noteCount = place._count?.notes ?? place.notes?.length ?? 0;
 
   return (
@@ -30,9 +32,9 @@ export function PlaceCard({ place, onPress }: PlaceCardProps) {
           <Text variant="subheading" style={styles.name} numberOfLines={2}>
             {place.name}
           </Text>
-          {place.category ? (
-            <Badge label={place.category} tone="warm" />
-          ) : null}
+          <View style={{ backgroundColor: tone.softBg, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, maxWidth: '45%' }}>
+            <Text variant="caption" numberOfLines={1} color={tone.softFg}>{categoryOf(place)}</Text>
+          </View>
         </View>
 
         {place.address ? (
@@ -78,7 +80,8 @@ const createStyles = (theme: AppTheme) => ({
     transform: [{ scale: 0.99 }],
   },
   card: {
-    gap: theme.spacing.sm,
+    gap: theme.spacing.xs,
+    padding: theme.spacing.md,
   },
   header: {
     flexDirection: 'row' as const,
@@ -102,9 +105,6 @@ const createStyles = (theme: AppTheme) => ({
   footer: {
     flexDirection: 'row' as const,
     justifyContent: 'space-between' as const,
-    marginTop: theme.spacing.sm,
-    paddingTop: theme.spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.borderSubtle,
+    marginTop: 2,
   },
 });

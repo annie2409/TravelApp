@@ -51,6 +51,23 @@ export default function TripHeader({
     onInviteModalClosed?.();
   };
 
+  const summary = (
+    <div className="min-w-0">
+      <h1 className="font-display font-semibold text-[var(--text-primary)] text-lg tracking-tight break-words sm:truncate sm:text-base">
+        {trip.name}
+      </h1>
+      <div className="flex items-center gap-1 min-w-0 text-[11px] sm:text-xs text-[var(--text-muted)]">
+        <span className="truncate">
+          {trip.destination}{trip.destination && trip.startDate && ' · '}
+          {trip.startDate && format(new Date(extractYmd(trip.startDate) + 'T00:00:00'), 'MMM d')}
+          {trip.startDate && trip.endDate && ' – '}
+          {trip.endDate && format(new Date(extractYmd(trip.endDate) + 'T00:00:00'), 'MMM d, yyyy')}
+        </span>
+        {onDatesChanged && <button type="button" className="shrink-0 font-semibold underline text-[var(--accent-primary)] min-h-5" aria-label="Edit trip dates" onClick={() => setActiveDialog('dates')}>{trip.startDate && trip.endDate ? 'Edit dates' : 'Set dates'}</button>}
+      </div>
+    </div>
+  );
+
   return (
     <>
       <nav className="border-b border-[var(--border-subtle)] bg-[var(--canvas)] backdrop-blur-md sticky top-0 z-40">
@@ -69,20 +86,8 @@ export default function TripHeader({
           {/* Logo dot */}
           <div className="hidden sm:block w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] shrink-0" />
 
-          {/* Trip name */}
-          <div className="flex-1 min-w-0">
-            <h1 className="font-display font-semibold text-[var(--text-primary)] text-sm sm:text-base truncate tracking-tight">
-              {trip.name}
-            </h1>
-            <div className="flex items-center gap-1 min-w-0 text-[11px] sm:text-xs text-[var(--text-muted)]">
-              <span className="truncate">
-                {trip.destination}{trip.destination && trip.startDate && ' · '}
-                {trip.startDate && format(new Date(extractYmd(trip.startDate) + 'T00:00:00'), 'MMM d')}
-                {trip.startDate && trip.endDate && ' – '}
-                {trip.endDate && format(new Date(extractYmd(trip.endDate) + 'T00:00:00'), 'MMM d, yyyy')}
-              </span>
-              {onDatesChanged && <button type="button" className="shrink-0 font-semibold underline text-[var(--accent-primary)] min-h-5" aria-label="Edit trip dates" onClick={() => setActiveDialog('dates')}>{trip.startDate && trip.endDate ? 'Edit dates' : 'Set dates'}</button>}
-            </div>
+          <div className="min-w-0 flex-1">
+            <div className="hidden sm:block">{summary}</div>
           </div>
 
           {/* Members preview with hover popup */}
@@ -144,7 +149,7 @@ export default function TripHeader({
               <circle cx="18" cy="19" r="3" />
               <path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98" />
             </svg>
-            <span>Share</span>
+            <span className="hidden min-[360px]:inline">Share</span>
           </button>
 
           {/* Invite (Collaborator edit link + join requests) */}
@@ -159,7 +164,7 @@ export default function TripHeader({
               <circle cx="9" cy="7" r="4" />
               <path d="M19 8v6M22 11h-6" />
             </svg>
-            <span>Invite</span>
+            <span className="hidden min-[360px]:inline">Invite</span>
             {pendingCount > 0 && (
               <span
                 data-testid="invite-pending-badge"
@@ -186,6 +191,7 @@ export default function TripHeader({
           )}
         </div>
       </nav>
+      <div className="px-4 py-3 sm:hidden">{summary}</div>
 
       {activeDialog === 'dates' && onDatesChanged && <EditTripDatesModal trip={trip} items={items} onClose={() => setActiveDialog(null)} onSaved={onDatesChanged} />}
 

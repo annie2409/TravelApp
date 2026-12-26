@@ -189,6 +189,7 @@ function normalizeResolvedPlace(place: LocationResult | null) {
     lat: hasCoords ? place.lat : undefined,
     lng: hasCoords ? place.lng : undefined,
     placeId: place.placeId || '',
+    types: place.types,
     source: place.source ?? 'osm',
   };
 }

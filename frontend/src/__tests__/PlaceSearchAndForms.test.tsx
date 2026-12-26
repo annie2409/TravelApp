@@ -11,7 +11,7 @@ import PlaceSearch from '@/components/map/PlaceSearch';
 import AddPlaceModal from '@/components/places/AddPlaceModal';
 import CreateTripModal from '@/components/ui/CreateTripModal';
 import VotingPanel from '@/components/voting/VotingPanel';
-import { itineraryApi, placesApi, tripsApi, votingApi } from '@/lib/api';
+import { fetchMapsListImport, itineraryApi, placesApi, tripsApi, votingApi } from '@/lib/api';
 import {
   resolvePlaceFromInput,
   searchPlaceOptions,
@@ -24,7 +24,9 @@ jest.mock('@/lib/placeOptions', () => ({
 }));
 
 jest.mock('@/lib/api', () => ({
-  tripsApi: { create: jest.fn() },
+  fetchMapsListImport: jest.fn(),
+  placeListsApi: { list: jest.fn().mockResolvedValue({ data: [] }) },
+  tripsApi: { create: jest.fn(), list: jest.fn().mockResolvedValue({ data: [] }) },
   itineraryApi: { create: jest.fn(), update: jest.fn() },
   placesApi: { create: jest.fn(), importUrl: jest.fn() },
   votingApi: { create: jest.fn(), vote: jest.fn(), delete: jest.fn() },
@@ -56,6 +58,47 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockSearch.mockResolvedValue([operaOption]);
   mockResolve.mockResolvedValue(operaPlace);
+});
+
+it('offers YouTube, manual entry and URL-only Maps review under one Add action', async () => {
+  const url = 'https://www.google.com/maps/d/viewer?mid=map1';
+  jest.mocked(fetchMapsListImport).mockResolvedValue({
+    candidates: [{ ...operaPlace, id: 'opera', sourceLabel: 'My Maps', confidence: 1 }],
+    warnings: [],
+  });
+  const { container } = render(
+    <AddPlaceModal onClose={jest.fn()} onCreated={jest.fn()} onImported={jest.fn()} />
+  );
+  expect(container.querySelector('input[type="file"]')).toBeNull();
+  expect(screen.queryByText(/Takeout/i)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'YouTube' }));
+  expect(screen.getByRole('textbox', { name: 'YouTube video URL' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Manual' }));
+  expect(screen.getByRole('button', { name: 'Add Place' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Google Maps' }));
+  fireEvent.change(screen.getByPlaceholderText(/Paste a Google Maps/), { target: { value: url } });
+  fireEvent.click(screen.getByRole('button', { name: 'Fetch places' }));
+  await screen.findByDisplayValue(operaPlace.name);
+  expect(fetchMapsListImport).toHaveBeenCalledWith(url);
+  expect(placesApi.importUrl).not.toHaveBeenCalled();
+  expect(mockResolve).not.toHaveBeenCalled();
+});
+
+it('passes the in-flight map preview through to import and discards stale names', async () => {
+  mockResolve.mockResolvedValueOnce(operaPlace);
+  jest.mocked(placesApi.importUrl).mockResolvedValue({ data: { id: 'p1' } as never });
+  render(<AddPlaceModal onClose={jest.fn()} onCreated={jest.fn()} onImported={jest.fn()} />);
+  const field = screen.getByPlaceholderText(/Paste a Google Maps or Apple Maps link/);
+  fireEvent.change(field, { target: { value: 'https://maps.app.goo.gl/abc' } });
+  await screen.findByDisplayValue(operaPlace.name);
+  await act(async () => {
+    fireEvent.change(field, { target: { value: 'https://maps.apple.com/?q=Library&ll=0,10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+  });
+  const [request] = jest.mocked(placesApi.importUrl).mock.calls[0];
+  expect(request.hint).toBeUndefined();
+  await expect(request.preview).resolves.toMatchObject({ name: 'Library', lat: 0, lng: 10 });
+  expect(mockResolve).toHaveBeenCalledTimes(1);
 });
 
 describe('PlaceSearch & location forms across web', () => {
@@ -368,7 +411,7 @@ describe('PlaceSearch & location forms across web', () => {
       data: { id: 'place-1', name: operaPlace.name } as never,
     });
     const { unmount } = render(
-      <AddPlaceModal onClose={jest.fn()} onCreated={jest.fn()} />
+      <AddPlaceModal onClose={jest.fn()} onCreated={jest.fn()} onImported={jest.fn()} />
     );
 
     // URL tab has no Lat/Lng hint fields

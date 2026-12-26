@@ -7,7 +7,8 @@ import { tripsApi, itineraryApi, chatApi, votingApi, notificationsApi } from '@/
 import { useAuthStore } from '@/lib/stores/authStore';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { useTripRealtime } from '@/hooks/useTripRealtime';
-import { Trip } from '@/types';
+import { Trip, Place } from '@/types';
+import { TripPlaces } from '@/components/places/TripPlaces';
 import ItineraryPanel from '@/components/itinerary/ItineraryPanel';
 import ChatPanel from '@/components/chat/ChatPanel';
 import VotingPanel from '@/components/voting/VotingPanel';
@@ -16,7 +17,7 @@ import TripHeader from '@/components/ui/TripHeader';
 import { dateForTripDay } from '@/lib/tripDates';
 import PresenceBar from '@/components/ui/PresenceBar';
 
-type Tab = 'itinerary' | 'map' | 'voting' | 'chat';
+type Tab = 'itinerary' | 'saved' | 'map' | 'voting' | 'chat';
 
 function TripPageContent() {
   const params = useParams();
@@ -27,6 +28,7 @@ function TripPageContent() {
   const { user, hydrate, isLoading } = useAuthStore();
   const store = useTripStore();
 
+  const [plannedPlace, setPlannedPlace] = useState<Place>();
   const [trip, setTrip] = useState<Trip | null>(null);
   const activeTab = useTripStore(s => s.activeTab);
   const setActiveTab = useTripStore(s => s.setActiveTab);
@@ -34,7 +36,7 @@ function TripPageContent() {
   // Sync tab search parameter with activeTab state (including after auth hydration)
   useEffect(() => {
     const tab = searchParams.get('tab');
-    if (tab && ['itinerary', 'map', 'voting', 'chat'].includes(tab)) {
+    if (tab && ['itinerary', 'saved', 'map', 'voting', 'chat'].includes(tab)) {
       setActiveTab(tab);
     }
   }, [searchParams, setActiveTab, user?.id, tripId]);
@@ -154,6 +156,10 @@ function TripPageContent() {
       icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>,
     },
     {
+      id: 'saved', label: 'Saved',
+      icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17l-7-5-7 5z"/></svg>,
+    },
+    {
       id: 'map', label: 'Map',
       icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>,
     },
@@ -210,37 +216,41 @@ function TripPageContent() {
       )}
       <PresenceBar users={store.onlineUsers} currentUserId={user!.id} />
 
-      {/* Tab bar */}
-      <div className="border-b border-[var(--border-subtle)] bg-[var(--surface)] sticky top-14 z-30">
-        <div className="max-w-7xl mx-auto px-2 sm:px-4">
-          <div className="flex gap-0.5 sm:gap-1">
-            {tabs.map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                aria-label={tab.label}
-                className={`tab-item flex-1 sm:flex-none ${
-                  activeTab === tab.id ? 'tab-item-active' : ''
-                }`}
-              >
-                {tab.icon}
-                <span className="hidden sm:inline">{tab.label}</span>
-                {tab.badge && (
-                  <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 text-[10px] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] rounded-full font-bold">
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col lg:flex-row lg:items-start">
+      <nav aria-label="Trip planning"
+        className="sticky top-14 z-30 flex shrink-0 gap-1 border-b border-[var(--border-subtle)] bg-[var(--surface)] p-1.5 lg:top-20 lg:ml-4 lg:mt-6 lg:w-44 lg:flex-col lg:rounded-2xl lg:border lg:p-2">
+        {tabs.map(({ id, label, icon, badge }) => (
+          <button
+            key={id}
+            onClick={() => setActiveTab(id)}
+            aria-label={label}
+            aria-current={activeTab === id ? 'page' : undefined}
+            className={'relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold transition-colors sm:flex-row sm:gap-2 sm:text-sm lg:justify-start lg:px-3 ' +
+              (activeTab === id
+                ? 'bg-[var(--accent-soft)] text-[var(--accent-soft-fg)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)]')}
+          >
+            {icon}
+            {label}
+            {badge && (
+              <span className="absolute right-0 top-0 min-w-4 rounded-full bg-[var(--accent-primary)] px-1 text-[10px] font-bold text-[var(--accent-primary-fg)] sm:static lg:ml-auto">
+                {badge}
+              </span>
+            )}
+          </button>
+        ))}
+      </nav>
 
       {/* Content */}
       <TripCommentUnread key={`${user!.id}:${tripId}`} tripId={tripId}>
-        <div className="flex-1 max-w-7xl mx-auto w-full px-4 py-6">
+        <div className="min-w-0 flex-1 w-full px-4 py-3 sm:py-5">
           {activeTab === 'itinerary' && (
-            <ItineraryPanel tripId={tripId} userId={user!.id} trip={trip} />
+            <ItineraryPanel tripId={tripId} userId={user!.id} trip={trip}
+              initialPlace={plannedPlace} onFinishPlan={() => setPlannedPlace(undefined)} />
+          )}
+          {activeTab === 'saved' && (
+            <TripPlaces key={user!.id + tripId} userId={user!.id} tripId={tripId}
+              onPlan={(place) => { setPlannedPlace(place); setActiveTab('itinerary'); }} />
           )}
           {activeTab === 'map' && (
             <MapComponent items={store.items} tripId={tripId} tripStartDate={trip.startDate} />
@@ -253,6 +263,7 @@ function TripPageContent() {
           )}
         </div>
       </TripCommentUnread>
+      </div>
 
       {/* Development Diagnostics Panel */}
       {process.env.NODE_ENV === 'development' && (
