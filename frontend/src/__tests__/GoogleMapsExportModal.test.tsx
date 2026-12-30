@@ -62,7 +62,23 @@ describe('ItineraryPanel & GoogleMapsExportModal', () => {
     });
   });
 
-  it('replaces "Export .ics" with "Export to Google Maps" and handles empty/unlocated trips gracefully', () => {
+  it('downloads the complete calendar in one click alongside Maps export', () => {
+    const create = jest.fn(() => 'blob:calendar');
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, writable: true, value: create });
+    const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    render(<ItineraryPanel tripId={sampleTrip.id} userId={owner.id} trip={sampleTrip} />);
+    const button = screen.getByRole('button', { name: /export itinerary to google calendar/i });
+    expect(button).toBeDisabled();
+    act(() => useTripStore.getState().setItems([makeItem({ id: 'a', title: 'Tokyo Tower' })]));
+    fireEvent.click(button);
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(click.mock.contexts[0]).toHaveProperty('download', 'Tokyo-Spring.ics');
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'text/calendar;charset=utf-8' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Import & export');
+    click.mockRestore();
+  });
+
+  it('handles unlocated trips gracefully for Google Maps', () => {
     act(() => {
       useTripStore.getState().setItems([
         makeItem({
@@ -79,7 +95,6 @@ describe('ItineraryPanel & GoogleMapsExportModal', () => {
       <ItineraryPanel tripId={sampleTrip.id} userId={owner.id} trip={sampleTrip} />
     );
 
-    expect(screen.queryByRole('button', { name: /export \.ics/i })).toBeNull();
     const exportBtn = screen.getByRole('button', {
       name: /export to google maps/i,
     });

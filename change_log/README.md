@@ -101,6 +101,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0091](./0091-edit-trip-date-range.md) | 2026-12-26 | Edit trip date range and constrain activities | feat / fix |
 | [0092](./0092-trip-saved-places.md) | 2026-12-24 | Map sharing and private trip shortlists | feat |
 | [0093](./0093-mobile-itinerary-reminders.md) | 2026-12-30 | Mobile itinerary reminders | feat |
+| [0094](./0094-itinerary-calendar.md) | 2026-12-30 | Whole-trip Google Calendar export | feat |
 | [0095](./0095-airplane-brand.md) | 2026-12-30 | Bring the splash airplane to app icons and headers | feat |
 
 ---
