@@ -2,6 +2,7 @@
 // src/app/login/verify/page.tsx
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import BrandMark from '@/components/brand/BrandMark';
 import { getApiErrorMessage } from '@/lib/api';
 import {
   buildLoginHref,
@@ -65,15 +66,7 @@ function VerifySignInContent() {
   return (
     <div className="card p-8 text-center max-w-sm w-full space-y-6 animate-fade-in">
       <div className="flex justify-center">
-        <svg width="40" height="40" viewBox="0 0 32 32" fill="none" className="text-[var(--accent-primary)]">
-          <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="1.5" />
-          <path
-            d="M8 16 C8 10 16 6 16 6 C16 6 24 10 24 16 C24 22 16 26 16 26 C16 26 8 22 8 16Z"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            fill="none"
-          />
-        </svg>
+        <BrandMark size={48} />
       </div>
 
       {verifying && (

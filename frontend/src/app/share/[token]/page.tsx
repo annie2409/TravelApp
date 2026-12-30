@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import BrandMark from '@/components/brand/BrandMark';
 import { format } from 'date-fns';
 import { ItineraryItem, SharedTripItem, SharedTripPreview } from '@/types';
 import { getApiErrorMessage, tripsApi } from '@/lib/api';
@@ -185,12 +186,10 @@ export default function SharedTripPage() {
             <button
               type="button"
               onClick={() => router.push(user ? '/dashboard' : '/login')}
+              aria-label="WanderSync"
               className="inline-flex items-center gap-2 shrink-0 text-[var(--accent-text)] hover:opacity-85 transition-opacity"
             >
-              <svg width="22" height="22" viewBox="0 0 32 32" fill="none" className="text-[var(--accent-primary)]">
-                <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="1.5" />
-                <path d="M8 16 C8 10 16 6 16 6 C16 6 24 10 24 16 C24 22 16 26 16 26 C16 26 8 22 8 16Z" stroke="currentColor" strokeWidth="1.5" fill="none" />
-              </svg>
+              <BrandMark />
               <span className="font-display font-semibold tracking-tight hidden sm:inline">
                 WanderSync
               </span>

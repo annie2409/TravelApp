@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0095 — Bring the splash airplane to app icons and headers](../../change_log/0095-airplane-brand.md)
+
+- **Summary** The smiling plane from the loading screen now appears on app launchers, browser tabs and in the app header. The original splash still shows the full route and map.
+- **Why** The detailed scenery was difficult to read at launcher size. The wireframe globe in headers also made the app look different after opening it.
+
 ### [0094 — Whole-trip Google Calendar export](../../change_log/0094-itinerary-calendar.md)
 
 - **Summary** Travelers can download one .ics file from the web itinerary and import it into Google Calendar. The file includes separate events for activities and travel between timed stops.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Adds `expo-dev-client`, an `android:device` install path, and preview APK packaging that bundles JavaScript so physical phones are not stuck on the Metro “Unable to load script” red screen when USB forwarding drops.
 - **Why** EAS `development` requested a development client without the dependency, and default start scripts did not force Expo Go once a custom client exists.
-
-### [0075 — Chat composer keyboard gap](../../change_log/0075-chat-composer-keyboard-gap.md)
-
-- **Summary** Adds a 64px comfort gap above the software keyboard so the chat composer’s typed line stays fully visible while typing on Android.
-- **Why** After the first keyboard inset fix, Pixel chat still clipped about half the typed characters against the Gboard suggestion strip.

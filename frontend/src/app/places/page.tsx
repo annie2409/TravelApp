@@ -3,6 +3,7 @@
 import { matchesPlace } from '@/lib/placeGroups';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import BrandMark from '@/components/brand/BrandMark';
 import { useAuthStore } from '@/lib/stores/authStore';
 import { placeListsApi, placesApi } from '@/lib/api';
 import { Place, PlaceList as PlaceListRecord } from '@/types';
@@ -130,10 +131,7 @@ export default function PlacesPage() {
               </svg>
             </button>
             <div className="flex items-center gap-2">
-              <svg width="20" height="20" viewBox="0 0 32 32" fill="none" className="text-[var(--accent-primary)]">
-                <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="1.5"/>
-                <path d="M8 16 C8 10 16 6 16 6 C16 6 24 10 24 16 C24 22 16 26 16 26 C16 26 8 22 8 16Z" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-              </svg>
+              <BrandMark size={24} />
               <span className="font-display font-semibold text-[var(--accent-text)] tracking-tight">WanderSync</span>
             </div>
           </div>
