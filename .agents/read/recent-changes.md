@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0095 — Bring the splash airplane to app icons and headers](../../change_log/0095-airplane-brand.md)
+
+- **Summary** The smiling plane from the loading screen now appears on app launchers, browser tabs and in the app header. The original splash still shows the full route and map.
+- **Why** The detailed scenery was difficult to read at launcher size. The wireframe globe in headers also made the app look different after opening it.
+
 ### [0093 — Mobile itinerary reminders](../../change_log/0093-mobile-itinerary-reminders.md)
 
 - **Summary** Timed activities default to a 30-minute reminder. Travelers can change the default in Profile and override it or turn it off for a trip or activity in the itinerary list.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Adds a 64px comfort gap above the software keyboard so the chat composer’s typed line stays fully visible while typing on Android.
 - **Why** After the first keyboard inset fix, Pixel chat still clipped about half the typed characters against the Gboard suggestion strip.
-
-### [0074 — Android Maps env inline for MapView](../../change_log/0074-android-maps-env-inline.md)
-
-- **Summary** Release builds still showed the Map API-key fallback after the key was provisioned because the guard read `process.env[name]` dynamically. Expo only inlines static `process.env.EXPO_PUBLIC_*` accesses into the JS bundle.
-- **Why** Pixel Map tab stayed on the degrade message despite a valid `com.google.android.geo.API_KEY` in the APK manifest.

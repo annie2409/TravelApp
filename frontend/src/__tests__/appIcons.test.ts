@@ -52,5 +52,18 @@ describe('Next.js App Router travel app icons', () => {
     expect(icoBuf.readUInt16LE(2)).toBe(1); // ICO type
     const imageCount = icoBuf.readUInt16LE(4);
     expect(imageCount).toBeGreaterThanOrEqual(3);
+    const sizes = Array.from({ length: imageCount }, (_, index) => {
+      const entry = 6 + 16 * index;
+      const size = icoBuf[entry];
+      expect(icoBuf[entry + 1]).toBe(size);
+      const length = icoBuf.readUInt32LE(entry + 8);
+      const offset = icoBuf.readUInt32LE(entry + 12);
+      expect(offset + length).toBeLessThanOrEqual(icoBuf.length);
+      expect(icoBuf.subarray(offset, offset + 8)).toEqual(PNG_SIGNATURE);
+      expect(icoBuf.readUInt32BE(offset + 16)).toBe(size);
+      expect(icoBuf.readUInt32BE(offset + 20)).toBe(size);
+      return size;
+    });
+    expect(sizes).toEqual(expect.arrayContaining([16, 32, 48]));
   });
 });

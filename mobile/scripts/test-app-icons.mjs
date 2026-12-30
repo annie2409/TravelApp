@@ -161,6 +161,13 @@ const bg = decodePng(path.join(root, 'assets/android-icon-background.png'));
 assert.equal(bg.width, 1024);
 assert.equal(bg.height, 1024);
 assert.equal(bg.colorType, 2, 'android-icon-background.png must be opaque RGB.');
+const { expo } = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+const splashOptions = expo.plugins.find(([name]) => name === 'expo-splash-screen')[1];
+assert.equal(expo.android.adaptiveIcon.backgroundColor, splashOptions.backgroundColor);
+const [r, g, b] = Buffer.from(splashOptions.backgroundColor.slice(1), 'hex');
+for (const asset of [bg, icon]) {
+  assert.deepEqual(getPixel(asset, 0, 0), { r, g, b, a: 255 }, 'Launcher and splash backgrounds must match.');
+}
 
 // 4. Android monochrome icon: 1024x1024 RGBA inside 66% safe circle (not a solid black square)
 const mono = decodePng(path.join(root, 'assets/android-icon-monochrome.png'));
@@ -185,6 +192,15 @@ const favicon = decodePng(path.join(root, 'assets/favicon.png'));
 assert.equal(favicon.width, 48);
 assert.equal(favicon.height, 48);
 assert.equal(favicon.colorType, 2);
+
+const mark = decodePng(path.join(root, 'assets/airplane.png'));
+assert.equal(mark.width, mark.height);
+assert(mark.width >= 40 * 3, 'Header mark must support the largest size at 3x density.');
+assert.equal(getPixel(mark, 0, 0).a, 0, 'The header mark must blend into light and dark themes.');
+assert(
+  maxOpaqueRadiusFromCenter(mark).opaqueCount > mark.width * mark.height * 0.25,
+  'Header artwork must occupy at least a quarter of its canvas.'
+);
 
 console.log(
   `Mobile icon assets verified (foreground max radius ${fgStats.maxRadius.toFixed(1)}px / ${((fgStats.maxRadius * 2) / 10.24).toFixed(1)}% <= 66% safe circle).`

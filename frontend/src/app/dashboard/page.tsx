@@ -2,6 +2,7 @@
 // src/app/dashboard/page.tsx
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import BrandMark from '@/components/brand/BrandMark';
 import { format } from 'date-fns';
 import { tripsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores/authStore';
@@ -69,10 +70,7 @@ export default function DashboardPage() {
       <nav className="border-b border-[var(--border-subtle)] bg-[var(--canvas)] backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <svg width="24" height="24" viewBox="0 0 32 32" fill="none" className="text-[var(--accent-primary)]">
-              <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="1.5"/>
-              <path d="M8 16 C8 10 16 6 16 6 C16 6 24 10 24 16 C24 22 16 26 16 26 C16 26 8 22 8 16Z" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-            </svg>
+            <BrandMark />
             <span className="font-display font-semibold text-[var(--accent-text)] tracking-tight">WanderSync</span>
           </div>
           <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
