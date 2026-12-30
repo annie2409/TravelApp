@@ -33,6 +33,7 @@
       ["expo-notifications", { "enableRemoteNotifications": false }],
       "expo-router",
       "expo-font",
+      ["expo-calendar", { "calendarPermission": "Choose a calendar to add itinerary stops and travel, and check for duplicate events.", "remindersPermission": false }],
       [
         "expo-splash-screen",
         {

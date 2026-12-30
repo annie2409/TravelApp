@@ -30,6 +30,8 @@ The mobile Expo Sharing extension accepts text and URLs, routes through `/expo-s
 
 Activity timezones and Google Calendar export share canonical pure helpers in `packages/shared/` (`activityTimeZone.ts`, `googleCalendar.ts`), mirrored 1:1 in `frontend/src/lib/` and `mobile/src/lib/`. Activities resolve their IANA timezone offline from coordinates (`@photostructure/tz-lookup`) and place text, fall back to the device/browser IANA timezone before a location is chosen, preserve local wall-clock date/time when location changes, and support manual IANA overrides (`timeZoneManual`). Mobile date and time inputs use `@react-native-community/datetimepicker` behind `mobile/src/lib/datetime/nativePicker.tsx` and `DateTimeField.tsx`.
 
+Whole-trip calendar export uses the mirrored `tripEvents.ts` helper to turn itinerary times into events. Web downloads an iCalendar file. Native Android and iOS use Expo Calendar after the traveler grants access and selects a writable device calendar. The app checks that calendar for matching titles and times within the trip window before inserting events. Calendar data stays on device apart from the calendar provider’s own sync. The export copies locations and notes and does not update or delete existing events.
+
 ## 4. React Native — Reference Architecture (deep research)
 
 > Current repo status: the Expo-managed app lives in `mobile/` (TypeScript,

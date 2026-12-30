@@ -1,4 +1,5 @@
 import { refreshReminders } from '@/features/reminders/store';
+import { CalendarExport } from "./CalendarExport";
 import type { Place } from '@/types/place';
 import { tripDays } from '@/lib/placeGroups';
 import { Chip } from '@/components/ui/Chip';
@@ -329,6 +330,7 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
         />
       </View>
 
+      {trip && !loading && <CalendarExport key={trip.id} trip={trip} items={items} />}
       {viewMode === 'list' && days.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false}
           style={{ flexGrow: 0, flexShrink: 0 }}
