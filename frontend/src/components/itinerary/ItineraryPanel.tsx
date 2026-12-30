@@ -1,10 +1,11 @@
 'use client';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { addDays } from 'date-fns';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { ItineraryItem, Trip, Place } from '@/types';
 import { itineraryApi } from '@/lib/api';
 import { parseTripStartLocal } from '@/lib/googleMapsExport';
+import { downloadItineraryCalendar } from '@/lib/itineraryCalendar';
 import { nextDayOrder, tripDateRange } from '@/lib/tripDates';
 import AddItemModal from './AddItemModal';
 import EditItemModal from './EditItemModal';
@@ -30,6 +31,20 @@ function localDateString(d: Date): string {
 export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onFinishPlan }: Props) {
   const { items, deleteItem } = useTripStore();
   const [showAdd, setShowAdd] = useState(!!initialPlace);
+  const estimates = useRef(new Map<string, number>());
+  const [exportMessage, setExportMessage] = useState('');
+  const exportCalendar = () => {
+    if (!trip || !items.length) return;
+    try {
+      const { legs, gaps } = downloadItineraryCalendar(trip, items, estimates.current);
+      setExportMessage(
+        `Import the .ics file in Google Calendar under Settings → Import & export. Activities: ${items.length}. Travel legs: ${legs}.` +
+        (gaps ? ` For ${gaps} without a route estimate, travel fills the gap between stops.` : '')
+      );
+    } catch {
+      setExportMessage('Could not download the calendar. Check trip dates and activity times, then try again.');
+    }
+  };
   const [showMapsExport, setShowMapsExport] = useState(false);
   const [editItem, setEditItem] = useState<ItineraryItem | null>(null);
   const [addDayIndex, setAddDayIndex] = useState(0);
@@ -77,7 +92,7 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
           <h2 className="sr-only sm:not-sr-only font-display text-2xl font-semibold text-[var(--text-primary)] tracking-tight">Trip Itinerary</h2>
         </div>
 
-        <div className="flex w-full items-center justify-between gap-2 sm:w-auto">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto">
           <button
             type="button"
             onClick={() => setShowMapsExport(true)}
@@ -101,6 +116,19 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
             <span>Export<span className="hidden sm:inline"> to Google Maps</span></span>
           </button>
 
+          <button
+            type="button"
+            className="btn-secondary order-last text-xs min-h-10 px-3 py-1.5"
+            disabled={!trip || !items.length || (!trip.startDate && items.some(item => !item.date))}
+            onClick={exportCalendar}
+            aria-label="Export itinerary to Google Calendar"
+            title="Download all dated activities and travel between stops as a Google Calendar file (.ics)"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+            </svg>
+            Google Calendar
+          </button>
           <div className="segmented">
             <button
               type="button"
@@ -130,6 +158,8 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
         </div>
       </div>
 
+      {exportMessage && <p role="status" className="text-sm text-[var(--text-secondary)]">{exportMessage}</p>}
+
       {viewMode === 'calendar' && trip && range ? (
         <CalendarView
           key={`${trip.startDate}/${trip.endDate}`}
@@ -147,6 +177,7 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
         />
       ) : (
         <ListView
+          estimates={estimates}
           trip={trip as Trip}
           userId={userId}
           onEditItem={setEditItem}

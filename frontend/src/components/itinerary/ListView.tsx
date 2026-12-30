@@ -12,6 +12,7 @@ import { fetchDayStopNotes, getApiErrorMessage, itineraryApi } from '@/lib/api';
 import { buildGoogleCalendarEventUrl } from '@/lib/googleCalendar';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { googleMapsLoader } from '@/lib/maps';
+import { routeKey } from '@/lib/itineraryCalendar';
 import { calculateTravelRoute, RouteEstimate } from '@/lib/services/routingService';
 import {
   TRANSPORT_MODES as PLANNER_TRANSPORT_MODES,
@@ -34,6 +35,7 @@ import {
 } from '@/lib/designTokens';
 
 interface Props {
+  estimates?: React.RefObject<Map<string, number>>;
   trip: Trip;
   userId: string;
   onEditItem: (item: ItineraryItem) => void;
@@ -41,7 +43,7 @@ interface Props {
   onAddItem: (dayIndex: number, startTime?: string, endTime?: string, dateStr?: string) => void;
 }
 
-export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAddItem }: Props) {
+export default function ListView({ estimates, trip, userId, onEditItem, onDeleteItem, onAddItem }: Props) {
   const { items, setItems, addItem, setFocusedItemId, setActiveTab } = useTripStore();
   const [collapsedDays, setCollapsedDays] = useState<Record<number, boolean>>({});
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('All');
@@ -646,6 +648,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
                         </div>
                         {nextItem && (
                           <TravelCard
+                            estimates={estimates}
                             currentActivity={item}
                             nextActivity={nextItem}
                           />
@@ -665,6 +668,7 @@ export default function ListView({ trip, userId, onEditItem, onDeleteItem, onAdd
 }
 
 interface TravelCardProps {
+  estimates?: Props["estimates"];
   currentActivity: ItineraryItem;
   nextActivity: ItineraryItem;
 }
@@ -678,12 +682,13 @@ const TRANSPORT_MODES = [
   { value: 'Cycling', label: '🚴 Cycling', googleMode: 'BICYCLING' },
 ];
 
-function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
+function TravelCard({ estimates, currentActivity, nextActivity }: TravelCardProps) {
   const { updateItem } = useTripStore();
   const [loading, setLoading] = useState(false);
   const [routeEstimate, setRouteEstimate] = useState<RouteEstimate | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
+  const key = routeKey(currentActivity, nextActivity);
   const selectedMode = currentActivity.transportMode || 'Walking';
   const modeOption = TRANSPORT_MODES.find(m => m.value === selectedMode) || TRANSPORT_MODES[0];
 
@@ -726,6 +731,7 @@ function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
         );
 
         if (active) {
+          if (estimate.durationMinutes) estimates?.current.set(key, estimate.durationMinutes);
           setRouteEstimate(estimate);
           setLoading(false);
         }
@@ -755,7 +761,9 @@ function TravelCard({ currentActivity, nextActivity }: TravelCardProps) {
       active = false;
     };
   }, [
-    currentActivity.lat, 
+    estimates,
+    key,
+    currentActivity.lat,
     currentActivity.lng, 
     nextActivity.lat, 
     nextActivity.lng, 
