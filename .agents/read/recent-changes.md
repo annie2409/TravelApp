@@ -4,10 +4,15 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
-### [0096 — Add a trip to a phone calendar](../../change_log/0096-device-calendar.md)
+### [0097 — Add a trip to a phone calendar](../../change_log/0097-device-calendar.md)
 
 - **Summary** Travelers can add all itinerary stops and transportation to a writable device calendar, including a synced Google account, without importing a file.
 - **Why** A file import adds friction on phones. Calendar selection keeps the destination account explicit.
+
+### [0096 — Preserve the Android reminder database constructor](../../change_log/0096-android-reminder-startup.md)
+
+- **Summary** Keep the WorkManager database constructor available in optimized Android releases.
+- **Why** The reminder APK crashed on a Pixel 6 before the app opened. Room creates WorkDatabase_Impl by reflection. The R8 removal report showed its public constructor was missing even though the class name survived.
 
 ### [0095 — Bring the splash airplane to app icons and headers](../../change_log/0095-airplane-brand.md)
 
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Restores reliable worldwide location autocomplete across New Trip, New/Edit Activity, Suggest a Place, and Saved Places on both web and mobile. Adds direct Google Maps link auto-fill (including `maps.app.goo.gl` and `goo.gl/maps` short links) and…
 - **Why** Web `PlaceSearch` broke when `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` was restricted to Android (`com.wandersync.mobile`) and unbound on App Hosting, while New Trip and mobile forms lacked autocomplete entirely and exposed raw coordinate fields.
-
-### [0077 — Cross-platform 3-tier design system and WCAG AA contrast revamp](../../change_log/0077-design-system-contrast-revamp.md)
-
-- **Summary** Introduces a unified 3-tier design system (primitives, WCAG 2.1 AA semantic tokens, and shared component variants) across `frontend/` and `mobile/`, preserving WanderSync's botanical-sage and warm-linen aesthetic while eliminating low-contrast pai…
-- **Why** Audit across web and mobile surfaced widespread WCAG 2.1 AA failures: primary buttons, active chips, calendar controls, and chat bubbles paired `#FFFFFF` on `#97B3AE` (`2.24:1`), ghost actions/wordmarks used `#97B3AE` on `#F0EEEA` (`1.93:1`), the…

@@ -103,7 +103,8 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0093](./0093-mobile-itinerary-reminders.md) | 2026-12-30 | Mobile itinerary reminders | feat |
 | [0094](./0094-itinerary-calendar.md) | 2026-12-30 | Whole-trip Google Calendar export | feat |
 | [0095](./0095-airplane-brand.md) | 2026-12-30 | Bring the splash airplane to app icons and headers | feat |
-| [0096](./0096-device-calendar.md) | 2026-12-30 | Add a trip to a phone calendar | feat |
+| [0096](./0096-android-reminder-startup.md) | 2026-12-30 | Preserve the Android reminder database constructor | fix |
+| [0097](./0097-device-calendar.md) | 2026-12-30 | Add a trip to a phone calendar | feat |
 
 ---
 

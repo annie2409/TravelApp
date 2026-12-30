@@ -29,6 +29,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "./plugins/withWorkManagerDatabase",
       ["expo-notifications", { "enableRemoteNotifications": false }],
       "expo-router",
       "expo-font",

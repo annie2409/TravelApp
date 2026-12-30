@@ -1,4 +1,4 @@
-# 0096 — Add a trip to a phone calendar
+# 0097 — Add a trip to a phone calendar
 
 - **Date (UTC)**: 2026-12-30
 - **PR / Commit**: Pending
