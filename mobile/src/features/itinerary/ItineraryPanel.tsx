@@ -1,8 +1,9 @@
+import { refreshReminders } from '@/features/reminders/store';
 import type { Place } from '@/types/place';
 import { tripDays } from '@/lib/placeGroups';
 import { Chip } from '@/components/ui/Chip';
 import { formatActivityBudget } from '@/lib/activityCurrencies';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -15,6 +16,7 @@ import {
 
 import { KeyboardAwareScrollView } from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
+import { ReminderPicker } from '@/features/reminders/ReminderPicker';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { CalendarScheduleView } from '@/features/itinerary/CalendarScheduleView';
@@ -59,6 +61,8 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
   } = useOfflineItinerary(tripId);
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+
+  useEffect(() => { if (!loading && !readOnly) refreshReminders(); }, [items, loading, readOnly]);
 
   const [refreshing, setRefreshing] = useState(false);
   const [formVisible, setFormVisible] = useState(!!initialPlace);
@@ -360,6 +364,7 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
             />
           }
         >
+          <ReminderPicker tripId={tripId} />
           {readOnly ? (
             <Text variant="caption" color={colors.textMuted}>
               Read-only offline itinerary
@@ -463,6 +468,7 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
                           {item.category ? ` · ${item.category}` : ''}
                         </Text>
                       </Pressable>
+                      {item.startTime && <ReminderPicker tripId={tripId} eventId={item.id} />}
                       {!readOnly ? (
                         <View style={styles.itemActions}>
                           <Pressable

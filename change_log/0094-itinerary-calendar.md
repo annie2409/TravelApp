@@ -1,4 +1,4 @@
-# 0093 — Whole-trip Google Calendar export
+# 0094 — Whole-trip Google Calendar export
 
 - **Date (UTC)**: 2026-12-30
 - **PR / Commit**: Pending
