@@ -12,6 +12,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useAuthStore } from '@/features/auth/authStore';
+import { ReminderSync } from '@/features/reminders/ReminderSync';
 import { ActiveTripRefresh } from '@/features/offline';
 import {
   extractInviteCode,
@@ -189,6 +190,7 @@ function ThemedRootShell() {
       <SafeAreaProvider>
         <AuthGate>
           <ActiveTripRefresh />
+          <ReminderSync />
           <Stack
             screenOptions={{
               headerShown: false,

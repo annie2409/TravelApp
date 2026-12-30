@@ -1,3 +1,4 @@
+import { refreshReminders } from '@/features/reminders/store';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -47,6 +48,7 @@ export function DashboardScreen() {
     try {
       const res = await tripsApi.list();
       setTrips(res.data);
+      refreshReminders();
       setError('');
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load trips'));

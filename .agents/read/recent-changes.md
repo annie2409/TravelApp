@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0093 — Mobile itinerary reminders](../../change_log/0093-mobile-itinerary-reminders.md)
+
+- **Summary** Timed activities default to a 30-minute reminder. Travelers can change the default in Profile and override it or turn it off for a trip or activity in the itinerary list.
+- **Why** Travelers need a heads-up during their trip even when the app is closed.
+
 ### [0091 — Edit trip date range and constrain activities](../../change_log/0091-edit-trip-date-range.md)
 
 - **Summary** An Edit dates action in the trip header opens an inclusive date-range editor. Moving the start preserves the trip duration and shifts activities by relative day; travelers can change the end independently. Shortening is blocked if it would strand…
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Release builds still showed the Map API-key fallback after the key was provisioned because the guard read `process.env[name]` dynamically. Expo only inlines static `process.env.EXPO_PUBLIC_*` accesses into the JS bundle.
 - **Why** Pixel Map tab stayed on the degrade message despite a valid `com.google.android.geo.API_KEY` in the APK manifest.
-
-### [0073 — Mobile chat keyboard avoidance](../../change_log/0073-mobile-chat-keyboard-avoidance.md)
-
-- **Summary** Keeps the trip chat composer visible while the software keyboard is open. Pads the chat panel from Keyboard metrics (minus safe-area bottom) and sets Android `softwareKeyboardLayoutMode` to `resize`.
-- **Why** Typing in Chat covered the input: nested workspace layout + Android edge-to-edge meant SoftInput adjustResize alone did not keep the composer above the keyboard.

@@ -1,3 +1,4 @@
+import { refreshReminders } from '@/features/reminders/store';
 import { useEffect } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
@@ -43,6 +44,7 @@ export function useUserNotifications() {
       .channel(`user:${userId}`, { config: { private: true } })
       .on('broadcast', { event: 'refresh' }, () => {
         void fetchNotifications();
+        refreshReminders();
       })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') void fetchNotifications();

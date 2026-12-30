@@ -1,3 +1,4 @@
+import { refreshReminders } from '@/features/reminders/store';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -92,6 +93,7 @@ export function TripWorkspaceScreen({
   const styles = useThemedStyles(createStyles);
 
   useTripRealtimeEnabled(tripId, !offline);
+  useEffect(() => { if (trip) refreshReminders(); }, [trip]);
 
   useEffect(() => {
     setTab(normalizeTab(initialTab));

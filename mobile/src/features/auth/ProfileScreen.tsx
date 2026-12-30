@@ -11,6 +11,7 @@ import { KeyboardAwareScrollView } from '@/components/keyboard';
 import { Screen } from '@/components/Screen';
 import { AppearanceSelector } from '@/components/ui/AppearanceSelector';
 import { Button } from '@/components/ui/Button';
+import { ReminderPicker } from '@/features/reminders/ReminderPicker';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
@@ -211,6 +212,10 @@ export function ProfileScreen() {
               accessibilityLabel="Save profile changes"
             />
           </View>
+        </Card>
+
+        <Card style={styles.appearanceCard}>
+          <ReminderPicker />
         </Card>
 
         <Card style={styles.appearanceCard}>
