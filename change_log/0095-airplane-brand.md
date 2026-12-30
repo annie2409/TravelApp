@@ -1,7 +1,7 @@
-# 0094 — Bring the splash airplane to app icons and headers
+# 0095 — Bring the splash airplane to app icons and headers
 
 - **Date (UTC)** 2026-12-30
-- **PR / Commit** `feat/airplane-brand`
+- **PR / Commit** [#83](https://github.com/annie2409/TravelApp/pull/83)
 - **Type** feat
 - **Affects** frontend, mobile
 

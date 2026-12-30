@@ -4,7 +4,7 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
-### [0094 — Bring the splash airplane to app icons and headers](../../change_log/0094-airplane-brand.md)
+### [0095 — Bring the splash airplane to app icons and headers](../../change_log/0095-airplane-brand.md)
 
 - **Summary** The smiling plane from the loading screen now appears on app launchers, browser tabs and in the app header. The original splash still shows the full route and map.
 - **Why** The detailed scenery was difficult to read at launcher size. The wireframe globe in headers also made the app look different after opening it.
