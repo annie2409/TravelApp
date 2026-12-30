@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0096 — Preserve the Android reminder database constructor](../../change_log/0096-android-reminder-startup.md)
+
+- **Summary** Keep the WorkManager database constructor available in optimized Android releases.
+- **Why** The reminder APK crashed on a Pixel 6 before the app opened. Room creates WorkDatabase_Impl by reflection. The R8 removal report showed its public constructor was missing even though the class name survived.
+
 ### [0095 — Bring the splash airplane to app icons and headers](../../change_log/0095-airplane-brand.md)
 
 - **Summary** The smiling plane from the loading screen now appears on app launchers, browser tabs and in the app header. The original splash still shows the full route and map.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Introduces a unified 3-tier design system (primitives, WCAG 2.1 AA semantic tokens, and shared component variants) across `frontend/` and `mobile/`, preserving WanderSync's botanical-sage and warm-linen aesthetic while eliminating low-contrast pai…
 - **Why** Audit across web and mobile surfaced widespread WCAG 2.1 AA failures: primary buttons, active chips, calendar controls, and chat bubbles paired `#FFFFFF` on `#97B3AE` (`2.24:1`), ghost actions/wordmarks used `#97B3AE` on `#F0EEEA` (`1.93:1`), the…
-
-### [0076 — Android phone startup and preview builds](../../change_log/0076-android-phone-startup-preview.md)
-
-- **Summary** Adds `expo-dev-client`, an `android:device` install path, and preview APK packaging that bundles JavaScript so physical phones are not stuck on the Metro “Unable to load script” red screen when USB forwarding drops.
-- **Why** EAS `development` requested a development client without the dependency, and default start scripts did not force Expo Go once a custom client exists.

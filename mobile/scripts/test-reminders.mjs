@@ -103,3 +103,27 @@ assert.equal(requests, 1);
 Date.now = realNow;
 delete globalThis.reminderTestDevice;
 console.log('Reminder lifecycle tests passed');
+
+// The release shrinker must preserve the constructor Room calls by reflection.
+const { mkdtemp, mkdir, writeFile, readFile, rm } = await import('node:fs/promises');
+const { tmpdir } = await import('node:os');
+const { join } = await import('node:path');
+const { default: withWorkManagerDatabase } = await import('../plugins/withWorkManagerDatabase.js');
+const app = JSON.parse(await readFile(new URL('../app.json', import.meta.url), 'utf8'));
+assert.ok(app.expo.plugins.includes('./plugins/withWorkManagerDatabase'));
+const android = await mkdtemp(join(tmpdir(), 'reminder-prebuild-'));
+try {
+  await mkdir(join(android, 'app'));
+  const file = join(android, 'app', 'proguard-rules.pro');
+  await writeFile(file, '# existing rules\n');
+  const mod = withWorkManagerDatabase({}).mods.android.dangerous;
+  for (let i = 0; i < 2; i++) {
+    await mod({ modRequest: { platformProjectRoot: android }, modResults: {} });
+  }
+  const rules = await readFile(file, 'utf8');
+  assert.ok(rules.startsWith('# existing rules'));
+  assert.equal(rules.split('-keep class androidx.work.impl.WorkDatabase_Impl { public <init>(); }').length, 2);
+} finally {
+  await rm(android, { recursive: true, force: true });
+}
+console.log('Android reminder release configuration passed');
