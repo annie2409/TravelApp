@@ -1,3 +1,4 @@
+import type { ReminderTrip } from '@/features/reminders/plan';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { supabaseProfile } from '@/lib/api/profile';
@@ -64,7 +65,7 @@ async function persistTzEntry(
   }
 }
 
-function mergeStoredTimeZone(item: ItineraryItem): ItineraryItem {
+function mergeStoredTimeZone<T extends Pick<ItineraryItem, 'id' | 'timeZone' | 'timeZoneManual'>>(item: T): T {
   if (!item || typeof item.id !== 'string') return item;
   if (item.timeZone !== undefined && item.timeZone !== null) {
     return item;
@@ -134,6 +135,22 @@ export function resetMobileItineraryTimeZoneCacheForTests(): void {
 
 /** Mobile parity with web `supabaseItineraryApi`, including pre-migration timezone fallback. */
 export const itineraryApi = {
+  reminderTrips: async () => {
+    await ensureTzCacheHydrated();
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const columns = 'id,title,date,dayIndex,startTime,lat,lng,location,status';
+    const query = (fields: string) => getSupabase().from('trips')
+      .select('id,name,startDate,endDate,items:itinerary_items(' + fields + ')')
+      .gte('endDate', yesterday)
+      .not('startDate', 'is', null)
+      .not('items.startTime', 'is', null)
+      .returns<ReminderTrip[]>();
+    const response = await query(columns + ',timeZone,timeZoneManual');
+    const { data } = await result(isMissingTimeZoneColumnError(response.error)
+      ? query(columns) : Promise.resolve(response));
+    return data.map(trip => ({ ...trip, items: trip.items.map(mergeStoredTimeZone) }));
+  },
+
   list: async (tripId: string) => {
     await ensureTzCacheHydrated();
     const res = await result(

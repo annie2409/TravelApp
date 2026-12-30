@@ -99,6 +99,8 @@ mobile/
 - Keep the Realtime connection lifecycle tied to **app foreground state** (`AppState` API) — disconnect on background to save battery, reconnect on foreground.
 - For push-style notifications when backgrounded, pair Realtime with **FCM/APNs** so the user is reachable even with the connection closed.
 
+Mobile itinerary reminders use Expo local notifications. The signed-in app reads visible trips and timed activities through Supabase RLS. It reconciles up to 60 upcoming device requests on foreground, itinerary changes, user broadcasts and a five-minute foreground interval. Both the activity and alert must fall within the inclusive trip dates in the activity time zone. AsyncStorage keeps preferences per profile on each device. An activity overrides its trip, which overrides the 30-minute app default. Sign-out removes pending itinerary alerts. Scheduled requests can fire offline, but remote changes require another successful refresh.
+
 ### 4.4 Testing on Mobile
 
 - **Unit / component**: Jest + `@testing-library/react-native`.
