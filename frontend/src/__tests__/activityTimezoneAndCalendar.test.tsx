@@ -41,6 +41,7 @@ jest.mock('@/lib/api', () => ({
   getApiErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 
+jest.mock('@/components/itinerary/useStopHearts', () => ({ useStopHearts: () => () => null }));
 jest.mock('@/components/trip/TripComments', () => () => null);
 
 const mockSearch = jest.mocked(searchPlaceOptions);

@@ -4,10 +4,15 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
-### [0113 — Plan trips in one calendar](../../change_log/0113-calendar-agenda.md)
+### [0114 — Plan trips in one calendar](../../change_log/0114-calendar-agenda.md)
 
-- **Summary** Calendar is the itinerary on web and mobile. Export is in the upper right beside the activity controls on web and the date strip on mobile. The menu still offers Google Maps and calendar files.
+- **Summary** Calendar is the itinerary on web and mobile. Export is in the upper right beside the activity controls on web and the date strip on mobile. The menu still offers Google Maps, calendar files and the trip handbook.
 - **Why** Switching views hid transport controls and route planning. One calendar makes those actions available as travelers choose dates and adjust stops.
+
+### [0113 — Plan stays, transfers and reusable trips](../../change_log/0113-trip-planning.md)
+
+- **Summary** Explore days from Overview, open one on the map or show a map beside the itinerary on desktop. Set visit lengths and exact transfers, save a stop privately, copy an itinerary or export a day-by-day handbook. Mobile also supports duplicating a visit.
+- **Why** Travelers need to see how much of a day is spent at places and in transit. A flight or train on a timetable can take very different time from a road estimate.
 
 ### [0112 — Check Google opening hours in Smart sequence](../../change_log/0112-smart-sequence-place-hours.md)
 
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** The smiling plane from the loading screen now appears on app launchers, browser tabs and in the app header. The original splash still shows the full route and map.
 - **Why** The detailed scenery was difficult to read at launcher size. The wireframe globe in headers also made the app look different after opening it.
-
-### [0094 — Whole-trip Google Calendar export](../../change_log/0094-itinerary-calendar.md)
-
-- **Summary** Travelers can download one .ics file from the web itinerary and import it into Google Calendar. The file includes separate events for activities and travel between timed stops.
-- **Why** Single-activity links required repeated saves and left transportation out.

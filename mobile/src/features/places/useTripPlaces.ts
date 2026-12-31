@@ -12,7 +12,10 @@ export function useSavedPlaces(userId: string, tripId: string) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (!userId) return;
     let active = true;
+    setError('');
+    setLoading(true);
     Promise.all([placesApi.list(), placeListsApi.placeIds(tripListId(userId, tripId))])
       .then(([places, members]) => {
         if (!active) return;

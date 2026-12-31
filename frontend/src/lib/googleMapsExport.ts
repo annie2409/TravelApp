@@ -1,3 +1,5 @@
+import { transferMinutes, type Transfer } from './services/dayRoutePlanner.ts';
+
 export interface GoogleMapsTripInput {
   id?: string;
   name?: string | null;
@@ -6,7 +8,7 @@ export interface GoogleMapsTripInput {
   endDate?: string | null;
 }
 
-export interface GoogleMapsItemInput {
+export interface GoogleMapsItemInput extends Transfer {
   id: string;
   title: string;
   location?: string | null;
@@ -23,7 +25,7 @@ export interface GoogleMapsItemInput {
   transportMode?: string | null;
 }
 
-export interface ExportableMapStop {
+export interface ExportableMapStop extends Transfer {
   id: string;
   title: string;
   location: string | null;
@@ -46,6 +48,7 @@ export interface GoogleMapsRouteChunk {
   startStopNumber: number;
   endStopNumber: number;
   label: string;
+  transferLabel?: string;
   stops: ExportableMapStop[];
   url: string;
 }
@@ -204,6 +207,9 @@ export function toExportableStops(
       status: item.status?.trim() || null,
       notes: item.notes?.trim() || null,
       transportMode: item.transportMode?.trim() || null,
+      travelKind: item.travelKind,
+      travelMinutes: item.travelMinutes,
+      travelToId: item.travelToId,
     });
   }
 
@@ -227,11 +233,17 @@ export function mapTransportModeToGoogleTravelMode(
   if (normalized === 'cycling' || normalized === 'bicycling') {
     return 'bicycling';
   }
-  if (normalized === 'public transport' || normalized === 'transit') {
+  if (normalized === 'public transport' || normalized === 'transit' ||
+      normalized === 'train' || normalized === 'bus') {
     // Google Maps Directions rejects transit mode when intermediate waypoints exist.
     return stopCount <= 2 ? 'transit' : null;
   }
   return null;
+}
+
+function transferKind(from: ExportableMapStop, to?: ExportableMapStop) {
+  return to && from.dayIndex === to.dayIndex && transferMinutes(from, to) != null
+    ? from.travelKind : null;
 }
 
 function formatStopValue(
@@ -282,6 +294,12 @@ export function buildGoogleMapsRouteUrl(
   const origin = capped[0];
   const destination = capped[capped.length - 1];
   const waypoints = capped.slice(1, -1);
+  // A named transfer needs its own link. Never substitute a driving route.
+  if (waypoints.length && capped.some((stop, i) => transferKind(stop, capped[i + 1]))) return null;
+  const kind = waypoints.length ? null : transferKind(origin, destination);
+  if (kind && !mapTransportModeToGoogleTravelMode(kind)) {
+    return buildGoogleMapsSingleStopUrl(destination);
+  }
 
   const params = new URLSearchParams({ api: '1' });
   params.set('origin', formatStopValue(origin, Boolean(origin.googlePlaceId)));
@@ -312,7 +330,7 @@ export function buildGoogleMapsRouteUrl(
   }
 
   const resolvedMode = mapTransportModeToGoogleTravelMode(
-    options?.travelMode ?? origin.transportMode,
+    kind ?? options?.travelMode ?? origin.transportMode,
     capped.length
   );
   if (resolvedMode) {
@@ -330,17 +348,29 @@ export function chunkStopsForGoogleMaps(
   const chunks: GoogleMapsRouteChunk[] = [];
   const modeAt = (index: number) => options?.travelMode ?? stops[index].transportMode;
   for (let start = 0; start < stops.length;) {
+    const kind = transferKind(stops[start], stops[start + 1]);
     const mode = modeAt(start);
-    const limit = mapTransportModeToGoogleTravelMode(mode) === 'transit' ? 2 : MAX_GOOGLE_MAPS_STOPS;
+    const limit = kind || mapTransportModeToGoogleTravelMode(mode) === 'transit' ? 2 : MAX_GOOGLE_MAPS_STOPS;
     let end = Math.min(start + 1, stops.length - 1);
     while (end < stops.length - 1 && end - start + 1 < limit) {
       const nextMode = modeAt(end);
-      if (nextMode && nextMode !== mode) break;
+      if (transferKind(stops[end], stops[end + 1]) || (nextMode && nextMode !== mode)) break;
       end++;
     }
 
     const slice = stops.slice(start, end + 1);
     const prefix = options?.prefix ? `${options.prefix} · ` : '';
+    const pinOnly = kind && !mapTransportModeToGoogleTravelMode(kind);
+    if (pinOnly && start === 0) {
+      chunks.push({
+        index: 0, startStopNumber: 1, endStopNumber: 1,
+        label: prefix + 'Departure pin · Stop 1',
+        stops: [stops[0]], url: buildGoogleMapsSingleStopUrl(stops[0]),
+      });
+    }
+    const transferLabel = kind
+      ? `${kind} · ${stops[start].travelMinutes} min · ${pinOnly ? 'Arrival pin · Stop' : 'Transit to stop'} ${end + 1}`
+      : undefined;
     const part = `Part ${chunks.length + 1} (Stops ${start + 1}–${end + 1})` +
       (mode ? ` · ${mode}` : '');
     const count = `${slice.length} ${slice.length === 1 ? 'stop' : 'stops'}`;
@@ -350,7 +380,8 @@ export function chunkStopsForGoogleMaps(
       index: chunks.length,
       startStopNumber: start + 1,
       endStopNumber: end + 1,
-      label: slice.length === stops.length ? single : prefix + part,
+      label: transferLabel ? prefix + transferLabel : slice.length === stops.length ? single : prefix + part,
+      transferLabel,
       stops: slice,
       url: buildGoogleMapsRouteUrl(slice, options)!,
     });

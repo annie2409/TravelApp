@@ -1,9 +1,13 @@
 import Svg, { Path } from 'react-native-svg';
-import type { TransportModeName } from '@/lib/dayRoutePlanner';
 
 const car = 'M3 11l2.4-5A2 2 0 0 1 7.2 5h9.6a2 2 0 0 1 1.8 1L21 11v7H3zM3 11h18M6 14.5h2m8 0h2M5 18v2m14-2v2';
 
-const paths: Record<TransportModeName, string> = {
+const paths: Record<string, string> = {
+  Flight: 'M3 15l8-6V4a1.5 1.5 0 0 1 3 0v5l7 6v2l-7-3v4l2 2v1l-4-1-4 1v-1l3-2v-4l-8 3z',
+  Train: 'M5 16V6q0-3 7-3t7 3v10q0 2-2 2H7q-2 0-2-2ZM5 11h14M8 15h1m6 0h1M9 18l-3 3m9-3 3 3',
+  Bus: 'M4 17V6q0-3 8-3t8 3v11H4ZM4 11h16M7 14h1m8 0h1M7 17v3m10-3v3M4 7H2v3M20 7h2v3',
+  Ferry: 'M5 13V6h14v7M10 6V3h4v3M3 13l9-3 9 3-2 5m-14 0-2-5M2 21q3-3 6 0 4-3 8 0 3-3 6 0M12 11v6',
+  Custom: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18ZM12 7v6l4 2',
   Walking: 'M13 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM6 13l1-4 5-1 4 5h3M12 8l-2 7-4 6m4-6 5 2 1 5',
   Driving: car,
   'Taxi / Ride Share': car + 'M9 5V2h6v3',
@@ -12,13 +16,13 @@ const paths: Record<TransportModeName, string> = {
 };
 
 export function TransportIcon({ mode, color, size = 20 }: {
-  mode: TransportModeName;
+  mode: string;
   color: string;
   size?: number;
 }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d={paths[mode]} fill="none" stroke={color} strokeWidth={1.8}
+      <Path d={paths[mode] ?? paths.Custom} fill="none" stroke={color} strokeWidth={1.8}
         strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );

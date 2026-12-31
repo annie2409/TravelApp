@@ -24,6 +24,9 @@ type Activity = SequenceEntry & {
   endTime?: string | null;
   category?: string | null;
   transportMode?: string | null;
+  travelToId?: string | null;
+  travelMinutes?: number | null;
+  travelKind?: string | null;
 };
 
 type SavedPlace = {
@@ -113,6 +116,7 @@ export async function calendarStops(
     return {
       id: item.id, title: item.title, lat: item.lat, lng: item.lng,
       dwellMinutes: visitDuration(item),
+      travelMinutes: item.travelMinutes, travelToId: item.travelToId, travelKind: item.travelKind,
       outboundMode: resolveTransportMode(item.transportMode, mode),
       windows, hoursKnown: windows !== undefined,
     };
@@ -123,7 +127,7 @@ export async function calendarStops(
 export function visitDuration(item: Pick<Activity, 'category' | 'startTime' | 'endTime'>) {
   const start = timeToMinutes(item.startTime);
   const end = timeToMinutes(item.endTime);
-  if (start != null && end != null && end > start) return end - start;
+  if (start != null && end != null && end !== start) return (end - start + 1440) % 1440;
   if (item.category === 'Food') return 75;
   return item.category === 'Hotel' ? 30 : 60;
 }
@@ -171,6 +175,7 @@ export async function planSmartSequence(days: Activity[][], options: SequenceOpt
         id: item.id, title: item.title, lat: item.lat, lng: item.lng,
         fixedStartMin: starts[i] ?? undefined,
         dwellMinutes: visitDuration(item),
+        travelMinutes: item.travelMinutes, travelToId: item.travelToId, travelKind: item.travelKind,
         outboundMode: resolveTransportMode(item.transportMode, mode),
         windows, hoursKnown: windows !== undefined,
       };

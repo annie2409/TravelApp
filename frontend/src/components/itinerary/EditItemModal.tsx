@@ -1,5 +1,7 @@
 'use client';
 // src/components/itinerary/EditItemModal.tsx
+import StayDurationField from './StayDurationField';
+import { stayDuration } from '@/lib/stayDuration';
 import BudgetFields from '@/components/itinerary/BudgetFields';
 import { budgetDecimalSeparator, budgetDraftUnchanged, parseActivityBudget } from '@/lib/activityCurrencies';
 import OpeningStatusBadge from '@/components/map/OpeningStatusBadge';
@@ -46,6 +48,8 @@ export default function EditItemModal({ item, trip, onClose }: Props) {
     category: item.category || 'Attraction',
     status: item.status || 'Planned',
   });
+  const [durationDraft, setDurationDraft] = useState<string | null>(null);
+  const stay = stayDuration(form.startTime, form.endTime, durationDraft);
   const [budgetEnabled, setBudgetEnabled] = useState(item.budget != null);
   const [budgetAmount, setBudgetAmount] = useState(item.budget == null ? '' : String(item.budget).replace('.', budgetDecimalSeparator()));
   const [budgetCurrency, setBudgetCurrency] = useState(item.budgetCurrency ?? '');
@@ -104,6 +108,7 @@ export default function EditItemModal({ item, trip, onClose }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (stay.error) return;
     if (!form.title.trim() && !form.location.trim()) {
       setError(ACTIVITY_NAME_OR_LOCATION_REQUIRED_MESSAGE);
       return;
@@ -118,7 +123,7 @@ export default function EditItemModal({ item, trip, onClose }: Props) {
     setLoading(true);
     setError('');
     try {
-      const nextForm = { ...form };
+      const nextForm = { ...form, endTime: stay.endTime };
       const locTrimmed = nextForm.location.trim();
       const isMapsLinkOrPlaceId =
         Boolean(locTrimmed) &&
@@ -246,12 +251,12 @@ export default function EditItemModal({ item, trip, onClose }: Props) {
             title={form.title}
             date={form.date}
             startTime={form.startTime}
-            endTime={form.endTime}
+            endTime={stay.endTime}
           />
         )}
 
-        <div className="grid grid-cols-3 gap-3">
-          <div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="col-span-2 min-w-0 sm:col-span-1">
             <label htmlFor="edit-activity-date" className="label">Date</label>
             <input
               id="edit-activity-date"
@@ -272,10 +277,15 @@ export default function EditItemModal({ item, trip, onClose }: Props) {
           </div>
           <div>
             <label htmlFor="edit-activity-end" className="label">End</label>
-            <input id="edit-activity-end" className="input" type="time" value={form.endTime}
-              onChange={e => setForm(f => ({ ...f, endTime: e.target.value }))} />
+            <input id="edit-activity-end" className="input" type="time" value={stay.endTime}
+              onChange={e => {
+                setDurationDraft(null);
+                setForm(f => ({ ...f, endTime: e.target.value }));
+              }} />
           </div>
         </div>
+
+        {form.startTime && <StayDurationField stay={stay} onChange={setDurationDraft} />}
 
         {trip && !range && <p className="text-xs text-[var(--text-muted)]">Set trip dates to schedule activities.</p>}
 
@@ -344,7 +354,7 @@ export default function EditItemModal({ item, trip, onClose }: Props) {
 
         <div className="flex gap-2 justify-end pt-2">
           <button type="button" onClick={onClose} className="btn-ghost">Cancel</button>
-          <button type="submit" disabled={loading} className="btn-primary">
+          <button type="submit" disabled={loading || !!stay.error} className="btn-primary">
             {loading ? 'Saving...' : 'Save Changes'}
           </button>
         </div>

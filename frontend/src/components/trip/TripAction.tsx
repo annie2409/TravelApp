@@ -1,6 +1,8 @@
 import { useId } from 'react';
 
 const icons = {
+  book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  copy: 'M8 8h13v13H8zM4 16H3V3h13v1',
   dates: 'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 15h3',
   share: 'M9 11l6-4M9 13l6 4M9 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   invite: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M19 8v6m-3-3h6',

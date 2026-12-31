@@ -34,12 +34,60 @@ assert.equal(inferCategory('Parkinson'), undefined);
 assert.deepEqual(groupPlaces([{ name: 'Bistro' }, { name: 'Castle', category: 'Bar' }]).map((s) => s.group), ['Food']);
 assert.deepEqual(tripDays('2026-04-01', '2026-04-03', [{ dayIndex: 5 }]), [0, 1, 2, 5]);
 
+// An empty day and an overnight break add no legs. Missing estimates stay distinct from zero.
+const { duplicateActivity, overviewDates, overviewRoutes, duration } = await import('../src/features/itinerary/overview.ts');
+const first = { id: 'a', dayIndex: 0, order: 0, startTime: '10:00', endTime: '11:30', lat: 0, lng: 0 };
+const { totals, routes } = overviewRoutes([
+  [0, [first, { id: 'b', dayIndex: 0, order: 1 }]], [1, []],
+  [2, [{ ...first, id: 'c', dayIndex: 2 }]],
+], 'Walking');
+assert.deepEqual(routes.map(route => route.day), [0, 1, 2]);
+assert.deepEqual(totals, { stops: 3, legs: 1, visits: 180, unknownVisits: 1, travel: 0, unknownLegs: 1 });
+assert.equal(duration(totals.visits, totals.unknownVisits, totals.stops), '3h · 1 missing');
+assert.equal(duration(totals.travel, totals.unknownLegs, totals.legs, true), 'TBD');
+assert.equal(duration(0, 0, 1, true), '≈ 0 min');
+assert.equal(duration(0, 0, 0), '—');
+assert.deepEqual(overviewDates(null, null), { dates: 'Dates not set', days: null });
+assert.equal(overviewDates('2028-02-28', '2028-03-01').days, 3);
+assert.equal(overviewDates('2028-02-28', '2028-02-28').dates, 'Mon, Feb 28, 2028');
+
+// Appending a visit never carries a transfer to the original next stop or the original identity.
+const visit = {
+  tripId: 'trip', dayIndex: 2, date: '2028-03-01', title: 'Market', location: 'Old town', lat: 0, lng: 0,
+  placeId: 'market', startTime: '09:00', endTime: '10:00', timeZone: 'Asia/Tokyo', timeZoneManual: true,
+  notes: 'Bring cash', category: 'Shopping', status: 'Planned', budget: 0, budgetCurrency: 'JPY',
+};
+const source = { ...visit, id: 'stop', order: 2, createdById: 'user', transportMode: 'Walking',
+  travelToId: 'next', travelKind: 'Train', travelMinutes: 8 };
+const copy = duplicateActivity(source, [source, { dayIndex: 2, order: 7 }, { dayIndex: 3, order: 22 }]);
+assert.deepEqual(copy, { ...visit, title: 'Market (Copy)', order: 8 });
+const noBudget = duplicateActivity({ ...source, budget: null, budgetCurrency: null, timeZoneManual: false }, [source]);
+assert.deepEqual([noBudget.budget, noBudget.budgetCurrency, noBudget.timeZoneManual], [null, null, false]);
+
 // The trip shortlist is a subset of My Places. Only activity fields leave the library.
 const cafe = { id: 'cafe', name: 'Kumo Coffee', address: 'Ginza, Tokyo', googlePlaceId: 'provider',
   lat: 0, lng: 139.76, notes: [{ body: 'Private plans' }], tags: ['personal'], userId: 'me' };
 const hotel = { id: 'hotel', name: 'Bay Hotel', address: ' ' };
 const library = [hotel, cafe];
 const saved = new Set(['cafe']);
+const { favoriteDraft, favoriteLookup } = await import('../src/features/itinerary/favorite.ts');
+const draft = favoriteDraft({
+  title: ' Breakfast ', location: ' Ginza, Tokyo ', placeId: 'provider', lat: 0, lng: 139.76, category: 'Food',
+  notes: 'Do not save', budget: 1100, startTime: '10:00', tripId: 'trip', travelMinutes: 14,
+});
+assert.deepEqual(draft, {
+  name: 'Breakfast', address: 'Ginza, Tokyo', googlePlaceId: 'provider', lat: 0, lng: 139.76, category: 'Food',
+});
+assert.equal(favoriteDraft({ title: 'Rest' }), null);
+assert.equal(favoriteDraft({ title: 'Rest', lat: 91, lng: 20 }), null);
+const venue = { userId: 'me', id: 'venue', name: 'Gallery', lat: 1, lng: 2 };
+const lookup = favoriteLookup([cafe, venue, { ...cafe, id: 'foreign', userId: 'other' }], 'me');
+assert.equal(lookup(draft), cafe);
+assert.equal(lookup({ ...draft, googlePlaceId: 'cafe' }), cafe);
+assert.equal(lookup({ name: '  GALLERY ', lat: 1, lng: 2 }), venue);
+assert.equal(lookup({ name: 'Gallery', lat: 2, lng: 2 }), undefined);
+assert.equal(favoriteLookup([cafe], 'other')(draft), undefined);
+
 assert.deepEqual(filterSavedPlaces(library, saved, ''), [cafe]);
 assert.deepEqual(filterSavedPlaces(library, saved, 'stay'), []);
 assert.deepEqual(filterSavedPlaces(library, null, ' STAYS '), [hotel]);
@@ -361,6 +409,8 @@ const hooks = registerHooks({
 try {
   const { placesApi } = await import('../src/lib/api/places.ts');
   const { placeListsApi, tripListId } = await import('../src/lib/api/placeLists.ts');
+  const duplicate = await placesApi.saveMapPlace({ ...draft, googlePlaceId: 'gallery' });
+  assert.deepEqual(duplicate, { data: existing, existing: true });
   const shared = await placesApi.importUrl({
     url: 'https://maps.app.goo.gl/abc',
     preview: Promise.resolve({ name: 'Gallery', placeId: 'gallery', address: 'Sydney' }),

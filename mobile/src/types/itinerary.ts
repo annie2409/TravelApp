@@ -22,6 +22,9 @@ export type ItineraryItem = {
   budgetCurrency?: string | null;
   status?: string | null;
   transportMode?: string | null;
+  travelMinutes?: number | null;
+  travelToId?: string | null;
+  travelKind?: string | null;
   createdAt: string;
   updatedAt: string;
   createdBy: User;
@@ -47,6 +50,9 @@ export type ItineraryItemInput = {
   dayIndex?: number;
   order?: number;
   transportMode?: string | null;
+  travelMinutes?: number | null;
+  travelToId?: string | null;
+  travelKind?: string | null;
 };
 
 export type ReorderEntry = {

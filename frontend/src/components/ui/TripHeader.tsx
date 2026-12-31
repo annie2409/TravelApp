@@ -8,6 +8,7 @@ import { resolveTransportMode, TRANSPORT_MODES, type TransportModeName } from '@
 import { tripsApi } from '@/lib/api';
 import Avatar from './Avatar';
 import Modal from './Modal';
+import CopyItineraryModal from '@/components/trip/CopyItineraryModal';
 import TripAction from '@/components/trip/TripAction';
 import AppearanceControl from './AppearanceControl';
 import NotificationBell from './NotificationBell';
@@ -38,7 +39,7 @@ export default function TripHeader({
   onTransportChanged,
   onDatesChanged,
 }: Props) {
-  const [activeDialog, setActiveDialog] = useState<'settings' | 'share' | 'invite' | 'dates' | 'profile' | null>(
+  const [activeDialog, setActiveDialog] = useState<'settings' | 'copy' | 'share' | 'invite' | 'dates' | 'profile' | null>(
     openInviteInitially ? 'invite' : null
   );
   const [savingMode, setSavingMode] = useState<TransportModeName | null>(null);
@@ -179,6 +180,15 @@ export default function TripHeader({
                 </div>
               </div>
             )}
+            {user && (
+              <TripAction
+                icon="copy"
+                label="Copy itinerary"
+                description="Create a private trip with the same days and stops."
+                disabled={!!savingMode}
+                onClick={() => setActiveDialog('copy')}
+              />
+            )}
             <TripAction
               icon="share"
               label="Share"
@@ -198,6 +208,10 @@ export default function TripHeader({
       )}
 
       {activeDialog === 'dates' && onDatesChanged && <EditTripDatesModal trip={trip} items={items} onClose={() => setActiveDialog(null)} onSaved={onDatesChanged} />}
+
+      {activeDialog === 'copy' && user && (
+        <CopyItineraryModal trip={trip} isMember onClose={() => setActiveDialog(null)} />
+      )}
 
       {activeDialog === 'share' && (
         <ShareTripModal

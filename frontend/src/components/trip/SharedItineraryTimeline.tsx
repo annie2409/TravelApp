@@ -1,7 +1,11 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { addDays, format } from 'date-fns';
 import { SharedTripItem } from '@/types';
+import { TransportIcon } from '@/components/itinerary/TransportIcon';
+import { formatMinutes, stayMinutes } from '@/lib/dayOverview';
+import { resolveTransportMode, transferMinutes } from '@/lib/services/dayRoutePlanner';
+import { legMinutes, scheduledGap } from '@/lib/legMinutes';
 import {
   CATEGORY_BADGE_CLASSES,
   getCategoryBadgeClasses,
@@ -25,6 +29,23 @@ function getMapsUrl(item: SharedTripItem): string {
     )}&query_place_id=${encodeURIComponent(item.placeId)}`;
   }
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryText)}`;
+}
+
+function SharedLeg({ from, to }: { from: SharedTripItem; to: SharedTripItem }) {
+  const mode = resolveTransportMode(from.transportMode);
+  const entered = transferMinutes(from, to);
+  const label = (entered != null && from.travelKind) || mode;
+  const minutes = legMinutes(from, to, mode);
+  const gap = minutes == null ? scheduledGap(from, to) : null;
+  const duration = entered != null ? `${entered} min` : minutes != null ? `≈ ${minutes} min` :
+    gap != null && gap > 0 ? `${gap} min gap` : 'Time unavailable';
+  return (
+    <div className="ml-6 flex min-h-10 items-center gap-2 border-l-2 border-dashed border-[var(--border)] pl-4 text-sm text-[var(--accent-text)]">
+      <TransportIcon mode={label} />
+      <span className="font-semibold">{label}</span>
+      <span className="text-[var(--text-secondary)]">· {duration}</span>
+    </div>
+  );
 }
 
 export default function SharedItineraryTimeline({
@@ -59,35 +80,24 @@ export default function SharedItineraryTimeline({
     return Math.max(items.length > 0 ? maxItemDay + 1 : 1, 1);
   }, [items, parsedStart, endDate]);
 
-  const filteredItems = useMemo(() => {
-    if (selectedCategory === 'All') return items;
-    return items.filter((item) => (item.category || 'Attraction') === selectedCategory);
-  }, [items, selectedCategory]);
+  const visible = (item: SharedTripItem) =>
+    selectedCategory === 'All' || (item.category || 'Attraction') === selectedCategory;
 
   const daysGrouped = useMemo(() => {
     const grouped: Record<number, SharedTripItem[]> = {};
     for (let d = 0; d < dayCount; d += 1) {
       grouped[d] = [];
     }
-    for (const item of filteredItems) {
+    for (const item of items) {
       const idx = Math.max(0, item.dayIndex);
       if (!grouped[idx]) grouped[idx] = [];
       grouped[idx].push(item);
     }
-    Object.values(grouped).forEach((dayList) => {
-      dayList.sort((a, b) => {
-        const toMins = (value?: string | null) => {
-          if (!value) return 9999;
-          const [h, m] = value.split(':').map((v) => parseInt(v, 10));
-          if (Number.isNaN(h) || Number.isNaN(m)) return 9999;
-          return h * 60 + m;
-        };
-        const diff = toMins(a.startTime) - toMins(b.startTime);
-        return diff !== 0 ? diff : a.order - b.order;
-      });
-    });
+    for (const day of Object.values(grouped)) {
+      day.sort((a, b) => a.order - b.order || (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
+    }
     return grouped;
-  }, [filteredItems, dayCount]);
+  }, [items, dayCount]);
 
   if (items.length === 0) {
     return (
@@ -127,6 +137,7 @@ export default function SharedItineraryTimeline({
       <div className="space-y-4">
         {Array.from({ length: dayCount }).map((_, dayIndex) => {
           const dayItems = daysGrouped[dayIndex] || [];
+          const visibleCount = dayItems.filter(visible).length;
           const dayDate = parsedStart ? addDays(parsedStart, dayIndex) : null;
           const isCollapsed = Boolean(collapsedDays[dayIndex]);
 
@@ -154,80 +165,88 @@ export default function SharedItineraryTimeline({
                   )}
                 </div>
                 <span className="text-xs font-medium text-[var(--text-muted)] shrink-0">
-                  {dayItems.length} {dayItems.length === 1 ? 'stop' : 'stops'}
+                  {visibleCount} {visibleCount === 1 ? 'stop' : 'stops'}
                 </span>
               </button>
 
               {!isCollapsed && (
                 <div className="p-4 space-y-3">
-                  {dayItems.length === 0 ? (
+                  {visibleCount === 0 ? (
                     <p className="text-xs text-center text-[var(--text-muted)] py-3">
                       No stops scheduled for this day yet.
                     </p>
                   ) : (
-                    dayItems.map((item) => (
-                      <div
-                        key={item.id}
-                        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-2"
-                      >
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="text-sm font-bold text-[var(--text-primary)] leading-snug">
-                            {item.title}
-                          </h4>
-                          <span className={`badge ${getCategoryBadgeClasses(item.category)}`}>
-                            {item.category || 'Attraction'}
-                          </span>
-                          <span className={getStatusBadgeClasses(item.status)}>
-                            {item.status || 'Planned'}
-                          </span>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[var(--text-secondary)]">
-                          {(item.startTime || item.endTime) && (
-                            <div>
-                              <span className="font-semibold text-[var(--text-primary)]">Time: </span>
-                              <span>
-                                {item.startTime || 'Flexible'}
-                                {item.endTime ? ` – ${item.endTime}` : ''}
+                    dayItems.map((item, index) => {
+                      if (!visible(item)) return null;
+                      const stay = stayMinutes(item);
+                      const next = dayItems[index + 1];
+                      return (
+                        <Fragment key={item.id}>
+                          <div
+                            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-2"
+                          >
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="text-sm font-bold text-[var(--text-primary)] leading-snug">
+                                {item.title}
+                              </h4>
+                              <span className={`badge ${getCategoryBadgeClasses(item.category)}`}>
+                                {item.category || 'Attraction'}
+                              </span>
+                              <span className={getStatusBadgeClasses(item.status)}>
+                                {item.status || 'Planned'}
                               </span>
                             </div>
-                          )}
 
-                          {item.location && (
-                            <div className="flex flex-wrap items-center gap-2 min-w-0">
-                              <span className="font-semibold text-[var(--text-primary)]">
-                                Location:
-                              </span>
-                              {item.lat != null && item.lng != null && onSelectMapStop ? (
-                                <button
-                                  type="button"
-                                  onClick={() => onSelectMapStop(item)}
-                                  className="text-[var(--accent-text)] hover:underline font-medium truncate max-w-xs"
-                                >
-                                  {item.location}
-                                </button>
-                              ) : (
-                                <span className="truncate max-w-xs">{item.location}</span>
+                            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[var(--text-secondary)]">
+                              {(item.startTime || item.endTime) && (
+                                <div>
+                                  <span className="font-semibold text-[var(--text-primary)]">Time: </span>
+                                  <span>
+                                    {item.startTime || 'Flexible'}
+                                    {item.endTime ? ` – ${item.endTime}` : ''}
+                                    {stay != null && ` · Stay ${formatMinutes(stay)}`}
+                                  </span>
+                                </div>
                               )}
-                              <a
-                                href={getMapsUrl(item)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-soft-fg)] bg-[var(--accent-soft)] hover:bg-[var(--accent-soft-hover)] border border-[var(--accent-soft-border)] px-2 py-0.5 rounded-md transition-colors"
-                              >
-                                Open in Maps ↗
-                              </a>
-                            </div>
-                          )}
-                        </div>
 
-                        {item.notes && (
-                          <p className="text-xs text-[var(--text-secondary)] italic border-l-2 border-[var(--accent-primary)] pl-2.5 bg-[var(--input-bg)] py-1 pr-2 rounded-r-md">
-                            {item.notes}
-                          </p>
-                        )}
-                      </div>
-                    ))
+                              {item.location && (
+                                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                  <span className="font-semibold text-[var(--text-primary)]">
+                                    Location:
+                                  </span>
+                                  {item.lat != null && item.lng != null && onSelectMapStop ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => onSelectMapStop(item)}
+                                      className="text-[var(--accent-text)] hover:underline font-medium truncate max-w-xs"
+                                    >
+                                      {item.location}
+                                    </button>
+                                  ) : (
+                                    <span className="truncate max-w-xs">{item.location}</span>
+                                  )}
+                                  <a
+                                    href={getMapsUrl(item)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-soft-fg)] bg-[var(--accent-soft)] hover:bg-[var(--accent-soft-hover)] border border-[var(--accent-soft-border)] px-2 py-0.5 rounded-md transition-colors"
+                                  >
+                                    Open in Maps ↗
+                                  </a>
+                                </div>
+                              )}
+                            </div>
+
+                            {item.notes && (
+                              <p className="text-xs text-[var(--text-secondary)] italic border-l-2 border-[var(--accent-primary)] pl-2.5 bg-[var(--input-bg)] py-1 pr-2 rounded-r-md">
+                                {item.notes}
+                              </p>
+                            )}
+                          </div>
+                          {next && visible(next) && <SharedLeg from={item} to={next} />}
+                        </Fragment>
+                      );
+                    })
                   )}
                 </div>
               )}

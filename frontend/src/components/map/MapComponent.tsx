@@ -33,6 +33,8 @@ interface Props {
   items: ItineraryItem[];
   tripId: string;
   tripStartDate?: string | null;
+  initialDay?: number;
+  embedded?: boolean;
   defaultMode?: TransportModeName;
   onReorder?: (entries: SequenceEntry[]) => void;
 }
@@ -42,11 +44,11 @@ const mapContainerStyle = {
   height: '100%',
 };
 
-export default function MapComponent({ items, tripId, tripStartDate, defaultMode, onReorder }: Props) {
+export default function MapComponent({ embedded = false, initialDay, items, tripId, tripStartDate, defaultMode, onReorder }: Props) {
   const scheme = useThemeStore((s) => s.scheme);
   const [isLoaded, setIsLoaded] = useState(false);
   const [mapKeyUnavailable, setMapKeyUnavailable] = useState(false);
-  const [activeDay, setActiveDay] = useState<'all' | number>('all');
+  const [activeDay, setActiveDay] = useState<'all' | number>(initialDay ?? 'all');
   const [previewZoom, setPreviewZoom] = useState(1);
 
   const mapTheme = useMemo(() => getMapTheme(scheme), [scheme]);
@@ -168,10 +170,7 @@ export default function MapComponent({ items, tripId, tripStartDate, defaultMode
       return;
     }
     setSelectedMarker((prev) => {
-      if (prev && visibleItems.some((i) => i.id === prev.id)) {
-        return prev;
-      }
-      return visibleItems[0];
+      return visibleItems.find(item => item.id === prev?.id) ?? visibleItems[0];
     });
   }, [visibleItems]);
 
@@ -300,7 +299,7 @@ export default function MapComponent({ items, tripId, tripStartDate, defaultMode
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {!embedded && <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base sm:text-xl font-bold text-[var(--text-primary)] tracking-tight">
           Interactive Trip Map
         </h2>
@@ -308,7 +307,7 @@ export default function MapComponent({ items, tripId, tripStartDate, defaultMode
           <SmartSequence key={`${tripId}:${activeDay}`} items={items} day={activeDay}
             tripId={tripId} tripStartDate={tripStartDate} defaultMode={defaultMode} onReorder={onReorder} />
         )}
-      </div>
+      </div>}
 
       {/* Map Frame */}
       <div
@@ -316,7 +315,8 @@ export default function MapComponent({ items, tripId, tripStartDate, defaultMode
         data-map-scheme={scheme}
         data-map-theme-name={mapTheme.name}
         style={{ backgroundColor: mapTheme.cartography.land }}
-        className="relative rounded-2xl overflow-hidden border border-[var(--border)] h-[min(480px,54dvh)] min-h-[380px] shadow-sm"
+        className={`relative rounded-2xl overflow-hidden border border-[var(--border)] shadow-sm ${embedded
+          ? 'h-[clamp(240px,calc(100dvh-440px),520px)]' : 'h-[min(480px,54dvh)] min-h-[380px]'}`}
       >
         {mapKeyUnavailable ? (
           <WanderSyncCartographicSurface
@@ -384,7 +384,7 @@ export default function MapComponent({ items, tripId, tripStartDate, defaultMode
         )}
 
         {/* Layer 5: Floating Day Filter Pills (top-left) */}
-        {availableDays.length > 0 && (
+        {!embedded && availableDays.length > 0 && (
           <div
             role="group"
             aria-label="Filter map stops by day"
@@ -500,7 +500,7 @@ export default function MapComponent({ items, tripId, tripStartDate, defaultMode
       )}
 
       {/* Ordered Stop Sequence Strip */}
-      {visibleItems.length > 0 && (
+      {!embedded && visibleItems.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
           {visibleItems.map((item, idx) => {
             const isSelected = selectedMarker?.id === item.id;

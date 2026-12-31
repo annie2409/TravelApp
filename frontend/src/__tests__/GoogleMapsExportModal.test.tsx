@@ -237,6 +237,23 @@ describe('ItineraryPanel & GoogleMapsExportModal', () => {
     });
   });
 
+  it('opens pins around a flight and preserves transit and walking on either side', () => {
+    const items = ['Flight', 'Train', 'Bus', null, null].map((travelKind, order) =>
+      makeItem({ id: String(order), order, title: `Stop ${order}`, location: `Address ${order}`,
+        travelKind, travelToId: travelKind ? String(order + 1) : null, travelMinutes: travelKind ? 45 : null })
+    );
+    render(<GoogleMapsExportModal trip={{ ...sampleTrip, defaultTransportMode: 'Walking' }}
+      items={items} onClose={jest.fn()} />);
+    const link = (name: RegExp) => new URL(screen.getByRole('link', { name }).getAttribute('href')!);
+    expect(link(/Departure pin/).searchParams.get('query')).toBe('Address 0');
+    const flight = link(/Flight · 45 min · Arrival pin/);
+    expect(flight.pathname).toBe('/maps/search/');
+    expect(flight.searchParams.get('query')).toBe('Address 1');
+    expect(link(/Train · 45 min/).searchParams.get('travelmode')).toBe('transit');
+    expect(link(/Bus · 45 min/).searchParams.get('travelmode')).toBe('transit');
+    expect(link(/Walking/).searchParams.get('travelmode')).toBe('walking');
+  });
+
   it('splits >10 stops into connected Google Maps route legs', () => {
     const manyItems = Array.from({ length: 12 }, (_, idx) =>
       makeItem({

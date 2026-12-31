@@ -6,6 +6,9 @@ type Stop = GoogleCalendarActivityInput & {
   order: number;
   dayIndex: number;
   transportMode?: string | null;
+  travelToId?: string | null;
+  travelMinutes?: number | null;
+  travelKind?: string | null;
 };
 
 export type TripEvent = {
@@ -20,6 +23,11 @@ export type TripEvent = {
 };
 
 const verbs: Record<string, string> = {
+  Flight: 'Fly',
+  Train: 'Take a train',
+  Bus: 'Take a bus',
+  Ferry: 'Take a ferry',
+  Custom: 'Travel',
   Driving: 'Drive',
   Walking: 'Walk',
   Cycling: 'Cycle',
@@ -80,12 +88,14 @@ export function tripEvents(
     if (!times || !next?.times || item.dayIndex !== next.item.dayIndex ||
         start.slice(0, 8) !== next.start.slice(0, 8) || times.end >= next.times.start) return;
 
-    const minutes = estimates.get(routeKey(item, next.item)) ?? estimateMinutes?.(item, next.item);
+    const entered = item.travelToId === next.item.id ? item.travelMinutes : null;
+    if (entered === 0) return;
+    const minutes = entered ?? estimates.get(routeKey(item, next.item)) ?? estimateMinutes?.(item, next.item);
     const arrival = minutes && minutes > 0
       ? Math.min(times.end + minutes * 60000, next.times.start)
       : next.times.start;
     if (!minutes) gaps++;
-    const mode = item.transportMode || 'Driving';
+    const mode = (entered != null && item.travelKind) || item.transportMode || 'Driving';
     events.push({
       ids: [item.id, next.item.id],
       title: (verbs[mode] || mode) + ' from ' + title + ' to ' + next.title,

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { legMinutes, scheduledGap, withTravelModes } from '../src/lib/legMinutes.ts';
 import { tripEvents } from '../src/lib/tripEvents.ts';
+import { tripHandbook } from '../src/lib/tripHandbook.ts';
 import { copyCalendar } from '../src/lib/copyCalendar.ts';
 
 const source = readFileSync('src/lib/tripEvents.ts', 'utf8');
@@ -35,6 +36,15 @@ assert.equal(routed.events[1].title, 'Cycle from Waterfall to Pond');
 assert.equal(routed.events[1].end - routed.events[1].start, 4 * 60000);
 assert.equal(routed.events[3].title, 'Drive from Pond to Lunch');
 assert.equal(routed.events[3].end - routed.events[3].start, 2 * 60000);
+const rail = { ...from, travelKind: 'Train', travelMinutes: 7, travelToId: to.id };
+const custom = tripEvents({ startDate: '2027-02-01' }, [rail, to]);
+assert.equal(custom.events[1].title, 'Take a train from Waterfall to Pond');
+assert.equal(custom.events[1].end - custom.events[1].start, 7 * 60000);
+assert.equal(tripEvents({ startDate: '2027-02-01' }, [{ ...rail, travelMinutes: 0 }, to]).legs, 0);
+const handbook = tripHandbook({ name: 'Road trip' }, [rail, to]);
+assert.match(handbook, /Train · 7 min/);
+assert.match(handbook, /Waterfall/);
+assert.match(handbook, /45 min stay/);
 const saved = [];
 let fail = true;
 const target = {

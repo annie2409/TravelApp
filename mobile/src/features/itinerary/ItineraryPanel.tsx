@@ -1,11 +1,16 @@
 import { refreshReminders } from '@/features/reminders/store';
+import { StopFavorite, useStopFavorites } from './StopFavorite';
 import { TravelLeg } from './TravelLeg';
+import { duplicateActivity, nextDayOrder, overviewDates } from './overview';
+import { DayMapButton, ItineraryOverview, StopMarker } from './ItineraryOverview';
+import { formatMinutes, stayMinutes } from '@/lib/dayOverview';
+import { exportHandbook } from './exportHandbook';
 import { CalendarExport } from './CalendarExport';
 import { ActionMenu, MenuAction } from '@/components/ui/ActionMenu';
 import type { Place } from '@/types/place';
 import { tripDays } from '@/lib/placeGroups';
 import { formatActivityBudget } from '@/lib/activityCurrencies';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -45,9 +50,24 @@ type ItineraryPanelProps = {
   initialPlace?: Place;
   defaultMode?: TransportModeName;
   onFinishPlan?: () => void;
+  onOpenSaved?: () => void;
+  onShowDayMap?: (dayIndex: number) => void;
 };
 
-export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defaultMode = DEFAULT_TRANSPORT_MODE }: ItineraryPanelProps) {
+function DayHeading({ start, day }: { start?: string | null; day: number }) {
+  const { colors } = useTheme();
+  const [label, date] = formatTripDayHeading(start, day).split(': ');
+  return (
+    <View style={{ flexShrink: 1 }}>
+      <Text variant="subheading" accessibilityRole="header">{label}</Text>
+      {!!date && <Text variant="caption" color={colors.textSecondary}>{date}</Text>}
+    </View>
+  );
+}
+
+export function ItineraryPanel({
+  tripId, trip, initialPlace, onFinishPlan, onOpenSaved, onShowDayMap, defaultMode = DEFAULT_TRANSPORT_MODE,
+}: ItineraryPanelProps) {
   const {
     items,
     setItems,
@@ -58,6 +78,7 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defau
   } = useOfflineItinerary(tripId);
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const favorites = useStopFavorites(tripId, !readOnly && items.length > 0);
 
   useEffect(() => { if (!loading && !readOnly) refreshReminders(); }, [items, loading, readOnly]);
 
@@ -67,11 +88,14 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defau
   const [calendarBusy, setCalendarBusy] = useState(false);
   const [editItem, setEditItem] = useState<ItineraryItem | null>(null);
   const [addDayIndex, setAddDayIndex] = useState(0);
+  const copying = useRef(false);
+  const [duplicating, setDuplicating] = useState(false);
   const [planningDay, setPlanningDay] = useState<number | null>(null);
 
-  const [activeDay, setActiveDay] = useState<number | null>(null);
+  const [activeDay, setActiveDay] = useState<number | 'overview' | null>(null);
   const days = useMemo(() => tripDays(trip?.startDate, trip?.endDate, items, 3), [trip?.startDate, trip?.endDate, items]);
-  const selectedDay = activeDay != null && days.includes(activeDay) ? activeDay : null;
+  const overview = activeDay === 'overview';
+  const selectedDay = typeof activeDay === 'number' && days.includes(activeDay) ? activeDay : null;
   const grouped = useMemo(() => {
     const map = new Map<number, ItineraryItem[]>();
     for (const item of items) {
@@ -79,19 +103,23 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defau
       list.push(item);
       map.set(item.dayIndex, list);
     }
-    if (selectedDay !== null && !map.has(selectedDay)) map.set(selectedDay, []);
-    return [...map.entries()].filter(([day]) => selectedDay === null || day === selectedDay)
-      .sort(([a], [b]) => a - b);
-  }, [items, selectedDay]);
+    return days.map(day => [day, (map.get(day) ?? []).sort((a, b) => a.order - b.order)] as const);
+  }, [items, days]);
+
+  const visibleDays = grouped.filter(([day, stops]) => selectedDay === null ? stops.length > 0 : day === selectedDay);
+
+  const canAdd = (dayIndex: number) => {
+    if (readOnly) return false;
+    const range = overviewDates(trip?.startDate, trip?.endDate);
+    if (dayIndex < 0 || (range.days != null && dayIndex >= range.days)) {
+      Alert.alert('Outside trip dates', 'Choose an activity day within your trip or edit the trip dates.');
+      return false;
+    }
+    return true;
+  };
 
   const openAdd = (dayIndex: number) => {
-    if (readOnly) return;
-    const start = trip?.startDate?.slice(0, 10);
-    const end = trip?.endDate?.slice(0, 10);
-    if (start && end && dayIndex > Math.round((Date.parse(end + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / 86400000)) {
-      Alert.alert('Outside trip dates', 'Choose an activity day within your trip or edit the trip dates.');
-      return;
-    }
+    if (!canAdd(dayIndex)) return;
     setAddDayIndex(dayIndex);
     setEditItem(null);
     setFormVisible(true);
@@ -130,9 +158,7 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defau
 
   const moveItem = async (item: ItineraryItem, direction: -1 | 1) => {
     if (readOnly) return;
-    const dayItems = items
-      .filter((i) => i.dayIndex === item.dayIndex)
-      .sort((a, b) => a.order - b.order);
+    const dayItems = grouped.find(([day]) => day === item.dayIndex)?.[1] ?? [];
     const index = dayItems.findIndex((i) => i.id === item.id);
     const swapWith = dayItems[index + direction];
     if (!swapWith) return;
@@ -159,10 +185,21 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defau
     }
   };
 
-  const defaultOrderForDay = (dayIndex: number) => {
-    const dayItems = items.filter((i) => i.dayIndex === dayIndex);
-    if (dayItems.length === 0) return 0;
-    return Math.max(...dayItems.map((i) => i.order)) + 1;
+  const defaultOrderForDay = (dayIndex: number) => nextDayOrder(items, dayIndex);
+
+  const handleDuplicate = async (item: ItineraryItem) => {
+    if (copying.current || !canAdd(item.dayIndex)) return;
+    copying.current = true;
+    setDuplicating(true);
+    try {
+      const { data } = await itineraryApi.create(duplicateActivity(item, items));
+      setItems(previous => previous.some(stop => stop.id === data.id) ? previous : [...previous, data]);
+    } catch {
+      Alert.alert('Could not duplicate activity', 'Refresh the itinerary and try again.');
+    } finally {
+      copying.current = false;
+      setDuplicating(false);
+    }
   };
 
   const handlePlanDay = async (dayIndex: number) => {
@@ -272,7 +309,7 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defau
           days={days}
           items={items}
           startDate={trip?.startDate}
-          selectedDay={selectedDay}
+          selectedDay={overview ? 'overview' : selectedDay}
           onSelect={setActiveDay}
         />
         {trip && (
@@ -282,6 +319,9 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defau
                 <MenuAction icon="map" label="Export to Google Maps" disabled={calendarBusy}
                   detail="Directions and Google My Maps files"
                   onPress={() => select(() => setExportVisible(true))} />
+                <MenuAction icon="book" label="Trip handbook (PDF)" disabled={calendarBusy || !items.length}
+                  detail="Save or share stops, travel times and notes by day"
+                  onPress={() => select(() => void exportHandbook(trip, items, setCalendarBusy))} />
                 <CalendarExport defaultMode={defaultMode} trip={trip} items={items} busy={calendarBusy} onBusyChange={setCalendarBusy} onComplete={select} />
               </>
             )}
@@ -290,6 +330,7 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defau
       </View>
 
       <KeyboardAwareScrollView
+        key={activeDay ?? 'all'}
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
@@ -314,7 +355,10 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defau
           </Text>
         ) : null}
 
-        {items.length === 0 ? (
+        {overview ? (
+          <ItineraryOverview trip={trip} groups={grouped} defaultMode={defaultMode}
+            onSelectDay={setActiveDay} onShowDayMap={onShowDayMap} />
+        ) : items.length === 0 ? (
           <View style={styles.empty}>
             <Text variant="subheading" color={colors.textSecondary}>
               No activities yet
@@ -329,12 +373,13 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defau
             ) : null}
           </View>
         ) : (
-          grouped.map(([dayIndex, dayItems]) => (
+          visibleDays.map(([dayIndex, dayItems]) => (
             <View key={dayIndex}>
               <View style={styles.dayHeader}>
-                <Text variant="subheading">
-                  {formatTripDayHeading(trip?.startDate, dayIndex)}
-                </Text>
+                <View style={styles.dayTitle}>
+                  <DayHeading start={trip?.startDate} day={dayIndex} />
+                  <DayMapButton day={dayIndex} items={dayItems} onShowDayMap={onShowDayMap} />
+                </View>
                 {!readOnly ? (
                   <View style={styles.dayActions}>
                     {dayItems.length >= 2 ? (
@@ -356,16 +401,13 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defau
                 ) : null}
               </View>
               {!dayItems.length && <Text variant="caption" color={colors.textMuted}>No activities for this day.</Text>}
-              {dayItems
-                .slice()
-                .sort((a, b) => a.order - b.order)
-                .map((item, idx, arr) => (
+              {dayItems.map((item, idx, arr) => {
+                const stay = stayMinutes(item);
+                return (
                   <Fragment key={item.id}>
                     <Card style={styles.item}>
                       <View style={styles.itemHeader}>
-                        <View style={styles.stopNumber}>
-                          <Text variant="button" color={colors.accentPrimaryFg}>{idx + 1}</Text>
-                        </View>
+                        <StopMarker item={item} number={idx + 1} />
                         <Pressable
                           accessibilityRole={readOnly ? undefined : 'button'}
                           disabled={readOnly}
@@ -374,6 +416,7 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defau
                         >
                           <Text variant="button" color={item.startTime || item.endTime ? colors.accentText : colors.textMuted}>
                             {[item.startTime, item.endTime].filter(Boolean).join(' – ') || 'Time TBD'}
+                            {stay != null && <Text variant="caption" color={colors.textSecondary}> · {formatMinutes(stay)} stay</Text>}
                           </Text>
                           <Text variant="body" style={styles.itemTitle}>{item.title}</Text>
                           {item.location ? (
@@ -393,41 +436,47 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defau
                           {item.budget != null ? <Text variant="caption" color={colors.textSecondary}>{formatActivityBudget(item.budget, item.budgetCurrency)}</Text> : null}
                         </Pressable>
                         {!readOnly && (
-                          <ActionMenu icon="more" label={`Actions for ${item.title}`}>
-                            {(select) => (
-                              <>
-                                <MenuAction icon="edit" label="Edit activity" onPress={() => select(() => openEdit(item))} />
-                                {arr.length > 1 && (
-                                  <>
-                                    <MenuAction icon="up" label="Move up" disabled={idx === 0}
-                                      onPress={() => select(() => void moveItem(item, -1))} />
-                                    <MenuAction icon="down" label="Move down" disabled={idx === arr.length - 1}
-                                      onPress={() => select(() => void moveItem(item, 1))} />
-                                  </>
-                                )}
-                                {(item.location || (item.lat != null && item.lng != null)) && (
-                                  <MenuAction icon="map" label="Open in Google Maps"
-                                    onPress={() => select(() => void Linking.openURL(googleMapsSearchUrl({
-                                      id: item.id,
-                                      title: item.title,
-                                      latitude: item.lat ?? 0,
-                                      longitude: item.lng ?? 0,
-                                      dayIndex: item.dayIndex,
-                                      order: item.order,
-                                      location: item.location || `${item.lat},${item.lng}`,
-                                      placeId: item.placeId,
+                          <View>
+                            <StopFavorite item={item} favorites={favorites} onOpenSaved={onOpenSaved} />
+                            <ActionMenu icon="more" label={`Actions for ${item.title}`}>
+                              {(select) => (
+                                <>
+                                  <MenuAction icon="edit" label="Edit activity" onPress={() => select(() => openEdit(item))} />
+                                  <MenuAction icon="copy" label="Duplicate activity" disabled={duplicating}
+                                    detail={'Add a copy at the end of day ' + (dayIndex + 1)}
+                                    onPress={() => select(() => void handleDuplicate(item))} />
+                                  {arr.length > 1 && (
+                                    <>
+                                      <MenuAction icon="up" label="Move up" disabled={idx === 0}
+                                        onPress={() => select(() => void moveItem(item, -1))} />
+                                      <MenuAction icon="down" label="Move down" disabled={idx === arr.length - 1}
+                                        onPress={() => select(() => void moveItem(item, 1))} />
+                                    </>
+                                  )}
+                                  {(item.location || (item.lat != null && item.lng != null)) && (
+                                    <MenuAction icon="map" label="Open in Google Maps"
+                                      onPress={() => select(() => void Linking.openURL(googleMapsSearchUrl({
+                                        id: item.id,
+                                        title: item.title,
+                                        latitude: item.lat ?? 0,
+                                        longitude: item.lng ?? 0,
+                                        dayIndex: item.dayIndex,
+                                        order: item.order,
+                                        location: item.location || `${item.lat},${item.lng}`,
+                                        placeId: item.placeId,
+                                      })))} />
+                                  )}
+                                  <MenuAction icon="calendar" label="Add to Google Calendar"
+                                    onPress={() => select(() => void Linking.openURL(buildGoogleCalendarEventUrl(item, {
+                                      tripName: trip?.name,
+                                      tripStartDate: trip?.startDate,
                                     })))} />
-                                )}
-                                <MenuAction icon="calendar" label="Add to Google Calendar"
-                                  onPress={() => select(() => void Linking.openURL(buildGoogleCalendarEventUrl(item, {
-                                    tripName: trip?.name,
-                                    tripStartDate: trip?.startDate,
-                                  })))} />
-                                <MenuAction icon="delete" label="Delete activity"
-                                  onPress={() => select(() => handleDelete(item))} />
-                              </>
-                            )}
-                          </ActionMenu>
+                                  <MenuAction icon="delete" label="Delete activity"
+                                    onPress={() => select(() => handleDelete(item))} />
+                                </>
+                              )}
+                            </ActionMenu>
+                          </View>
                         )}
                       </View>
                       {!!item.startTime && <ReminderPicker tripId={tripId} eventId={item.id} />}
@@ -442,17 +491,18 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan, defau
                     {arr[idx + 1] && (
                       <TravelLeg key={arr[idx + 1].id} from={item} to={arr[idx + 1]}
                         defaultMode={defaultMode} readOnly={readOnly}
-                        onSaved={transportMode => setItems(prev => prev.map(stop =>
-                          stop.id === item.id ? { ...stop, transportMode } : stop
+                        onSaved={(patch: Partial<ItineraryItem>) => setItems(prev => prev.map(stop =>
+                          stop.id === item.id ? { ...stop, ...patch } : stop
                         ))} />
                     )}
                   </Fragment>
-                ))}
+                );
+              })}
             </View>
           ))
         )}
 
-        {items.length > 0 && !readOnly ? (
+        {!overview && items.length > 0 && !readOnly ? (
           <Button
             label="Add activity"
             variant="ghost"
@@ -558,13 +608,11 @@ const createStyles = (theme: AppTheme) => ({
     alignItems: 'flex-start' as const,
     gap: theme.spacing.sm,
   },
-  stopNumber: {
+  dayTitle: {
+    flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    minWidth: 28,
-    minHeight: 28,
-    borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.accentPrimary,
+    gap: theme.spacing.xs,
+    maxWidth: '100%' as const,
   },
   summary: { flex: 1, paddingTop: theme.spacing.xs, gap: theme.spacing.xs, minHeight: 44 },
   itemTitle: { fontFamily: theme.fontFamilies.bodyBold, fontSize: 17, lineHeight: 23 },

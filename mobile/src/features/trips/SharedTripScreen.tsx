@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -14,7 +14,13 @@ import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { useAuthStore } from '@/features/auth/authStore';
+import { TransportIcon } from '@/features/itinerary/TransportIcon';
+import { formatMinutes, stayMinutes } from '@/lib/dayOverview';
+import { resolveTransportMode, transferMinutes } from '@/lib/dayRoutePlanner';
+import { legMinutes, scheduledGap } from '@/lib/legMinutes';
+import { useCopyItinerary } from './useCopyItinerary';
 import { formatTripDates } from '@/features/trips/formatTripDates';
+import { isFallbackShareToken } from './inviteLink';
 import { stashPendingDestination } from '@/features/trips/pendingInvite';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { tripsApi } from '@/lib/api/trips';
@@ -27,11 +33,34 @@ type SharedTripScreenProps = {
   autoOpenRequest?: boolean;
 };
 
+function SharedLeg({ from, to }: { from: SharedTripItem; to: SharedTripItem }) {
+  const { colors, spacing } = useTheme();
+  const mode = resolveTransportMode(from.transportMode);
+  const entered = transferMinutes(from, to);
+  const label = (entered != null && from.travelKind) || mode;
+  const minutes = legMinutes(from, to, mode);
+  const gap = minutes == null ? scheduledGap(from, to) : null;
+  const duration = entered != null ? `${entered} min` : minutes != null ? `≈ ${minutes} min` :
+    gap != null && gap > 0 ? `${gap} min gap` : 'Time unavailable';
+  return (
+    <View style={{
+      marginLeft: spacing.lg, paddingLeft: spacing.md, gap: spacing.sm, minHeight: 36,
+      flexDirection: 'row', alignItems: 'center', borderLeftWidth: 2, borderColor: colors.border,
+    }}>
+      <TransportIcon mode={label} color={colors.accentText} />
+      <Text variant="bodySmall" color={colors.textSecondary} style={{ flexShrink: 1 }}>
+        <Text variant="button" color={colors.accentText}>{label}</Text> · {duration}
+      </Text>
+    </View>
+  );
+}
+
 export function SharedTripScreen({
   token,
   autoOpenRequest = false,
 }: SharedTripScreenProps) {
   const router = useRouter();
+  const { copying, confirmCopy } = useCopyItinerary();
   const user = useAuthStore((s) => s.user);
   const isAuthLoading = useAuthStore((s) => s.isLoading);
   const { colors } = useTheme();
@@ -76,6 +105,9 @@ export function SharedTripScreen({
       const list = map.get(idx) ?? [];
       list.push(item);
       map.set(idx, list);
+    }
+    for (const day of map.values()) {
+      day.sort((a, b) => a.order - b.order || (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
     }
     return [...map.entries()].sort(([a], [b]) => a - b);
   }, [sharedTrip]);
@@ -187,6 +219,10 @@ export function SharedTripScreen({
               {sharedTrip.description}
             </Text>
           ) : null}
+          {user && !sharedTrip.isSnapshotFallback && !isFallbackShareToken(token) && (
+            <Button label="Copy itinerary" variant="secondary" loading={copying}
+              onPress={() => confirmCopy(sharedTrip, token)} />
+          )}
         </Card>
 
         {sharedTrip.isMember ? (
@@ -283,34 +319,42 @@ export function SharedTripScreen({
             groupedDays.map(([dayIndex, dayItems]) => (
               <View key={dayIndex} style={styles.dayGroup}>
                 <Badge label={`Day ${dayIndex + 1}`} tone="sage" />
-                {dayItems.map((item) => (
-                  <Card key={item.id} style={styles.stopCard}>
-                    <View style={styles.stopHeader}>
-                      <Text variant="body" color={colors.textPrimary} style={styles.stopTitle}>
-                        {item.title}
-                      </Text>
-                      {item.category ? (
-                        <Badge label={item.category} tone="neutral" />
-                      ) : null}
-                    </View>
-                    {item.startTime || item.endTime ? (
-                      <Text variant="caption" color={colors.textSecondary}>
-                        {item.startTime || 'Flexible'}
-                        {item.endTime ? ` – ${item.endTime}` : ''}
-                      </Text>
-                    ) : null}
-                    {item.location ? (
-                      <Text variant="caption" color={colors.textMuted}>
-                        {item.location}
-                      </Text>
-                    ) : null}
-                    {item.notes ? (
-                      <Text variant="caption" color={colors.textSecondary}>
-                        {item.notes}
-                      </Text>
-                    ) : null}
-                  </Card>
-                ))}
+                {dayItems.map((item, index) => {
+                  const stay = stayMinutes(item);
+                  const next = dayItems[index + 1];
+                  return (
+                    <Fragment key={item.id}>
+                      <Card style={styles.stopCard}>
+                        <View style={styles.stopHeader}>
+                          <Text variant="body" color={colors.textPrimary} style={styles.stopTitle}>
+                            {item.title}
+                          </Text>
+                          {item.category ? (
+                            <Badge label={item.category} tone="neutral" />
+                          ) : null}
+                        </View>
+                        {item.startTime || item.endTime ? (
+                          <Text variant="caption" color={colors.textSecondary}>
+                            {item.startTime || 'Flexible'}
+                            {item.endTime ? ` – ${item.endTime}` : ''}
+                            {stay != null && ` · Stay ${formatMinutes(stay)}`}
+                          </Text>
+                        ) : null}
+                        {item.location ? (
+                          <Text variant="caption" color={colors.textMuted}>
+                            {item.location}
+                          </Text>
+                        ) : null}
+                        {item.notes ? (
+                          <Text variant="caption" color={colors.textSecondary}>
+                            {item.notes}
+                          </Text>
+                        ) : null}
+                      </Card>
+                      {next && <SharedLeg from={item} to={next} />}
+                    </Fragment>
+                  );
+                })}
               </View>
             ))
           )}

@@ -140,6 +140,20 @@ assert.deepEqual(mixedPlan.tripChunks.map(c =>
   [c.startStopNumber, c.endStopNumber, new URL(c.url).searchParams.get('travelmode')]),
   [[1, 3, 'bicycling'], [3, 4, 'transit'], [4, 6, 'bicycling']]);
 
+const transfers = ['Flight', 'Train', 'Bus', 'Ferry', 'Custom', null, null].map((travelKind, i) => ({
+  ...twelveItems[i], transportMode: 'Driving', travelKind,
+  travelToId: travelKind ? twelveItems[i + 1].id : null, travelMinutes: travelKind ? 30 : null,
+}));
+const transferPlan = mobileExport.buildTripGoogleMapsExportPlan(trip, transfers);
+assert.deepEqual(transferPlan, webExport.buildTripGoogleMapsExportPlan(trip, transfers));
+assert.deepEqual(transferPlan.tripChunks.map(c => {
+  const url = new URL(c.url);
+  return url.searchParams.get('travelmode') ?? url.pathname;
+}), ['/maps/search/', '/maps/search/', 'transit', 'transit', '/maps/search/', '/maps/search/', 'driving']);
+assert.match(transferPlan.tripChunks[1].label, /Flight · 30 min · Arrival pin/);
+assert.match(transferPlan.tripChunks[2].label, /Train · 30 min · Transit/);
+assert.match(transferPlan.days[0].chunks[3].label, /Bus · 30 min · Transit/);
+
 // 5. KML XML escaping & KML 2.2 lng,lat,0 coordinate order
 assert(mobileKml.includes('<name>Kyoto &amp; Osaka &lt;Autumn&gt;</name>'));
 assert(mobileKml.includes('<coordinates>135.7727,34.9671,0</coordinates>'));

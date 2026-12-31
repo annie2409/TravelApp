@@ -38,6 +38,7 @@ const JOURNEYS = [
       'src/features/trips/ShareTripModal.tsx',
       'src/features/trips/CollaboratorInviteModal.tsx',
       'src/features/trips/SharedTripScreen.tsx',
+      'src/features/trips/useCopyItinerary.ts',
       'src/lib/api/trips.ts',
     ],
   },
@@ -189,5 +190,20 @@ assert.equal(
   false,
   'TripWorkspaceScreen must never render raw inviteCode in the UI'
 );
+
+// Both entry points must use the confirmation flow and leave snapshots read-only.
+const previewSrc = read('src/features/trips/SharedTripScreen.tsx');
+const copySrc = read('src/features/trips/useCopyItinerary.ts');
+assert.match(workspaceSrc, /user && !offline && \(\s*<MenuAction icon="copy"/);
+assert(workspaceSrc.includes('select(() => confirmCopy(trip))'));
+assert(previewSrc.includes('user && !sharedTrip.isSnapshotFallback && !isFallbackShareToken(token)'));
+assert(previewSrc.includes('confirmCopy(sharedTrip, token)'));
+assert(previewSrc.includes('stayMinutes(item)'));
+assert(previewSrc.includes('next && <SharedLeg from={item} to={next}'));
+assert(previewSrc.includes('transferMinutes(from, to)'));
+assert(previewSrc.includes('legMinutes(from, to, mode)'));
+assert(copySrc.includes("text: 'Create copy', onPress: () => void copy(trip.id, shareToken)"));
+assert(copySrc.includes('await tripsApi.copy(id, shareToken)'));
+assert(copySrc.includes('router.push(`/trip/${newId}`)'));
 
 console.log(`mobile core journey inventory passed (${JOURNEYS.length} journeys)`);
