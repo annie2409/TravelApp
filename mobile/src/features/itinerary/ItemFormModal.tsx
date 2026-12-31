@@ -380,22 +380,23 @@ export function ItemFormModal({
               </Pressable>
             ))}
           </View>
-          <Text variant="label" color={colors.textSecondary}>Budget</Text>
+          <Text variant="label" color={colors.textSecondary}>Budget (optional)</Text>
           <TextField
             label="Amount"
             accessibilityLabel="Budget amount"
+            placeholder="Optional"
             keyboardType="decimal-pad"
             value={budgetAmount}
             onChangeText={(value) => { setBudgetAmount(value); setBudgetDirty(true); }}
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={budgetCurrency ? `Currency: ${budgetCurrency}` : 'Choose currency'}
+            accessibilityLabel={budgetCurrency ? `Currency: ${budgetCurrency}` : 'Currency (optional)'}
             accessibilityState={{ expanded: currencyOpen }}
             onPress={() => setCurrencyOpen(!currencyOpen)}
             style={styles.chip}
           >
-            <Text>{budgetCurrency || 'Choose a currency'}</Text>
+            <Text>{budgetCurrency || 'Currency (optional)'}</Text>
           </Pressable>
           {currencyOpen ? (
             <View>
@@ -405,6 +406,15 @@ export function ItemFormModal({
                 value={budgetSearch}
                 onChangeText={setBudgetSearch}
               />
+              {budgetCurrency ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => { setBudgetCurrency(''); setBudgetDirty(true); setCurrencyOpen(false); }}
+                  style={styles.chip}
+                >
+                  <Text>Remove currency</Text>
+                </Pressable>
+              ) : null}
               {currencyResults.length > 30 ? (
                 <Text variant="caption" color={colors.textMuted}>Search to find more currencies.</Text>
               ) : null}

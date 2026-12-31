@@ -14,6 +14,11 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 - **Summary** Remove the palette name from trip maps in both appearances.
 - **Why** The theme name looked like a place label and distracted from trip information.
 
+### [0100 — Optional activity budgets and currencies](../../change_log/0100-optional-trip-budget.md)
+
+- **Summary** Show the activity location and time before its optional budget. A missing currency leaves only the dollar amount. A blank amount hides the entire budget.
+- **Why** Travelers need to see where and when to go first. They may know the price without recording a currency or want to leave the cost unset.
+
 ### [0099 — Custom trip notification timing](../../change_log/0099-trip-notification-settings.md)
 
 - **Summary** Trip settings now has a Trip notifications button with the current reminder timing. Tap it to inherit the profile default, turn reminders off, get notified at activity start, or enter hours and minutes before an activity.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Introduces a unified 5-layer WanderSync Map SDK Design System across Web (`frontend/src/lib/mapTheme.ts`) and Mobile (`mobile/src/theme/mapTheme.ts`) with instant Light (`Warm Linen & Coastal Sage`) and Dark (`Botanical Night Pine`) cartography, P…
 - **Why** Default Google/OS map palettes, noisy commercial POI icons, and stock bottom-right widgets (`Keyboard shortcuts`, Street View, camera/toolbar popups) clashed with WanderSync's 3-tier botanical-sage & warm-linen design system and competed visually…
-
-### [0082 — Default blank activity name to location name](../../change_log/0082-activity-name-location-fallback.md)
-
-- **Summary** Adding or editing an activity (and suggesting a place) across Web (`frontend/`) and Mobile (`mobile/`) no longer blocks submission when Activity Name is left blank or cleared while a Location is provided. Instead, the activity title automatically…
-- **Why** Previously, `Title *` carried HTML `required` validation on web and hard `Title is required` checks on both web and mobile whenever coordinates were already resolved or background geocoding returned no match, forcing redundant manual typing when a…

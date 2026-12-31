@@ -438,7 +438,6 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
                           onPress={() => openEdit(item)}
                         >
                           <Text variant="body" style={styles.itemTitle}>{item.title}</Text>
-                          {item.budget != null ? <Text variant="caption" color={colors.textSecondary}>{formatActivityBudget(item.budget, item.budgetCurrency)}</Text> : null}
                           {item.location ? (
                             <Text
                               variant="caption"
@@ -464,6 +463,7 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
                               : ''}
                             {item.category ? ` · ${item.category}` : ''}
                           </Text>
+                          {item.budget != null ? <Text variant="caption" color={colors.textSecondary}>{formatActivityBudget(item.budget, item.budgetCurrency)}</Text> : null}
                         </Pressable>
                         {!readOnly && (
                           <ActionMenu icon="more" label={`Actions for ${item.title}`}>

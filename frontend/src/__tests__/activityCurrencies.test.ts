@@ -19,7 +19,9 @@ describe('TRAV-6 activity budget currency', () => {
     expect(parseActivityBudget('1.234', 'KWD')).toEqual({ budget: 1.234, budgetCurrency: 'KWD' });
     expect(parseActivityBudget('1.2', 'JPY')).toHaveProperty('error');
     expect(parseActivityBudget('1.234', 'AUD')).toHaveProperty('error');
-    expect(parseActivityBudget('1', '')).toHaveProperty('error');
+    expect(parseActivityBudget('25.50', '')).toEqual({ budget: 25.5, budgetCurrency: null });
+    expect(parseActivityBudget('1.234', '')).toHaveProperty('error');
+    expect(parseActivityBudget('1', 'XXX')).toHaveProperty('error');
     expect(parseActivityBudget('-1', 'AUD')).toHaveProperty('error');
     expect(parseActivityBudget('9007199254740993', 'VND')).toHaveProperty('error');
     expect(parseActivityBudget('1000000000000000.13', 'AUD', '.')).toHaveProperty('error');
@@ -31,10 +33,13 @@ describe('TRAV-6 activity budget currency', () => {
     expect(budgetDraftUnchanged('1e-7', '', 1e-7, null, 'en-US')).toBe(true);
   });
 
-  it('shows explicit codes and identifies legacy dollar values', () => {
+  it('shows only recorded budget information', () => {
     expect(formatActivityBudget(25.5, 'AUD')).toBe('AUD 25.50');
     expect(formatActivityBudget(150000, 'VND')).toBe('VND 150,000');
-    expect(formatActivityBudget(0, null)).toBe('$0 · Currency not recorded');
+    expect(formatActivityBudget(0, null)).toBe('$0');
+    expect(formatActivityBudget(25.5)).toBe('$25.5');
+    expect(formatActivityBudget(null, 'USD')).toBe('');
+    expect(formatActivityBudget(undefined)).toBe('');
   });
 
   it('detects decimal separators without Intl.NumberFormat.formatToParts (Hermes)', () => {
