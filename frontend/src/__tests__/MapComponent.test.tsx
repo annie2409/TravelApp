@@ -175,9 +175,7 @@ describe('MapComponent — WanderSync 5-Layer Map Theme & Decluttered Chrome', (
       expect(screen.getByTestId('mock-google-map')).toBeInTheDocument();
     });
 
-    expect(screen.getByTestId('map-theme-badge')).toHaveTextContent(
-      'Warm Linen & Coastal Sage'
-    );
+    expect(screen.queryByText(/Warm Linen & Coastal Sage/)).not.toBeInTheDocument();
 
     const options = latestGoogleMapProps?.options as Record<string, unknown>;
     expect(options.disableDefaultUI).toBe(true);
@@ -205,11 +203,7 @@ describe('MapComponent — WanderSync 5-Layer Map Theme & Decluttered Chrome', (
       />
     );
 
-    await waitFor(() => {
-      expect(screen.getByTestId('map-theme-badge')).toHaveTextContent(
-        'Botanical Night Pine'
-      );
-    });
+    expect(screen.queryByText(/Botanical Night Pine/)).not.toBeInTheDocument();
     const darkOptions = latestGoogleMapProps?.options as Record<string, unknown>;
     expect(darkOptions.styles).toEqual(DARK_MAP_STYLES);
 

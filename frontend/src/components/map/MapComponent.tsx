@@ -295,24 +295,15 @@ export default function MapComponent({ items, tripStartDate }: Props) {
 
   return (
     <div className="space-y-4">
-      {/* Header & Theme Metadata */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">
-            Interactive Trip Map
-          </h2>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            {visibleItems.length} activity location
-            {visibleItems.length !== 1 ? 's' : ''} mapped
-            {activeDay !== 'all' ? ` · Day ${activeDay + 1}` : ''}
-          </p>
-        </div>
-        <span
-          data-testid="map-theme-badge"
-          className="badge-sage text-[10px] tracking-wider"
-        >
-          {mapTheme.name}
-        </span>
+      <div>
+        <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">
+          Interactive Trip Map
+        </h2>
+        <p className="text-xs text-[var(--text-muted)] mt-0.5">
+          {visibleItems.length} activity location
+          {visibleItems.length !== 1 ? 's' : ''} mapped
+          {activeDay !== 'all' ? ` · Day ${activeDay + 1}` : ''}
+        </p>
       </div>
 
       {/* Map Frame */}
@@ -846,7 +837,7 @@ function WanderSyncCartographicSurface({
 
       {/* Clean bottom-right cartographic notice */}
       <div className="absolute bottom-1.5 right-2.5 z-10 px-2 py-0.5 rounded bg-[var(--surface)]/80 backdrop-blur-sm text-[10px] text-[var(--text-muted)] pointer-events-none">
-        WanderSync Cartography · {mapTheme.name}
+        WanderSync Cartography
       </div>
     </div>
   );
