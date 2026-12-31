@@ -1,15 +1,15 @@
 import { result } from '@/lib/api/result';
 import { getSupabase } from '@/lib/supabase';
-import type { CommentKind, TripComment, UnreadCommentRow } from '@/types/collab';
+import type { CommentCounts, CommentKind, TripComment } from '@/types/collab';
 
 const commentTarget = (kind: CommentKind) =>
   kind === 'activity' ? 'itemId' : 'suggestionId';
 
 /** Mobile parity with web `supabaseCommentsApi`. */
 export const commentsApi = {
-  unread: (tripId: string) =>
-    result<UnreadCommentRow[]>(
-      getSupabase().rpc('unread_trip_comments', { trip_id: tripId })
+  counts: (tripId: string) =>
+    result<CommentCounts[]>(
+      getSupabase().rpc('trip_comment_counts', { trip_id: tripId })
     ),
 
   markRead: (commentId: string) =>

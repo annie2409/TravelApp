@@ -352,7 +352,7 @@ async function installShareInviteMocks(
         return route.fulfill(json(TRIP_ID));
       }
 
-      if (p.endsWith('/rpc/unread_trip_comments')) return route.fulfill(json([]));
+      if (p.endsWith('/rpc/trip_comment_counts')) return route.fulfill(json([]));
 
       if (p.includes('/trips')) {
         const tripPayload = {

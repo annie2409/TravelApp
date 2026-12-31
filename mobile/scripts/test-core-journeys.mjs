@@ -97,6 +97,15 @@ for (const journey of JOURNEYS) {
   );
 }
 
+const { commentToggleLabel } = await import(
+  pathToFileURL(path.join(root, 'src/features/comments/commentToggleLabel.ts')).href
+);
+assert.equal(commentToggleLabel(false), 'Comments');
+assert.equal(commentToggleLabel(false, 0), 'No comments');
+assert.equal(commentToggleLabel(false, 1), '1 comment');
+assert.equal(commentToggleLabel(false, 124), '124 comments');
+assert.equal(commentToggleLabel(true, 2), 'Hide comments (2)');
+
 const {
   buildInviteUrl,
   buildShareUrl,

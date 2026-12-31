@@ -1,6 +1,6 @@
 'use client';
 // src/app/trip/[id]/page.tsx
-import TripCommentUnread from '@/components/trip/TripCommentUnread';
+import TripCommentCounts from '@/components/trip/TripCommentCounts';
 import { useState, useEffect, Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { tripsApi, itineraryApi, chatApi, votingApi, notificationsApi } from '@/lib/api';
@@ -242,7 +242,7 @@ function TripPageContent() {
       </nav>
 
       {/* Content */}
-      <TripCommentUnread key={`${user!.id}:${tripId}`} tripId={tripId}>
+      <TripCommentCounts key={`${user!.id}:${tripId}`} tripId={tripId}>
         <div className="min-w-0 flex-1 w-full px-4 py-3 sm:py-5">
           {activeTab === 'itinerary' && (
             <ItineraryPanel tripId={tripId} userId={user!.id} trip={trip}
@@ -263,7 +263,7 @@ function TripPageContent() {
             <ChatPanel tripId={tripId} userId={user!.id} userName={user!.name} />
           )}
         </div>
-      </TripCommentUnread>
+      </TripCommentCounts>
       </div>
 
       {/* Development Diagnostics Panel */}

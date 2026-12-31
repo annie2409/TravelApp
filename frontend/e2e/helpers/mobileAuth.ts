@@ -215,7 +215,7 @@ async function fulfillApi(route: Route): Promise<void> {
     if (p.endsWith('/rpc/ensure_want_to_go_list')) {
       return route.fulfill(json('list-want-to-go'));
     }
-    if (p.endsWith('/rpc/unread_trip_comments')) return route.fulfill(json([]));
+    if (p.endsWith('/rpc/trip_comment_counts')) return route.fulfill(json([]));
     if (p.endsWith('/rpc/list_trip_join_requests')) return route.fulfill(json([]));
     if (p.includes('/rpc/')) return route.fulfill(json(null));
     if (p.includes('/trips')) {

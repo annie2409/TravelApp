@@ -15,40 +15,43 @@ import {
   TRIP_COMMENTS_CHANGED,
   TRIP_COMMENTS_READ,
 } from '@/lib/realtime/tripRealtime';
-import type { CommentKind } from '@/types/collab';
+import type { CommentCounts, CommentKind } from '@/types/collab';
 
-const UnreadContext = createContext<ReadonlyMap<string, number> | null>(null);
+type CountsByThread = ReadonlyMap<string, CommentCounts>;
+const CountsContext = createContext<CountsByThread | null>(null);
 
-export function useUnreadComments(kind: CommentKind, targetId: string) {
-  return useContext(UnreadContext)?.get(`${kind}:${targetId}`) ?? 0;
+export function useCommentCounts(kind: CommentKind, targetId: string) {
+  const counts = useContext(CountsContext);
+  // Only a successful response can tell us a missing thread is empty.
+  return counts?.get(`${kind}:${targetId}`) ?? { total: counts ? 0 : undefined, unread: 0 };
 }
 
-export function refreshUnreadComments(tripId: string) {
+export function refreshCommentCounts(tripId: string) {
   emitTripCommentsRead(tripId);
 }
 
-export function TripCommentUnread({
+export function TripCommentCounts({
   tripId,
   children,
 }: {
   tripId: string;
   children: ReactNode;
 }) {
-  const [counts, setCounts] = useState<ReadonlyMap<string, number>>(new Map());
+  const [counts, setCounts] = useState<CountsByThread | null>(null);
   const sequenceRef = useRef(0);
 
   const refresh = useCallback(() => {
     const request = ++sequenceRef.current;
     void commentsApi
-      .unread(tripId)
+      .counts(tripId)
       .then(({ data }) => {
         if (request === sequenceRef.current) {
           setCounts(
-            new Map(data.map((row) => [`${row.kind}:${row.targetId}`, row.count]))
+            new Map(data.map((row) => [`${row.kind}:${row.targetId}`, row]))
           );
         }
       })
-      .catch((error) => console.error('Could not refresh unread comments', error));
+      .catch((error) => console.error('Could not refresh comment counts', error));
   }, [tripId]);
 
   useEffect(() => {
@@ -73,6 +76,6 @@ export function TripCommentUnread({
   }, [tripId, refresh]);
 
   return (
-    <UnreadContext.Provider value={counts}>{children}</UnreadContext.Provider>
+    <CountsContext.Provider value={counts}>{children}</CountsContext.Provider>
   );
 }
