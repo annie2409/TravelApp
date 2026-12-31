@@ -15,6 +15,7 @@ locals {
     "artifactregistry.googleapis.com",
     "storage.googleapis.com",
     "youtube.googleapis.com",
+    "places.googleapis.com",
     "generativelanguage.googleapis.com",
   ])
 }

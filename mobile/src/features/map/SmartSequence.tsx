@@ -27,7 +27,7 @@ export function SmartSequence({ tripId, tripStartDate, defaultMode, day, items, 
     <>
       <Text variant="caption" color={colors.textSecondary} accessibilityLiveRegion="polite">
         {busy ? 'Checking travel times and opening hours…' : message ||
-          `Sort ${day === 'all' ? 'each day' : 'Day ' + (day + 1)} by estimated travel time and saved opening hours. Saved times stay fixed.`}
+          `Sort ${day === 'all' ? 'each day' : 'Day ' + (day + 1)} by estimated travel time and opening hours. Saved times stay fixed.`}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
         <Button label="Smart sequence" accessibilityLabel="Smart sequence"

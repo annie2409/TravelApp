@@ -1,3 +1,4 @@
+import { googleVenueId, hoursOnDate, MAX_HOURS_LOOKUPS, type HoursBatch } from './placeHours.ts';
 import {
   buildHaversineMatrix,
   planDayRoute,
@@ -40,7 +41,7 @@ export type SequenceOptions = {
   tripStartDate?: string | null;
   places: SavedPlace[];
   tripMode: string | null;
-  lookupHours?: LookupHours;
+  loadHours?: (ids: string[]) => Promise<HoursBatch | undefined>;
   travelMatrix?: (stops: DayStop[], mode: TransportModeName, departure: Date | null) =>
     Promise<{ matrix: number[][]; usedEstimate: boolean }>;
 };
@@ -70,18 +71,25 @@ function visitDate(day: Activity[], tripStart?: string | null) {
   return result;
 }
 
+function hoursSource(item: Located, date: Date | null, places: SavedPlace[]): {
+  windows?: OpeningWindow[]; id?: string;
+} {
+  if (!date) return {};
+  const match = places.find(p => item.placeId && (p.googlePlaceId === item.placeId || p.id === item.placeId))
+    ?? places.find(p => (!item.placeId || !p.googlePlaceId) && p.lat != null && p.lng != null &&
+      Math.abs(p.lat - item.lat) < 1e-5 && Math.abs(p.lng - item.lng) < 1e-5);
+  if (match?.openingHours?.length) {
+    return { windows: windowsForWeekday(match.openingHours, weekdayKeyFromDate(date)) };
+  }
+  const id = match?.googlePlaceId || item.placeId;
+  return id && id !== match?.id ? { id } : {};
+}
+
 export async function visitWindows(
   item: Located, date: Date | null, places: SavedPlace[], lookup?: LookupHours
 ): Promise<OpeningWindow[] | undefined> {
-  if (!date) return undefined;
-  const match = places.find(p => item.placeId && (p.googlePlaceId === item.placeId || p.id === item.placeId))
-    ?? places.find(p => p.lat != null && p.lng != null &&
-      Math.abs(p.lat - item.lat) < 1e-5 && Math.abs(p.lng - item.lng) < 1e-5);
-  if (match?.openingHours?.length) {
-    return windowsForWeekday(match.openingHours, weekdayKeyFromDate(date));
-  }
-  const id = match?.googlePlaceId || item.placeId;
-  return id && id !== match?.id ? lookup?.(id, date.getDay()) : undefined;
+  const { windows, id } = hoursSource(item, date, places);
+  return id && date ? lookup?.(id, date.getDay()) : windows;
 }
 
 export function visitDuration(item: Pick<Activity, 'category' | 'startTime' | 'endTime'>) {
@@ -103,7 +111,8 @@ export async function planSmartSequence(days: Activity[][], options: SequenceOpt
   let travel = 0;
   let plannedDays = 0;
 
-  for (const day of days) {
+  const venueIds = new Set<string>();
+  const candidates = days.flatMap(day => {
     const ordered = [...day].sort((a, b) => a.order - b.order);
     const mapped = ordered.filter(located);
     const dayIndex = ordered[0].dayIndex;
@@ -113,12 +122,28 @@ export async function planSmartSequence(days: Activity[][], options: SequenceOpt
     // Reject overfull days before fetching routes or considering permutations.
     if (mapped.reduce((sum, item) => sum + visitDuration(item), 0) > dayEndMin - dayStartMin) {
       skipped.push(`Day ${dayIndex + 1} unchanged. The visits exceed the available time.`);
-      continue;
+      return [];
     }
     const date = visitDate(day, options.tripStartDate);
+    const sources = mapped.map(item => hoursSource(item, date, options.places));
+    const closed = sources.findIndex(source => source.windows?.length === 0);
+    if (closed !== -1) {
+      skipped.push(`Day ${dayIndex + 1} unchanged. ${mapped[closed].title} is closed that day.`);
+      return [];
+    }
+    for (const { id } of sources) if (googleVenueId(id)) venueIds.add(id);
+    return [{ ordered, mapped, dayIndex, starts, dayStartMin, dayEndMin, date, sources }];
+  });
+
+  // One batch for all days, even when a venue appears more than once.
+  const batch = venueIds.size
+    ? await options.loadHours?.([...venueIds].slice(0, MAX_HOURS_LOOKUPS)).catch(() => undefined)
+    : undefined;
+  for (const { ordered, mapped, dayIndex, starts, dayStartMin, dayEndMin, date, sources } of candidates) {
     const mode = resolveTransportMode(options.tripMode);
-    const stops = await Promise.all(mapped.map(async (item, i): Promise<DayStop> => {
-      const windows = await visitWindows(item, date, options.places, options.lookupHours);
+    const stops = mapped.map((item, i): DayStop => {
+      const { id, windows: saved } = sources[i];
+      const windows = date && id ? hoursOnDate(batch?.hours[id], date) : saved;
       return {
         id: item.id, title: item.title, lat: item.lat, lng: item.lng,
         fixedStartMin: starts[i] ?? undefined,
@@ -126,7 +151,7 @@ export async function planSmartSequence(days: Activity[][], options: SequenceOpt
         outboundMode: resolveTransportMode(item.transportMode, mode),
         windows, hoursKnown: windows !== undefined,
       };
-    }));
+    });
     const closed = stops.find(stop => stop.hoursKnown && !stop.windows?.length);
     if (closed) {
       skipped.push(`Day ${dayIndex + 1} unchanged. ${closed.title} is closed that day.`);
@@ -173,5 +198,7 @@ export async function planSmartSequence(days: Activity[][], options: SequenceOpt
     messages.push(`${transport} · about ${travel} min${estimated ? ' using distance estimates' : ''}.`);
     if (missingHours) messages.push(`Hours unavailable for ${missingHours} ${missingHours === 1 ? 'stop' : 'stops'}.`);
   }
+  if (batch && Object.keys(batch.hours).length) messages.push('Opening hours from Google Maps.');
+  if (batch?.limited || venueIds.size > MAX_HOURS_LOOKUPS) messages.push('Some hours could not be checked within the lookup limit.');
   return { updates, undo, message: [...messages, ...skipped].join(' ') };
 }

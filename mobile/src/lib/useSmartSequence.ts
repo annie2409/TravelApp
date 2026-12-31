@@ -1,3 +1,5 @@
+import { getSupabase } from '@/lib/supabase';
+import { requestPlaceHours } from './placeHours';
 import { useEffect, useRef, useState } from 'react';
 import { itineraryApi } from './api/itinerary';
 import { placesApi } from './api/places';
@@ -34,6 +36,12 @@ export function useSmartSequence(
         tripStartDate,
         places: await placesApi.list().then(res => res.data).catch(() => []),
         tripMode: defaultMode ?? null,
+        loadHours: async ids => {
+          const origin = process.env.EXPO_PUBLIC_WEB_ORIGIN?.trim().replace(/\/$/, '');
+          if (!origin) return;
+          const { data } = await getSupabase().auth.getSession();
+          return requestPlaceHours(origin, tripId, ids, data.session?.access_token);
+        },
       });
       if (!change || !active.current) return;
       if (change.updates.length) {

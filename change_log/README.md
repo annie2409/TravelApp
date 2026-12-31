@@ -119,6 +119,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0109](./0109-map-smart-sequence.md) | 2026-12-31 | Smart sequence on trip maps | feat |
 | [0110](./0110-itinerary-comment-counts.md) | 2026-12-31 | Show itinerary comment totals | feat |
 | [0111](./0111-trip-transport-timeline.md) | 2026-12-31 | Trip transport settings and itinerary timelines | feat |
+| [0112](./0112-smart-sequence-place-hours.md) | 2026-12-31 | Check Google opening hours on demand in Smart sequence | feat |
 
 ---
 
