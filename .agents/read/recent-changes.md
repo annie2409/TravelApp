@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0104 — Import Google Maps places from a trip](../../change_log/0104-trip-google-maps-import.md)
+
+- **Summary** Saved for this trip accepts Google Maps place links and selected pins from public My Maps collections. Each saved place also appears in My Saved Places.
+- **Why** Travelers can collect places while planning without switching to their library and then searching for the places again.
+
 ### [0103 — Remove mapped location counts](../../change_log/0103-remove-map-counts.md)
 
 - **Summary** Remove location totals from the trip map header and day filters on mobile and web.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Removed the `"Optional with location"` label hint and instructional placeholder copy across Add Activity, Edit Activity, and Suggest a Place forms on Web (`frontend/`) and Mobile (`mobile/`). Leaving Activity Name blank when a Location is provided…
 - **Why** The secondary `"Optional with location"` badge and `"Defaults to location name if left blank"` placeholder cluttered the Activity Name and Name fields across web modals and narrow mobile sheets when the fallback already works seamlessly in the bac…
-
-### [0084 — Trip read-only share, join requests, and collaborator invite flow](../../change_log/0084-trip-share-and-invite-flow.md)
-
-- **Summary** Replaced exposed raw invite codes (`Invite · <code/ID>`) across web and mobile with two separate 3-tier semantic actions: **Share** (read-only `/share/[shareToken]` preview with **Request to Join**) and **Invite** (direct edit-access `/join/[invit…
-- **Why** Displaying raw invite codes cluttered trip headers and conflated read-only itinerary previews with full collaborator edit access, while logged-out visitors lost their trip destination after completing authentication.

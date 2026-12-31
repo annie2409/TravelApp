@@ -4,7 +4,7 @@ import { KeyboardAwareTextInput } from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { getApiErrorMessage, placesApi } from '@/lib/api/places';
-import type { CreatePlacePayload, Place } from '@/types/place';
+import type { Place } from '@/types/place';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
 import { candidateToPlacePayload, type MapsImportCandidate } from '@/lib/mapsImport';
@@ -16,20 +16,22 @@ type Props = {
   setLoading: (value: boolean) => void;
   onBack: () => void;
   onClose: () => void;
-  onImported: (places: Place[]) => void;
+  tripImport?: boolean;
+  onImported: (places: Place[]) => void | Promise<void>;
 };
 
 export function MapsImportReview({
-  candidates, warnings, loading, setLoading, onBack, onClose, onImported,
+  candidates, warnings, loading, setLoading, onBack, onClose, onImported, tripImport,
 }: Props) {
   const { colors, isDark } = useTheme();
   const styles = useThemedStyles(createStyles);
-  const [step, setStep] = useState<'review' | 'done'>('review');
+  const [step, setStep] = useState<'review' | 'retry' | 'done'>('review');
+  const [pending, setPending] = useState<Place[]>([]);
   const [rows, setRows] = useState(() =>
     candidates.map((candidate) => ({ ...candidate, selected: true, editedName: candidate.name }))
   );
   const [error, setError] = useState('');
-  const [createdCount, setCreatedCount] = useState(0);
+  const [savedCount, setSavedCount] = useState(0);
   const [skippedCount, setSkippedCount] = useState(0);
   const [failedCount, setFailedCount] = useState(0);
 
@@ -43,24 +45,47 @@ export function MapsImportReview({
     setLoading(true);
     setError('');
     try {
+      if (step === 'retry') {
+        await onImported(pending);
+        setStep('done');
+        return;
+      }
       const payloads = selectedRows.map((r) =>
         candidateToPlacePayload({
           ...r,
           name: r.editedName.trim(),
         })
-      ) as CreatePlacePayload[];
+      );
       const res = await placesApi.importBatch(payloads);
-      setCreatedCount(res.data.created.length);
-      setSkippedCount(res.data.skipped);
-      setFailedCount(res.data.failed.length);
-      onImported(res.data.created);
-      setStep('done');
+      const { created, existing, skipped, failed } = res.data;
+      const places = tripImport
+        ? [...new Map([...created, ...existing].map(place => [place.id, place])).values()]
+        : created;
+      setSavedCount(places.length);
+      setSkippedCount(tripImport ? 0 : skipped);
+      setFailedCount(failed.length);
+      try {
+        await onImported(places);
+        setStep('done');
+      } catch {
+        setPending(places);
+        setStep('retry');
+      }
     } catch (err) {
       setError(getApiErrorMessage(err, 'Import failed.'));
     } finally {
       setLoading(false);
     }
   };
+
+  if (step === 'retry') {
+    return (
+      <View style={styles.section}>
+        <Text accessibilityRole="alert">Saved in My Saved Places. Retry to add these places to this trip.</Text>
+        <Button label="Retry adding to trip" loading={loading} onPress={() => void handleImport()} />
+      </View>
+    );
+  }
 
   return (
     <>
@@ -85,6 +110,7 @@ export function MapsImportReview({
           {rows.map((row) => (
             <View key={row.id} style={styles.row}>
               <Switch
+                disabled={loading}
                 value={row.selected}
                 trackColor={{
                   false: colors.borderSubtle,
@@ -101,6 +127,7 @@ export function MapsImportReview({
               />
               <View style={styles.rowBody}>
                 <KeyboardAwareTextInput
+                  editable={!loading}
                   value={row.editedName}
                   keyboardAppearance={isDark ? 'dark' : 'light'}
                   onChangeText={(text) =>
@@ -143,7 +170,7 @@ export function MapsImportReview({
       {step === 'done' ? (
         <View style={styles.section}>
           <Text variant="body">
-            Imported {createdCount}
+            {tripImport ? `${savedCount} saved to this trip` : `Imported ${savedCount}`}
             {skippedCount > 0
               ? `, skipped ${skippedCount} duplicate${skippedCount === 1 ? '' : 's'}`
               : ''}

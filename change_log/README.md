@@ -111,6 +111,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0101](./0101-map-theme-labels.md) | 2026-12-31 | Hide map theme names | fix |
 | [0102](./0102-list-day-dates.md) | 2026-12-31 | Date mobile itinerary list headings | fix |
 | [0103](./0103-remove-map-counts.md) | 2026-12-31 | Remove mapped location counts | fix |
+| [0104](./0104-trip-google-maps-import.md) | 2026-12-31 | Import Google Maps places from a trip | feat |
 
 ---
 

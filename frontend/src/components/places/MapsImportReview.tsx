@@ -12,18 +12,20 @@ type Props = {
   setLoading: (value: boolean) => void;
   onBack: () => void;
   onClose: () => void;
-  onImported: (places: Place[]) => void;
+  tripImport?: boolean;
+  onImported: (places: Place[]) => void | Promise<void>;
 };
 
 export function MapsImportReview({
-  candidates, warnings, loading, setLoading, onBack, onClose, onImported,
+  candidates, warnings, loading, setLoading, onBack, onClose, onImported, tripImport,
 }: Props) {
-  const [step, setStep] = useState<'review' | 'done'>('review');
+  const [step, setStep] = useState<'review' | 'retry' | 'done'>('review');
+  const [pending, setPending] = useState<Place[]>([]);
   const [rows, setRows] = useState(() =>
     candidates.map((candidate) => ({ ...candidate, selected: true, editedName: candidate.name }))
   );
   const [error, setError] = useState('');
-  const [createdCount, setCreatedCount] = useState(0);
+  const [savedCount, setSavedCount] = useState(0);
   const [skippedCount, setSkippedCount] = useState(0);
   const [failedCount, setFailedCount] = useState(0);
 
@@ -37,21 +39,46 @@ export function MapsImportReview({
     setLoading(true);
     setError('');
     try {
+      if (step === 'retry') {
+        await onImported(pending);
+        setStep('done');
+        return;
+      }
       const payloads = selectedRows.map((r) =>
         candidateToPlacePayload({ ...r, name: r.editedName.trim() })
       );
       const res = await placesApi.importBatch(payloads);
-      setCreatedCount(res.data.created.length);
-      setSkippedCount(res.data.skipped);
-      setFailedCount(res.data.failed.length);
-      onImported(res.data.created);
-      setStep('done');
+      const { created, existing, skipped, failed } = res.data;
+      const places = tripImport
+        ? [...new Map([...created, ...existing].map(place => [place.id, place])).values()]
+        : created;
+      setSavedCount(places.length);
+      setSkippedCount(tripImport ? 0 : skipped);
+      setFailedCount(failed.length);
+      try {
+        await onImported(places);
+        setStep('done');
+      } catch {
+        setPending(places);
+        setStep('retry');
+      }
     } catch (err) {
       setError(getApiErrorMessage(err, 'Import failed.'));
     } finally {
       setLoading(false);
     }
   };
+
+  if (step === 'retry') {
+    return (
+      <div className="space-y-4">
+        <p role="alert">Saved in My Saved Places. Retry to add these places to this trip.</p>
+        <button type="button" className="btn-primary" disabled={loading} onClick={() => void handleImport()}>
+          Retry adding to trip
+        </button>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -71,6 +98,7 @@ export function MapsImportReview({
             </div>
             <button
               type="button"
+              disabled={loading}
               className="text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
               onClick={() =>
                 setRows((prev) =>
@@ -99,6 +127,7 @@ export function MapsImportReview({
               >
                 <input
                   type="checkbox"
+                  disabled={loading}
                   checked={row.selected}
                   onChange={() =>
                     setRows((prev) =>
@@ -112,6 +141,7 @@ export function MapsImportReview({
                 <div className="flex-1 min-w-0 space-y-1">
                   <input
                     type="text"
+                    disabled={loading}
                     value={row.editedName}
                     onChange={(e) =>
                       setRows((prev) =>
@@ -156,7 +186,7 @@ export function MapsImportReview({
       {step === 'done' && (
         <div className="space-y-4">
           <p className="text-sm text-[var(--text-primary)]">
-            Imported <strong>{createdCount}</strong>
+            {tripImport ? `${savedCount} saved to this trip` : `Imported ${savedCount}`}
             {skippedCount > 0 ? `, skipped ${skippedCount} duplicate${skippedCount === 1 ? '' : 's'}` : ''}
             {failedCount > 0 ? `, ${failedCount} failed` : ''}.
           </p>

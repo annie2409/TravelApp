@@ -10,6 +10,7 @@ export function useTripPlaces(userId: string, tripId: string) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [importing, setImporting] = useState(false);
+  const [mapsOpen, setMapsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [attempt, setAttempt] = useState(0);
 
@@ -57,11 +58,21 @@ export function useTripPlaces(userId: string, tripId: string) {
     }
   }
 
+  async function saveImported(imported: Place[]) {
+    if (!imported.length) return;
+    const byId = new Map(imported.map(place => [place.id, place]));
+    setLibrary(previous => [...byId.values(), ...previous.filter(place => !byId.has(place.id))]);
+    const missing = [...byId.keys()].filter(id => !ids.has(id));
+    if (!missing.length) return;
+    await placeListsApi.addToTrip(userId, tripId, missing);
+    setIds(previous => new Set([...previous, ...missing]));
+  }
+
   const query = search.trim().toLowerCase();
   const places = library.filter((place) => importing
     ? matchesPlace(place, query)
     : ids.has(place.id)
   );
 
-  return { places, ids, loading, error, retry, busy, toggle, importing, setImporting, search, setSearch };
+  return { mapsOpen, setMapsOpen, saveImported, places, ids, loading, error, retry, busy, toggle, importing, setImporting, search, setSearch };
 }

@@ -2,7 +2,7 @@ import { inferCategory } from '@/lib/placeGroups';
 import { previewMapLink, type MapPreview } from '@/lib/mapImport';
 import { getMagicLinkSender, getSupabase } from './supabase';
 import { resolvePlaceFromInput } from './placeOptions';
-import { extractUrlAndShareTitle, resolveActivityTitle } from './placeParser';
+import { dedupeKey, extractUrlAndShareTitle, resolveActivityTitle } from './placeParser';
 import { decodeFallbackShareToken, isFallbackShareToken } from './shareSnapshot';
 import type {
   User,
@@ -502,6 +502,27 @@ export const supabaseNotificationsApi = {
   read: (id: string) => result(getSupabase().from('notifications').update({ read: true }).eq('id', id)),
 };
 
+type MapPlaceInput = Pick<Place, 'name' | 'lat' | 'lng' | 'googlePlaceId' | 'category' | 'address' | 'importSourceUrl'> & {
+  tags?: string[];
+};
+
+// Reuse the owner's library row without overwriting its edits, notes or tags.
+async function saveMapPlace(payload: MapPlaceInput): Promise<{ data: Place; existing: boolean }> {
+  const { data: id, error } = await getSupabase().rpc('save_place', {
+    payload: { ...payload, category: payload.category || inferCategory(payload.name) },
+  });
+  if (error?.code === '23505') {
+    const { data } = await result(
+      getSupabase().from('places').select(placeColumns)
+        .eq('dedupeKey', dedupeKey(payload)).single<Place>()
+    );
+    return { data, existing: true };
+  }
+  if (error || typeof id !== 'string') throw new Error('Could not save this place. Try again.');
+  const { data } = await supabasePlacesApi.get(id);
+  return { data, existing: false };
+}
+
 export const supabasePlacesApi = {
   list: async (params?: { q?: string; tag?: string }) => {
     const { data } = await result(getSupabase().from('places').select(placeColumns).order('updatedAt', { ascending: false }).returns<Place[]>());
@@ -522,6 +543,7 @@ export const supabasePlacesApi = {
     return supabasePlacesApi.get(data);
   },
   importUrl: async (data: {
+    reuseExisting?: boolean;
     url: string;
     hint?: Record<string, unknown>;
     preview?: Promise<MapPreview | null>;
@@ -543,37 +565,28 @@ export const supabasePlacesApi = {
       name,
       importSourceUrl: url,
     };
+    if (data.reuseExisting) {
+      const { data: place } = await saveMapPlace(payload);
+      return { data: place };
+    }
     return supabasePlacesApi.create(payload);
   },
 
-  /** Bulk import with partial-failure tolerance (created | skipped | failed). */
-  importBatch: async (
-    payloads: Record<string, unknown>[]
-  ): Promise<{
-    data: {
-      created: Place[];
-      skipped: number;
-      failed: { index: number; message: string }[];
-    };
-  }> => {
+  importBatch: async (payloads: MapPlaceInput[]) => {
     const created: Place[] = [];
-    let skipped = 0;
+    const existing: Place[] = [];
     const failed: { index: number; message: string }[] = [];
-    for (let i = 0; i < payloads.length; i += 1) {
+    for (const [index, payload] of payloads.entries()) {
       try {
-        const res = await supabasePlacesApi.create(payloads[i]);
-        created.push(res.data);
-      } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Import failed.';
-        if (/already exists/i.test(message)) {
-          skipped += 1;
-        } else {
-          failed.push({ index: i, message });
-        }
+        const saved = await saveMapPlace(payload);
+        (saved.existing ? existing : created).push(saved.data);
+      } catch (err) {
+        failed.push({ index, message: err instanceof Error ? err.message : 'Import failed.' });
       }
     }
-    return { data: { created, skipped, failed } };
+    return { data: { created, existing, skipped: existing.length, failed } };
   },
+
   delete: (id: string) => result(getSupabase().from('places').delete().eq('id', id)),
 };
 /** Fetch public My Maps KML via the App Hosting route (auth required). */
@@ -619,7 +632,7 @@ export function tripListId(userId: string, tripId: string) {
 }
 
 export const supabasePlaceListsApi = {
-  addToTrip: async (userId: string, tripId: string, placeId: string) => {
+  addToTrip: async (userId: string, tripId: string, placeId: string | string[]) => {
     const id = tripListId(userId, tripId);
     await result(
       getSupabase().from('place_lists').upsert(
@@ -627,7 +640,7 @@ export const supabasePlaceListsApi = {
         { onConflict: 'id', ignoreDuplicates: true }
       )
     );
-    return supabasePlaceListsApi.addPlaces(id, [placeId]);
+    return supabasePlaceListsApi.addPlaces(id, Array.isArray(placeId) ? [...new Set(placeId)] : [placeId]);
   },
 
   removeFromTrip: (userId: string, tripId: string, placeId: string) =>
