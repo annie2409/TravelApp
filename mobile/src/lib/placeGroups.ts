@@ -56,12 +56,29 @@ export function groupOf(place: Entry): Group {
   }
 }
 
+// Copy only location fields into a shared draft. Saved notes, tags and library IDs stay private.
+export function savedPlaceLocation(place: SavedPlace) {
+  return {
+    name: place.name,
+    address: place.address?.trim() || place.name,
+    lat: place.lat ?? undefined,
+    lng: place.lng ?? undefined,
+    placeId: place.googlePlaceId || '',
+  };
+}
+
 export function matchesPlace(place: Entry & { address?: string | null }, query: string) {
   return [place.name, place.address, categoryOf(place), placeGroups[groupOf(place)]]
     .some((value) => value?.toLowerCase().includes(query));
 }
 
-type SavedPlace = Entry & { id: string; address?: string | null };
+type SavedPlace = Entry & {
+  id: string;
+  address?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  googlePlaceId?: string | null;
+};
 
 export function filterSavedPlaces<T extends SavedPlace>(library: T[], ids: ReadonlySet<string> | null, search: string) {
   const query = search.trim().toLowerCase();
@@ -70,16 +87,15 @@ export function filterSavedPlaces<T extends SavedPlace>(library: T[], ids: Reado
 
 // Only these fields can cross from a private place into an activity draft.
 export function savedActivityFields(
-  place: SavedPlace & { lat?: number | null; lng?: number | null; googlePlaceId?: string | null },
+  place: SavedPlace,
   title = '',
   previousName?: string,
 ) {
+  const { name, address, ...mapFields } = savedPlaceLocation(place);
   return {
-    title: title.trim() && title !== previousName ? title : place.name,
-    location: place.address?.trim() || place.name,
-    lat: place.lat ?? undefined,
-    lng: place.lng ?? undefined,
-    placeId: place.googlePlaceId || '',
+    title: title.trim() && title !== previousName ? title : name,
+    location: address,
+    ...mapFields,
     category: groupOf(place),
   };
 }

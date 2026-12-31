@@ -61,7 +61,7 @@ export default function SavedPlacePicker({ userId, tripId, onSelect }: Props) {
             userId={userId}
             tripId={tripId}
             source={source}
-            onSelect={place => { onSelect(place); close(); }}
+            onSelect={place => { close(); onSelect(place); }}
           />
         </div>
       )}
@@ -85,7 +85,7 @@ function PlaceResults({ userId, tripId, source, onSelect }: Props & { source: So
 
   return (
     <div className="space-y-2">
-      <input type="search" aria-label="Search saved places" placeholder="Search by name, address or category"
+      <input autoFocus type="search" aria-label="Search saved places" placeholder="Search by name, address or category"
         className="input" value={search} onChange={event => setSearch(event.target.value)} />
       {results.length === 0 ? (
         <p role="status" className="py-2 text-sm text-[var(--text-secondary)]">

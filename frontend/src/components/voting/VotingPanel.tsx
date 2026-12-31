@@ -1,21 +1,22 @@
 'use client';
 import TripComments from '@/components/trip/TripComments';
 // src/components/voting/VotingPanel.tsx
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { votingApi } from '@/lib/api';
 import { useTripStore } from '@/lib/stores/tripStore';
-import { Suggestion } from '@/types';
+import type { Suggestion } from '@/types';
 import PlaceSearch from '@/components/map/PlaceSearch';
-import { resolvePlaceFromInput } from '@/lib/placeOptions';
+import { savedPlaceLocation } from '@/lib/placeGroups';
+import { resolvePlaceFromInput, type ResolvedPlaceResult } from '@/lib/placeOptions';
 import {
   isGoogleMapsUrlInput,
   parseGoogleMapsUrl,
   resolveActivityTitle,
   type SelectedPlaceSnapshot,
 } from '@/lib/placeParser';
-import { PlaceResult } from '@/types';
 import Modal from '@/components/ui/Modal';
 import Avatar from '@/components/ui/Avatar';
+import SavedPlacePicker from '@/components/places/SavedPlacePicker';
 
 interface Props { tripId: string; userId: string; }
 
@@ -92,6 +93,7 @@ export default function VotingPanel({ tripId, userId }: Props) {
 
       {showAdd && (
         <AddSuggestionModal
+          userId={userId}
           tripId={tripId}
           onClose={() => setShowAdd(false)}
           onAdd={addSuggestion}
@@ -230,23 +232,25 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
   );
 }
 
-function AddSuggestionModal({ tripId, onClose, onAdd }: {
+function AddSuggestionModal({ userId, tripId, onClose, onAdd }: {
+  userId: string;
   tripId: string;
   onClose: () => void;
   onAdd: (s: Suggestion) => void;
 }) {
   const [form, setForm] = useState({ title: '', location: '', lat: undefined as number | undefined, lng: undefined as number | undefined, placeId: '', description: '' });
-  const [selectedPlace, setSelectedPlace] = useState<SelectedPlaceSnapshot | null>(null);
+  const [selectedPlace, setSelectedPlace] = useState<(SelectedPlaceSnapshot & { fromLibrary: boolean }) | null>(null);
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handlePlaceSelect = (place: PlaceResult) => {
+  const handlePlaceSelect = (place: ResolvedPlaceResult, fromLibrary = false) => {
     const nextLocation = place.address || place.name;
-    setSelectedPlace({ name: place.name, location: nextLocation });
+    setSelectedPlace({ name: place.name, location: nextLocation, fromLibrary });
     setError('');
     setForm(f => ({
       ...f,
-      title: f.title.trim() ? f.title : place.name,
+      title: fromLibrary || !f.title.trim() ? place.name : f.title,
       location: nextLocation,
       lat: Number.isFinite(place.lat) ? place.lat : undefined,
       lng: Number.isFinite(place.lng) ? place.lng : undefined,
@@ -272,6 +276,7 @@ function AddSuggestionModal({ tripId, onClose, onAdd }: {
 
       if (
         locTrimmed &&
+        !selectedPlace?.fromLibrary &&
         (nextForm.lat == null ||
           nextForm.lng == null ||
           isMapsLinkOrPlaceId)
@@ -332,6 +337,12 @@ function AddSuggestionModal({ tripId, onClose, onAdd }: {
 
   return (
     <Modal title="Suggest a Place" onClose={onClose}>
+      <fieldset disabled={loading}>
+        <SavedPlacePicker userId={userId} tripId={tripId} onSelect={(place) => {
+          handlePlaceSelect(savedPlaceLocation(place), true);
+          reasonRef.current?.focus();
+        }} />
+      </fieldset>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="suggest-place-title" className="label">Name</label>
@@ -367,8 +378,9 @@ function AddSuggestionModal({ tripId, onClose, onAdd }: {
           />
         </div>
         <div>
-          <label className="label">Why visit?</label>
-          <textarea className="input resize-none" rows={2} placeholder="Tell the group why this is worth visiting..."
+          <label htmlFor="suggest-place-reason" className="label">Why visit?</label>
+          <textarea id="suggest-place-reason" ref={reasonRef}
+            className="input resize-none" rows={2} placeholder="Tell the group why this is worth visiting..."
             value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
         </div>
         {error && (

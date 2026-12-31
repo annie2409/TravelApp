@@ -23,8 +23,9 @@ import { getApiErrorMessage } from '@/lib/api/result';
 import { votingApi } from '@/lib/api/voting';
 import {
   resolveMobilePlaceInput,
-  type LocationResult,
+  type ResolvedMobilePlace,
 } from '@/lib/locationSearch';
+import { savedPlaceLocation } from '@/lib/placeGroups';
 import {
   isGoogleMapsUrlInput,
   parseGoogleMapsUrl,
@@ -34,6 +35,7 @@ import { useCollabStore } from '@/lib/realtime/collabStore';
 import type { Suggestion } from '@/types/collab';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
+import { PlaceSources, SavedPlacePicker, type PlaceSource } from '@/features/places/SavedPlacePicker';
 
 type Props = {
   tripId: string;
@@ -130,6 +132,7 @@ export function VotingPanel({ tripId }: Props) {
       </KeyboardAwareScrollView>
 
       <AddSuggestionModal
+        userId={userId}
         visible={showAdd}
         tripId={tripId}
         onClose={() => setShowAdd(false)}
@@ -280,11 +283,13 @@ function SuggestionCard({
 }
 
 function AddSuggestionModal({
+  userId,
   visible,
   tripId,
   onClose,
   onAdd,
 }: {
+  userId: string;
   visible: boolean;
   tripId: string;
   onClose: () => void;
@@ -294,19 +299,29 @@ function AddSuggestionModal({
   const styles = useThemedStyles(createStyles);
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
-  const [selectedLocation, setSelectedLocation] = useState<LocationResult | null>(
-    null
-  );
+  const [selectedLocation, setSelectedLocation] =
+    useState<(ResolvedMobilePlace & { fromLibrary?: boolean }) | null>(null);
+  const [placeSource, setPlaceSource] = useState<PlaceSource | null>(null);
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const reset = () => {
+    setPlaceSource(null);
     setTitle('');
     setLocation('');
     setSelectedLocation(null);
     setDescription('');
     setError('');
+  };
+
+  const goBack = () => {
+    if (placeSource) {
+      setPlaceSource(null);
+      return;
+    }
+    reset();
+    onClose();
   };
 
   const submit = async () => {
@@ -336,6 +351,7 @@ function AddSuggestionModal({
 
       if (
         finalLocation &&
+        !selectedLocation?.fromLibrary &&
         (finalLat == null ||
           finalLng == null ||
           isMapsLinkOrPlaceId)
@@ -413,82 +429,94 @@ function AddSuggestionModal({
       visible={visible}
       animationType="slide"
       transparent
-      onRequestClose={onClose}
+      onRequestClose={goBack}
     >
-      <KeyboardAwareModalSheet
-        onBackdropPress={() => {
-          reset();
-          onClose();
-        }}
-      >
+      <KeyboardAwareModalSheet onBackdropPress={goBack}>
         <Text variant="subheading" style={styles.modalTitle}>
-          Suggest a Place
+          {placeSource ? 'Choose a place' : 'Suggest a Place'}
         </Text>
-        <KeyboardAwareScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.modalCard}
-        >
-          <TextField
-            label="Name"
-            value={title}
-            onChangeText={(val) => {
-              setTitle(val);
-              setError('');
-            }}
-            placeholder="e.g. Louvre Museum"
-          />
-          <LocationSearch
-            label="Location"
-            value={location}
-            onChangeText={(val) => {
-              setLocation(val);
-              setSelectedLocation(null);
-              setError('');
-            }}
+        {placeSource ? (
+          <SavedPlacePicker
+            key={JSON.stringify([userId, tripId])}
+            userId={userId}
+            tripId={tripId}
+            source={placeSource}
+            onSource={setPlaceSource}
+            backLabel="Back to suggestion"
+            onBack={goBack}
             onSelect={(place) => {
-              setSelectedLocation(place);
-              setLocation(place.address || place.name);
+              const saved = savedPlaceLocation(place);
+              setSelectedLocation({ ...saved, fromLibrary: true });
+              setTitle(saved.name);
+              setLocation(saved.address);
               setError('');
-              setTitle((prev) => (prev.trim() ? prev : place.name));
+              setPlaceSource(null);
             }}
-            placeholder="Search for a place or paste a Google Maps link"
           />
-          <View>
-            <Text variant="label" color={colors.textSecondary}>
-              Why visit?
-            </Text>
-            <KeyboardAwareTextInput
-              value={description}
-              onChangeText={setDescription}
-              placeholder="Tell the group why this is worth visiting..."
-              placeholderTextColor={colors.textMuted}
-              keyboardAppearance={isDark ? 'dark' : 'light'}
-              multiline
-              style={styles.descInput}
-            />
-          </View>
-          {error ? (
-            <Text variant="caption" color={colors.status.danger.fg} accessibilityRole="alert">
-              {error}
-            </Text>
-          ) : null}
-          <View style={styles.modalActions}>
-            <Button
-              label="Cancel"
-              variant="ghost"
-              onPress={() => {
-                reset();
-                onClose();
+        ) : (
+          <KeyboardAwareScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.modalCard}
+          >
+            {!loading && userId && <PlaceSources source={null} onSource={setPlaceSource} />}
+            <TextField
+              label="Name"
+              accessibilityLabel="Name"
+              value={title}
+              onChangeText={(val) => {
+                setTitle(val);
+                setError('');
               }}
+              placeholder="e.g. Louvre Museum"
             />
-            <Button
-              label={loading ? 'Adding…' : 'Add Suggestion'}
-              loading={loading}
-              disabled={loading}
-              onPress={() => void submit()}
+            <LocationSearch
+              label="Location"
+              value={location}
+              onChangeText={(val) => {
+                setLocation(val);
+                setSelectedLocation(null);
+                setError('');
+              }}
+              onSelect={(place) => {
+                setSelectedLocation(place);
+                setLocation(place.address || place.name);
+                setError('');
+                setTitle((prev) => (prev.trim() ? prev : place.name));
+              }}
+              placeholder="Search for a place or paste a Google Maps link"
             />
-          </View>
-        </KeyboardAwareScrollView>
+            <View>
+              <Text variant="label" color={colors.textSecondary}>
+                Why visit?
+              </Text>
+              <KeyboardAwareTextInput
+                accessibilityLabel="Why visit?"
+                autoFocus={selectedLocation?.fromLibrary}
+                value={description}
+                onChangeText={setDescription}
+                placeholder="Tell the group why this is worth visiting..."
+                placeholderTextColor={colors.textMuted}
+                keyboardAppearance={isDark ? 'dark' : 'light'}
+                multiline
+                style={styles.descInput}
+              />
+            </View>
+            {error ? (
+              <Text variant="caption" color={colors.status.danger.fg} accessibilityRole="alert">
+                {error}
+              </Text>
+            ) : null}
+            <View style={styles.modalActions}>
+              <Button label="Cancel" variant="ghost" onPress={goBack} />
+              <Button
+                label={loading ? 'Adding…' : 'Add Suggestion'}
+                loading={loading}
+                disabled={loading}
+                onPress={() => void submit()}
+              />
+            </View>
+          </KeyboardAwareScrollView>
+        )}
       </KeyboardAwareModalSheet>
     </Modal>
   );

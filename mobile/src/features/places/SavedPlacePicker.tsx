@@ -35,9 +35,10 @@ type PickerProps = SourceProps & {
   tripId: string;
   onSelect: (place: Place) => void;
   onBack: () => void;
+  backLabel: string;
 };
 
-export function SavedPlacePicker({ userId, tripId, source, onSource, onSelect, onBack }: PickerProps) {
+export function SavedPlacePicker({ userId, tripId, source, onSource, onSelect, onBack, backLabel }: PickerProps) {
   const { colors, spacing, radii } = useTheme();
   const { library, ids, loading, error, retry } = useSavedPlaces(userId, tripId);
   const [search, setSearch] = useState('');
@@ -88,7 +89,7 @@ export function SavedPlacePicker({ userId, tripId, source, onSource, onSelect, o
           />
         </>
       )}
-      <Button label="Back to activity" variant="ghost" onPress={onBack} />
+      <Button label={backLabel} variant="ghost" onPress={onBack} />
     </View>
   );
 }
