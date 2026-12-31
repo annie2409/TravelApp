@@ -1,4 +1,6 @@
-import { groupOf } from '@/lib/placeGroups';
+import { savedActivityFields } from '@/lib/placeGroups';
+import { useAuthStore } from '@/features/auth/authStore';
+import { PlaceSources, SavedPlacePicker, type PlaceSource } from './SavedPlacePicker';
 import type { Place } from '@/types/place';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -84,6 +86,8 @@ export function ItemFormModal({
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const editing = Boolean(item);
+  const userId = useAuthStore(state => state.user?.id);
+  const [placeSource, setPlaceSource] = useState<PlaceSource | null>(null);
   const startBound = tripStartDate?.slice(0, 10);
   const endBound = tripEndDate?.slice(0, 10);
   const hasRange = Boolean(startBound && endBound && isValidYmd(startBound) && isValidYmd(endBound) && startBound <= endBound);
@@ -123,14 +127,16 @@ export function ItemFormModal({
 
   useEffect(() => {
     if (!visible) return;
-    setTitle(item?.title ?? initialPlace?.name ?? '');
-    setLocation(item?.location ?? initialPlace?.address ?? initialPlace?.name ?? '');
+    const initial = !item && initialPlace ? savedActivityFields(initialPlace) : null;
+    setPlaceSource(null);
+    setTitle(item?.title ?? initial?.title ?? '');
+    setLocation(item?.location ?? initial?.location ?? '');
     setHiddenMeta({
-      lat: item?.lat ?? initialPlace?.lat ?? null,
-      lng: item?.lng ?? initialPlace?.lng ?? null,
-      placeId: item?.placeId ?? initialPlace?.googlePlaceId ?? '',
+      lat: item?.lat ?? initial?.lat ?? null,
+      lng: item?.lng ?? initial?.lng ?? null,
+      placeId: item?.placeId ?? initial?.placeId ?? '',
     });
-    setSelectedPlace(null);
+    setSelectedPlace(initial ? { name: initial.title, location: initial.location } : null);
     setDate(item?.date ? item.date.slice(0, 10) : defaultDayDate);
     setStartTime(item?.startTime ?? '');
     setEndTime(item?.endTime ?? '');
@@ -142,7 +148,7 @@ export function ItemFormModal({
     setBudgetEnabled(item?.budget != null);
     setBudgetDirty(false);
     setNotes(item?.notes ?? '');
-    setCategory(item?.category ?? (initialPlace ? groupOf(initialPlace) : 'Attraction'));
+    setCategory(item?.category ?? initial?.category ?? 'Attraction');
     setError('');
     setLoading(false);
   }, [defaultDayDate, item, visible, initialPlace]);
@@ -171,7 +177,19 @@ export function ItemFormModal({
   );
 
   const handleClose = () => {
-    onClose();
+    if (placeSource) setPlaceSource(null);
+    else onClose();
+  };
+
+  const handleSavedPlace = (place: Place) => {
+    const fields = savedActivityFields(place, title, selectedPlace?.name);
+    setTitle(fields.title);
+    setLocation(fields.location);
+    setHiddenMeta({ lat: fields.lat ?? null, lng: fields.lng ?? null, placeId: fields.placeId });
+    setSelectedPlace({ name: place.name, location: fields.location });
+    setCategory(fields.category);
+    setPlaceSource(null);
+    setError('');
   };
 
   const handleLocationChange = (value: string) => {
@@ -274,10 +292,22 @@ export function ItemFormModal({
         <Text variant="subheading" style={styles.title}>
           {editing ? 'Edit Activity' : 'Add Activity'}
         </Text>
+        {visible && !editing && userId && placeSource ? (
+          <SavedPlacePicker
+            key={JSON.stringify([userId, tripId])}
+            userId={userId}
+            tripId={tripId}
+            source={placeSource}
+            onSource={setPlaceSource}
+            onSelect={handleSavedPlace}
+            onBack={handleClose}
+          />
+        ) : (
         <KeyboardAwareScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.form}
         >
+          {!editing && userId && <PlaceSources source={null} onSource={setPlaceSource} />}
           <TextField
             label="Activity Name"
             accessibilityLabel="Activity Name"
@@ -435,6 +465,7 @@ export function ItemFormModal({
             />
           </View>
         </KeyboardAwareScrollView>
+        )}
       </KeyboardAwareModalSheet>
     </Modal>
   );

@@ -61,6 +61,29 @@ export function matchesPlace(place: Entry & { address?: string | null }, query: 
     .some((value) => value?.toLowerCase().includes(query));
 }
 
+type SavedPlace = Entry & { id: string; address?: string | null };
+
+export function filterSavedPlaces<T extends SavedPlace>(library: T[], ids: ReadonlySet<string> | null, search: string) {
+  const query = search.trim().toLowerCase();
+  return library.filter(place => (!ids || ids.has(place.id)) && (!query || matchesPlace(place, query)));
+}
+
+// Only these fields can cross from a private place into an activity draft.
+export function savedActivityFields(
+  place: SavedPlace & { lat?: number | null; lng?: number | null; googlePlaceId?: string | null },
+  title = '',
+  previousName?: string,
+) {
+  return {
+    title: title.trim() && title !== previousName ? title : place.name,
+    location: place.address?.trim() || place.name,
+    lat: place.lat ?? undefined,
+    lng: place.lng ?? undefined,
+    placeId: place.googlePlaceId || '',
+    category: groupOf(place),
+  };
+}
+
 // Keep the newest addition visible, including when its group was previously last.
 export function groupPlaces<T extends Entry>(places: T[], recent = false): { title: string; group: Group | null; data: T[] }[] {
   if (!places.length) return [];

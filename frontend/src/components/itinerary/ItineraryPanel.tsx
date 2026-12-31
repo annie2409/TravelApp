@@ -167,6 +167,7 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
 
       {showAdd && (
         <AddItemModal
+          userId={userId}
           tripId={tripId}
           trip={trip}
           dayIndex={addDayIndex}
