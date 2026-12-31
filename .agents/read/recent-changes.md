@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0111 — Check Google opening hours in Smart sequence](../../change_log/0111-smart-sequence-place-hours.md)
+
+- **Summary** Smart sequence on web and mobile checks hours for activities with a saved Google place ID and a visit date. The traveler’s saved hours take precedence. Google Maps directions links use the destination ID.
+- **Why** A closed venue can invalidate a stop order. The saved ID lets the planner check current schedules without retaining Google opening hours in trips or offline snapshots.
+
 ### [0110 — Show itinerary comment totals](../../change_log/0110-itinerary-comment-counts.md)
 
 - **Summary** Itinerary threads start collapsed. Each activity shows “No comments”, “1 comment” or the total, with a separate unread badge. Travelers can open an empty thread to post the first comment.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** An Edit dates action in the trip header opens an inclusive date-range editor. Moving the start preserves the trip duration and shifts activities by relative day; travelers can change the end independently. Shortening is blocked if it would strand…
 - **Why** Trips could not easily be rescheduled on web, and activity date inputs accepted dates outside the trip while the stored relative day could disagree with the calendar date.
-
-### [0092 — Map sharing and private trip shortlists](../../change_log/0092-trip-saved-places.md)
-
-- **Summary** Share map links to My Saved Places or a trip. Organize personal and trip lists by type, then open an editable activity from a private shortlist.
-- **Why** Saving a place used to repeat the preview lookup and delay list updates. Travelers also needed a way to collect candidates before choosing an itinerary.

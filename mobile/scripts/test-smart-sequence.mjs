@@ -4,7 +4,7 @@ import { planSmartSequence, sequenceDays } from '../src/lib/smartSequence.ts';
 import { candidatesFromItinerary, enrichCandidatesWithPlaces } from '../src/lib/maps/fromTripData.ts';
 import { toMapPins } from '../src/lib/maps/region.ts';
 
-for (const file of ['smartSequence.ts', 'dayRoutePlanner.ts']) {
+for (const file of ['smartSequence.ts', 'dayRoutePlanner.ts', 'placeHours.ts']) {
   assert.equal(readFileSync('src/lib/' + file, 'utf8'), readFileSync('../frontend/src/lib/services/' + file, 'utf8'));
 }
 
@@ -27,3 +27,17 @@ const closed = await planSmartSequence(days, {
 assert.deepEqual(closed.updates, []);
 assert.match(closed.message, /Bakery is closed/);
 console.log('Smart sequence, enriched map pins and planner parity passed.');
+
+const venue = 'ChIJBakery';
+const requests = [];
+const checked = await planSmartSequence(days, {
+  ...options, places: [{ ...bakery, googlePlaceId: venue }],
+  loadHours: async ids => {
+    requests.push(ids);
+    return { hours: { [venue]: { current: { '2027-02-02': [] } } }, limited: false };
+  },
+});
+assert.deepEqual(requests, [[venue]]);
+assert.deepEqual(checked.updates, []);
+assert.match(checked.message, /Bakery is closed/);
+assert.match(checked.message, /Google Maps/);

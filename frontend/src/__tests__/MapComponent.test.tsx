@@ -21,6 +21,10 @@ jest.mock('@/lib/api', () => ({
   placesApi: { list: jest.fn() },
 }));
 
+jest.mock('@/lib/supabase', () => ({
+  getSupabase: () => ({ auth: { getSession: async () => ({ data: { session: { access_token: 'session' } } }) } }),
+}));
+
 jest.mock('@/lib/maps', () => {
   const actual = jest.requireActual('@/lib/maps');
   return {
@@ -175,6 +179,28 @@ describe('MapComponent — WanderSync 5-Layer Map Theme & Decluttered Chrome', (
     expect(screen.getByRole('button', { name: 'Smart sequence' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Day 2' }));
     expect(screen.queryByRole('button', { name: 'Smart sequence' })).toBeNull();
+  });
+
+  it('checks the activity’s saved Google ID only on demand and preserves a closed day', async () => {
+    delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    const original = global.fetch;
+    const items = [{ ...SAMPLE_ITEMS[0], placeId: 'ChIJTemple' }, SAMPLE_ITEMS[1]];
+    jest.mocked(placesApi.list).mockResolvedValue({ data: [] });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true, json: async () => ({ hours: { ChIJTemple: { current: { '2026-04-01': [] } } } }),
+    });
+    try {
+      render(<MapComponent items={items} tripId="trip-1" tripStartDate="2026-04-01" onReorder={jest.fn()} />);
+      expect(global.fetch).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Smart sequence' }));
+      await screen.findByText(/Senso-ji Temple is closed that day/);
+      expect(global.fetch).toHaveBeenCalledWith('/api/places/hours', expect.objectContaining({
+        body: JSON.stringify({ tripId: 'trip-1', placeIds: ['ChIJTemple'] }),
+      }));
+      expect(itineraryApi.reorder).not.toHaveBeenCalled();
+    } finally {
+      global.fetch = original;
+    }
   });
 
   it('saves only the selected day in one click and can restore the previous order', async () => {

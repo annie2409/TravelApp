@@ -173,18 +173,12 @@ export function parseGoogleMapsUrl(input: string): ParsedPlace {
   }
 
   // Extract Place ID from query params or !1sChIJ... protobuf segment
-  let googlePlaceId: string | undefined;
-  const placeIdParam = target.match(
-    /[?&](?:place_id|query_place_id|destination_place_id|origin_place_id)=(ChIJ[\w-]+)/
-  );
-  if (placeIdParam) {
-    googlePlaceId = placeIdParam[1];
-  } else {
-    const dataPattern = target.match(/!1s(ChIJ[\w-]+)/);
-    if (dataPattern) {
-      googlePlaceId = dataPattern[1];
-    }
-  }
+  // A directions link can contain both endpoints. The activity is the destination.
+  const params = parsedUrl?.searchParams;
+  const explicitId = ['destination_place_id', 'query_place_id', 'place_id']
+    .map(key => params?.get(key))
+    .find(id => id && /^[\w-]{10,255}$/.test(id));
+  let googlePlaceId = explicitId || target.match(/!1s(ChIJ[\w-]+)/)?.[1];
 
   if (!isGoogleMaps && !googlePlaceId) {
     return { kind: 'unknown', raw };
@@ -261,6 +255,11 @@ export function parseGoogleMapsUrl(input: string): ParsedPlace {
       if (!val) continue;
       const decoded = val.trim();
       if (!decoded) continue;
+      const idQuery = decoded.match(/^place_id:(ChIJ[\w-]+)$/);
+      if (idQuery) {
+        googlePlaceId ??= idQuery[1];
+        continue;
+      }
       const coordPair = parseCoordPair(decoded);
       if (coordPair) {
         lat ??= coordPair.lat;

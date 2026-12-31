@@ -84,6 +84,10 @@ assert.equal(fullParsed.name, 'Eiffel Tower');
 assert.equal(fullParsed.googlePlaceId, 'ChIJLU7jZClu5kcR4PcOOO6p3I0');
 assert.equal(fullParsed.lat, 48.8583701);
 assert.equal(fullParsed.lng, 2.2944813);
+assert.equal(parseGoogleMapsUrl('https://maps.google.com/?q=place_id%3AChIJLU7jZClu5kcR4PcOOO6p3I0').googlePlaceId,
+  fullParsed.googlePlaceId);
+assert.equal(parseGoogleMapsUrl('https://www.google.com/maps/dir/?origin_place_id=ChIJ3S-JXmauEmsRUcIaWtf4MzE' +
+  '&destination=Eiffel+Tower&destination_place_id=ChIJLU7jZClu5kcR4PcOOO6p3I0').googlePlaceId, fullParsed.googlePlaceId);
 
 // 2. Short links (maps.app.goo.gl & goo.gl/maps) + share-sheet prefix title
 const shortParsed = parseGoogleMapsUrl(

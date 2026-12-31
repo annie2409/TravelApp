@@ -24,6 +24,12 @@ Secret names (shells):
 - App Hosting: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `YOUTUBE_DATA_API_KEY`, `GEMINI_API_KEY`
 - Local / mobile helpers: `EXPO_PUBLIC_WEB_ORIGIN`, `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`
 
+## Smart sequence opening hours
+
+Terraform tracks `places.googleapis.com`. Firebase App Hosting sets `PLACES_QUOTA_PROJECT` at runtime and uses its compute service account with a short-lived OAuth token. The operator-managed `travelPlaceHoursConsumer` project role grants this account only `serviceusage.services.use` for API consumption. The Terraform automation account does not manage project IAM. Local development can supply a server-only `GOOGLE_PLACES_SERVER_API_KEY` for the existing Places integration. Never use the Android key on the server.
+
+The `reserve_place_hours` RPC caps this feature at 24 distinct IDs per action, 60 attempts per user per day, and 900 attempts across the app per calendar month. Usage resets on Pacific time. Reservations include failed attempts. Only private daily counts are stored. For actual charges, check Google Cloud Billing for **Places API Place Details Enterprise** across all projects on the same billing account. The [pricing table](https://developers.google.com/maps/billing-and-pricing/pricing) and [billing overview](https://developers.google.com/maps/billing-and-pricing/overview) describe the allowance. Other consumers can use the same allowance.
+
 ## Prerequisites
 
 ```sh

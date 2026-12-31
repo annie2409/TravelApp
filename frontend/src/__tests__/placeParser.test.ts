@@ -8,6 +8,15 @@ import {
 } from '../lib/placeParser';
 
 describe('parseGoogleMapsUrl', () => {
+  it('keeps the destination ID for directions and decodes embedded place ID queries', () => {
+    const id = 'ChIJ3S-JXmauEmsRUcIaWtf4MzE';
+    const trip = 'https://www.google.com/maps/dir/?origin_place_id=ChIJN1t_tDeuEmsRUsoyG83frY4' +
+      '&destination=Opera+House&destination_place_id=' + id;
+    expect(parseGoogleMapsUrl(trip)).toMatchObject({ googlePlaceId: id, name: 'Opera House' });
+    const pin = 'Opera House\nhttps://maps.google.com/?q=place_id%3A' + id + '&ll=-33.85,151.21';
+    expect(parseGoogleMapsUrl(pin)).toMatchObject({ googlePlaceId: id, name: 'Opera House', lat: -33.85 });
+  });
+
   it('recognises a bare ChIJ Place ID', () => {
     const result = parseGoogleMapsUrl('ChIJN1t_tDeuEmsRUsoyG83frY4');
     expect(result.kind).toBe('placeId');

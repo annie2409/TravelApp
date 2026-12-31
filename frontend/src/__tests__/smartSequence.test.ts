@@ -7,7 +7,7 @@ jest.mock('@/lib/services/routingService', () => ({ calculateTravelRoute: jest.f
 
 const day = [
   { id: 'a', title: 'Park', lat: 0, lng: 0, dayIndex: 0, order: 0 },
-  { id: 'b', title: 'Museum', lat: 0, lng: 0.1, dayIndex: 0, order: 2, placeId: 'museum' },
+  { id: 'b', title: 'Museum', lat: 0, lng: 0.1, dayIndex: 0, order: 2, placeId: 'ChIJGallery' },
   { id: 'c', title: 'Viewpoint', lat: 0, lng: 0.04, dayIndex: 0, order: 3 },
 ];
 
@@ -49,27 +49,40 @@ it('routes by outbound stop, then day, trip, and Driving, including asymmetric t
 });
 
 it('fits an entire visit before closing, with local weekday and split hours', async () => {
-  const lookupHours = jest.fn();
+  const loadHours = jest.fn();
   const result = await planSmartSequence([day.slice(0, 2)], {
-    ...options, lookupHours,
-    places: [{ id: 'lib', googlePlaceId: 'museum', openingHours: [
+    ...options, loadHours,
+    places: [{ id: 'lib', googlePlaceId: 'ChIJGallery', openingHours: [
       { weekday: 'mon', open: '09:00', close: '10:00' },
       { weekday: 'mon', open: '13:00', close: '13:45' },
     ] }],
   });
   expect(result.updates.map(s => s.id)).toEqual(['b', 'a']);
-  expect(lookupHours).not.toHaveBeenCalled();
+  expect(loadHours).not.toHaveBeenCalled();
+});
+
+it('does not borrow hours from a different Google place in the same building', async () => {
+  const loadHours = jest.fn().mockResolvedValue(undefined);
+  const result = await planSmartSequence([day], {
+    ...options, loadHours,
+    places: [{ id: 'library', googlePlaceId: 'cafe', lat: 0, lng: 0.1,
+      openingHours: [{ weekday: 'tue', open: '09:00', close: '14:00' }] }],
+  });
+  expect(loadHours).toHaveBeenCalledWith(['ChIJGallery']);
+  expect(result.message).not.toContain('closed');
 });
 
 it('keeps a closed day unchanged and looks up hours on the actual day of the trip', async () => {
-  const lookupHours = jest.fn().mockResolvedValue([]);
+  const loadHours = jest.fn().mockResolvedValue({
+    hours: { ChIJGallery: { current: { '2027-02-02': [] } } }, limited: false,
+  });
   const tuesday = day.map(item => ({ ...item, dayIndex: 1 }));
-  const result = await planSmartSequence([tuesday], { ...options, lookupHours });
-  expect(lookupHours).toHaveBeenCalledWith('museum', 2);
+  const result = await planSmartSequence([tuesday], { ...options, loadHours });
+  expect(loadHours).toHaveBeenCalledWith(['ChIJGallery']);
   expect(result.updates).toEqual([]);
   expect(result.message).toContain('Day 2 unchanged. Museum is closed');
-  const undated = await planSmartSequence([day], { ...options, tripStartDate: null, lookupHours });
-  expect(lookupHours).toHaveBeenCalledTimes(1);
+  const undated = await planSmartSequence([day], { ...options, tripStartDate: null, loadHours });
+  expect(loadHours).toHaveBeenCalledTimes(1);
   expect(undated.message).toContain('Hours unavailable');
 });
 

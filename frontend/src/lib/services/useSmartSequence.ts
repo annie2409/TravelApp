@@ -1,7 +1,9 @@
+import { getSupabase } from '@/lib/supabase';
+import { requestPlaceHours } from './placeHours';
 import { useEffect, useRef, useState } from 'react';
 import { itineraryApi, placesApi } from '@/lib/api';
 import { createTravelMatrixBuilder } from './dayRouteMatrix';
-import { fetchGoogleWindows, readDayModeOverride, readTripDefaultMode } from './planDayRouteForItems';
+import { readDayModeOverride, readTripDefaultMode } from './planDayRouteForItems';
 import { planSmartSequence, sequenceDays, type SequenceEntry } from './smartSequence';
 
 type Change = Awaited<ReturnType<typeof planSmartSequence>>;
@@ -34,7 +36,10 @@ export function useSmartSequence(
         places: await placesApi.list().then(res => res.data).catch(() => []),
         dayMode: day => readDayModeOverride(tripId, day),
         tripMode: readTripDefaultMode(tripId),
-        lookupHours: fetchGoogleWindows,
+        loadHours: async ids => {
+          const { data } = await getSupabase().auth.getSession();
+          return requestPlaceHours('', tripId, ids, data.session?.access_token);
+        },
         travelMatrix: createTravelMatrixBuilder(),
       });
       if (!change || !active.current) return;

@@ -15,3 +15,6 @@ env:
   - variable: GEMINI_API_KEY
     secret: GEMINI_API_KEY
     availability: [RUNTIME]
+  - variable: PLACES_QUOTA_PROJECT
+    value: travel-app-505913
+    availability: [RUNTIME]
