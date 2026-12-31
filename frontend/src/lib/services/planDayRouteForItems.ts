@@ -3,7 +3,8 @@ import type { ItineraryItem, Place } from '@/types';
 import { addDays } from 'date-fns';
 import {
   planDayRoute,
-  pickPreferredMode,
+  resolveTransportMode,
+  routeModeLabel,
   windowsFromGooglePeriods,
   minutesToTime,
   type DayStop,
@@ -13,50 +14,6 @@ import {
 } from '@/lib/services/dayRoutePlanner';
 import { visitDuration, visitWindows } from './smartSequence';
 import { buildTravelMatrix } from '@/lib/services/dayRouteMatrix';
-
-const TRIP_DEFAULT_KEY = (tripId: string) => `wandersync:trip:${tripId}:defaultTransportMode`;
-const DAY_OVERRIDE_KEY = (tripId: string, dayIndex: number) =>
-  `wandersync:trip:${tripId}:day:${dayIndex}:transportMode`;
-
-export function readTripDefaultMode(tripId: string): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return localStorage.getItem(TRIP_DEFAULT_KEY(tripId));
-  } catch {
-    return null;
-  }
-}
-
-export function writeTripDefaultMode(tripId: string, mode: TransportModeName): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(TRIP_DEFAULT_KEY(tripId), mode);
-  } catch {
-    /* ignore */
-  }
-}
-
-export function readDayModeOverride(tripId: string, dayIndex: number): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return sessionStorage.getItem(DAY_OVERRIDE_KEY(tripId, dayIndex));
-  } catch {
-    return null;
-  }
-}
-
-export function writeDayModeOverride(
-  tripId: string,
-  dayIndex: number,
-  mode: TransportModeName
-): void {
-  if (typeof window === 'undefined') return;
-  try {
-    sessionStorage.setItem(DAY_OVERRIDE_KEY(tripId, dayIndex), mode);
-  } catch {
-    /* ignore */
-  }
-}
 
 export async function fetchGoogleWindows(placeId: string, dayOfWeek: number) {
   if (typeof window === 'undefined' || !window.google?.maps?.places) return undefined;
@@ -79,17 +36,16 @@ export async function fetchGoogleWindows(placeId: string, dayOfWeek: number) {
 
 export interface PlanDayForItemsResult {
   plan: DayRoutePlan;
-  mode: TransportModeName;
+  modeLabel: string;
   skippedWithoutCoords: ItineraryItem[];
   matrixNotes: string[];
 }
 
 export async function planDayRouteForItems(args: {
-  tripId: string;
   dayIndex: number;
   tripStartDate: Date;
   items: ItineraryItem[];
-  modeOverride?: TransportModeName | null;
+  defaultMode?: TransportModeName;
 }): Promise<PlanDayForItemsResult> {
   const dayItems = args.items
     .filter((i) => i.dayIndex === args.dayIndex)
@@ -99,12 +55,7 @@ export async function planDayRouteForItems(args: {
     (i): i is ItineraryItem & { lat: number; lng: number } => Number.isFinite(i.lat) && Number.isFinite(i.lng)
   );
   const skippedWithoutCoords = dayItems.filter((i) => !Number.isFinite(i.lat) || !Number.isFinite(i.lng));
-
-  const mode = pickPreferredMode({
-    dayOverride: args.modeOverride ?? readDayModeOverride(args.tripId, args.dayIndex),
-    tripDefault: readTripDefaultMode(args.tripId),
-    itemModes: withCoords.map((i) => i.transportMode),
-  });
+  const mode = args.defaultMode ?? DEFAULT_TRANSPORT_MODE;
 
   const dayDate = addDays(args.tripStartDate, args.dayIndex);
 
@@ -125,6 +76,7 @@ export async function planDayRouteForItems(args: {
       lat: item.lat,
       lng: item.lng,
       dwellMinutes: visitDuration(item),
+      outboundMode: resolveTransportMode(item.transportMode, mode),
       windows,
       hoursKnown: windows !== undefined,
     });
@@ -150,50 +102,30 @@ export async function planDayRouteForItems(args: {
   if (skippedWithoutCoords.length) {
     plan.warnings = [
       ...plan.warnings,
-      `${skippedWithoutCoords.length} stop(s) without coordinates were left in place.`,
+      `Stops without coordinates will follow the planned route (${skippedWithoutCoords.length}).`,
     ];
   }
 
   return {
     plan,
-    mode,
+    modeLabel: routeModeLabel(stops, plan),
     skippedWithoutCoords,
     matrixNotes: matrixResult.notes,
   };
 }
 
+/** Applying a schedule must not turn the inherited trip mode into a saved leg override. */
 export function planToItemUpdates(
   plan: DayRoutePlan,
   dayIndex: number,
-  mode: TransportModeName,
   skipped: ItineraryItem[]
-): {
-  reorder: { id: string; order: number; dayIndex: number }[];
-  times: { id: string; startTime: string; endTime: string; transportMode: TransportModeName }[];
-} {
-  const reorder: { id: string; order: number; dayIndex: number }[] = [];
-  const times: {
-    id: string;
-    startTime: string;
-    endTime: string;
-    transportMode: TransportModeName;
-  }[] = [];
-
-  plan.stops.forEach((s, idx) => {
-    reorder.push({ id: s.id, order: idx, dayIndex });
-    times.push({
-      id: s.id,
-      startTime: minutesToTime(s.startMin),
-      endTime: minutesToTime(s.endMin),
-      transportMode: mode,
-    });
-  });
-
-  // Keep unscoped items after planned ones, stable order
-  skipped.forEach((item, i) => {
-    reorder.push({ id: item.id, order: plan.stops.length + i, dayIndex });
-  });
-
+) {
+  const reorder = [...plan.stops, ...skipped].map(({ id }, order) => ({ id, order, dayIndex }));
+  const times = plan.stops.map(s => ({
+    id: s.id,
+    startTime: minutesToTime(s.startMin),
+    endTime: minutesToTime(s.endMin),
+  }));
   return { reorder, times };
 }
 

@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { getApiErrorMessage } from '@/lib/api/result';
+import { withTravelModes } from '@/lib/legMinutes';
 import {
   GOOGLE_MY_MAPS_URL,
   buildTripGoogleMapsExportPlan,
@@ -26,6 +27,7 @@ import type { Trip } from '@/types/trip';
 
 type GoogleMapsExportModalProps = {
   visible: boolean;
+  defaultMode?: Trip['defaultTransportMode'];
   trip: Trip | null | undefined;
   items: ItineraryItem[];
   readOnly?: boolean;
@@ -42,7 +44,8 @@ function summarizeStopTrail(stops: ExportableMapStop[], maxShown = 3): string {
 export function GoogleMapsExportModal({
   visible,
   trip,
-  items,
+  defaultMode = trip?.defaultTransportMode,
+  items: activities,
   readOnly = false,
   onClose,
   onAddActivity,
@@ -50,6 +53,10 @@ export function GoogleMapsExportModal({
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
+  const items = useMemo(
+    () => withTravelModes(activities, defaultMode),
+    [activities, defaultMode]
+  );
   const plan = useMemo(
     () => (trip ? buildTripGoogleMapsExportPlan(trip, items) : null),
     [trip, items]
@@ -171,7 +178,7 @@ export function GoogleMapsExportModal({
                   </Text>
                   <Text variant="caption" color={colors.textSecondary}>
                     {plan.exceedsSingleRouteLimit
-                      ? 'Google Maps directions support up to 10 stops per link. Open connected 10-stop route legs below, open by day, or share the full .kml map.'
+                      ? 'Open each part in order. Each link uses one travel mode and supports up to 10 stops, or two for public transport.'
                       : summarizeStopTrail(plan.tripChunks[0].stops, 4)}
                   </Text>
 

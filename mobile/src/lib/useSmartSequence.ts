@@ -3,7 +3,7 @@ import { requestPlaceHours } from './placeHours';
 import { useEffect, useRef, useState } from 'react';
 import { itineraryApi } from './api/itinerary';
 import { placesApi } from './api/places';
-import { readDayModeOverride, readTripDefaultMode } from './planDayRouteForItems';
+import type { TransportModeName } from './dayRoutePlanner';
 import { planSmartSequence, sequenceDays, type SequenceEntry } from './smartSequence';
 
 type Change = Awaited<ReturnType<typeof planSmartSequence>>;
@@ -12,7 +12,8 @@ export function useSmartSequence(
   tripId: string,
   tripStartDate: string | null | undefined,
   days: ReturnType<typeof sequenceDays>,
-  onReorder: (entries: SequenceEntry[]) => void
+  onReorder: (entries: SequenceEntry[]) => void,
+  defaultMode?: TransportModeName
 ) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -34,8 +35,7 @@ export function useSmartSequence(
       const change = restore ? last : await planSmartSequence(days, {
         tripStartDate,
         places: await placesApi.list().then(res => res.data).catch(() => []),
-        dayMode: day => readDayModeOverride(tripId, day),
-        tripMode: readTripDefaultMode(tripId),
+        tripMode: defaultMode ?? null,
         loadHours: async ids => {
           const origin = process.env.EXPO_PUBLIC_WEB_ORIGIN?.trim().replace(/\/$/, '');
           if (!origin) return;

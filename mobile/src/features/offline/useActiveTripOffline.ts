@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { DeviceEventEmitter } from 'react-native';
+import { TRIP_SETTINGS_CHANGED } from '@/lib/realtime/tripRealtime';
 import { getApiErrorMessage } from '@/lib/api/result';
 import {
   readActiveTripCacheForTrip,
@@ -16,6 +18,7 @@ type UseActiveTripOfflineResult = {
   error: string;
   source: CacheSource | null;
   refresh: () => void;
+  updateTransport: (mode: NonNullable<Trip['defaultTransportMode']>) => void;
 };
 
 /**
@@ -59,7 +62,16 @@ export function useActiveTripOffline(tripId: string): UseActiveTripOfflineResult
     void load();
   }, [load]);
 
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener(TRIP_SETTINGS_CHANGED, (id: string) => {
+      if (id === tripId) void load();
+    });
+    return () => subscription.remove();
+  }, [load, tripId]);
+
   return {
+    updateTransport: mode => setTrip(current => current?.id === tripId
+      ? { ...current, defaultTransportMode: mode } : current),
     trip,
     snapshot,
     loading,

@@ -2,6 +2,7 @@ import { refreshReminders } from '@/features/reminders/store';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   View,
 } from 'react-native';
@@ -19,6 +20,8 @@ import { TripCommentCounts } from '@/features/comments/TripCommentCounts';
 import { useAuthStore } from '@/features/auth/authStore';
 import { NotificationBell } from '@/features/notifications';
 import { TripPlaces } from '@/features/places/TripPlaces';
+import { TransportModeSheet } from '@/features/itinerary/TransportModeSheet';
+import { resolveTransportMode, type TransportModeName } from '@/lib/dayRoutePlanner';
 import { ItineraryPanel } from '@/features/itinerary/ItineraryPanel';
 import { TripMapPanel } from '@/features/map';
 import { OfflineBanner } from '@/features/offline';
@@ -83,13 +86,14 @@ export function TripWorkspaceScreen({
   const joinRequests = useCollabStore((s) => s.joinRequests);
   const setJoinRequests = useCollabStore((s) => s.setJoinRequests);
 
-  const { trip, snapshot, loading, error, source, refresh } =
+  const { trip, snapshot, loading, error, source, refresh, updateTransport } =
     useActiveTripOffline(tripId);
   const [plannedPlace, setPlannedPlace] = useState<Place>();
   const [tab, setTab] = useState<Tab>(() => normalizeTab(initialTab));
   const [activeSheet, setActiveSheet] = useState<
-    'share' | 'invite' | 'editTrip' | 'notifications' | null
+    'transport' | 'share' | 'invite' | 'editTrip' | 'notifications' | null
   >(initialInvite ? 'invite' : null);
+  const [savingTransport, setSavingTransport] = useState(false);
   const offline = source === 'cache';
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -151,6 +155,21 @@ export function TripWorkspaceScreen({
     );
   }
 
+  const defaultMode = resolveTransportMode(trip.defaultTransportMode);
+  async function saveTransport(mode: TransportModeName | null) {
+    setActiveSheet(null);
+    if (!mode || mode === defaultMode || offline || savingTransport) return;
+    setSavingTransport(true);
+    try {
+      await tripsApi.update(tripId, { defaultTransportMode: mode });
+      updateTransport(mode);
+    } catch {
+      Alert.alert('Default transport not saved', 'Check your connection and try again.');
+    } finally {
+      setSavingTransport(false);
+    }
+  }
+
   const dates = formatTripDates(trip.startDate, trip.endDate);
   const pendingCount = joinRequests.length;
 
@@ -196,12 +215,16 @@ export function TripWorkspaceScreen({
             <Text variant="heading" numberOfLines={2} style={styles.tripName}>
               {trip.name}
             </Text>
-            <ActionMenu key={tripId} icon="settings" label="Trip settings" count={pendingCount}>
+            <ActionMenu key={tripId} icon="settings" label="Trip settings" busy={savingTransport} count={pendingCount}>
               {(select) => (
                 <>
                   {!offline && (
                     <MenuAction icon="edit" label="Edit trip details and dates"
                       onPress={() => select(() => setActiveSheet('editTrip'))} />
+                  )}
+                  {!offline && (
+                    <MenuAction icon="map" label="Default transport" detail={defaultMode}
+                      onPress={() => select(() => setActiveSheet('transport'))} />
                   )}
                   <MenuAction icon="share" label="Share read-only trip link"
                     onPress={() => select(() => setActiveSheet('share'))} />
@@ -252,7 +275,7 @@ export function TripWorkspaceScreen({
 
         <View style={styles.body}>
           {tab === 'itinerary' ? (
-            <ItineraryPanel tripId={tripId} trip={trip} initialPlace={plannedPlace}
+            <ItineraryPanel defaultMode={defaultMode} tripId={tripId} trip={trip} initialPlace={plannedPlace}
               onFinishPlan={() => setPlannedPlace(undefined)} />
           ) : tab === 'saved' ? (
             offline || !user ? (
@@ -262,7 +285,7 @@ export function TripWorkspaceScreen({
                 onPlan={(place) => { setPlannedPlace(place); setTab('itinerary'); }} />
             )
           ) : tab === 'map' ? (
-            <TripMapPanel tripId={tripId} tripStartDate={trip.startDate} readOnly={offline || !user} />
+            <TripMapPanel defaultMode={defaultMode} tripId={tripId} tripStartDate={trip.startDate} readOnly={offline || !user} />
           ) : tab === 'voting' ? (
             offline ? (
               <OfflineTabHint label="Voting needs a connection" />
@@ -276,6 +299,10 @@ export function TripWorkspaceScreen({
           )}
         </View>
 
+        {activeSheet === 'transport' && !offline && (
+          <TransportModeSheet title="Default transport" value={defaultMode}
+            onSelect={saveTransport} onClose={() => setActiveSheet(null)} />
+        )}
         {activeSheet === 'notifications' && (
           <ReminderSheet key={tripId} tripId={tripId} onClose={() => setActiveSheet(null)} />
         )}

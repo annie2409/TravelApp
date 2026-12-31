@@ -13,6 +13,7 @@ export type Trip = {
   id: string;
   name: string;
   description?: string | null;
+  defaultTransportMode?: import('@/lib/dayRoutePlanner').TransportModeName;
   destination?: string | null;
   startDate?: string | null;
   endDate?: string | null;

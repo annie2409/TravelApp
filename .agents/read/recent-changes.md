@@ -4,10 +4,15 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
-### [0111 — Check Google opening hours in Smart sequence](../../change_log/0111-smart-sequence-place-hours.md)
+### [0112 — Check Google opening hours in Smart sequence](../../change_log/0112-smart-sequence-place-hours.md)
 
 - **Summary** Smart sequence on web and mobile checks hours for activities with a saved Google place ID and a visit date. The traveler’s saved hours take precedence. Google Maps directions links use the destination ID.
 - **Why** A closed venue can invalidate a stop order. The saved ID lets the planner check current schedules without retaining Google opening hours in trips or offline snapshots.
+
+### [0111 — Trip transport settings and itinerary timelines](../../change_log/0111-trip-transport-timeline.md)
+
+- **Summary** Set the default transport in Trip settings. Web and mobile itineraries show numbered stops with travel time and mode between them. Select the travel row to change just that leg or return to the trip default.
+- **Why** A selector beside Plan route made its scope unclear. Travelers need to see how they get to the next stop and whether there’s enough time.
 
 ### [0110 — Show itinerary comment totals](../../change_log/0110-itinerary-comment-counts.md)
 
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Timed activities default to a 30-minute reminder. Travelers can change the default in Profile and override it or turn it off for a trip or activity in the itinerary list.
 - **Why** Travelers need a heads-up during their trip even when the app is closed.
-
-### [0091 — Edit trip date range and constrain activities](../../change_log/0091-edit-trip-date-range.md)
-
-- **Summary** An Edit dates action in the trip header opens an inclusive date-range editor. Moving the start preserves the trip duration and shifts activities by relative day; travelers can change the end independently. Shortening is blocked if it would strand…
-- **Why** Trips could not easily be rescheduled on web, and activity date inputs accepted dates outside the trip while the stored relative day could disagree with the calendar date.

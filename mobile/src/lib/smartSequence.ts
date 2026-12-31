@@ -3,6 +3,7 @@ import {
   buildHaversineMatrix,
   planDayRoute,
   resolveTransportMode,
+  routeModeLabel,
   timeToMinutes,
   weekdayKeyFromDate,
   windowsForWeekday,
@@ -39,7 +40,6 @@ type LookupHours = (id: string, weekday: number) => Promise<OpeningWindow[] | un
 export type SequenceOptions = {
   tripStartDate?: string | null;
   places: SavedPlace[];
-  dayMode: (day: number) => string | null;
   tripMode: string | null;
   loadHours?: (ids: string[]) => Promise<HoursBatch | undefined>;
   travelMatrix?: (stops: DayStop[], mode: TransportModeName, departure: Date | null) =>
@@ -105,7 +105,7 @@ export async function planSmartSequence(days: Activity[][], options: SequenceOpt
   const updates: SequenceEntry[] = [];
   const undo: SequenceEntry[] = [];
   const skipped: string[] = [];
-  const modes = new Set<TransportModeName>();
+  const modes = new Set<string>();
   let missingHours = 0;
   let estimated = false;
   let travel = 0;
@@ -140,7 +140,7 @@ export async function planSmartSequence(days: Activity[][], options: SequenceOpt
     ? await options.loadHours?.([...venueIds].slice(0, MAX_HOURS_LOOKUPS)).catch(() => undefined)
     : undefined;
   for (const { ordered, mapped, dayIndex, starts, dayStartMin, dayEndMin, date, sources } of candidates) {
-    const mode = resolveTransportMode(options.dayMode(dayIndex), resolveTransportMode(options.tripMode));
+    const mode = resolveTransportMode(options.tripMode);
     const stops = mapped.map((item, i): DayStop => {
       const { id, windows: saved } = sources[i];
       const windows = date && id ? hoursOnDate(batch?.hours[id], date) : saved;
@@ -174,9 +174,7 @@ export async function planSmartSequence(days: Activity[][], options: SequenceOpt
     }
     plannedDays++;
     travel += plan.totalTravelMin;
-    for (const stop of stops) {
-      if (stop.id !== plan.stops.at(-1)?.id) modes.add(stop.outboundMode ?? mode);
-    }
+    modes.add(routeModeLabel(stops, plan));
     estimated ||= usedEstimate;
     missingHours += stops.filter(s => !s.hoursKnown).length;
     if (mapped.every((item, i) => item.id === plan.stops[i].id)) continue;

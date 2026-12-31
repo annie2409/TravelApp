@@ -12,6 +12,7 @@ import {
   type MapPinCandidate,
 } from '@/lib/maps';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import type { TransportModeName } from '@/lib/dayRoutePlanner';
 import type { AppTheme } from '@/theme/tokens';
 import type { ReorderEntry } from '@/types/itinerary';
 
@@ -24,6 +25,7 @@ export type TripMapScreenProps = {
   /** Optional itinerary rows from Trips; omit to use stub demo pins. */
   items?: MapPinCandidate[] | null;
   tripStartDate?: string | null;
+  defaultMode?: TransportModeName;
   onReorder?: (entries: ReorderEntry[]) => void;
   /** When true, omit outer Screen chrome (used inside trip workspace tabs). */
   embedded?: boolean;
@@ -38,6 +40,7 @@ export function TripMapScreen({
   tripId,
   items,
   tripStartDate,
+  defaultMode,
   onReorder,
   embedded = false,
 }: TripMapScreenProps) {
@@ -134,7 +137,7 @@ export function TripMapScreen({
           onSelect={onSelect}
         >
           {!usingStub && onReorder && (
-            <SmartSequence key={`${tripId}:${activeDay}`} day={activeDay} tripId={tripId} tripStartDate={tripStartDate}
+            <SmartSequence key={`${tripId}:${activeDay}`} day={activeDay} tripId={tripId} tripStartDate={tripStartDate} defaultMode={defaultMode}
               items={candidates} onReorder={onReorder} />
           )}
         </SequenceList>

@@ -203,6 +203,22 @@ describe('MapComponent — WanderSync 5-Layer Map Theme & Decluttered Chrome', (
     }
   });
 
+  it('sequences by trip default unless an outgoing leg sets a mode', async () => {
+    delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    jest.mocked(placesApi.list).mockResolvedValue({ data: [] });
+    const props = { tripId: 'trip-1', onReorder: jest.fn(), defaultMode: 'Cycling' as const };
+    const { rerender } = render(<MapComponent {...props} items={SAMPLE_ITEMS} />);
+    const button = screen.getByRole('button', { name: 'Smart sequence' });
+    fireEvent.click(button);
+    expect(await screen.findByText(/Cycling · about/)).toBeInTheDocument();
+
+    const items = SAMPLE_ITEMS.map((item, i) => i ? item : { ...item, transportMode: 'Public Transport' });
+    rerender(<MapComponent {...props} items={items} />);
+    fireEvent.click(button);
+    expect(await screen.findByText(/Public Transport · about/)).toBeInTheDocument();
+    expect(itineraryApi.reorder).not.toHaveBeenCalled();
+  });
+
   it('saves only the selected day in one click and can restore the previous order', async () => {
     delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
     const items = SAMPLE_ITEMS.map(item => item.dayIndex ? item : { ...item, order: 1 - item.order });

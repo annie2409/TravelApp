@@ -42,6 +42,7 @@ jest.mock('@/lib/api', () => ({
   authApi: { requestMagicLink: jest.fn().mockResolvedValue({ data: { success: true } }) },
   notificationsApi: { list: jest.fn().mockResolvedValue({ data: [] }), readAll: jest.fn(), read: jest.fn() },
   tripsApi: {
+    update: jest.fn(),
     listJoinRequests: jest.fn().mockResolvedValue({ data: [] }),
     respondJoinRequest: jest.fn().mockResolvedValue({
       data: { tripId: 'trip-secret-id-999', requestId: 'req-1', status: 'APPROVED' },
@@ -112,6 +113,25 @@ describe('Trip Share & Collaborator Invite helpers and UI', () => {
     Object.assign(navigator, {
       clipboard: { writeText: jest.fn().mockResolvedValue(undefined) },
     });
+  });
+
+  it('changes the trip default in settings and restores it if a later save fails', async () => {
+    const saved = jest.fn();
+    const { rerender } = render(<TripHeader trip={fixtureTrip} onBack={jest.fn()} onTransportChanged={saved} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Trip settings' }));
+    const select = screen.getByRole('combobox', { name: 'Default transport' });
+    expect(select).toHaveValue('Driving');
+    const updated = { ...fixtureTrip, defaultTransportMode: 'Cycling' as const };
+    jest.mocked(tripsApi.update).mockResolvedValueOnce({ data: updated });
+    fireEvent.change(select, { target: { value: 'Cycling' } });
+    expect(tripsApi.update).toHaveBeenCalledWith(fixtureTrip.id, { defaultTransportMode: 'Cycling' });
+    await waitFor(() => expect(saved).toHaveBeenCalledWith('Cycling'));
+    rerender(<TripHeader trip={updated} onBack={jest.fn()} onTransportChanged={saved} />);
+    jest.mocked(tripsApi.update).mockRejectedValueOnce(new Error('network unavailable'));
+    fireEvent.change(select, { target: { value: 'Walking' } });
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t save/i);
+    expect(select).toHaveValue('Cycling');
+    expect(saved).toHaveBeenCalledTimes(1);
   });
 
   it('sanitizes next return URLs and preserves auth return context across OAuth and OTP verify', async () => {

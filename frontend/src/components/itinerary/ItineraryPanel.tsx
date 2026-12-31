@@ -156,6 +156,7 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
         />
       ) : (
         <ListView
+          defaultMode={trip?.defaultTransportMode}
           estimates={estimates}
           trip={trip as Trip}
           userId={userId}

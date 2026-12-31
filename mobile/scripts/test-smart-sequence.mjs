@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { planDayRouteForItems, planToItemUpdates } from '../src/lib/planDayRouteForItems.ts';
 import { planSmartSequence, sequenceDays } from '../src/lib/smartSequence.ts';
 import { candidatesFromItinerary, enrichCandidatesWithPlaces } from '../src/lib/maps/fromTripData.ts';
 import { toMapPins } from '../src/lib/maps/region.ts';
@@ -15,7 +16,7 @@ const candidates = candidatesFromItinerary([
 const bakery = { id: 'bakery', lat: 0, lng: 0.05 };
 const enriched = await enrichCandidatesWithPlaces(candidates, async () => bakery);
 const days = sequenceDays(enriched);
-const options = { places: [], tripMode: null, dayMode: () => null };
+const options = { places: [], tripMode: null };
 const result = await planSmartSequence(days, options);
 const reordered = enriched.map(item => ({ ...item, ...result.updates.find(row => row.id === item.id) }));
 assert.deepEqual(toMapPins(reordered).map(pin => pin.id), ['b', 'a']);
@@ -26,6 +27,22 @@ const closed = await planSmartSequence(days, {
 });
 assert.deepEqual(closed.updates, []);
 assert.match(closed.message, /Bakery is closed/);
+// A short ride overrides a walking default; the planner can move it to the front.
+const stops = [
+  { id: 'one', lat: 0, lng: 0, dayIndex: 0, title: 'Shop', order: 0 },
+  { id: 'two', lat: 0, lng: 0.1, dayIndex: 0, title: 'Hill', order: 1, transportMode: 'Driving' },
+];
+const { plan, modeLabel } = planDayRouteForItems({ dayIndex: 0, items: stops, defaultMode: 'Walking' });
+assert.equal(plan.totalTravelMin, 22);
+assert.equal(modeLabel, 'Driving');
+assert.deepEqual(plan.stops.map(stop => stop.id), ['two', 'one']);
+assert.deepEqual(planToItemUpdates(plan, 0, []).times, [
+  { id: 'two', startTime: '09:00', endTime: '10:00' },
+  { id: 'one', startTime: '10:22', endTime: '11:22' },
+]);
+assert.equal(planDayRouteForItems({
+  dayIndex: 0, items: stops.map(item => ({ ...item, transportMode: null })), defaultMode: 'Walking',
+}).plan.totalTravelMin, 139);
 console.log('Smart sequence, enriched map pins and planner parity passed.');
 
 const venue = 'ChIJBakery';

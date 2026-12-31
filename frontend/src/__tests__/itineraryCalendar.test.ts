@@ -44,3 +44,18 @@ it('escapes text, folds Unicode by byte length and accounts for a daylight savin
   expect(content.replace(/\r\n /g, '')).toContain(title);
   expect(content.split('\r\n').every(line => Buffer.byteLength(line) <= 75)).toBe(true);
 });
+
+it('matches the timeline mode and distance estimate, with Google estimates taking priority', () => {
+  const start = { ...falls, title: 'A', transportMode: null, lat: 0, lng: 0 };
+  const end = { ...pond, title: 'B', lat: 0, lng: 0.01 };
+  const cycling = { ...trip, defaultTransportMode: 'Cycling' as const };
+  const local = buildItineraryCalendar(cycling, [start, end]);
+  expect(local.gaps).toBe(0);
+  expect(local.content).toContain('SUMMARY:Cycle from A to B\r\nDTSTART:20270201T054500Z\r\nDTEND:20270201T054900Z');
+  const estimates = new Map([[routeKey({ ...start, transportMode: 'Cycling' }, end), 7]]);
+  expect(buildItineraryCalendar(cycling, [start, end], estimates).content)
+    .toContain('SUMMARY:Cycle from A to B\r\nDTSTART:20270201T054500Z\r\nDTEND:20270201T055200Z');
+  const walking = { ...start, transportMode: 'Walking' };
+  expect(buildItineraryCalendar(cycling, [walking, end], estimates).content)
+    .toContain('SUMMARY:Walk from A to B\r\nDTSTART:20270201T054500Z\r\nDTEND:20270201T055900Z');
+});

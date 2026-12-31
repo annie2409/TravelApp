@@ -46,7 +46,7 @@ export type ItineraryItemInput = {
   status?: string;
   dayIndex?: number;
   order?: number;
-  transportMode?: string;
+  transportMode?: string | null;
 };
 
 export type ReorderEntry = {

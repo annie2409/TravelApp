@@ -76,7 +76,7 @@ it('batches repeated visits once per action, plans around closing and does not r
     { dayIndex, id: 'park' + dayIndex, title: 'Park', order: 0, lat: 1, lng: 1 },
     { dayIndex, id: 'museum' + dayIndex, title: 'Museum', order: 1, lat: 1, lng: 1.01, placeId: id },
   ]);
-  const options = { tripStartDate: '2027-02-01', places: [], tripMode: null, dayMode: () => null,
+  const options = { tripStartDate: '2027-02-01', places: [], tripMode: null,
     loadHours: (ids: string[]) => requestPlaceHours('', 'trip', ids, 'session') };
   mockFetch.mockResolvedValueOnce(Response.json({ hours: { [id]: openingWindows({ regularOpeningHours }) } }));
   const result = await planSmartSequence(days, options);

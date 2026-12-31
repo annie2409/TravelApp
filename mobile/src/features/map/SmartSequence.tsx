@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
+import type { TransportModeName } from '@/lib/dayRoutePlanner';
 import type { MapPinCandidate } from '@/lib/maps';
 import { sequenceDays } from '@/lib/smartSequence';
 import { useSmartSequence } from '@/lib/useSmartSequence';
@@ -11,15 +12,16 @@ import type { ReorderEntry } from '@/types/itinerary';
 type Props = {
   tripId: string;
   tripStartDate?: string | null;
+  defaultMode?: TransportModeName;
   items: MapPinCandidate[];
   day: 'all' | number;
   onReorder: (entries: ReorderEntry[]) => void;
 };
 
-export function SmartSequence({ tripId, tripStartDate, day, items, onReorder }: Props) {
+export function SmartSequence({ tripId, tripStartDate, defaultMode, day, items, onReorder }: Props) {
   const { colors } = useTheme();
   const days = sequenceDays(items, day);
-  const { busy, message, canUndo, run } = useSmartSequence(tripId, tripStartDate, days, onReorder);
+  const { busy, message, canUndo, run } = useSmartSequence(tripId, tripStartDate, days, onReorder, defaultMode);
   if (!days.length) return null;
   return (
     <>

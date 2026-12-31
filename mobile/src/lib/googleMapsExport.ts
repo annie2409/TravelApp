@@ -321,59 +321,41 @@ export function buildGoogleMapsRouteUrl(
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
-/**
- * Split any stop list into connected <=10-stop Google Maps route legs.
- * When >10 stops exist, consecutive legs overlap their handoff stop (e.g. 1–10, 10–14)
- * so every travel segment between stops is preserved with zero 1-stop orphan tails.
- */
+/** Each Maps URL accepts one mode. Transit also requires a direct pair of stops. */
 export function chunkStopsForGoogleMaps(
   stops: ExportableMapStop[],
   options?: { travelMode?: string | null; prefix?: string }
 ): GoogleMapsRouteChunk[] {
-  if (stops.length === 0) return [];
-
-  if (stops.length <= MAX_GOOGLE_MAPS_STOPS) {
-    const url = buildGoogleMapsRouteUrl(stops, options)!;
-    const label =
-      stops.length === 1
-        ? options?.prefix
-          ? `${options.prefix} (1 stop)`
-          : 'Open in Google Maps'
-        : options?.prefix
-          ? `${options.prefix} (${stops.length} stops)`
-          : `Open Route in Google Maps (${stops.length} stops)`;
-    return [
-      {
-        index: 0,
-        startStopNumber: 1,
-        endStopNumber: stops.length,
-        label,
-        stops,
-        url,
-      },
-    ];
-  }
-
   const chunks: GoogleMapsRouteChunk[] = [];
-  const step = MAX_GOOGLE_MAPS_STOPS - 1;
+  const modeAt = (index: number) => options?.travelMode ?? stops[index].transportMode;
+  for (let start = 0; start < stops.length;) {
+    const mode = modeAt(start);
+    const limit = mapTransportModeToGoogleTravelMode(mode) === 'transit' ? 2 : MAX_GOOGLE_MAPS_STOPS;
+    let end = Math.min(start + 1, stops.length - 1);
+    while (end < stops.length - 1 && end - start + 1 < limit) {
+      const nextMode = modeAt(end);
+      if (nextMode && nextMode !== mode) break;
+      end++;
+    }
 
-  for (let start = 0, idx = 0; start < stops.length; start += step, idx += 1) {
-    const slice = stops.slice(start, start + MAX_GOOGLE_MAPS_STOPS);
-    const startNum = start + 1;
-    const endNum = start + slice.length;
-    const url = buildGoogleMapsRouteUrl(slice, options)!;
+    const slice = stops.slice(start, end + 1);
     const prefix = options?.prefix ? `${options.prefix} · ` : '';
+    const part = `Part ${chunks.length + 1} (Stops ${start + 1}–${end + 1})` +
+      (mode ? ` · ${mode}` : '');
+    const count = `${slice.length} ${slice.length === 1 ? 'stop' : 'stops'}`;
+    const single = options?.prefix ? `${options.prefix} (${count})` :
+      slice.length === 1 ? 'Open in Google Maps' : `Open Route in Google Maps (${count})`;
     chunks.push({
-      index: idx,
-      startStopNumber: startNum,
-      endStopNumber: endNum,
-      label: `${prefix}Part ${idx + 1} (Stops ${startNum}–${endNum})`,
+      index: chunks.length,
+      startStopNumber: start + 1,
+      endStopNumber: end + 1,
+      label: slice.length === stops.length ? single : prefix + part,
       stops: slice,
-      url,
+      url: buildGoogleMapsRouteUrl(slice, options)!,
     });
-    if (endNum >= stops.length) break;
+    if (end === stops.length - 1) break;
+    start = end; // Hand off at the previous link's destination.
   }
-
   return chunks;
 }
 
@@ -390,7 +372,7 @@ export function tripKmlFilename(trip: GoogleMapsTripInput): string {
   return `${slug || 'trip'}-${datePart}.kml`;
 }
 
-/** Build the complete trip export plan (primary route, >10 leg chunks, and per-day routes). */
+/** Build the complete trip export plan (primary route, connected legs, and per-day routes). */
 export function buildTripGoogleMapsExportPlan(
   trip: GoogleMapsTripInput,
   items: GoogleMapsItemInput[]
@@ -429,7 +411,7 @@ export function buildTripGoogleMapsExportPlan(
     totalItems: items.length,
     totalStops: stops.length,
     skippedWithoutLocation: Math.max(0, items.length - stops.length),
-    exceedsSingleRouteLimit: stops.length > MAX_GOOGLE_MAPS_STOPS,
+    exceedsSingleRouteLimit: tripChunks.length > 1,
     showPerDayRoutes: days.length > 1 || stops.length > MAX_GOOGLE_MAPS_STOPS,
     primaryUrl: tripChunks[0]?.url ?? null,
     tripChunks,

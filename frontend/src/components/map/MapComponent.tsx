@@ -26,12 +26,14 @@ import {
 } from '@/lib/maps';
 import GooglePlaceModal from './GooglePlaceModal';
 import SmartSequence from './SmartSequence';
+import type { TransportModeName } from '@/lib/services/dayRoutePlanner';
 import type { SequenceEntry } from '@/lib/services/smartSequence';
 
 interface Props {
   items: ItineraryItem[];
   tripId: string;
   tripStartDate?: string | null;
+  defaultMode?: TransportModeName;
   onReorder?: (entries: SequenceEntry[]) => void;
 }
 
@@ -40,7 +42,7 @@ const mapContainerStyle = {
   height: '100%',
 };
 
-export default function MapComponent({ items, tripId, tripStartDate, onReorder }: Props) {
+export default function MapComponent({ items, tripId, tripStartDate, defaultMode, onReorder }: Props) {
   const scheme = useThemeStore((s) => s.scheme);
   const [isLoaded, setIsLoaded] = useState(false);
   const [mapKeyUnavailable, setMapKeyUnavailable] = useState(false);
@@ -304,7 +306,7 @@ export default function MapComponent({ items, tripId, tripStartDate, onReorder }
         </h2>
         {onReorder && (
           <SmartSequence key={`${tripId}:${activeDay}`} items={items} day={activeDay}
-            tripId={tripId} tripStartDate={tripStartDate} onReorder={onReorder} />
+            tripId={tripId} tripStartDate={tripStartDate} defaultMode={defaultMode} onReorder={onReorder} />
         )}
       </div>
 
