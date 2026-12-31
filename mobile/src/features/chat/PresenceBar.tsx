@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { Avatar } from '@/components/ui/Avatar';
 import { Text } from '@/components/ui/Text';
 import type { PresenceUser } from '@/types/collab';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
@@ -25,11 +26,7 @@ export function PresenceBar({ users, currentUserId }: Props) {
       <View style={styles.chips}>
         {others.slice(0, 6).map((u) => (
           <View key={u.userId} style={styles.chip}>
-            <View style={styles.avatar}>
-              <Text variant="label" color={colors.onAccent} style={styles.initial}>
-                {u.name.trim().charAt(0).toUpperCase() || '?'}
-              </Text>
-            </View>
+            <Avatar name={u.name} avatar={u.avatar} size={20} />
             <Text variant="caption" style={styles.name} numberOfLines={1} color={colors.accentSoftFg}>
               {u.name.split(' ')[0]}
             </Text>
@@ -83,19 +80,5 @@ const createStyles = (theme: AppTheme) => ({
     paddingLeft: 2,
     paddingRight: theme.spacing.sm,
     paddingVertical: 2,
-  },
-  avatar: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: theme.colors.accentPrimary,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-  },
-  initial: {
-    fontSize: 9,
-    lineHeight: 12,
-    letterSpacing: 0,
-    textTransform: 'none' as const,
   },
 });

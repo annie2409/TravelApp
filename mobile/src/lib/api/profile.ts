@@ -39,10 +39,17 @@ export const profileApi = {
       if (error) throw error;
     }
 
+    if (data.photo !== undefined) {
+      const { data: profile, error } = await getSupabase()
+        .rpc('save_profile_photo', { profile_name: data.name, photo_base64: data.photo })
+        .single<User>();
+      if (error || !profile) throw new Error('Could not save your profile photo. Please try again.');
+      return { data: profile };
+    }
     return result(
       getSupabase()
         .from('users')
-        .update({ name: data.name, avatar: data.avatar })
+        .update({ name: data.name })
         .eq('id', user.id)
         .select(profileColumns)
         .single<User>()

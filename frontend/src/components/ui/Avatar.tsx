@@ -1,5 +1,6 @@
 'use client';
-// src/components/ui/Avatar.tsx
+import Image from 'next/image';
+import { useAvatarSource } from '@/lib/useAvatarSource';
 
 const COLORS = [
   'bg-amber-700', 'bg-blue-700', 'bg-emerald-700', 'bg-purple-700',
@@ -15,7 +16,7 @@ function getColor(name: string) {
 interface Props {
   name: string;
   avatar?: string | null;
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'profile';
   className?: string;
 }
 
@@ -24,9 +25,11 @@ const sizes = {
   sm: 'w-7 h-7 text-xs',
   md: 'w-9 h-9 text-sm',
   lg: 'w-12 h-12 text-base',
+  profile: 'w-24 h-24 text-2xl',
 };
 
 export default function Avatar({ name, avatar, size = 'md', className = '' }: Props) {
+  const { src, onError } = useAvatarSource(avatar);
   const initials = name
     .split(' ')
     .map(p => p[0])
@@ -34,10 +37,15 @@ export default function Avatar({ name, avatar, size = 'md', className = '' }: Pr
     .join('')
     .toUpperCase();
 
-  if (avatar) {
+  if (src) {
     return (
-      <img
-        src={avatar}
+      <Image
+        unoptimized
+        width={96}
+        height={96}
+        src={src}
+        onError={onError}
+        referrerPolicy="no-referrer"
         alt={name}
         title={name}
         className={`${sizes[size]} rounded-full object-cover ${className}`}

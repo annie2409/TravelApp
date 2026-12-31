@@ -12,6 +12,8 @@ Schema changes are ordered SQL files in `supabase/migrations/`. The initial migr
 
 Google returns to the Supabase Auth callback. The browser exchanges the one-time code with its PKCE verifier on the staging `/login/verify` page. Email magic links use the same page and can be opened in a fresh browser. The SDK owns the signed-in session. Provider credentials stay in Supabase Auth. [Sign-in configuration](./supabase/README.md#social-sign-in).
 
+Profile photos are 320 × 320 JPEG thumbnails cropped on device. The owner-only `save_profile_photo` RPC commits the name and thumbnail together, keeping at most one bounded image per profile in `profile_photos`. The `users.avatar` field holds a versioned `photo:<uuid>` reference or a legacy provider URL. Authenticated clients resolve a reference with `read_profile_photo`. Row-level security permits the owner, fellow trip members and reviewers of a pending join request to read the image. Removal clears both the reference and image. Chat, trip responses and presence carry only the reference.
+
 Database triggers broadcast invalidations for committed changes to private trip and user channels. The browser refetches authorized records. Presence and typing events are scoped to the trip. SQL tests in `supabase/tests/` exercise member/non-member isolation, collaboration, votes, notifications and protected profile fields.
 
 ## 3. Frontend

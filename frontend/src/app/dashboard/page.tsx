@@ -262,7 +262,7 @@ function TripCard({
         <div className="flex flex-wrap gap-2 items-center justify-between mt-4 pt-4 border-t border-[var(--border-subtle)]">
           <div className="flex -space-x-2">
             {trip.members.slice(0, 4).map(m => (
-              <Avatar key={m.userId} name={m.user.name} size="xs" className="ring-2 ring-[var(--surface)]" />
+              <Avatar key={m.userId} name={m.user.name} avatar={m.user.avatar} size="xs" className="ring-2 ring-[var(--surface)]" />
             ))}
             {trip.members.length > 4 && (
               <div className="w-6 h-6 rounded-full bg-[var(--surface-subtle)] ring-2 ring-[var(--surface)] flex items-center justify-center text-[10px] font-semibold text-[var(--text-secondary)]">
