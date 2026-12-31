@@ -220,6 +220,24 @@ describe('ItineraryPanel & GoogleMapsExportModal', () => {
     clickSpy.mockRestore();
   });
 
+  it('opens connected links using the trip mode and each outgoing override', () => {
+    const items = [null, 'Walking', 'Public Transport', 'Public Transport', null].map(
+      (transportMode, order) => makeItem({
+        id: String(order), title: `Stop ${order}`, location: `Address ${order}`, order, transportMode,
+      })
+    );
+    render(<GoogleMapsExportModal trip={{ ...sampleTrip, defaultTransportMode: 'Cycling' }}
+      items={items} onClose={jest.fn()} />);
+    const urls = screen.getAllByRole('link').map(link => new URL((link as HTMLAnchorElement).href))
+      .filter(url => url.pathname === '/maps/dir/');
+    expect(urls.map(url => url.searchParams.get('travelmode')))
+      .toEqual(['bicycling', 'walking', 'transit', 'transit']);
+    urls.forEach((url, index) => {
+      expect(url.searchParams.get('origin')).toBe(`Address ${index}`);
+      expect(url.searchParams.get('destination')).toBe(`Address ${index + 1}`);
+    });
+  });
+
   it('splits >10 stops into connected Google Maps route legs', () => {
     const manyItems = Array.from({ length: 12 }, (_, idx) =>
       makeItem({

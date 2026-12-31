@@ -20,6 +20,7 @@ export interface Trip {
   id: string;
   name: string;
   description?: string | null;
+  defaultTransportMode?: import('@/lib/services/dayRoutePlanner').TransportModeName;
   destination?: string | null;
   startDate?: string | null;
   endDate?: string | null;

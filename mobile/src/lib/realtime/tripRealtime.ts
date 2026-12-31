@@ -22,6 +22,7 @@ type TripLease = {
 
 const leases = new Map<string, TripLease>();
 
+export const TRIP_SETTINGS_CHANGED = 'trip-settings-changed';
 export const TRIP_COMMENTS_CHANGED = 'trip-comments-changed';
 export const TRIP_COMMENTS_READ = 'trip-comments-read';
 
@@ -158,6 +159,7 @@ export function subscribeTripRealtime(
 
     channel
       .on('broadcast', { event: 'refresh' }, ({ payload }) => {
+        if (payload?.table === 'trips') DeviceEventEmitter.emit(TRIP_SETTINGS_CHANGED, tripId);
         if (payload?.table === 'trip_comments') emitTripCommentsChanged(tripId);
         else void refresh();
       })

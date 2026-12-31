@@ -3,6 +3,9 @@
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { Trip } from '@/types';
+import { TransportIcon } from '@/components/itinerary/TransportIcon';
+import { resolveTransportMode, TRANSPORT_MODES, type TransportModeName } from '@/lib/services/dayRoutePlanner';
+import { tripsApi } from '@/lib/api';
 import Avatar from './Avatar';
 import Modal from './Modal';
 import TripAction from '@/components/trip/TripAction';
@@ -22,6 +25,7 @@ interface Props {
   openInviteInitially?: boolean;
   onInviteModalClosed?: () => void;
   onMembersChanged?: () => void;
+  onTransportChanged?: (mode: TransportModeName) => void;
   onDatesChanged?: (trip: Trip) => void;
 }
 
@@ -31,11 +35,30 @@ export default function TripHeader({
   openInviteInitially = false,
   onInviteModalClosed,
   onMembersChanged,
+  onTransportChanged,
   onDatesChanged,
 }: Props) {
   const [activeDialog, setActiveDialog] = useState<'settings' | 'share' | 'invite' | 'dates' | 'profile' | null>(
     openInviteInitially ? 'invite' : null
   );
+  const [savingMode, setSavingMode] = useState<TransportModeName | null>(null);
+  const [modeError, setModeError] = useState(false);
+  const mode = savingMode ?? resolveTransportMode(trip.defaultTransportMode);
+
+  async function saveMode(next: TransportModeName) {
+    if (savingMode || next === mode) return;
+    setSavingMode(next);
+    setModeError(false);
+    try {
+      await tripsApi.update(trip.id, { defaultTransportMode: next });
+      onTransportChanged?.(next);
+    } catch {
+      setModeError(true);
+    } finally {
+      setSavingMode(null);
+    }
+  }
+
   const { user } = useAuthStore();
   const items = useTripStore((s) => s.items);
   const joinRequests = useTripStore((s) => s.joinRequests);
@@ -136,6 +159,25 @@ export default function TripHeader({
                 description="Choose the first and last day of the trip."
                 onClick={() => setActiveDialog('dates')}
               />
+            )}
+            {onTransportChanged && (
+              <div className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] p-3">
+                <span className="shrink-0 text-[var(--accent-text)]"><TransportIcon mode={mode} /></span>
+                <div className="min-w-0 flex-1">
+                  <label className="block text-sm font-semibold" htmlFor="trip-transport">Default transport</label>
+                  <p id="trip-transport-hint" className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    Applies to every day unless you choose a different mode between two stops.
+                  </p>
+                  <select id="trip-transport" aria-describedby="trip-transport-hint" disabled={!!savingMode}
+                    className="mt-2 min-h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 text-sm"
+                    value={mode} onChange={event => void saveMode(resolveTransportMode(event.target.value))}>
+                    {TRANSPORT_MODES.map(option => <option key={option}>{option}</option>)}
+                  </select>
+                  {modeError && <p role="alert" className="mt-2 text-xs text-[var(--status-danger-fg)]">
+                    Couldn’t save the default transport. Please try again.
+                  </p>}
+                </div>
+              </div>
             )}
             <TripAction
               icon="share"

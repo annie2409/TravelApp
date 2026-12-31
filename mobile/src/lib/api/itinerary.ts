@@ -168,7 +168,7 @@ export const itineraryApi = {
   create: async (data: ItineraryItemInput) => {
     await ensureTzCacheHydrated();
     const prepared = {
-      // Keep unset legs distinct from a deliberate Walking choice (the SQL default).
+      // Keep unset legs distinct from a deliberate Walking choice on older databases.
       transportMode: null,
       ...itemData(data),
       createdById: (await supabaseProfile()).id,

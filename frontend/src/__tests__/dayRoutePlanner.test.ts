@@ -4,7 +4,7 @@ import {
   windowsForWeekday,
   minutesToTime,
   timeToMinutes,
-  pickPreferredMode,
+  resolveTransportMode,
   estimateTravelMinutes,
   type DayStop,
 } from '../lib/services/dayRoutePlanner';
@@ -32,22 +32,11 @@ describe('dayRoutePlanner', () => {
     expect(windows).toEqual([{ openMin: 600, closeMin: 1080 }]);
   });
 
-  it('picks mode from day override then trip default then items', () => {
-    expect(
-      pickPreferredMode({
-        dayOverride: 'Driving',
-        tripDefault: 'Walking',
-        itemModes: ['Cycling'],
-      })
-    ).toBe('Driving');
-    expect(
-      pickPreferredMode({
-        tripDefault: 'Public Transport',
-        itemModes: ['Walking', 'Walking'],
-      })
-    ).toBe('Public Transport');
-    expect(pickPreferredMode({ itemModes: ['Cycling', 'Cycling', 'Walking'] })).toBe('Cycling');
-    expect(pickPreferredMode({})).toBe('Driving');
+  it('uses a saved leg mode, falling back to the trip mode or Driving', () => {
+    expect(resolveTransportMode('Walking', 'Public Transport')).toBe('Walking');
+    expect(resolveTransportMode(undefined, 'Cycling')).toBe('Cycling');
+    expect(resolveTransportMode('unknown', 'Cycling')).toBe('Cycling');
+    expect(resolveTransportMode(null)).toBe('Driving');
   });
 
   it('orders stops to reduce travel vs reversed geographic order', () => {

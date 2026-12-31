@@ -12,7 +12,7 @@ const day = [
 ];
 
 const options: SequenceOptions = {
-  places: [], tripStartDate: '2027-02-01T00:00:00Z', dayMode: () => null, tripMode: null,
+  places: [], tripStartDate: '2027-02-01T00:00:00Z', tripMode: null,
 };
 
 it('sorts mapped stops within each day, preserving unmapped slots and skipping singletons', async () => {
@@ -30,7 +30,7 @@ it('sorts mapped stops within each day, preserving unmapped slots and skipping s
   expect(message).toMatch(/distance estimates/);
 });
 
-it('routes by outbound stop, then day, trip, and Driving, including asymmetric travel times', async () => {
+it('routes by outbound stop, then trip and Driving, including asymmetric travel times', async () => {
   const items = [{ ...day[0], transportMode: 'Walking' }, day[1]];
   const { updates } = await planSmartSequence([items], options);
   expect(updates.map(s => s.id)).toEqual(['b', 'a']);
@@ -44,7 +44,7 @@ it('routes by outbound stop, then day, trip, and Driving, including asymmetric t
   };
   await planSmartSequence([items], opts);
   await planSmartSequence([items], { ...opts, tripMode: 'Cycling' });
-  await planSmartSequence([items], { ...opts, tripMode: 'Cycling', dayMode: () => 'Public Transport' });
+  await planSmartSequence([items], { ...opts, tripMode: 'Public Transport' });
   expect(modes).toEqual([['Walking', 'Driving'], ['Walking', 'Cycling'], ['Walking', 'Public Transport']]);
 });
 

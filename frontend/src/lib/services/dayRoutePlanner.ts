@@ -463,26 +463,11 @@ export function resolveTransportMode(
   return fallback;
 }
 
-/** Preference cascade for the single-mode day planner. */
-export function pickPreferredMode(args: {
-  dayOverride?: string | null;
-  tripDefault?: string | null;
-  itemModes?: (string | null | undefined)[];
-}): TransportModeName {
-  if (args.dayOverride) return resolveTransportMode(args.dayOverride);
-  if (args.tripDefault) return resolveTransportMode(args.tripDefault);
-  const counts = new Map<string, number>();
-  for (const m of args.itemModes ?? []) {
-    if (!m) continue;
-    counts.set(m, (counts.get(m) ?? 0) + 1);
-  }
-  let best: string | null = null;
-  let bestCount = 0;
-  for (const [mode, count] of counts) {
-    if (count > bestCount) {
-      best = mode;
-      bestCount = count;
-    }
-  }
-  return resolveTransportMode(best);
+/** Only modes leaving stops that have a successor contribute to the trip. */
+export function routeModeLabel(stops: DayStop[], plan: DayRoutePlan): string {
+  const last = plan.stops.at(-1)?.id;
+  const modes = new Set(stops
+    .filter(stop => stop.id !== last)
+    .map(stop => stop.outboundMode ?? plan.transportMode));
+  return modes.size > 1 ? 'Mixed transport' : [...modes][0] ?? plan.transportMode;
 }

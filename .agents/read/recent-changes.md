@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0111 — Trip transport settings and itinerary timelines](../../change_log/0111-trip-transport-timeline.md)
+
+- **Summary** Set the default transport in Trip settings. Web and mobile itineraries show numbered stops with travel time and mode between them. Select the travel row to change just that leg or return to the trip default.
+- **Why** A selector beside Plan route made its scope unclear. Travelers need to see how they get to the next stop and whether there’s enough time.
+
 ### [0110 — Show itinerary comment totals](../../change_log/0110-itinerary-comment-counts.md)
 
 - **Summary** Itinerary threads start collapsed. Each activity shows “No comments”, “1 comment” or the total, with a separate unread badge. Travelers can open an empty thread to post the first comment.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** An Edit dates action in the trip header opens an inclusive date-range editor. Moving the start preserves the trip duration and shifts activities by relative day; travelers can change the end independently. Shortening is blocked if it would strand…
 - **Why** Trips could not easily be rescheduled on web, and activity date inputs accepted dates outside the trip while the stored relative day could disagree with the calendar date.
-
-### [0092 — Map sharing and private trip shortlists](../../change_log/0092-trip-saved-places.md)
-
-- **Summary** Share map links to My Saved Places or a trip. Organize personal and trip lists by type, then open an editable activity from a private shortlist.
-- **Why** Saving a place used to repeat the preview lookup and delay list updates. Travelers also needed a way to collect candidates before choosing an itinerary.

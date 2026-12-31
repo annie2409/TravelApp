@@ -3,6 +3,7 @@
  * plus cross-platform parity with web `frontend/src/lib/googleMapsExport.ts`.
  */
 import assert from 'node:assert/strict';
+import { withTravelModes } from '../src/lib/legMinutes.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -128,6 +129,16 @@ assert.equal(
   twelvePlan.tripChunks[1].stops[0].id,
   twelvePlan.tripChunks[0].stops[9].id
 );
+
+const mixed = withTravelModes(twelveItems.slice(0, 6).map((item, index) => ({
+  ...item, transportMode: index === 2 ? 'Public Transport' : null,
+})), 'Cycling');
+const mixedPlan = mobileExport.buildTripGoogleMapsExportPlan(trip, mixed);
+assert.deepEqual(mixedPlan, webExport.buildTripGoogleMapsExportPlan(trip, mixed));
+assert.equal(mixedPlan.exceedsSingleRouteLimit, true);
+assert.deepEqual(mixedPlan.tripChunks.map(c =>
+  [c.startStopNumber, c.endStopNumber, new URL(c.url).searchParams.get('travelmode')]),
+  [[1, 3, 'bicycling'], [3, 4, 'transit'], [4, 6, 'bicycling']]);
 
 // 5. KML XML escaping & KML 2.2 lng,lat,0 coordinate order
 assert(mobileKml.includes('<name>Kyoto &amp; Osaka &lt;Autumn&gt;</name>'));

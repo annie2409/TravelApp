@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
@@ -6,9 +6,11 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/ui/Text';
 import { TripMapScreen } from '@/features/map';
 import { useTripMapItems } from '@/features/map/useTripMapItems';
+import { tripsApi } from '@/lib/api/trips';
 import { STUB_TRIP_ID } from '@/lib/maps';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
+import type { Trip } from '@/types/trip';
 
 /**
  * Standalone map route. `/map/demo` uses stub pins; real trip ids load
@@ -35,13 +37,25 @@ export default function TripMapRoute() {
     return <TripMapScreen tripId={STUB_TRIP_ID} />;
   }
 
-  return <LiveTripMapRoute tripId={tripId} />;
+  return <LiveTripMapRoute key={tripId} tripId={tripId} />;
 }
 
 function LiveTripMapRoute({ tripId }: { tripId: string }) {
   const { items, loading, error, onReorder } = useTripMapItems(tripId);
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+
+  const [trip, setTrip] = useState<Trip>();
+
+  useEffect(() => {
+    let active = true;
+    void tripsApi.get(tripId).then(({ data }) => {
+      if (active) setTrip(data);
+    }).catch(() => {
+      // Keep map pins available without sequencing if trip settings cannot be loaded.
+    });
+    return () => { active = false; };
+  }, [tripId]);
 
   if (loading) {
     return (
@@ -68,7 +82,15 @@ function LiveTripMapRoute({ tripId }: { tripId: string }) {
     );
   }
 
-  return <TripMapScreen tripId={tripId} items={items ?? []} onReorder={onReorder} />;
+  return (
+    <TripMapScreen
+      tripId={tripId}
+      items={items ?? []}
+      tripStartDate={trip?.startDate}
+      defaultMode={trip?.defaultTransportMode}
+      onReorder={trip ? onReorder : undefined}
+    />
+  );
 }
 
 const createStyles = (theme: AppTheme) => ({
