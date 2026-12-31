@@ -335,23 +335,27 @@ const createStyles = (theme: AppTheme) => ({
   },
   topBar: {
     flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    gap: theme.spacing.sm,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
-    paddingHorizontal: theme.spacing['2xl'],
+    paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.borderSubtle,
     backgroundColor: theme.colors.background,
   },
   content: {
-    paddingHorizontal: theme.spacing['2xl'],
+    paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.xl,
     gap: theme.spacing.lg,
   },
   heroCard: {
+    padding: theme.spacing.lg,
     gap: theme.spacing.xs,
   },
   ctaCard: {
+    padding: theme.spacing.lg,
     gap: theme.spacing.md,
   },
   pendingBanner: {
@@ -364,6 +368,7 @@ const createStyles = (theme: AppTheme) => ({
   },
   formActions: {
     flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     justifyContent: 'flex-end' as const,
     gap: theme.spacing.sm,
   },
@@ -374,6 +379,7 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.sm,
   },
   stopCard: {
+    padding: theme.spacing.lg,
     gap: theme.spacing.xs,
   },
   stopHeader: {

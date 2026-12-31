@@ -422,7 +422,7 @@ const createStyles = (theme: AppTheme) => ({
   },
   rowInput: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 44,
     borderWidth: 1,
     borderColor: theme.colors.border,
     borderRadius: theme.radii.md,
@@ -441,8 +441,10 @@ const createStyles = (theme: AppTheme) => ({
     backgroundColor: theme.colors.inputBg,
     textAlignVertical: 'top' as const,
   },
-  modeRow: { flexDirection: 'row' as const, gap: theme.spacing.sm },
+  modeRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: theme.spacing.sm },
   modeChip: {
+    minHeight: 40,
+    justifyContent: 'center' as const,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.md,
@@ -454,7 +456,7 @@ const createStyles = (theme: AppTheme) => ({
     backgroundColor: theme.colors.accentSoft,
     borderColor: theme.colors.accentPrimary,
   },
-  listRow: { paddingVertical: theme.spacing.sm },
+  listRow: { minHeight: 44, justifyContent: 'center' as const, paddingVertical: theme.spacing.sm },
   newListRow: {
     flexDirection: 'row' as const,
     gap: theme.spacing.sm,

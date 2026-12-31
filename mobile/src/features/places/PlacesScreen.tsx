@@ -133,7 +133,7 @@ export function PlacesScreen() {
             onPress={() => router.replace('/dashboard')}
             accessibilityRole="button"
             accessibilityLabel="Back to dashboard"
-            hitSlop={8}
+            style={styles.backButton}
           >
             <Text variant="body" color={colors.accentText}>
               ← Trips
@@ -142,19 +142,26 @@ export function PlacesScreen() {
           <BrandMark size="sm" />
         </View>
         <Text variant="title">My Saved Places</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text variant="caption" color={colors.textMuted}>
-          {places.length} {places.length === 1 ? 'place' : 'places'} saved
-        </Text>
-        <View style={{ flexDirection: 'row', borderRadius: 12, padding: 3, backgroundColor: colors.surfaceSubtle }}>
-          {['By type', 'Recent'].map((label, index) => (
-            <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: recent === !!index }}
-              onPress={() => setRecent(!!index)}
-              style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 9, backgroundColor: recent === !!index ? colors.surface : 'transparent' }}>
-              <Text variant="caption" color={recent === !!index ? colors.accentText : colors.textSecondary}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <View style={styles.sortRow}>
+          <Text variant="caption" color={colors.textMuted}>
+            {places.length} {places.length === 1 ? 'place' : 'places'} saved
+          </Text>
+          <View style={styles.sortOptions}>
+            {['By type', 'Recent'].map((label, index) => {
+              const selected = recent === (index === 1);
+              return (
+                <Pressable
+                  key={label}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => setRecent(index === 1)}
+                  style={[styles.sortOption, selected && styles.selected]}
+                >
+                  <Text variant="caption" color={selected ? colors.accentText : colors.textSecondary}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       </View>
 
@@ -285,8 +292,8 @@ export function PlacesScreen() {
 
 const createStyles = (theme: AppTheme) => ({
   header: {
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingTop: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.md,
     gap: theme.spacing.xs,
     borderBottomWidth: 1,
@@ -297,13 +304,41 @@ const createStyles = (theme: AppTheme) => ({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
-    marginBottom: theme.spacing.sm,
+    gap: theme.spacing.sm,
+  },
+  backButton: {
+    minHeight: 44,
+    justifyContent: 'center' as const,
+  },
+  sortRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    flexWrap: 'wrap' as const,
+    gap: theme.spacing.sm,
+  },
+  sortOptions: {
+    flexDirection: 'row' as const,
+    maxWidth: '100%' as const,
+    borderRadius: theme.radii.md,
+    padding: theme.spacing.xs,
+    backgroundColor: theme.colors.surfaceSubtle,
+  },
+  sortOption: {
+    flexShrink: 1,
+    justifyContent: 'center' as const,
+    minHeight: 36,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.sm,
+  },
+  selected: {
+    backgroundColor: theme.colors.surface,
   },
   placeList: { flex: 1 },
   listStrip: { flexGrow: 0, flexShrink: 0 },
   listChips: {
     alignItems: 'center' as const,
-    paddingHorizontal: theme.spacing['2xl'],
+    paddingHorizontal: theme.spacing.lg,
     paddingTop: theme.spacing.md,
     gap: theme.spacing.sm,
   },
@@ -311,7 +346,7 @@ const createStyles = (theme: AppTheme) => ({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: theme.spacing.sm,
-    paddingHorizontal: theme.spacing['2xl'],
+    paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.md,
   },
   search: {
@@ -329,7 +364,7 @@ const createStyles = (theme: AppTheme) => ({
     paddingHorizontal: theme.spacing.lg,
   },
   list: {
-    paddingHorizontal: theme.spacing['2xl'],
+    paddingHorizontal: theme.spacing.lg,
     paddingBottom: theme.spacing['4xl'],
   },
   emptyList: {
@@ -354,7 +389,7 @@ const createStyles = (theme: AppTheme) => ({
     marginBottom: theme.spacing.sm,
   },
   errorBox: {
-    marginHorizontal: theme.spacing['2xl'],
+    marginHorizontal: theme.spacing.lg,
     marginBottom: theme.spacing.sm,
     backgroundColor: theme.colors.status.danger.bg,
     borderWidth: 1,

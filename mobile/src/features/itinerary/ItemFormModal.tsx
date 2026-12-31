@@ -467,11 +467,13 @@ const createStyles = (theme: AppTheme) => ({
     paddingBottom: theme.spacing.md,
   },
   row: {
+    flexWrap: 'wrap' as const,
     flexDirection: 'row' as const,
     gap: theme.spacing.md,
   },
   half: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 136,
   },
   categories: {
     flexDirection: 'row' as const,
@@ -479,6 +481,8 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.sm,
   },
   chip: {
+    minHeight: 40,
+    justifyContent: 'center' as const,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.md,
@@ -495,6 +499,7 @@ const createStyles = (theme: AppTheme) => ({
     textAlignVertical: 'top' as const,
   },
   actions: {
+    flexWrap: 'wrap' as const,
     flexDirection: 'row' as const,
     justifyContent: 'flex-end' as const,
     gap: theme.spacing.sm,

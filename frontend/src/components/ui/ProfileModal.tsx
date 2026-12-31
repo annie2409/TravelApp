@@ -8,9 +8,10 @@ import { authApi, getApiErrorMessage } from '@/lib/api';
 
 interface Props {
   onClose: () => void;
+  onSignOut?: () => void;
 }
 
-export default function ProfileModal({ onClose }: Props) {
+export default function ProfileModal({ onClose, onSignOut }: Props) {
   const { user, setUser } = useAuthStore();
   const [form, setForm] = useState({
     name: user?.name || '',
@@ -94,18 +95,23 @@ export default function ProfileModal({ onClose }: Props) {
           />
         </div>
 
-        <div className="pt-2 border-t border-[var(--border-subtle)]">
+        <div className="pt-4 border-t border-[var(--border-subtle)]">
           <label className="label">Appearance</label>
           <AppearanceControl variant="segmented" />
         </div>
 
-        <div className="flex gap-2 justify-end pt-2 border-t border-[var(--border)]">
-          <button type="button" onClick={onClose} className="btn-ghost">Close</button>
-          <button type="submit" disabled={loading} className="btn-primary">
+        <div className="flex gap-2 justify-end pt-4 border-t border-[var(--border)]">
+          <button type="button" onClick={onClose} className="btn-ghost min-h-11">Close</button>
+          <button type="submit" disabled={loading} className="btn-primary min-h-11">
             {loading ? 'Saving...' : 'Save Changes'}
           </button>
         </div>
       </form>
+      {onSignOut && (
+        <button type="button" onClick={onSignOut} className="btn-ghost mt-3 min-h-11 w-full sm:hidden">
+          Sign out
+        </button>
+      )}
     </Modal>
   );
 }

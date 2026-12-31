@@ -30,7 +30,7 @@ export function PresenceBar({ users, currentUserId }: Props) {
                 {u.name.trim().charAt(0).toUpperCase() || '?'}
               </Text>
             </View>
-            <Text variant="caption" color={colors.accentSoftFg}>
+            <Text variant="caption" style={styles.name} numberOfLines={1} color={colors.accentSoftFg}>
               {u.name.split(' ')[0]}
             </Text>
           </View>
@@ -64,12 +64,15 @@ const createStyles = (theme: AppTheme) => ({
     backgroundColor: theme.colors.status.success.solid,
   },
   chips: {
+    maxWidth: '100%' as const,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     flexWrap: 'wrap' as const,
     gap: theme.spacing.sm,
   },
+  name: { flexShrink: 1 },
   chip: {
+    maxWidth: '100%' as const,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: theme.spacing.xs,

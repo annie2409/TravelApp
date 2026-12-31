@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
-import { Alert, Platform, ScrollView, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 import type { ExpoCalendar } from 'expo-calendar';
+import { MenuAction } from '@/components/ui/ActionMenu';
+import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { copyCalendar } from '@/lib/copyCalendar';
@@ -8,16 +10,24 @@ import { tripEvents } from '@/lib/tripEvents';
 import type { ItineraryItem } from '@/types/itinerary';
 import type { Trip } from '@/types/trip';
 
-export function CalendarExport({ trip, items }: { trip: Trip; items: ItineraryItem[] }) {
+type CalendarExportProps = {
+  trip: Trip;
+  items: ItineraryItem[];
+  busy: boolean;
+  onBusyChange: (busy: boolean) => void;
+  onComplete: (showResult: () => void) => void;
+};
+
+export function CalendarExport({ trip, items, busy, onBusyChange, onComplete }: CalendarExportProps) {
+  const { spacing } = useTheme();
   const [choices, setChoices] = useState<ExpoCalendar[]>([]);
-  const [busy, setBusy] = useState(false);
   const running = useRef(false);
-  if (Platform.OS === 'web' || !items.length) return null;
+  if (Platform.OS === 'web') return null;
 
   async function run(target?: ExpoCalendar) {
     if (running.current) return;
     running.current = true;
-    setBusy(true);
+    onBusyChange(true);
     try {
       const { events } = tripEvents(trip, items);
       if (!target) {
@@ -37,31 +47,37 @@ export function CalendarExport({ trip, items }: { trip: Trip; items: ItineraryIt
       }
       const { added, skipped, failed } = await copyCalendar(events, target);
       setChoices([]);
-      Alert.alert(failed ? 'Some events could not be added' : 'Calendar export complete',
+      onComplete(() => Alert.alert(failed ? 'Some events could not be added' : 'Calendar export complete',
         `${target.title}\nAdded ${added} · Already present ${skipped} · Failed ${failed}` +
-        (failed ? '\nRetry to add missing events.' : ''));
+        (failed ? '\nRetry to add missing events.' : '')));
     } catch {
       Alert.alert('Calendar unavailable', 'Check trip dates, activity times and calendar access, then try again.');
     } finally {
       running.current = false;
-      setBusy(false);
+      onBusyChange(false);
     }
   }
 
   return (
-    <View style={{ paddingHorizontal: 16, gap: 8 }}>
-      <Button label={choices.length ? 'Cancel calendar export' : 'Add trip to calendar'}
-        variant="secondary" loading={busy}
-        onPress={() => choices.length ? setChoices([]) : void run()} />
+    <View style={{ gap: spacing.sm }}>
+      <MenuAction
+        icon="calendar"
+        label={busy ? 'Working…' : choices.length ? 'Cancel calendar export' : 'Add trip to calendar'}
+        detail={!items.length ? 'Add an activity first' : choices.length ? undefined : 'Google or device calendar'}
+        disabled={busy || !items.length}
+        onPress={() => choices.length ? setChoices([]) : void run()}
+      />
       {choices.length > 0 && (
-        <ScrollView style={{ maxHeight: 220 }} contentContainerStyle={{ gap: 8 }}>
-          <Text>Choose a calendar to add all stops, locations and notes. Travel fills the gaps between timed stops each day. Choose your Google account for Google Calendar.</Text>
+        <>
+          <Text variant="caption">
+            Choose a calendar for all stops, locations, notes and travel between timed stops.
+          </Text>
           {choices.map(c => (
             <Button key={c.id} variant="soft" disabled={busy}
               label={[c.title, c.ownerAccount || c.source?.name].filter(Boolean).join(' · ')}
               onPress={() => void run(c)} />
           ))}
-        </ScrollView>
+        </>
       )}
     </View>
   );

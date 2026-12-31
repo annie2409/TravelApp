@@ -118,14 +118,13 @@ export function ProfileScreen() {
           accessibilityRole="button"
           accessibilityLabel="Back to trips"
           onPress={() => router.replace('/dashboard')}
-          hitSlop={8}
+          style={styles.backButton}
         >
           <Text variant="body" color={colors.accentText}>
             ← Trips
           </Text>
         </Pressable>
-        <Text variant="subheading">Profile & Settings</Text>
-        <View style={styles.navSpacer} />
+        <Text variant="subheading" style={styles.title}>Profile & Settings</Text>
       </View>
 
       <KeyboardAwareScrollView
@@ -244,27 +243,33 @@ const createStyles = (theme: AppTheme) => ({
   nav: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    justifyContent: 'space-between' as const,
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingVertical: theme.spacing.md,
+    gap: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.borderSubtle,
     backgroundColor: theme.colors.background,
   },
-  navSpacer: {
-    width: 64,
+  backButton: {
+    minHeight: 44,
+    justifyContent: 'center' as const,
+  },
+  title: {
+    flex: 1,
   },
   body: {
     flexGrow: 1,
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingVertical: theme.spacing.xl,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.lg,
     paddingBottom: theme.spacing['4xl'],
-    gap: theme.spacing.xl,
+    gap: theme.spacing.lg,
   },
   card: {
+    padding: theme.spacing.lg,
     gap: theme.spacing.xl,
   },
   appearanceCard: {
+    padding: theme.spacing.lg,
     gap: theme.spacing.md,
   },
   appearanceHeader: {

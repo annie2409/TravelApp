@@ -68,16 +68,16 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-[var(--canvas)]">
       {/* Nav */}
       <nav className="border-b border-[var(--border-subtle)] bg-[var(--canvas)] backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BrandMark />
-            <span className="font-display font-semibold text-[var(--accent-text)] tracking-tight">WanderSync</span>
+            <span className="sr-only min-[400px]:not-sr-only font-display font-semibold text-[var(--accent-text)] tracking-tight">WanderSync</span>
           </div>
-          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => router.push('/places')}
-              className="btn-ghost text-xs min-h-9 px-2 sm:px-3 py-1.5"
+              className="btn-ghost text-sm min-h-11 sm:min-h-10 px-2 sm:px-3"
             >
               Places
             </button>
@@ -85,21 +85,22 @@ export default function DashboardPage() {
             <NotificationBell />
             <button
               onClick={() => setShowProfile(true)}
-              className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              aria-label={`My Profile, ${user.name}`}
+              className="flex min-h-11 min-w-11 sm:min-h-10 sm:min-w-10 justify-center items-center gap-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             >
               <Avatar name={user.name} avatar={user.avatar} size="sm" />
-              <span className="hidden sm:inline">{user.name}</span>
+              <span className="hidden sm:inline-block max-w-28 truncate">{user.name}</span>
             </button>
-            <button onClick={clearAuth} className="btn-ghost text-xs min-h-9 px-2 sm:px-3 py-1.5 whitespace-nowrap">
+            <button onClick={clearAuth} className="btn-ghost hidden sm:inline-flex text-xs min-h-10 px-3 whitespace-nowrap">
               Sign out
             </button>
           </div>
         </div>
       </nav>
 
-      <main className="max-w-6xl mx-auto px-4 py-10">
+      <main className="max-w-6xl mx-auto px-4 py-6 sm:py-10">
         {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-8">
           <div>
             <h1 className="font-display text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
               Your Trips
@@ -108,7 +109,7 @@ export default function DashboardPage() {
               {trips.length} {trips.length === 1 ? 'trip' : 'trips'} planned
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 sm:flex gap-2">
             <button onClick={() => setShowJoin(true)} className="btn-secondary min-h-11">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
@@ -173,7 +174,7 @@ export default function DashboardPage() {
         />
       )}
       {showProfile && (
-        <ProfileModal onClose={() => setShowProfile(false)} />
+        <ProfileModal onClose={() => setShowProfile(false)} onSignOut={clearAuth} />
       )}
     </div>
   );
@@ -212,12 +213,12 @@ function TripCard({
       style={{ animationDelay: `${index * 60}ms` }}
     >
       <div className={`h-2 bg-gradient-to-r ${color} to-transparent`} />
-      <div className="p-5">
-        <div className="flex items-start justify-between mb-3">
-          <h3 className="font-display font-semibold text-[var(--text-primary)] text-lg leading-tight group-hover:text-[var(--accent-text)] transition-colors line-clamp-1 pr-2">
+      <div className="p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <h3 className="min-w-0 font-display font-semibold text-[var(--text-primary)] text-lg leading-tight group-hover:text-[var(--accent-text)] transition-colors truncate">
             {trip.name}
           </h3>
-          <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="flex items-center gap-2 flex-shrink-0">
             <TripActivityBadge tripId={trip.id} />
             {isOwner && (
               <button
@@ -226,7 +227,7 @@ function TripCard({
                   e.stopPropagation();
                   onDelete();
                 }}
-                className="text-[var(--text-muted)] hover:text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] p-1.5 rounded-md transition-colors"
+                className="w-11 h-11 sm:w-9 sm:h-9 inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] rounded-md transition-colors"
                 title="Delete Trip"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -246,7 +247,7 @@ function TripCard({
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
             </svg>
-            {trip.destination}
+            <span className="min-w-0 [overflow-wrap:anywhere]">{trip.destination}</span>
           </div>
         )}
 
@@ -258,7 +259,7 @@ function TripCard({
           </div>
         )}
 
-        <div className="flex items-center justify-between mt-4 pt-4 border-t border-[var(--border-subtle)]">
+        <div className="flex flex-wrap gap-2 items-center justify-between mt-4 pt-4 border-t border-[var(--border-subtle)]">
           <div className="flex -space-x-2">
             {trip.members.slice(0, 4).map(m => (
               <Avatar key={m.userId} name={m.user.name} size="xs" className="ring-2 ring-[var(--surface)]" />

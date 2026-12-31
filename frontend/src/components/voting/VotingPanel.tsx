@@ -49,12 +49,12 @@ export default function VotingPanel({ tripId, userId }: Props) {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="section-title">Suggestions</h2>
           <p className="text-sm text-[var(--text-muted)] mt-0.5">Vote for places to visit together</p>
         </div>
-        <button onClick={() => setShowAdd(true)} className="btn-primary">
+        <button onClick={() => setShowAdd(true)} className="btn-primary min-h-11 shrink-0">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <path d="M12 5v14M5 12h14"/>
           </svg>
@@ -72,7 +72,7 @@ export default function VotingPanel({ tripId, userId }: Props) {
           </div>
           <h3 className="font-display text-lg font-medium text-[var(--text-secondary)] mb-2">No suggestions yet</h3>
           <p className="text-sm text-[var(--text-muted)] mb-5">Suggest places for the group to vote on</p>
-          <button onClick={() => setShowAdd(true)} className="btn-primary">Suggest a place</button>
+          <button onClick={() => setShowAdd(true)} className="btn-primary min-h-11 shrink-0">Suggest a place</button>
         </div>
       ) : (
         <div className="space-y-3">
@@ -116,7 +116,7 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
   const downvoters = s.votes.filter(v => v.value === -1).map(v => v.user);
 
   return (
-    <div className="card p-4 flex items-start gap-4 hover:border-[var(--border)] transition-all animate-slide-up">
+    <div className="card p-3 sm:p-4 flex items-start gap-3 hover:border-[var(--border)] transition-all animate-slide-up">
       {/* Rank */}
       <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold flex-shrink-0 border ${
         rank === 1 ? 'bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] border-[var(--status-warning-border)]' :
@@ -130,7 +130,7 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
       {/* Content */}
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <h4 className="text-sm font-semibold text-[var(--text-primary)]">{s.title}</h4>
             {s.location && (
               <p className="text-xs text-[var(--text-secondary)] mt-0.5 flex items-center gap-1">
@@ -145,7 +145,7 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
             )}
           </div>
           {isOwn && (
-            <button onClick={() => onDelete(s.id)} className="p-1.5 rounded-lg hover:bg-[var(--status-danger-bg)] text-[var(--text-muted)] hover:text-[var(--status-danger-fg)] transition-colors">
+            <button onClick={() => onDelete(s.id)} aria-label="Delete suggestion" className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-[var(--status-danger-bg)] text-[var(--text-muted)] hover:text-[var(--status-danger-fg)] transition-colors">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/>
               </svg>
@@ -155,20 +155,21 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
 
         <TripComments kind="suggestion" tripId={s.tripId} targetId={s.id} />
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-4 pt-3 border-t border-[var(--border-subtle)]">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 mt-4 pt-3 border-t border-[var(--border-subtle)]">
           <div className="flex items-center gap-1.5">
             <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Suggested by:</span>
             <Avatar name={s.user.name} avatar={s.user.avatar} size="xs" />
-            <span className="text-xs font-medium text-[var(--text-secondary)]">{s.user.name}</span>
+            <span className="min-w-0 truncate text-xs font-medium text-[var(--text-secondary)]">{s.user.name}</span>
           </div>
 
           {/* Vote buttons */}
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 max-w-full items-center gap-2">
             {/* Downvote Button */}
             <button
+              aria-label={`Downvote (${downvoters.length})`}
               onClick={() => onVote(s.id, -1)}
               disabled={isVoting}
-              className={`flex items-center gap-2 px-2.5 py-1 rounded-xl transition-all border text-xs font-semibold ${
+              className={`flex min-h-11 min-w-11 items-center justify-center gap-2 px-2.5 py-1 rounded-xl transition-all border text-xs font-semibold ${
                 myVote?.value === -1
                   ? 'bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)] border-[var(--status-danger-border)]'
                   : 'bg-[var(--canvas)] hover:bg-[var(--status-danger-bg)] text-[var(--text-secondary)] hover:text-[var(--status-danger-fg)] border-[var(--border)]'
@@ -178,7 +179,7 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
               {downvoters.length > 0 && (
                 <div className="flex items-center gap-1.5 border-l border-[var(--border-subtle)] pl-1.5">
                   <span className="text-[11px] font-bold">{downvoters.length}</span>
-                  <div className="flex -space-x-1 overflow-hidden">
+                  <div className="hidden max-w-20 -space-x-1 overflow-hidden sm:flex">
                     {downvoters.map(user => (
                       <Avatar
                         key={user.id}
@@ -195,9 +196,10 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
 
             {/* Upvote Button */}
             <button
+              aria-label={`Upvote (${upvoters.length})`}
               onClick={() => onVote(s.id, 1)}
               disabled={isVoting}
-              className={`flex items-center gap-2 px-2.5 py-1 rounded-xl transition-all border text-xs font-semibold ${
+              className={`flex min-h-11 min-w-11 items-center justify-center gap-2 px-2.5 py-1 rounded-xl transition-all border text-xs font-semibold ${
                 myVote?.value === 1
                   ? 'bg-[var(--accent-soft)] text-[var(--accent-soft-fg)] border-[var(--accent-primary)]'
                   : 'bg-[var(--canvas)] hover:bg-[var(--accent-soft)] text-[var(--text-secondary)] hover:text-[var(--accent-soft-fg)] border-[var(--border)]'
@@ -205,7 +207,7 @@ function SuggestionCard({ suggestion: s, rank, currentUserId, onVote, onDelete, 
             >
               {upvoters.length > 0 && (
                 <div className="flex items-center gap-1.5 border-r border-[var(--border-subtle)] pr-1.5">
-                  <div className="flex -space-x-1 overflow-hidden">
+                  <div className="hidden max-w-20 -space-x-1 overflow-hidden sm:flex">
                     {upvoters.map(user => (
                       <Avatar
                         key={user.id}

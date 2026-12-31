@@ -43,6 +43,8 @@ export function Chip({ label, selected = false, onPress, style }: ChipProps) {
 
 const createStyles = (theme: AppTheme) => ({
   chip: {
+    minHeight: 40,
+    justifyContent: 'center' as const,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.md,

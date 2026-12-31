@@ -337,15 +337,26 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
   return (
     <div className="space-y-3 sm:space-y-4">
       {/* Filters bar */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0 flex-1 flex items-center gap-1.5 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex items-center justify-between gap-3">
+        <select
+          aria-label="Filter activities by category"
+          value={selectedCategoryFilter}
+          onChange={event => setSelectedCategoryFilter(event.target.value)}
+          className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text-primary)] sm:hidden"
+        >
+          <option value="All">All categories</option>
+          {Object.keys(CATEGORY_BADGE_CLASSES).map(category => (
+            <option key={category} value={category}>{category}</option>
+          ))}
+        </select>
+        <div className="hidden sm:flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <span className="text-xs font-bold text-[var(--text-secondary)] mr-1 shrink-0">Filter:</span>
           {['All', ...Object.keys(CATEGORY_BADGE_CLASSES)].map(category => (
             <button
               key={category}
               onClick={() => setSelectedCategoryFilter(category)}
               aria-pressed={selectedCategoryFilter === category}
-              className={`chip shrink-0 ${
+              className={`chip min-h-10 shrink-0 ${
                 selectedCategoryFilter === category ? 'chip-active' : ''
               }`}
             >
@@ -357,7 +368,7 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
         <button
           disabled={Boolean(range && selectedDay !== null && selectedDay >= range.days)}
           onClick={() => onAddItem(selectedDay ?? 0)}
-          className="btn-primary shrink-0 text-xs px-3.5 min-h-10 py-2 rounded-xl"
+          className="btn-primary shrink-0 text-xs px-3 min-h-11 py-2 rounded-xl"
         >
           + Add Activity
         </button>
@@ -414,10 +425,11 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
             >
               {/* Day Header Block */}
               <div
-                onClick={() => toggleCollapse(dayIndex)}
-                className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between p-3 cursor-pointer hover:bg-[var(--input-bg)] select-none border-b border-[var(--border-subtle)]"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 p-3 sm:flex sm:flex-wrap sm:justify-between hover:bg-[var(--input-bg)] select-none border-b border-[var(--border-subtle)]"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <button type="button" aria-expanded={!isCollapsed}
+                  onClick={() => toggleCollapse(dayIndex)}
+                  className="flex min-h-11 min-w-0 items-center gap-2 text-left sm:mr-auto">
                   <span className="text-xs text-[var(--text-secondary)] transform transition-transform duration-200 font-bold shrink-0">
                     {isCollapsed ? '▶' : '▼'}
                   </span>
@@ -428,18 +440,17 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
                     <span className="sm:hidden">{range && dayIndex < range.days ? format(dayDate, 'EEE, MMM d') : range ? 'Outside trip dates' : 'Date not set'}</span>
                     <span className="hidden sm:inline">{range && dayIndex < range.days ? format(dayDate, 'eeee, MMMM d, yyyy') : range ? 'Outside trip dates' : 'Date not set'}</span>
                   </span>
-                </div>
+                </button>
 
-                <div className="flex flex-wrap items-center gap-2" onClick={e => e.stopPropagation()}>
-                  {dayItems.length >= 2 ? (
-                    <>
+                {dayItems.length >= 2 && (
+                  <div className="col-span-2 row-start-2 flex items-center gap-2">
                       <select
                         aria-label={`Transport mode for day ${dayIndex + 1}`}
                         value={dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE}
                         onChange={(e) =>
                           handleDayModeChange(dayIndex, e.target.value as TransportModeName)
                         }
-                        className="text-[11px] font-semibold border border-[var(--border)] rounded-lg px-2.5 py-1.5 bg-[var(--surface)] text-[var(--text-primary)]"
+                        className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-2 text-xs font-semibold text-[var(--text-primary)] sm:flex-none"
                       >
                         {PLANNER_TRANSPORT_MODES.map((m) => (
                           <option key={m} value={m}>
@@ -453,25 +464,25 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
                         onClick={() => {
                           void handlePlanDayRoute(dayIndex);
                         }}
-                        className="btn-soft text-xs px-2.5 py-1.5 rounded-lg"
+                        className="btn-soft min-h-11 shrink-0 rounded-lg px-3 py-2 text-xs"
                       >
                         {planningDay === dayIndex ? 'Planning…' : 'Plan day route'}
                       </button>
-                    </>
-                  ) : null}
-                  <button
-                    disabled={Boolean(range && dayIndex >= range.days)}
-                    onClick={() => onAddItem(dayIndex)}
-                    className="btn-ghost text-xs px-2.5 py-1.5 rounded-lg"
-                  >
-                    + Add
-                  </button>
-                </div>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  disabled={Boolean(range && dayIndex >= range.days)}
+                  onClick={() => onAddItem(dayIndex)}
+                  className="btn-ghost col-start-2 row-start-1 min-h-11 rounded-lg px-2 py-2 text-xs"
+                >
+                  + Add
+                </button>
               </div>
 
               {/* Day Contents */}
               {!isCollapsed && (
-                <div className="p-4 space-y-3">
+                <div className="space-y-3 p-3 sm:p-4">
                   {dayItems.length === 0 ? (
                     <p className="text-xs text-center text-[var(--text-muted)] py-4">
                       Drag activities here or click Add to plan this day.
@@ -487,10 +498,10 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
                             draggable
                             onDragStart={e => handleDragStart(e, item.id)}
                             onDrop={e => void handleCardDrop(e, item)}
-                            className="flex flex-col sm:flex-row items-start gap-3 p-3 border border-[var(--border-subtle)] hover:border-[var(--border)] rounded-xl transition-all hover:shadow-xs bg-[var(--surface)] relative group cursor-grab active:cursor-grabbing"
+                            className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 p-3 border border-[var(--border-subtle)] hover:border-[var(--border)] rounded-xl transition-all hover:shadow-xs bg-[var(--surface)] group cursor-grab active:cursor-grabbing"
                           >
                           {/* Checkbox status marker */}
-                          <div className="flex items-center gap-2 mt-1">
+                          <div className="flex min-h-11 items-center gap-2">
                             <span className="grid size-6 place-items-center rounded-full bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent-soft-fg)]">
                               {idx + 1}
                             </span>
@@ -504,9 +515,9 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
                           </div>
 
                           {/* Body */}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                              <h4 className={`text-sm font-bold text-[var(--text-primary)] leading-snug truncate ${
+                          <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+                            <div className="mb-2 flex flex-wrap items-center gap-2 sm:min-h-11 sm:pr-36">
+                              <h4 className={`text-sm font-bold text-[var(--text-primary)] leading-snug break-words max-w-full ${
                                 item.status === 'Completed' ? 'line-through text-[var(--text-muted)]' : ''
                               }`}>
                                 {item.title}
@@ -524,7 +535,7 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
                             </div>
 
                             {/* Details list */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-1.5 text-xs text-[var(--text-secondary)]">
+                            <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 text-xs text-[var(--text-secondary)]">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="font-semibold text-[var(--text-primary)]">Time:</span>
                                 <span>
@@ -555,18 +566,18 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
                                   rel="noopener noreferrer"
                                   data-testid={`gcal-export-${item.id}`}
                                   onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--accent-soft-fg)] bg-[var(--accent-soft)] hover:bg-[var(--accent-soft-hover)] border border-[var(--accent-soft-border)] px-2 py-0.5 rounded-md transition-all ml-1 flex-shrink-0"
+                                  className="inline-flex min-h-9 items-center gap-1 text-[11px] font-bold text-[var(--accent-soft-fg)] bg-[var(--accent-soft)] hover:bg-[var(--accent-soft-hover)] border border-[var(--accent-soft-border)] px-2 py-0.5 rounded-md transition-all shrink-0"
                                 >
                                   📅 Google Calendar
                                 </a>
                               </div>
 
                               {item.location && (
-                                <div className="flex items-center gap-1.5 min-w-0">
+                                <div className="flex min-w-0 flex-wrap items-center gap-2">
                                   <span className="font-semibold text-[var(--text-primary)]">Location:</span>
                                   <span
                                     onClick={() => handleLocationClick(item)}
-                                    className="truncate cursor-pointer hover:underline hover:text-[var(--accent-text)] transition-colors"
+                                    className="max-w-full truncate cursor-pointer hover:underline hover:text-[var(--accent-text)] transition-colors"
                                     title="Show on map"
                                   >
                                     {item.location}
@@ -576,7 +587,7 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--accent-soft-fg)] bg-[var(--accent-soft)] hover:bg-[var(--accent-soft-hover)] border border-[var(--accent-soft-border)] px-2 py-0.5 rounded-md transition-all ml-1.5 flex-shrink-0"
+                                    className="inline-flex min-h-9 items-center gap-1 text-[11px] font-bold text-[var(--accent-soft-fg)] bg-[var(--accent-soft)] hover:bg-[var(--accent-soft-hover)] border border-[var(--accent-soft-border)] px-2 py-0.5 rounded-md transition-all shrink-0"
                                   >
                                     📍 Open in Google Maps
                                   </a>
@@ -610,10 +621,10 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
                           </div>
 
                           {/* Action menu — always visible on touch; hover-reveal on desktop */}
-                          <div className="absolute right-2 top-2 flex items-center gap-0.5 sm:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity bg-[var(--surface)] pl-1 rounded-lg">
+                          <div className="col-start-2 row-start-1 flex justify-self-end items-center gap-1 sm:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                             <button
                               onClick={() => onEditItem(item)}
-                              className="min-w-9 min-h-9 p-2 rounded-md text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:bg-[var(--surface-subtle)] transition-colors"
+                              className="grid size-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:bg-[var(--surface-subtle)] transition-colors"
                               title="Edit"
                               aria-label="Edit activity"
                             >
@@ -624,7 +635,7 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
                             </button>
                             <button
                               onClick={() => handleDuplicate(item)}
-                              className="min-w-9 min-h-9 p-2 rounded-md text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:bg-[var(--surface-subtle)] transition-colors"
+                              className="grid size-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:bg-[var(--surface-subtle)] transition-colors"
                               title="Duplicate"
                               aria-label="Duplicate activity"
                             >
@@ -635,7 +646,7 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
                             </button>
                             <button
                               onClick={() => onDeleteItem(item.id)}
-                              className="min-w-9 min-h-9 p-2 rounded-md text-[var(--text-secondary)] hover:text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] transition-colors"
+                              className="grid size-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] transition-colors"
                               title="Delete"
                               aria-label="Delete activity"
                             >

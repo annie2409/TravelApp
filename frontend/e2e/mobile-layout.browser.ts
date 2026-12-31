@@ -89,13 +89,68 @@ test.describe('mobile web layout @ 430px', () => {
     hasTouch: true,
   });
 
-  test('trip itinerary filter chips do not force page overflow', async ({
+  test('trip category picker and Add Activity fit on the same row', async ({
     page,
     baseURL,
   }) => {
     await installMockedSession(page, baseURL);
     await page.goto(`/trip/${FIXTURE_TRIP_ID}`);
-    await expect(page.getByText('Filter:')).toBeVisible();
+    const category = page.getByRole('combobox', { name: 'Filter activities by category' });
+    await assertVisibleInViewport(page, category);
+    await category.selectOption('Attraction');
+    await expect(category).toHaveValue('Attraction');
+    await category.selectOption('All');
     await assertNoHorizontalOverflow(page);
   });
+});
+
+test('trip controls are aligned and menus stay within the viewport', async ({ page, baseURL }) => {
+  await installMockedSession(page, baseURL);
+  await page.goto(`/trip/${FIXTURE_TRIP_ID}`);
+  const settings = page.getByRole('button', { name: 'Trip settings' });
+  const view = page.getByRole('group', { name: 'Itinerary view' });
+  const trigger = page.getByRole('button', { name: 'Export', exact: true });
+  const maps = page.getByRole('button', { name: 'Export to Google Maps' });
+  const calendar = page.getByRole('button', { name: 'Export itinerary to Google Calendar' });
+
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 760 });
+    await assertVisibleInViewport(page, settings);
+    await assertVisibleInViewport(page, trigger);
+    const switchBox = await view.boundingBox();
+    const exportBox = await trigger.boundingBox();
+    if (!switchBox || !exportBox) throw new Error('Missing itinerary controls');
+    expect(exportBox.x - switchBox.x - switchBox.width).toBeGreaterThanOrEqual(12);
+    const center = (box: { y: number; height: number }) => box.y + box.height / 2;
+    expect(Math.abs(center(exportBox) - center(switchBox))).toBeLessThan(1);
+    await assertNoHorizontalOverflow(page);
+  }
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(maps).toHaveCount(0);
+  await expect(calendar).toHaveCount(0);
+  await trigger.click();
+  await assertVisibleInViewport(page, calendar);
+  await assertVisibleInViewport(page, maps);
+  const options = page.getByRole('dialog', { name: 'Export itinerary' })
+    .getByRole('button', { name: /Google/ });
+  await expect(options).toHaveCount(2);
+  // Read both bounds in one frame, even while the sheet is sliding into view.
+  const gap = await options.evaluateAll(([a, b]) =>
+    b.getBoundingClientRect().top - a.getBoundingClientRect().bottom
+  );
+  expect(gap).toBeGreaterThanOrEqual(12);
+  await assertNoHorizontalOverflow(page);
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+
+  await settings.click();
+  await assertVisibleInViewport(page, page.getByRole('button', { name: 'Edit trip dates' }));
+  await assertVisibleInViewport(page, page.getByRole('button', { name: 'Invite' }));
+  await assertNoHorizontalOverflow(page);
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeFocused();
+  await page.getByRole('button', { name: 'Calendar view' }).click();
+  await expect(page.locator('.fc-header-toolbar')).toBeVisible();
+  await assertNoHorizontalOverflow(page);
 });

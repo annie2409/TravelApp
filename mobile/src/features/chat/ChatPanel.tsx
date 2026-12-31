@@ -270,6 +270,8 @@ const createStyles = (theme: AppTheme) => ({
   header: {
     flexDirection: 'row' as const,
     alignItems: 'baseline' as const,
+    flexWrap: 'wrap' as const,
+    gap: theme.spacing.sm,
     justifyContent: 'space-between' as const,
     paddingTop: theme.spacing.lg,
   },
@@ -324,13 +326,14 @@ const createStyles = (theme: AppTheme) => ({
   input: {
     ...theme.typography.bodySmall,
     flex: 1,
+    minHeight: 44,
     maxHeight: 120,
     color: theme.colors.textPrimary,
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   send: {
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: theme.spacing.lg,
     borderRadius: theme.radii.md,
     backgroundColor: theme.colors.accentPrimary,

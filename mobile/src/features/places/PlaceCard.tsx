@@ -105,6 +105,8 @@ const createStyles = (theme: AppTheme) => ({
   footer: {
     flexDirection: 'row' as const,
     justifyContent: 'space-between' as const,
-    marginTop: 2,
+    flexWrap: 'wrap' as const,
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.xs,
   },
 });

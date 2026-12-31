@@ -182,7 +182,7 @@ describe('Trip Share & Collaborator Invite helpers and UI', () => {
     });
   });
 
-  it('renders Share and Invite buttons with zero raw IDs and approves join requests', async () => {
+  it('groups sharing and invitations under Trip settings, hides raw IDs and approves join requests', async () => {
     const pendingReq = {
       id: 'req-1',
       tripId: fixtureTrip.id,
@@ -206,6 +206,12 @@ describe('Trip Share & Collaborator Invite helpers and UI', () => {
       />
     );
 
+    const settings = screen.getByRole('button', { name: 'Trip settings' });
+    expect(settings).toHaveAccessibleDescription(/1 pending request/);
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Invite' })).toBeNull();
+    fireEvent.click(settings);
+    expect(screen.queryByRole('button', { name: 'Edit trip dates' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Share' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Invite' })).toBeVisible();
     expect(screen.getByTestId('invite-pending-badge')).toHaveTextContent('1');

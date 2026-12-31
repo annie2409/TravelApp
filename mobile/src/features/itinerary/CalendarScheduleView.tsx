@@ -85,6 +85,7 @@ export function CalendarScheduleView({
     <View style={styles.root}>
       <ScrollView
         horizontal
+        style={styles.strip}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.dayStrip}
       >
@@ -124,7 +125,7 @@ export function CalendarScheduleView({
       </ScrollView>
 
       <View style={styles.dayHeader}>
-        <Text variant="subheading">
+        <Text variant="subheading" style={styles.dayTitle}>
           Day {selectedDay + 1} · {formatDayLabel(addDays(start, selectedDay))}
         </Text>
         {!readOnly ? (
@@ -158,6 +159,7 @@ export function CalendarScheduleView({
           dayItems.map((item) => (
             <Card key={item.id} style={styles.card}>
               <Pressable
+                style={styles.summary}
                 onPress={() => onEdit(item)}
                 disabled={readOnly}
                 accessibilityRole="button"
@@ -196,10 +198,10 @@ const createStyles = (theme: AppTheme) => ({
   root: {
     flex: 1,
   },
+  strip: { flexGrow: 0, flexShrink: 0 },
   dayStrip: {
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingTop: theme.spacing.md,
-    paddingBottom: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.lg,
+    paddingBottom: theme.spacing.xs,
     gap: theme.spacing.sm,
   },
   dayChip: {
@@ -216,15 +218,17 @@ const createStyles = (theme: AppTheme) => ({
     backgroundColor: theme.colors.accentSoft,
     borderColor: theme.colors.accentPrimary,
   },
+  dayTitle: { flex: 1 },
   dayHeader: {
+    gap: theme.spacing.sm,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
-    paddingHorizontal: theme.spacing['2xl'],
+    paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.sm,
   },
   list: {
-    paddingHorizontal: theme.spacing['2xl'],
+    paddingHorizontal: theme.spacing.lg,
     paddingBottom: theme.spacing['4xl'],
     gap: theme.spacing.md,
   },
@@ -233,9 +237,8 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.md,
     paddingVertical: theme.spacing['3xl'],
   },
-  card: {
-    gap: theme.spacing.xs,
-  },
+  card: { padding: theme.spacing.lg },
+  summary: { gap: theme.spacing.xs },
   title: {
     fontFamily: theme.fontFamilies.bodyMedium,
   },

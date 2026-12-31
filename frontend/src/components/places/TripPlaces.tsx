@@ -19,16 +19,16 @@ export function TripPlaces({ userId, tripId, onPlan }: Props) {
   if (loading) return <p role="status">Loading saved places…</p>;
 
   return (
-    <section className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+    <section className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="min-w-0">
           <h2 className="text-xl font-semibold">{importing ? 'My Saved Places' : 'Saved for this trip'}</h2>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {importing ? 'Choose places to consider for this trip.' : 'Only you can see this list. Choose Plan to review a stop before sharing it on the itinerary.'}
           </p>
         </div>
         <button
-          className="btn-primary"
+          className="btn-primary min-h-11 shrink-0"
           disabled={!!busy}
           onClick={() => { setSearch(''); setImporting(!importing); }}
         >
@@ -68,13 +68,13 @@ export function TripPlaces({ userId, tripId, onPlan }: Props) {
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         {!importing && onPlan && (
-                          <button className="btn-secondary" disabled={!!busy}
+                          <button className="btn-secondary min-h-11" disabled={!!busy}
                             aria-label={'Plan ' + place.name} onClick={() => onPlan(place)}>
                             + Plan
                           </button>
                         )}
                         <button
-                          className={saved ? 'btn-ghost' : 'btn-secondary'}
+                          className={saved ? 'btn-ghost min-h-11' : 'btn-secondary min-h-11'}
                           aria-label={saved ? 'Remove ' + place.name + ' from trip' : 'Add ' + place.name + ' to trip'}
                           disabled={!!busy}
                           onClick={() => void toggle(place.id)}

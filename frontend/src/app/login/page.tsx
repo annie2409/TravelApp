@@ -135,8 +135,8 @@ export default function LoginPage() {
   const hasTripContext = Boolean(nextPath && (intent === 'share-request' || intent === 'invite-join'));
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4 py-10 relative">
-      <div className="fixed top-4 right-4 z-30">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4 pt-16 pb-6 sm:py-16 relative">
+      <div className="absolute top-4 right-4 z-30">
         <AppearanceControl variant="compact" />
       </div>
       {/* Background texture */}
@@ -153,7 +153,7 @@ export default function LoginPage() {
 
       <div className="relative w-full max-w-sm animate-fade-in">
         {/* Logo */}
-        <div className="text-center mb-8">
+        <div className="text-center mb-6 sm:mb-8">
           <div className="inline-flex items-center gap-2 mb-3">
             <BrandMark size={40} />
             <span className="font-display text-2xl font-semibold text-[var(--accent-text)] tracking-tight">
@@ -163,7 +163,7 @@ export default function LoginPage() {
           <p className="text-sm text-[var(--text-secondary)]">Plan trips. Together.</p>
         </div>
 
-        <div className="card p-7 sm:p-8 space-y-5">
+        <div className="card p-4 sm:p-8 space-y-4 sm:space-y-5 [overflow-wrap:anywhere]">
           {hasTripContext && (
             <div className="rounded-xl border border-[var(--accent-soft-border)] bg-[var(--accent-soft)] px-3.5 py-2.5 text-left space-y-0.5">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-soft-fg)]">
@@ -189,7 +189,7 @@ export default function LoginPage() {
                 role="tab"
                 aria-selected={mode === 'login'}
                 onClick={() => setMode('login')}
-                className={`segmented-item flex-1 ${mode === 'login' ? 'segmented-item-active' : ''}`}
+                className={`segmented-item flex-1 min-h-11 sm:min-h-9 px-1 sm:px-3 ${mode === 'login' ? 'segmented-item-active' : ''}`}
               >
                 Log In
               </button>
@@ -198,7 +198,7 @@ export default function LoginPage() {
                 role="tab"
                 aria-selected={mode === 'signup'}
                 onClick={() => setMode('signup')}
-                className={`segmented-item flex-1 ${mode === 'signup' ? 'segmented-item-active' : ''}`}
+                className={`segmented-item flex-1 min-h-11 sm:min-h-9 px-1 sm:px-3 ${mode === 'signup' ? 'segmented-item-active' : ''}`}
               >
                 Create Account
               </button>
@@ -222,7 +222,7 @@ export default function LoginPage() {
               type="button"
               onClick={handleGoogleSignIn}
               disabled={loading}
-              className="flex h-10 w-full items-center justify-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] disabled:opacity-60 transition-colors"
+              className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] disabled:opacity-60 transition-colors"
             >
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 48 48">
                 <path
@@ -295,7 +295,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full justify-center"
+              className="btn-primary min-h-11 w-full justify-center"
             >
               {pendingMethod === 'email' ? (
                 <span className="flex items-center gap-2">

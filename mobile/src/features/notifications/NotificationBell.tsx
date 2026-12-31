@@ -89,7 +89,6 @@ export function NotificationBell() {
         accessibilityRole="button"
         accessibilityLabel="Notifications"
         accessibilityState={{ expanded: open }}
-        hitSlop={8}
         onPress={() => setOpen((v) => !v)}
         style={styles.bellButton}
       >
@@ -122,6 +121,7 @@ export function NotificationBell() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Mark all read"
+                  style={styles.readButton}
                   onPress={() => {
                     void handleMarkAllRead();
                   }}
@@ -178,8 +178,8 @@ export function NotificationBell() {
 
 const createStyles = (theme: AppTheme) => ({
   bellButton: {
-    width: 32,
-    height: 32,
+    width: 44,
+    height: 44,
     borderRadius: theme.radii.sm,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
@@ -187,8 +187,8 @@ const createStyles = (theme: AppTheme) => ({
   },
   badge: {
     position: 'absolute' as const,
-    top: -2,
-    right: -2,
+    top: theme.spacing.xs,
+    right: theme.spacing.xs,
     minWidth: 16,
     height: 16,
     borderRadius: theme.radii.full,
@@ -225,10 +225,17 @@ const createStyles = (theme: AppTheme) => ({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
+    flexWrap: 'wrap' as const,
+    gap: theme.spacing.sm,
+    minHeight: 52,
     paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
+    paddingVertical: theme.spacing.xs,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.borderSubtle,
+  },
+  readButton: {
+    minHeight: 44,
+    justifyContent: 'center' as const,
   },
   list: {
     maxHeight: 360,

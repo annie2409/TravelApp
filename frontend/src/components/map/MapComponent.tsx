@@ -197,14 +197,11 @@ export default function MapComponent({ items, tripStartDate }: Props) {
     visibleItems.forEach((item) => {
       bounds.extend({ lat: item.lat, lng: item.lng });
     });
-    const padding = selectedMarker
-      ? mapTheme.padding.withSelectedCard
-      : mapTheme.padding.default;
-    mapRef.current.fitBounds(bounds, padding);
+    mapRef.current.fitBounds(bounds, mapTheme.padding.default);
     if (visibleItems.length === 1) {
       mapRef.current.setZoom(14);
     }
-  }, [isLoaded, mapKeyUnavailable, visibleItems, selectedMarker, mapTheme]);
+  }, [isLoaded, mapKeyUnavailable, visibleItems, mapTheme]);
 
   // Focus map on selected activity when redirected from Itinerary
   useEffect(() => {
@@ -324,7 +321,7 @@ export default function MapComponent({ items, tripStartDate }: Props) {
         data-map-scheme={scheme}
         data-map-theme-name={mapTheme.name}
         style={{ backgroundColor: mapTheme.cartography.land }}
-        className="relative rounded-2xl overflow-hidden border border-[var(--border)] h-[min(560px,68vh)] min-h-[420px] shadow-sm"
+        className="relative rounded-2xl overflow-hidden border border-[var(--border)] h-[min(480px,54dvh)] min-h-[380px] shadow-sm"
       >
         {mapKeyUnavailable ? (
           <WanderSyncCartographicSurface
@@ -396,13 +393,13 @@ export default function MapComponent({ items, tripStartDate }: Props) {
           <div
             role="group"
             aria-label="Filter map stops by day"
-            className="absolute top-3 left-3 right-16 z-20 flex items-center gap-1.5 overflow-x-auto pb-1"
+            className="absolute top-3 left-3 right-[4.25rem] z-20 flex items-center gap-2 overflow-x-auto pb-1"
           >
             <button
               type="button"
               onClick={() => setActiveDay('all')}
               aria-pressed={activeDay === 'all'}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border shadow-sm whitespace-nowrap transition-colors ${
+              className={`min-h-11 px-3 py-2 rounded-xl text-xs font-semibold border shadow-sm whitespace-nowrap transition-colors ${
                 activeDay === 'all'
                   ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] border-[var(--accent-primary)]'
                   : 'bg-[var(--surface)]/95 backdrop-blur-md text-[var(--text-primary)] border-[var(--border)] hover:bg-[var(--surface-subtle)]'
@@ -421,7 +418,7 @@ export default function MapComponent({ items, tripStartDate }: Props) {
                   type="button"
                   onClick={() => setActiveDay(dayIdx)}
                   aria-pressed={isSelected}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border shadow-sm whitespace-nowrap transition-colors ${
+                  className={`min-h-11 px-3 py-2 rounded-xl text-xs font-semibold border shadow-sm whitespace-nowrap transition-colors ${
                     isSelected
                       ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] border-[var(--accent-primary)]'
                       : 'bg-[var(--surface)]/95 backdrop-blur-md text-[var(--text-primary)] border-[var(--border)] hover:bg-[var(--surface-subtle)]'
@@ -445,7 +442,7 @@ export default function MapComponent({ items, tripStartDate }: Props) {
             onClick={fitVisibleStops}
             aria-label="Fit trip to view"
             title="Fit trip to view"
-            className="w-9 h-9 rounded-xl bg-[var(--surface)]/95 backdrop-blur-md border border-[var(--border)] text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] shadow-sm flex items-center justify-center transition-colors"
+            className="size-11 rounded-xl bg-[var(--surface)]/95 backdrop-blur-md border border-[var(--border)] text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] shadow-sm flex items-center justify-center transition-colors"
           >
             <svg
               width="16"
@@ -468,7 +465,7 @@ export default function MapComponent({ items, tripStartDate }: Props) {
               onClick={() => handleZoomBy(1)}
               aria-label="Zoom in"
               title="Zoom in"
-              className="w-9 h-9 text-base font-bold text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] flex items-center justify-center border-b border-[var(--border-subtle)] transition-colors"
+              className="size-11 text-base font-bold text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] flex items-center justify-center border-b border-[var(--border-subtle)] transition-colors"
             >
               +
             </button>
@@ -477,26 +474,12 @@ export default function MapComponent({ items, tripStartDate }: Props) {
               onClick={() => handleZoomBy(-1)}
               aria-label="Zoom out"
               title="Zoom out"
-              className="w-9 h-9 text-base font-bold text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] flex items-center justify-center transition-colors"
+              className="size-11 text-base font-bold text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] flex items-center justify-center transition-colors"
             >
               −
             </button>
           </div>
         </div>
-
-        {/* Layer 5: Selected Stop Callout Card — lifted above bottom-right map attribution */}
-        {selectedMarker && (
-          <SelectedStopCard
-            selectedMarker={selectedMarker}
-            stopNumber={selectedIndex >= 0 ? selectedIndex + 1 : 1}
-            totalStops={visibleItems.length}
-            tripStartDateObj={tripStartDateObj}
-            onClose={() => setSelectedMarker(null)}
-            onPrev={() => stepSelectedStop(-1)}
-            onNext={() => stepSelectedStop(1)}
-            onViewInfo={setSelectedPlaceInfo}
-          />
-        )}
 
         {(isLoaded || mapKeyUnavailable) && locatedItems.length === 0 && (
           <div className="absolute bottom-6 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 bg-[var(--surface)]/95 backdrop-blur-md border border-[var(--border)] px-4 py-2.5 rounded-xl shadow-md pointer-events-none z-10 flex items-center gap-2 max-w-full sm:max-w-md">
@@ -509,6 +492,20 @@ export default function MapComponent({ items, tripStartDate }: Props) {
           </div>
         )}
       </div>
+
+      {/* Keep the selection outside the map so it never blocks another pin. */}
+      {selectedMarker && (
+        <SelectedStopCard
+          selectedMarker={selectedMarker}
+          stopNumber={selectedIndex >= 0 ? selectedIndex + 1 : 1}
+          totalStops={visibleItems.length}
+          tripStartDateObj={tripStartDateObj}
+          onClose={() => setSelectedMarker(null)}
+          onPrev={() => stepSelectedStop(-1)}
+          onNext={() => stepSelectedStop(1)}
+          onViewInfo={setSelectedPlaceInfo}
+        />
+      )}
 
       {/* Ordered Stop Sequence Strip */}
       {visibleItems.length > 0 && (
@@ -615,13 +612,13 @@ function WanderSyncCartographicSurface({
       const normX = (item.lng - minLng) / lngSpan;
       const normY = 1 - (item.lat - minLat) / latSpan;
       const baseX = 240 + normX * 540;
-      const baseY = 115 + normY * 250;
+      const baseY = 208 + normY * 204;
       const cx = 510;
-      const cy = 240;
+      const cy = 310;
       return {
         item,
         x: Math.min(900, Math.max(110, cx + (baseX - cx) * zoomScale)),
-        y: Math.min(430, Math.max(85, cy + (baseY - cy) * zoomScale)),
+        y: Math.min(490, Math.max(202, cy + (baseY - cy) * zoomScale)),
       };
     });
   }, [items, zoomScale]);
@@ -943,10 +940,10 @@ function SelectedStopCard({
   return (
     <div
       data-testid="map-selected-stop-card"
-      className="absolute bottom-7 left-3 right-3 sm:left-4 sm:right-auto sm:w-[360px] z-20 rounded-2xl bg-[var(--surface)]/95 backdrop-blur-md border border-[var(--border)] p-3.5 shadow-lg space-y-2.5"
+      className="min-w-0 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4"
     >
       {/* Top Row: Stop Badge + Category + Status + Dismiss */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
           <span
             style={{
@@ -968,14 +965,14 @@ function SelectedStopCard({
           </span>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           {totalStops > 1 && (
             <>
               <button
                 type="button"
                 onClick={onPrev}
                 aria-label="Previous stop"
-                className="w-7 h-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--canvas)] text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center"
+                className="size-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--canvas)] text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center"
               >
                 ‹
               </button>
@@ -983,7 +980,7 @@ function SelectedStopCard({
                 type="button"
                 onClick={onNext}
                 aria-label="Next stop"
-                className="w-7 h-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--canvas)] text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center"
+                className="size-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--canvas)] text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center"
               >
                 ›
               </button>
@@ -993,7 +990,7 @@ function SelectedStopCard({
             type="button"
             onClick={onClose}
             aria-label="Close stop preview"
-            className="w-7 h-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--canvas)] text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center"
+            className="size-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--canvas)] text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center"
           >
             ✕
           </button>
@@ -1037,11 +1034,11 @@ function SelectedStopCard({
       )}
 
       {/* Actions */}
-      <div className="flex items-center gap-2 pt-0.5">
+      <div className="grid grid-cols-2 items-stretch gap-2 sm:max-w-sm">
         <button
           type="button"
           onClick={() => onViewInfo(selectedMarker)}
-          className="btn-primary flex-1 text-xs py-2 px-3 rounded-xl"
+          className="btn-primary min-h-11 text-xs py-2 px-2 rounded-xl"
         >
           Place Details
         </button>
@@ -1049,7 +1046,7 @@ function SelectedStopCard({
           href={getMapsUrl(selectedMarker)}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn-secondary text-xs py-2 px-3 rounded-xl"
+          className="btn-secondary min-h-11 text-xs py-2 px-2 rounded-xl"
         >
           Directions ↗
         </a>

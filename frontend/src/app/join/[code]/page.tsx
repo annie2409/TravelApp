@@ -102,12 +102,12 @@ export default function JoinPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--canvas)] px-4 relative">
-      <div className="fixed top-4 right-4 z-30">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--canvas)] px-4 pt-16 pb-6 sm:py-16 relative">
+      <div className="absolute top-4 right-4 z-30">
         <AppearanceControl variant="compact" />
       </div>
 
-      <div className="card p-8 max-w-md w-full text-center space-y-5 animate-fade-in">
+      <div className="card p-4 sm:p-8 [overflow-wrap:anywhere] max-w-md w-full text-center space-y-5 animate-fade-in">
         {status === 'loading' || status === 'joining' || (!previewLoaded && !user && status !== 'error') ? (
           <div className="py-4 space-y-4">
             <div className="w-10 h-10 border-2 border-[var(--accent-primary)] border-t-transparent rounded-full animate-spin mx-auto" />

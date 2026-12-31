@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0098 — Group trip settings and exports and align phone controls](../../change_log/0098-mobile-trip-controls.md)
+
+- **Summary** Trip settings gathers date editing, invitations, sharing and mobile trip reminders. Export groups calendar and map actions. List and Calendar stay visible alongside Export.
+- **Why** Separate export controls touched the view switch, and different insets made the controls difficult to scan. On narrow screens, secondary actions pushed trip content down or covered nearby targets.
+
 ### [0097 — Add a trip to a phone calendar](../../change_log/0097-device-calendar.md)
 
 - **Summary** Travelers can add all itinerary stops and transportation to a writable device calendar, including a synced Google account, without importing a file.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Completed 100% 3-tier semantic design-system adoption across every web (`frontend/`) and mobile (`mobile/`) screen and added full Light & Dark Mode support with `System` / `Light` / `Dark` Appearance settings. Both platforms default to `System`, r…
 - **Why** Remaining hardcoded light surfaces (`bg-white`, `bg-slate-50`, `text-[#2c3a37]`, `bg-red-50`) and static module-load React Native `StyleSheet.create` objects prevented cohesive dark-mode rendering and runtime theme switching.
-
-### [0078 — Location suggestions and Google Maps link auto-fill](../../change_log/0078-location-suggestions-and-maps-import.md)
-
-- **Summary** Restores reliable worldwide location autocomplete across New Trip, New/Edit Activity, Suggest a Place, and Saved Places on both web and mobile. Adds direct Google Maps link auto-fill (including `maps.app.goo.gl` and `goo.gl/maps` short links) and…
-- **Why** Web `PlaceSearch` broke when `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` was restricted to Android (`com.wandersync.mobile`) and unbound on App Hosting, while New Trip and mobile forms lacked autocomplete entirely and exposed raw coordinate fields.

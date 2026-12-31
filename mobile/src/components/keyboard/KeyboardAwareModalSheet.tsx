@@ -140,7 +140,7 @@ const createStyles = (theme: AppTheme) => ({
     borderTopRightRadius: theme.radii.xl,
     borderTopWidth: 1,
     borderColor: theme.colors.borderSubtle,
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingTop: theme.spacing['2xl'],
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.lg,
   },
 });

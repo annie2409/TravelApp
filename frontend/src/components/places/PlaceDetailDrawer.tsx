@@ -160,7 +160,7 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
       ) : error && !place ? (
         <p className="text-sm text-[var(--status-danger-fg)] py-8 text-center">{error}</p>
       ) : place ? (
-        <div className="space-y-6 max-h-[75vh] overflow-y-auto pr-1">
+        <div className="space-y-4 sm:space-y-6">
           {error && (
             <div className="text-sm text-[var(--status-danger-fg)] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg px-3 py-2">
               {error}
@@ -223,32 +223,34 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
             </div>
             {overrideHours && (
               <div className="rounded-lg border border-[var(--border)] overflow-hidden">
-                <table className="w-full text-sm">
+                <table className="w-full table-fixed text-sm">
                   <thead>
                     <tr className="border-b border-[var(--border)] bg-[var(--bg-primary)]">
-                      <th className="text-left px-3 py-2 text-xs font-medium text-[var(--text-muted)]">Day</th>
-                      <th className="text-left px-3 py-2 text-xs font-medium text-[var(--text-muted)]">Opens</th>
-                      <th className="text-left px-3 py-2 text-xs font-medium text-[var(--text-muted)]">Closes</th>
+                      <th className="w-12 sm:w-20 text-left px-2 sm:px-3 py-2 text-xs font-medium text-[var(--text-muted)]">Day</th>
+                      <th className="text-left px-1 sm:px-3 py-2 text-xs font-medium text-[var(--text-muted)]">Opens</th>
+                      <th className="text-left px-1 sm:px-3 py-2 text-xs font-medium text-[var(--text-muted)]">Closes</th>
                     </tr>
                   </thead>
                   <tbody>
                     {DAYS.map((day, idx) => (
                       <tr key={day} className={idx % 2 === 0 ? 'bg-[var(--bg-card)]' : 'bg-[var(--bg-primary)]'}>
-                        <td className="px-3 py-2 text-[var(--text-secondary)] capitalize font-medium">{day}</td>
-                        <td className="px-3 py-1.5">
+                        <td className="px-2 sm:px-3 py-2 text-[var(--text-secondary)] capitalize font-medium">{day}</td>
+                        <td className="px-1 sm:px-3 py-1.5">
                           <input
                             type="time"
+                            aria-label={`${day} opens`}
                             value={hours[day].open}
                             onChange={(e) => setHourField(day, 'open', e.target.value)}
-                            className="bg-transparent border border-[var(--border)] rounded px-2 py-1 text-xs text-[var(--text-primary)] focus:outline-none focus:border-sand-500"
+                            className="w-full min-w-0 min-h-11 sm:min-h-9 bg-transparent border border-[var(--border)] rounded px-1 sm:px-2 py-1 text-xs text-[var(--text-primary)] focus:outline-none focus:border-sand-500"
                           />
                         </td>
-                        <td className="px-3 py-1.5">
+                        <td className="px-1 sm:px-3 py-1.5">
                           <input
                             type="time"
+                            aria-label={`${day} closes`}
                             value={hours[day].close}
                             onChange={(e) => setHourField(day, 'close', e.target.value)}
-                            className="bg-transparent border border-[var(--border)] rounded px-2 py-1 text-xs text-[var(--text-primary)] focus:outline-none focus:border-sand-500"
+                            className="w-full min-w-0 min-h-11 sm:min-h-9 bg-transparent border border-[var(--border)] rounded px-1 sm:px-2 py-1 text-xs text-[var(--text-primary)] focus:outline-none focus:border-sand-500"
                           />
                         </td>
                       </tr>
@@ -265,17 +267,17 @@ export default function PlaceDetailDrawer({ placeId, onClose, onUpdated, onDelet
           </section>
 
           {/* Actions */}
-          <div className="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-[var(--border)]">
             <button
               onClick={handleDelete}
               disabled={deleting}
-              className="btn-danger text-sm"
+              className="btn-danger min-h-11 text-sm"
             >
               {deleting ? 'Deleting…' : 'Delete Place'}
             </button>
-            <div className="flex gap-2">
-              <button onClick={onClose} className="btn-ghost">Cancel</button>
-              <button onClick={handleSave} disabled={saving || !name.trim()} className="btn-primary disabled:opacity-50">
+            <div className="grid grid-cols-2 sm:flex gap-2">
+              <button onClick={onClose} className="btn-ghost min-h-11">Cancel</button>
+              <button onClick={handleSave} disabled={saving || !name.trim()} className="btn-primary min-h-11 disabled:opacity-50">
                 {saving ? 'Saving…' : 'Save'}
               </button>
             </div>

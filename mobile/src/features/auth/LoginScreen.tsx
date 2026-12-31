@@ -207,6 +207,7 @@ const createStyles = (theme: AppTheme) => ({
     marginBottom: theme.spacing['2xl'],
   },
   card: {
+    padding: theme.spacing.lg,
     gap: theme.spacing.md,
   },
   tripContextBanner: {

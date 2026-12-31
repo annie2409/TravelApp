@@ -86,7 +86,7 @@ export default function NoteList({ placeId }: Props) {
 
       {/* Add note form */}
       <form onSubmit={handleAdd} className="space-y-2">
-        {/* TODO: Replace whitespace-pre-wrap with a markdown renderer (e.g. react-markdown) when added to deps */}
+        {/* TODO: Replace whitespace-pre-wrap [overflow-wrap:anywhere] with a markdown renderer (e.g. react-markdown) when added to deps */}
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
@@ -135,14 +135,14 @@ export default function NoteList({ placeId }: Props) {
                     className="w-full bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-sand-500"
                   />
                   <div className="flex gap-2">
-                    <button onClick={() => handleEdit(note.id)} className="btn-primary text-xs px-3 py-1">Save</button>
-                    <button onClick={() => setEditingId(null)} className="btn-ghost text-xs px-3 py-1">Cancel</button>
+                    <button onClick={() => handleEdit(note.id)} className="btn-primary text-xs min-h-11 sm:min-h-9 px-3 py-1">Save</button>
+                    <button onClick={() => setEditingId(null)} className="btn-ghost text-xs min-h-11 sm:min-h-9 px-3 py-1">Cancel</button>
                   </div>
                 </div>
               ) : (
                 <>
                   {/* TODO(F7.1): render markdown via a lightweight renderer (e.g., react-markdown) once added to deps. */}
-                  <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap">{note.body}</p>
+                  <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap [overflow-wrap:anywhere]">{note.body}</p>
                   {note.sourceUrl && (
                     <a
                       href={note.sourceUrl}
@@ -156,7 +156,7 @@ export default function NoteList({ placeId }: Props) {
                   <div className="flex items-center justify-end gap-2 mt-2">
                     <button
                       onClick={() => startEdit(note)}
-                      className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                      className="inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                       aria-label="Edit note"
                     >
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -166,7 +166,7 @@ export default function NoteList({ placeId }: Props) {
                     </button>
                     <button
                       onClick={() => handleDelete(note.id)}
-                      className="text-[var(--text-secondary)] hover:text-[var(--status-danger-fg)] transition-colors"
+                      className="inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 text-[var(--text-secondary)] hover:text-[var(--status-danger-fg)] transition-colors"
                       aria-label="Delete note"
                     >
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

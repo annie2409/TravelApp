@@ -394,7 +394,6 @@ export function MapCanvas({
           accessibilityLabel="Fit all stops on map"
           onPress={fitVisibleStops}
           style={styles.controlSingleBtn}
-          hitSlop={6}
         >
           <Text
             variant="caption"
@@ -411,7 +410,6 @@ export function MapCanvas({
             accessibilityLabel="Zoom in map"
             onPress={() => handleZoomBy(0.5)}
             style={[styles.zoomBtn, styles.zoomBtnDivider]}
-            hitSlop={4}
           >
             <Text
               variant="bodySmall"
@@ -426,7 +424,6 @@ export function MapCanvas({
             accessibilityLabel="Zoom out map"
             onPress={() => handleZoomBy(2)}
             style={styles.zoomBtn}
-            hitSlop={4}
           >
             <Text
               variant="bodySmall"
@@ -532,7 +529,7 @@ function SelectedPinCard({
                 style={styles.smallIconBtn}
                 hitSlop={4}
               >
-                <Text variant="caption" color={colors.textSecondary}>
+                <Text variant="subheading" color={colors.textSecondary}>
                   ‹
                 </Text>
               </Pressable>
@@ -543,7 +540,7 @@ function SelectedPinCard({
                 style={styles.smallIconBtn}
                 hitSlop={4}
               >
-                <Text variant="caption" color={colors.textSecondary}>
+                <Text variant="subheading" color={colors.textSecondary}>
                   ›
                 </Text>
               </Pressable>
@@ -584,7 +581,7 @@ function SelectedPinCard({
             void Linking.openURL(googleMapsSearchUrl(pin));
           }}
           style={styles.directionsPill}
-          hitSlop={6}
+          hitSlop={4}
         >
           <Text
             variant="caption"
@@ -661,15 +658,17 @@ const createStyles = (theme: AppTheme) => ({
     position: 'absolute' as const,
     top: theme.spacing.md,
     left: theme.spacing.md,
-    right: 58,
+    right: 64,
   },
   dayPillsContent: {
-    gap: theme.spacing.xs,
+    gap: theme.spacing.sm,
     paddingRight: theme.spacing.sm,
   },
   dayPill: {
+    minHeight: 44,
+    justifyContent: 'center' as const,
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: 6,
+    paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.md,
     borderWidth: 1,
     borderColor: theme.colors.border,
@@ -692,8 +691,8 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.sm,
   },
   controlSingleBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: theme.radii.md,
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
@@ -716,8 +715,8 @@ const createStyles = (theme: AppTheme) => ({
     ...theme.shadows.xs,
   },
   zoomBtn: {
-    width: 36,
-    height: 34,
+    width: 42,
+    height: 44,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
@@ -740,8 +739,8 @@ const createStyles = (theme: AppTheme) => ({
     borderWidth: 1,
     borderColor: theme.colors.border,
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm + 2,
-    gap: 4,
+    paddingVertical: theme.spacing.sm,
+    gap: theme.spacing.xs,
     ...theme.shadows.md,
   },
   cardTopRow: {
@@ -753,8 +752,9 @@ const createStyles = (theme: AppTheme) => ({
   cardBadges: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    gap: 6,
-    flexShrink: 1,
+    flexWrap: 'wrap' as const,
+    gap: theme.spacing.xs,
+    flex: 1,
   },
   stopBadge: {
     width: 22,
@@ -781,11 +781,11 @@ const createStyles = (theme: AppTheme) => ({
   cardNavGroup: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    gap: 4,
+    gap: theme.spacing.sm,
   },
   smallIconBtn: {
-    width: 26,
-    height: 26,
+    width: 36,
+    height: 36,
     borderRadius: theme.radii.sm,
     backgroundColor: theme.colors.canvas,
     borderWidth: 1,
@@ -803,7 +803,6 @@ const createStyles = (theme: AppTheme) => ({
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
     gap: theme.spacing.sm,
-    marginTop: 2,
   },
   cardLocation: {
     flex: 1,
@@ -811,8 +810,10 @@ const createStyles = (theme: AppTheme) => ({
     lineHeight: 16,
   },
   directionsPill: {
+    minHeight: 36,
+    justifyContent: 'center' as const,
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: 5,
+    paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.md,
     backgroundColor: theme.colors.accentPrimary,
   },
