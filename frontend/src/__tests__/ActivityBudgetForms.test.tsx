@@ -1,9 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import ActivityDetailModal from '@/components/itinerary/ActivityDetailModal';
 import AddItemModal from '@/components/itinerary/AddItemModal';
 import EditItemModal from '@/components/itinerary/EditItemModal';
 import { itineraryApi } from '@/lib/api';
 import type { ItineraryItem } from '@/types';
 
+jest.mock('@/components/trip/TripComments', () => () => null);
 jest.mock('@/lib/api', () => ({ itineraryApi: { create: jest.fn(), update: jest.fn() } }));
 
 const legacy: ItineraryItem = {
@@ -68,14 +70,39 @@ test('TRAV-11: a deliberate budget edit sends the pair-aware write version', asy
   await waitFor(() => expect(itineraryApi.update).toHaveBeenCalledWith('lantern', expect.objectContaining({ budget: 150000, budgetCurrency: 'VND', budgetWriteVersion: 1 })));
 });
 
-test('TRAV-6: a new zero budget needs a currency and then submits the pair', async () => {
+test.each([
+  ['', null],
+  ['0', 0],
+  ['35.50', 35.5],
+])('saves an optional amount of "%s" without assigning a currency', async (input, budget) => {
   render(<AddItemModal tripId="trip" dayIndex={0} defaultOrder={0} onClose={jest.fn()} />);
   fireEvent.change(screen.getByLabelText('Activity Name'), { target: { value: 'Airport train' } });
-  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '0' } });
+  const amount = screen.getByLabelText('Amount');
+  expect(amount).toHaveValue('');
+  fireEvent.change(amount, { target: { value: input } });
   fireEvent.click(screen.getByRole('button', { name: 'Add Activity' }));
-  expect(screen.getByRole('alert')).toHaveTextContent('Choose a currency');
-  expect(itineraryApi.create).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'AUD' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Add Activity' }));
-  await waitFor(() => expect(itineraryApi.create).toHaveBeenCalledWith(expect.objectContaining({ budget: 0, budgetCurrency: 'AUD' })));
+  await waitFor(() => expect(itineraryApi.create).toHaveBeenCalledWith(expect.objectContaining({ budget, budgetCurrency: null })));
+});
+
+test('clearing a saved zero removes the amount and its currency', async () => {
+  render(<EditItemModal item={{ ...legacy, budget: 0, budgetCurrency: 'AUD' }} onClose={jest.fn()} />);
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await waitFor(() => expect(itineraryApi.update).toHaveBeenCalledWith('lantern',
+    expect.objectContaining({ budget: null, budgetCurrency: null, budgetWriteVersion: 1 })));
+});
+
+test('details show time and location before a plain dollar amount and omit a missing budget', () => {
+  const detail = (budget: number | null) => (
+    <ActivityDetailModal item={{ ...legacy, budget, location: 'Hoi An', startTime: '12:00' }}
+      tripStartDate={new Date(2026, 0, 1)} onClose={jest.fn()} onEdit={jest.fn()} onDelete={jest.fn()} />
+  );
+  const { rerender } = render(detail(80));
+  const amount = screen.getByText('$80');
+  for (const field of [screen.getByText('Hoi An'), screen.getByText(/12:00/)]) {
+    expect(field.compareDocumentPosition(amount) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
+  rerender(detail(null));
+  expect(screen.queryByText('Budget')).not.toBeInTheDocument();
+  expect(screen.queryByText('$0')).not.toBeInTheDocument();
 });

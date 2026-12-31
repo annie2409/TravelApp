@@ -1380,17 +1380,18 @@ export function parseActivityBudget(amount: string, code: string, separator = bu
   const text = normalizeBudgetDigits(raw, locale).replace(separator, '.');
   if (!text) return { budget: null, budgetCurrency: null };
   const currency = CURRENCIES.find(entry => entry.code === code);
-  if (!currency) return { error: 'Choose a currency for the budget.' };
+  if (code && !currency) return { error: 'Choose a supported currency.' };
   if (!/^\d+(?:\.\d+)?$/.test(text)) return { error: 'Enter a valid nonnegative budget.' };
   const decimals = text.split('.')[1]?.length ?? 0;
   const value = Number(text);
-  if (!Number.isFinite(value) || decimals > currency.digits) {
-    return { error: `Enter an amount with at most ${currency.digits} decimal places for ${code}.` };
+  const digits = currency?.digits ?? 2;
+  if (!Number.isFinite(value) || decimals > digits) {
+    return { error: `Enter an amount with at most ${digits} decimal places${code ? ' for ' + code : ''}.` };
   }
   if (canonicalBudgetDecimal(String(value)) !== canonicalBudgetDecimal(text)) {
     return { error: 'Enter an amount that can be saved without rounding.' };
   }
-  return { budget: value, budgetCurrency: code };
+  return { budget: value, budgetCurrency: code || null };
 }
 
 export function searchActivityCurrencies(query: string) {
@@ -1401,8 +1402,9 @@ export function searchActivityCurrencies(query: string) {
   );
 }
 
-export function formatActivityBudget(amount: number, code?: string | null): string {
-  if (!code) return `$${amount} · Currency not recorded`;
+export function formatActivityBudget(amount: number | null | undefined, code?: string | null): string {
+  if (amount == null) return '';
+  if (!code) return `$${amount}`;
   const currency = CURRENCIES.find(entry => entry.code === code);
   return `${code} ${amount.toLocaleString('en-US', { minimumFractionDigits: currency?.digits ?? 0, maximumFractionDigits: 20 })}`;
 }

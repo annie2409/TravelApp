@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0100 — Optional activity budgets and currencies](../../change_log/0100-optional-trip-budget.md)
+
+- **Summary** Show the activity location and time before its optional budget. A missing currency leaves only the dollar amount. A blank amount hides the entire budget.
+- **Why** Travelers need to see where and when to go first. They may know the price without recording a currency or want to leave the cost unset.
+
 ### [0099 — Custom trip notification timing](../../change_log/0099-trip-notification-settings.md)
 
 - **Summary** Trip settings now has a Trip notifications button with the current reminder timing. Tap it to inherit the profile default, turn reminders off, get notified at activity start, or enter hours and minutes before an activity.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Replaced the itinerary `Export .ics` button with **Export to Google Maps** across Web (`frontend/`) and Mobile (`mobile/`). Travelers can open turn-by-turn multi-stop Google Maps routes (including per-day routes and >10-stop connected legs) or exp…
 - **Why** Travelers wanted direct one-tap handoff of planned trip stops into Google Maps and Google My Maps rather than downloading `.ics` calendar files from the itinerary toolbar.
-
-### [0080 — Codify automatic squash-and-merge PR workflow rule](../../change_log/0080-agent-guide-squash-merge-rule.md)
-
-- **Summary** Codified the repository-wide PR merge workflow in `AGENTS.md`, `.agents/read/`, and `docs/agent-harness/`: agents must sync/rebase onto `origin/main`, pass all required local and deployment checks, and automatically squash-and-merge (`--squash --d…
-- **Why** Leaving verified PRs open awaiting routine merge confirmation slowed parallel iteration and created unnecessary rebase churn across concurrent branches.
