@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0108 — Upload profile photos](../../change_log/0108-profile-photos.md)
+
+- **Summary** Travelers can choose a photo from their device, crop it, preview it and save it. They can replace a picture, undo a change or remove the picture to show initials.
+- **Why** The old form required travelers to host a photo elsewhere and paste its URL.
+
 ### [0107 — Suggest a place from My Places](../../change_log/0107-suggest-saved-places.md)
 
 - **Summary** Suggest a Place now offers My Places and Saved for this trip. Selecting a place fills in the editable name and location, then moves focus to Why visit?
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Added an isolated workflow to apply migrations, run the SQL suites, and point web and mobile at one local Supabase backend.
 - **Why** The SQL-only instructions excluded the local email inbox. Testing authenticated activity persistence across clients should not require staging sign-in, shared data, or cloud credentials.
-
-### [0088 — Native mobile date/time pickers, location-aware timezones, and Google Calendar export](../../change_log/0088-native-datetime-pickers-and-activity-timezones.md)
-
-- **Summary** Replaced plain-text mobile date/time fields with native `@react-native-community/datetimepicker` controls across Add/Edit Activity, Create/Edit Trip, and Place opening-hour overrides. Added offline location-aware IANA timezone resolution (`@photos…
-- **Why** Typing `YYYY-MM-DD` and `HH:mm` strings on mobile was error-prone, and activities lacked explicit timezone modeling—causing cross-timezone trips (e.g., planning Tokyo stops from Sydney) to lose local wall-clock intent when viewing or exporting eve…
