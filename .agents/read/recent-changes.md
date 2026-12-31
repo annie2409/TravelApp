@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0107 — Suggest a place from My Places](../../change_log/0107-suggest-saved-places.md)
+
+- **Summary** Suggest a Place now offers My Places and Saved for this trip. Selecting a place fills in the editable name and location, then moves focus to Why visit?
+- **Why** Travelers can propose places they already saved without finding them on a map again or copying an address.
+
 ### [0106 — Choose saved places in Add Activity](../../change_log/0106-activity-saved-places.md)
 
 - **Summary** Add Activity now lets travelers search Saved for this trip or My Places by name, address or category. Choosing a place fills an editable draft. Manual entry remains available.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Replaced plain-text mobile date/time fields with native `@react-native-community/datetimepicker` controls across Add/Edit Activity, Create/Edit Trip, and Place opening-hour overrides. Added offline location-aware IANA timezone resolution (`@photos…
 - **Why** Typing `YYYY-MM-DD` and `HH:mm` strings on mobile was error-prone, and activities lacked explicit timezone modeling—causing cross-timezone trips (e.g., planning Tokyo stops from Sydney) to lose local wall-clock intent when viewing or exporting eve…
-
-### [0087 — Mobile keyboard visibility across modals and typing surfaces](../../change_log/0087-mobile-keyboard-visibility.md)
-
-- **Summary** Eliminates software-keyboard overlap across Add/Edit Activity (`Notes` and all form fields) and every other typing surface in `mobile/`, while preserving the flush Chat composer from PRs #59 and #61.
-- **Why** On Android `<Modal>` / edge-to-edge windows, `KeyboardAvoidingView` (`behavior={undefined}`) did not lift modal sheets above Gboard, and on both iOS and Android `ScrollView` failed to scroll lower fields (`Notes`, CTAs) or keep scrolling as multil…

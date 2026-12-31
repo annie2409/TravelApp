@@ -114,6 +114,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0104](./0104-trip-google-maps-import.md) | 2026-12-31 | Import Google Maps places from a trip | feat |
 | [0105](./0105-budget-toggle.md) | 2026-12-31 | Budget checkbox and currency dropdown | feat |
 | [0106](./0106-activity-saved-places.md) | 2026-12-31 | Choose saved places in Add Activity | feat |
+| [0107](./0107-suggest-saved-places.md) | 2026-12-31 | Suggest a place from My Places | feat |
 
 ---
 
