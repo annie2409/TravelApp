@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0106 — Choose saved places in Add Activity](../../change_log/0106-activity-saved-places.md)
+
+- **Summary** Add Activity now lets travelers search Saved for this trip or My Places by name, address or category. Choosing a place fills an editable draft. Manual entry remains available.
+- **Why** Travelers planning a specific day or time can use a place they already saved without leaving the itinerary, importing it into the trip or typing the address again.
+
 ### [0105 — Budget checkbox and currency dropdown](../../change_log/0105-budget-toggle.md)
 
 - **Summary** Set budget reveals optional amount and currency fields in both activity forms. The mobile currency dropdown opens above the form without moving the other fields.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Eliminates software-keyboard overlap across Add/Edit Activity (`Notes` and all form fields) and every other typing surface in `mobile/`, while preserving the flush Chat composer from PRs #59 and #61.
 - **Why** On Android `<Modal>` / edge-to-edge windows, `KeyboardAvoidingView` (`behavior={undefined}`) did not lift modal sheets above Gboard, and on both iOS and Android `ScrollView` failed to scroll lower fields (`Notes`, CTAs) or keep scrolling as multil…
-
-### [0086 — Joyful cartoon travel app icon across mobile and web](../../change_log/0086-cartoon-travel-app-icon.md)
-
-- **Summary** Replaced the generic geometric line-art globe icon with a warm, slightly cartoonish travel app icon across Mobile (`mobile/`) and Web (`frontend/`). The new artwork depicts a chubby smiling airplane soaring along a bouncy dotted flight trail from…
-- **Why** The previous sparse monochrome wireframe globe read as a generic network utility rather than a joyful travel planner, and `frontend/src/app/` had no static `favicon.ico`, `icon.png`, or `apple-icon.png` assets at all.

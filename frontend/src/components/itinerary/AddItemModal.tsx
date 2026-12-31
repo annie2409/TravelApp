@@ -17,13 +17,15 @@ import {
   resolveActivityTitle,
   type SelectedPlaceSnapshot,
 } from '@/lib/placeParser';
-import { groupOf } from '@/lib/placeGroups';
+import { savedActivityFields } from '@/lib/placeGroups';
+import SavedPlacePicker from './SavedPlacePicker';
 import { Place, PlaceResult } from '@/types';
 import Modal from '@/components/ui/Modal';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { activityDateError, dateDayIndex, dateForTripDay, nextDayOrder, tripDateRange, type TripDates } from '@/lib/tripDates';
 
 interface Props {
+  userId?: string;
   tripId: string;
   trip?: TripDates | null;
   dayIndex: number;
@@ -36,6 +38,7 @@ interface Props {
 }
 
 export default function AddItemModal({
+  userId,
   tripId,
   trip,
   dayIndex,
@@ -48,13 +51,14 @@ export default function AddItemModal({
 }: Props) {
   const { addItem, items } = useTripStore();
   const range = tripDateRange(trip);
-  const initialCategory: string = initialPlace ? groupOf(initialPlace) : 'Attraction';
+  const initial = initialPlace && savedActivityFields(initialPlace);
+  const initialCategory: string = initial?.category ?? 'Attraction';
   const [form, setForm] = useState({
-    title: initialPlace?.name ?? '',
-    location: initialPlace?.address || initialPlace?.name || '',
-    lat: initialPlace?.lat ?? undefined,
-    lng: initialPlace?.lng ?? undefined,
-    placeId: initialPlace?.googlePlaceId || '',
+    title: initial?.title ?? '',
+    location: initial?.location ?? '',
+    lat: initial?.lat,
+    lng: initial?.lng,
+    placeId: initial?.placeId ?? '',
     date: trip ? (prefilledDate && !activityDateError(trip, prefilledDate) ? prefilledDate : dateForTripDay(trip, dayIndex)) : prefilledDate || '',
     startTime: prefilledStartTime || '',
     endTime: prefilledEndTime || '',
@@ -66,7 +70,7 @@ export default function AddItemModal({
   const [budgetAmount, setBudgetAmount] = useState('');
   const [budgetCurrency, setBudgetCurrency] = useState('');
   const [selectedPlace, setSelectedPlace] = useState<SelectedPlaceSnapshot | null>(
-    null
+    initial ? { name: initial.title, location: initial.location } : null
   );
   const [manualTimeZone, setManualTimeZone] = useState<string | null>(null);
   const [timeZoneManual, setTimeZoneManual] = useState(false);
@@ -95,6 +99,13 @@ export default function AddItemModal({
       }).timeZone,
     [form.lat, form.lng, form.location]
   );
+
+  const handleSavedPlace = (place: Place) => {
+    const fields = savedActivityFields(place, form.title, selectedPlace?.name);
+    setSelectedPlace({ name: place.name, location: fields.location });
+    setForm(current => ({ ...current, ...fields }));
+    setError('');
+  };
 
   const handlePlaceSelect = (place: PlaceResult) => {
     const nextLocation = place.address || place.name;
@@ -214,6 +225,9 @@ export default function AddItemModal({
 
   return (
     <Modal title="Add Activity" onClose={onClose}>
+      {userId && (
+        <SavedPlacePicker userId={userId} tripId={tripId} onSelect={handleSavedPlace} />
+      )}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="add-activity-title" className="label">
@@ -254,6 +268,7 @@ export default function AddItemModal({
 
         {form.placeId && (
           <OpeningHoursSection
+            key={form.placeId}
             placeId={form.placeId}
             locationName={form.location}
             title={form.title}

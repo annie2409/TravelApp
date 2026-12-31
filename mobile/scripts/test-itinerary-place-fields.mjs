@@ -25,13 +25,31 @@ const {
   searchLocations,
 } = await import(searchPath);
 
-const { inferCategory, groupPlaces, tripDays } = await import('../src/lib/placeGroups.ts');
+const { inferCategory, groupPlaces, tripDays, filterSavedPlaces, savedActivityFields } = await import('../src/lib/placeGroups.ts');
 assert.equal(inferCategory('Senso-ji', ['temple']), 'Attraction');
 assert.equal(inferCategory('星光咖啡'), 'Café');
 assert.equal(inferCategory('Grand Hotel'), 'Hotel');
 assert.equal(inferCategory('Parkinson'), undefined);
 assert.deepEqual(groupPlaces([{ name: 'Bistro' }, { name: 'Castle', category: 'Bar' }]).map((s) => s.group), ['Food']);
 assert.deepEqual(tripDays('2026-04-01', '2026-04-03', [{ dayIndex: 5 }]), [0, 1, 2, 5]);
+
+// The trip shortlist is a subset of My Places. Only activity fields leave the library.
+const cafe = { id: 'cafe', name: 'Kumo Coffee', address: 'Ginza, Tokyo', googlePlaceId: 'provider',
+  lat: 0, lng: 139.76, notes: [{ body: 'Private plans' }], tags: ['personal'], userId: 'me' };
+const hotel = { id: 'hotel', name: 'Bay Hotel', address: ' ' };
+const library = [hotel, cafe];
+const saved = new Set(['cafe']);
+assert.deepEqual(filterSavedPlaces(library, saved, ''), [cafe]);
+assert.deepEqual(filterSavedPlaces(library, saved, 'stay'), []);
+assert.deepEqual(filterSavedPlaces(library, null, ' STAYS '), [hotel]);
+assert.deepEqual(filterSavedPlaces(library, null, 'ginza'), [cafe]);
+assert.deepEqual(savedActivityFields(cafe), {
+  title: 'Kumo Coffee', location: 'Ginza, Tokyo', category: 'Food', lat: 0, lng: 139.76, placeId: 'provider',
+});
+assert.deepEqual(savedActivityFields(hotel, cafe.name, cafe.name), {
+  title: 'Bay Hotel', location: 'Bay Hotel', category: 'Hotel', lat: undefined, lng: undefined, placeId: '',
+});
+assert.equal(savedActivityFields(cafe, 'Breakfast', hotel.name).title, 'Breakfast');
 
 const { myMapsUrl, previewMapLink } = await import('../src/lib/mapImport.ts');
 const collection = 'https://www.google.com/maps/d/viewer?mid=map1';

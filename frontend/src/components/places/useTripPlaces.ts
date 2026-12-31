@@ -1,17 +1,13 @@
-import { matchesPlace } from '@/lib/placeGroups';
+import { filterSavedPlaces } from '@/lib/placeGroups';
 import { useEffect, useState } from 'react';
 import { placeListsApi, placesApi, tripListId } from '@/lib/api';
 import type { Place } from '@/types';
 
-export function useTripPlaces(userId: string, tripId: string) {
+export function useSavedPlaces(userId: string, tripId: string) {
   const [library, setLibrary] = useState<Place[]>([]);
   const [ids, setIds] = useState(new Set<string>());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState('');
-  const [importing, setImporting] = useState(false);
-  const [mapsOpen, setMapsOpen] = useState(false);
-  const [search, setSearch] = useState('');
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -36,6 +32,16 @@ export function useTripPlaces(userId: string, tripId: string) {
     setLoading(true);
     setAttempt((value) => value + 1);
   }
+
+  return { library, setLibrary, ids, setIds, loading, error, setError, retry };
+}
+
+export function useTripPlaces(userId: string, tripId: string) {
+  const { library, setLibrary, ids, setIds, loading, error, setError, retry } = useSavedPlaces(userId, tripId);
+  const [busy, setBusy] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [mapsOpen, setMapsOpen] = useState(false);
+  const [search, setSearch] = useState('');
 
   async function toggle(placeId: string) {
     if (busy) return;
@@ -68,11 +74,7 @@ export function useTripPlaces(userId: string, tripId: string) {
     setIds(previous => new Set([...previous, ...missing]));
   }
 
-  const query = search.trim().toLowerCase();
-  const places = library.filter((place) => importing
-    ? matchesPlace(place, query)
-    : ids.has(place.id)
-  );
+  const places = filterSavedPlaces(library, importing ? null : ids, importing ? search : '');
 
   return { mapsOpen, setMapsOpen, saveImported, places, ids, loading, error, retry, busy, toggle, importing, setImporting, search, setSearch };
 }
