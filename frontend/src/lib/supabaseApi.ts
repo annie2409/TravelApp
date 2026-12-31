@@ -474,12 +474,13 @@ export const supabaseVotingApi = {
   delete: (id: string) => result(getSupabase().from('suggestions').delete().eq('id', id)),
 };
 type CommentKind = 'activity' | 'suggestion';
+export type CommentCounts = { kind: CommentKind; targetId: string; total: number; unread: number };
 
 const commentTarget = (kind: CommentKind) => kind === 'activity' ? 'itemId' : 'suggestionId';
 
 export const supabaseCommentsApi = {
-  unread: (tripId: string) => result<{ kind: CommentKind; targetId: string; count: number }[]>(
-    getSupabase().rpc('unread_trip_comments', { trip_id: tripId })),
+  counts: (tripId: string) => result<CommentCounts[]>(
+    getSupabase().rpc('trip_comment_counts', { trip_id: tripId })),
   markRead: (commentId: string) => result(getSupabase().rpc('mark_trip_comments_read', { comment_id: commentId })),
   list: async (tripId: string, kind: CommentKind, targetId: string) => {
     const { data } = await result(getSupabase().from('trip_comments')

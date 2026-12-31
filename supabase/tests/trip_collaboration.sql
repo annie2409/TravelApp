@@ -26,6 +26,9 @@ DO $$ BEGIN
   IF EXISTS(SELECT 1 FROM public.unread_trip_comments(current_setting('test.trip'))) THEN
     RAISE EXCEPTION 'Own comments counted as unread';
   END IF;
+  IF (SELECT count(*) FROM public.trip_comment_counts(current_setting('test.trip')) WHERE total = 1 AND unread = 0) <> 2 THEN
+    RAISE EXCEPTION 'Own comments missing from thread totals';
+  END IF;
   BEGIN
     INSERT INTO public.trip_comments("tripId","itemId","userId",content)
       VALUES(current_setting('test.trip'),'collab-item',current_setting('test.owner'),'Forged author');
@@ -37,6 +40,10 @@ SELECT * FROM public.my_profile();
 DO $$ BEGIN
   IF EXISTS(SELECT 1 FROM public.unread_trip_comments(current_setting('test.trip'))) THEN
     RAISE EXCEPTION 'Non-member saw unread counts';
+  END IF;
+  IF EXISTS(SELECT 1 FROM public.trip_comment_counts(current_setting('test.trip')))
+    OR has_function_privilege('anon', 'public.trip_comment_counts(text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Thread counts exposed outside the trip';
   END IF;
   IF EXISTS(SELECT 1 FROM public.trip_comments) OR EXISTS(SELECT 1 FROM public.notifications) THEN
     RAISE EXCEPTION 'Non-member saw private content';
@@ -67,7 +74,17 @@ DO $$ DECLARE activity_comment text; BEGIN
   IF (SELECT count(*) FROM public.unread_trip_comments(current_setting('test.trip')) WHERE count = 1) <> 2 THEN
     RAISE EXCEPTION 'Unread counts must distinguish both threads';
   END IF;
+  INSERT INTO public.trip_comments("tripId","itemId",content)
+    VALUES(current_setting('test.trip'),'collab-item','See you there');
+  IF NOT EXISTS(SELECT 1 FROM public.trip_comment_counts(current_setting('test.trip'))
+    WHERE kind = 'activity' AND "targetId" = 'collab-item' AND total = 2 AND unread = 1) THEN
+    RAISE EXCEPTION 'Total must include both authors and unread must exclude the reader';
+  END IF;
   PERFORM public.mark_trip_comments_read(activity_comment);
+  IF NOT EXISTS(SELECT 1 FROM public.trip_comment_counts(current_setting('test.trip'))
+    WHERE kind = 'activity' AND "targetId" = 'collab-item' AND total = 2 AND unread = 0) THEN
+    RAISE EXCEPTION 'Reading a thread changed its total';
+  END IF;
   IF EXISTS(SELECT 1 FROM public.unread_trip_comments(current_setting('test.trip')) WHERE kind = 'activity')
     OR NOT EXISTS(SELECT 1 FROM public.unread_trip_comments(current_setting('test.trip')) WHERE kind = 'suggestion') THEN
     RAISE EXCEPTION 'Read position affected the wrong thread';

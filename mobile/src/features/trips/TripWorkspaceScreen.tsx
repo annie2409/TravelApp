@@ -15,7 +15,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/ui/Text';
 import { ChatPanel } from '@/features/chat/ChatPanel';
 import { PresenceBar } from '@/features/chat/PresenceBar';
-import { TripCommentUnread } from '@/features/comments/TripCommentUnread';
+import { TripCommentCounts } from '@/features/comments/TripCommentCounts';
 import { useAuthStore } from '@/features/auth/authStore';
 import { NotificationBell } from '@/features/notifications';
 import { TripPlaces } from '@/features/places/TripPlaces';
@@ -155,7 +155,7 @@ export function TripWorkspaceScreen({
   const pendingCount = joinRequests.length;
 
   return (
-    <TripCommentUnread tripId={tripId}>
+    <TripCommentCounts key={`${user?.id}:${tripId}`} tripId={tripId}>
       <Screen inset={false}>
         <View style={styles.header}>
           <View style={styles.headerNav}>
@@ -303,7 +303,7 @@ export function TripWorkspaceScreen({
           }}
         />
       </Screen>
-    </TripCommentUnread>
+    </TripCommentCounts>
   );
 }
 

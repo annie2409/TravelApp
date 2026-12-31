@@ -5,20 +5,22 @@ import {
   Pressable,
   View,
 } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { KeyboardAwareTextInput } from '@/components/keyboard';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import {
-  refreshUnreadComments,
-  useUnreadComments,
-} from '@/features/comments/TripCommentUnread';
+  refreshCommentCounts,
+  useCommentCounts,
+} from '@/features/comments/TripCommentCounts';
 import { commentsApi } from '@/lib/api/comments';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { useCollabStore } from '@/lib/realtime/collabStore';
 import type { CommentKind, TripComment } from '@/types/collab';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
+import { commentToggleLabel } from './commentToggleLabel';
 
 type Props = {
   tripId: string;
@@ -30,26 +32,30 @@ export function TripComments(props: Props) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [open, setOpen] = useState(false);
-  const unread = useUnreadComments(props.kind, props.targetId);
+  const { total, unread } = useCommentCounts(props.kind, props.targetId);
+  const activity = props.kind === 'activity';
+  const label = commentToggleLabel(open, activity ? total : undefined);
 
   return (
     <View style={styles.wrap}>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={unread ? `${label}, ${unread} unread` : label}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((v) => !v)}
         style={styles.toggle}
       >
-        <Text variant="caption" color={colors.accentText}>
-          {open ? 'Hide comments' : 'Comments'}
-        </Text>
+        {activity && (
+          <Svg width={14} height={14} viewBox="0 0 16 16">
+            <Path d={open ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'} stroke={colors.accentText}
+              fill="none" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" />
+          </Svg>
+        )}
+        <Text variant="caption" color={colors.accentText}>{label}</Text>
         {unread > 0 ? (
-          <View
-            style={styles.badge}
-            accessibilityLabel={`${unread} unread ${unread === 1 ? 'comment' : 'comments'}`}
-          >
+          <View style={styles.badge}>
             <Text variant="label" color={colors.status.danger.solidFg} style={styles.badgeText}>
-              {unread > 99 ? '99+' : String(unread)}
+              {unread > 99 ? '99+' : String(unread)}{activity && ' unread'}
             </Text>
           </View>
         ) : null}
@@ -101,7 +107,7 @@ function CommentThread({ tripId, targetId, kind }: Props) {
       if (AppState.currentState !== 'active') return;
       void commentsApi
         .markRead(latestId)
-        .then(() => refreshUnreadComments(tripId))
+        .then(() => refreshCommentCounts(tripId))
         .catch((error) =>
           console.error('Could not mark comments as read', error)
         );
@@ -121,6 +127,7 @@ function CommentThread({ tripId, targetId, kind }: Props) {
     try {
       await commentsApi.create(tripId, kind, targetId, content);
       setDraft('');
+      refreshCommentCounts(tripId);
       setRevision((v) => v + 1);
     } catch (err) {
       setPostError(getApiErrorMessage(err, 'Could not post your comment.'));
@@ -191,6 +198,7 @@ const createStyles = (theme: AppTheme) => ({
   },
   toggle: {
     flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     alignItems: 'center' as const,
     gap: theme.spacing.sm,
     alignSelf: 'flex-start' as const,

@@ -40,10 +40,11 @@ export type PresenceUser = {
 
 export type CommentKind = 'activity' | 'suggestion';
 
-export type UnreadCommentRow = {
+export type CommentCounts = {
   kind: CommentKind;
   targetId: string;
-  count: number;
+  total: number;
+  unread: number;
 };
 
 export type CreateSuggestionInput = {

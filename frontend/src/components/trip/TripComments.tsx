@@ -4,21 +4,35 @@ import { useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { supabaseCommentsApi } from '@/lib/supabaseApi';
 import type { TripComment } from '@/types';
-import { refreshUnreadComments, useUnreadComments } from './TripCommentUnread';
+import { refreshCommentCounts, useCommentCounts } from './TripCommentCounts';
 
 type Props = { tripId: string; targetId: string; kind: 'activity' | 'suggestion' };
 
+function toggleLabel(open: boolean, total?: number) {
+  if (open) return total ? `Hide comments (${total})` : 'Hide comments';
+  if (total === undefined) return 'Comments';
+  if (total === 0) return 'No comments';
+  return total === 1 ? '1 comment' : `${total} comments`;
+}
+
 export default function TripComments(props: Props) {
   const [open, setOpen] = useState(false);
-  const unread = useUnreadComments(props.kind, props.targetId);
+  const { total, unread } = useCommentCounts(props.kind, props.targetId);
+  const activity = props.kind === 'activity';
   return (
     <div className="mt-3 border-t border-[var(--border-subtle)] pt-2">
-      <button type="button" className="btn-ghost text-xs px-2.5 py-1.5" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? 'Hide comments' : 'Comments'}
+      <button type="button" className="btn-ghost min-h-9 flex-wrap text-xs px-2.5 py-1.5" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {activity && (
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+            strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+            <path d={open ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'} />
+          </svg>
+        )}
+        {toggleLabel(open, activity ? total : undefined)}
         {unread > 0 && (
-          <span className="ml-1.5 inline-flex min-w-5 justify-center rounded-full bg-[var(--status-danger-solid)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--status-danger-solid-fg)]"
+          <span className="inline-flex min-w-5 justify-center rounded-full bg-[var(--status-danger-solid)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--status-danger-solid-fg)]"
             aria-label={`${unread} unread ${unread === 1 ? 'comment' : 'comments'}`}>
-            {unread > 99 ? '99+' : unread}
+            {unread > 99 ? '99+' : unread}{activity && ' unread'}
           </span>
         )}
       </button>
@@ -66,7 +80,7 @@ function CommentThread({ tripId, targetId, kind }: Props) {
     const markRead = () => {
       if (document.visibilityState !== 'visible') return;
       void supabaseCommentsApi.markRead(latestId)
-        .then(() => refreshUnreadComments(tripId))
+        .then(() => refreshCommentCounts(tripId))
         .catch(error => console.error('Could not mark comments as read', error));
     };
     markRead();
@@ -83,6 +97,7 @@ function CommentThread({ tripId, targetId, kind }: Props) {
     try {
       await supabaseCommentsApi.create(tripId, kind, targetId, content);
       setDraft('');
+      refreshCommentCounts(tripId);
       refresh();
     } catch {
       setPostError(true);
