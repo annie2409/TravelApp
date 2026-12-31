@@ -11,11 +11,7 @@ jest.mock('../components/itinerary/CalendarView', () => {
   };
 });
 
-jest.mock('../components/itinerary/ListView', () => {
-  return function MockListView() {
-    return <div data-testid="list-view" />;
-  };
-});
+jest.mock('../components/trip/TripComments', () => () => null);
 
 const owner = {
   id: 'u-1',
@@ -89,7 +85,10 @@ describe('ItineraryPanel & GoogleMapsExportModal', () => {
     act(() => useTripStore.getState().setItems([makeItem({ id: 'a', title: 'Dinner' })]));
     render(<ItineraryPanel tripId={sampleTrip.id} userId={owner.id}
       trip={{ ...sampleTrip, startDate: null, endDate: null }} />);
-    expect(screen.getByRole('button', { name: 'Calendar view' })).toBeDisabled();
+    expect(screen.queryByRole('group', { name: 'Itinerary view' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('calendar-view')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Dinner' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Day 2 (0)' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Export' }));
     expect(screen.getByRole('button', { name: /export itinerary to google calendar/i })).toBeDisabled();
     expect(screen.getByText(/set trip dates in trip settings/i)).toBeVisible();

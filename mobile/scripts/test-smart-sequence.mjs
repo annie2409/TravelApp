@@ -32,7 +32,7 @@ const stops = [
   { id: 'one', lat: 0, lng: 0, dayIndex: 0, title: 'Shop', order: 0 },
   { id: 'two', lat: 0, lng: 0.1, dayIndex: 0, title: 'Hill', order: 1, transportMode: 'Driving' },
 ];
-const { plan, modeLabel } = planDayRouteForItems({ dayIndex: 0, items: stops, defaultMode: 'Walking' });
+const { plan, modeLabel } = await planDayRouteForItems({ places: [], dayIndex: 0, items: stops, defaultMode: 'Walking' });
 assert.equal(plan.totalTravelMin, 22);
 assert.equal(modeLabel, 'Driving');
 assert.deepEqual(plan.stops.map(stop => stop.id), ['two', 'one']);
@@ -40,9 +40,9 @@ assert.deepEqual(planToItemUpdates(plan, 0, []).times, [
   { id: 'two', startTime: '09:00', endTime: '10:00' },
   { id: 'one', startTime: '10:22', endTime: '11:22' },
 ]);
-assert.equal(planDayRouteForItems({
+assert.equal((await planDayRouteForItems({ places: [],
   dayIndex: 0, items: stops.map(item => ({ ...item, transportMode: null })), defaultMode: 'Walking',
-}).plan.totalTravelMin, 139);
+})).plan.totalTravelMin, 139);
 console.log('Smart sequence, enriched map pins and planner parity passed.');
 
 const venue = 'ChIJBakery';
@@ -58,3 +58,15 @@ assert.deepEqual(requests, [[venue]]);
 assert.deepEqual(checked.updates, []);
 assert.match(checked.message, /Bakery is closed/);
 assert.match(checked.message, /Google Maps/);
+
+const calendar = await planDayRouteForItems({
+  items: stops.map(item => ({ ...item, placeId: venue, dayIndex: 1 })), dayIndex: 1,
+  places: [], tripStartDate: '2027-02-01',
+  loadHours: async ids => {
+    assert.deepEqual(ids, [venue]);
+    return { hours: { [venue]: { current: { '2027-02-02': [] } } }, limited: false };
+  },
+});
+assert.equal(calendar.plan.feasible, false);
+assert.ok(calendar.plan.stops.every(stop => stop.hoursViolation));
+assert.ok(calendar.plan.warnings.includes('Opening hours from Google Maps.'));

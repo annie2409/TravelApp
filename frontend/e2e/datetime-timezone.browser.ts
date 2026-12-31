@@ -41,7 +41,7 @@ test.describe('Activity timezone resolution, manual override, and Google Calenda
     await expect(
       page.getByRole('heading', { name: 'Trip Itinerary' })
     ).toBeVisible();
-    await expect(page.getByText('Senso-ji Temple')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Senso-ji Temple' })).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
     // 1. Verify existing Tokyo activity card renders Google Calendar export link with ctz=Asia/Tokyo & wall-clock dates

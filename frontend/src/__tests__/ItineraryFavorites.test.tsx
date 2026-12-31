@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import ListView from '@/components/itinerary/ListView';
+import CalendarAgenda from '@/components/itinerary/CalendarAgenda';
 import { placeListsApi, placesApi } from '@/lib/api';
 import { useTripStore } from '@/lib/stores/tripStore';
 import type { ItineraryItem, Place, Trip } from '@/types';
@@ -31,7 +31,7 @@ function show(items: ItineraryItem[], library: Place[] = []) {
     data: library.map(entry => ({ ...entry, _count: { notes: 0 } })),
   });
   useTripStore.getState().setItems(items);
-  render(<ListView trip={trip} userId={owner.id}
+  render(<CalendarAgenda trip={trip} userId={owner.id}
     onAddItem={jest.fn()} onEditItem={jest.fn()} onDeleteItem={jest.fn()} />);
 }
 

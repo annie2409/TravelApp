@@ -13,9 +13,7 @@ import TripAction from '@/components/trip/TripAction';
 import AddItemModal from './AddItemModal';
 import EditItemModal from './EditItemModal';
 import GoogleMapsExportModal from './GoogleMapsExportModal';
-import dynamic from 'next/dynamic';
-const CalendarView = dynamic(() => import('./CalendarView'), { ssr: false });
-import ListView from './ListView';
+import CalendarAgenda from './CalendarAgenda';
 
 export { parseTripStartLocal };
 
@@ -75,7 +73,6 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
   const [prefilledStartTime, setPrefilledStartTime] = useState<string | undefined>(undefined);
   const [prefilledEndTime, setPrefilledEndTime] = useState<string | undefined>(undefined);
   const [prefilledDate, setPrefilledDate] = useState<string | undefined>(undefined);
-  const [viewMode, setViewMode] = useState<'calendar' | 'list'>('list');
   const [sideMap, setSideMap] = useState(false);
   useEffect(() => {
     if (!sideMap) return;
@@ -118,39 +115,21 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
   };
 
   return (
-    <div className={`mx-auto space-y-3 sm:space-y-4 ${!sideMap || viewMode !== 'list' ? 'max-w-4xl' : ''}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="sr-only font-display text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:not-sr-only">
-          Trip Itinerary
-        </h2>
-        <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto">
-          <div className="segmented" role="group" aria-label="Itinerary view">
-            <button
-              type="button"
-              aria-pressed={viewMode === 'list'}
-              aria-label="List view"
-              onClick={() => setViewMode('list')}
-              className={`segmented-item min-h-10 min-w-14 disabled:cursor-not-allowed disabled:text-[var(--disabled-fg)] ${
-                viewMode === 'list' ? 'segmented-item-active' : ''
-              }`}
-            >
-              List<span className="hidden sm:inline"> view</span>
-            </button>
-            <button
-              type="button"
-              disabled={Boolean(trip && !range)}
-              title={trip && !range ? 'Set trip dates to use calendar view' : undefined}
-              aria-pressed={viewMode === 'calendar'}
-              aria-label="Calendar view"
-              onClick={() => setViewMode('calendar')}
-              className={`segmented-item min-h-10 min-w-14 disabled:cursor-not-allowed disabled:text-[var(--disabled-fg)] ${
-                viewMode === 'calendar' ? 'segmented-item-active' : ''
-              }`}
-            >
-              Calendar<span className="hidden sm:inline"> view</span>
-            </button>
-          </div>
-          {viewMode === 'list' && trip && (
+    <div className="min-w-0 space-y-3 sm:space-y-4">
+      {exportMessage && <p role="status" className="text-sm text-[var(--text-secondary)]">{exportMessage}</p>}
+      {trip && (
+        <CalendarAgenda
+          key={JSON.stringify([userId, trip.id])}
+          defaultMode={trip.defaultTransportMode}
+          estimates={estimates}
+          trip={trip}
+          userId={userId}
+          onEditItem={setEditItem}
+          onDeleteItem={handleDelete}
+          onAddItem={openAdd}
+          sideMap={sideMap}
+          onShowDayMap={onShowDayMap}
+          mapButton={
             <button type="button" className="btn-secondary hidden min-h-11 px-3 py-2 text-sm lg:inline-flex"
               aria-expanded={sideMap} onClick={() => setSideMap(open => !open)}>
               <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none"
@@ -159,53 +138,26 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
               </svg>
               {sideMap ? 'Hide map' : 'Show map'}
             </button>
-          )}
-          <button
-            type="button"
-            className="btn-secondary min-h-11 px-3 py-2 text-sm"
-            aria-haspopup="dialog"
-            aria-expanded={exportDialog === 'options'}
-            disabled={!trip}
-            onClick={() => setExportDialog('options')}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6" />
-            </svg>
-            Export
-          </button>
-        </div>
-      </div>
-
-      {exportMessage && <p role="status" className="text-sm text-[var(--text-secondary)]">{exportMessage}</p>}
-
-      {viewMode === 'calendar' && trip && range ? (
-        <CalendarView
-          key={`${trip.startDate}/${trip.endDate}`}
-          trip={trip}
-          userId={userId}
-          onEditItem={setEditItem}
-          onDeleteItem={handleDelete}
-          onAddItem={openAdd}
+          }
+          exportButton={
+            <button
+              type="button"
+              className="btn-secondary min-h-11 min-w-11 shrink-0 px-2 py-2 text-sm sm:px-3"
+              aria-label="Export"
+              title="Export itinerary"
+              aria-haspopup="dialog"
+              aria-expanded={exportDialog === 'options'}
+              disabled={!trip}
+              onClick={() => setExportDialog('options')}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6" />
+              </svg>
+              <span className="hidden sm:inline">Export</span>
+            </button>
+          }
         />
-      ) : trip ? (
-        <ListView
-          key={JSON.stringify([userId, trip.id])}
-          defaultMode={trip.defaultTransportMode}
-          estimates={estimates}
-          trip={trip}
-          sideMap={sideMap}
-          onShowDayMap={onShowDayMap}
-          emptyState={<EmptyState
-            onAdd={() => openAdd(0)}
-            onSwitchToCalendar={() => setViewMode('calendar')}
-            calendarAvailable={Boolean(range)}
-          />}
-          userId={userId}
-          onEditItem={setEditItem}
-          onDeleteItem={handleDelete}
-          onAddItem={openAdd}
-        />
-      ) : null}
+      )}
 
       {showAdd && (
         <AddItemModal
@@ -278,44 +230,6 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
           }}
         />
       )}
-    </div>
-  );
-}
-
-function EmptyState({
-  onAdd,
-  onSwitchToCalendar,
-  calendarAvailable,
-}: {
-  onAdd: () => void;
-  onSwitchToCalendar: () => void;
-  calendarAvailable: boolean;
-}) {
-  return (
-    <div className="text-center px-4 py-10 sm:py-16 border border-dashed border-[var(--border)] rounded-2xl bg-[var(--bg-card)]">
-      <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[var(--bg-primary)]/50 mb-4 border border-[var(--border)]">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-sand-500">
-          <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2M12 12h.01M12 16h.01M8 12h.01M8 16h.01"/>
-        </svg>
-      </div>
-      <h3 className="font-display text-lg font-semibold text-[var(--text-primary)] mb-1">No activities planned</h3>
-      <p className="text-xs text-[var(--text-muted)] mb-5 max-w-sm mx-auto">
-        Start scheduling sights, meals, and bookings to build your complete itinerary.
-      </p>
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <button onClick={onAdd} className="btn-primary text-xs px-4 py-2">
-          Create First Activity
-        </button>
-        <button
-          type="button"
-          onClick={onSwitchToCalendar}
-          disabled={!calendarAvailable}
-          title={!calendarAvailable ? 'Set trip dates to use the calendar' : undefined}
-          className="btn-ghost text-xs px-4 py-2"
-        >
-          Open calendar
-        </button>
-      </div>
     </div>
   );
 }

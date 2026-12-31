@@ -1,26 +1,25 @@
-import { visitDuration } from './smartSequence.ts';
+import { calendarConflict, calendarStops, type RouteHoursOptions } from './smartSequence.ts';
 import type { ItineraryItem } from '@/types/itinerary';
 import {
   planDayRoute,
-  resolveTransportMode,
   routeModeLabel,
   buildHaversineMatrix,
   minutesToTime,
-  type DayStop,
   type DayRoutePlan,
   type TransportModeName,
   DEFAULT_TRANSPORT_MODE,
 } from './dayRoutePlanner.ts';
 
-export function planDayRouteForItems(args: {
+export async function planDayRouteForItems(args: RouteHoursOptions & {
   dayIndex: number;
   items: ItineraryItem[];
   defaultMode?: TransportModeName;
-}): {
+}): Promise<{
   plan: DayRoutePlan;
+  conflict?: string;
   modeLabel: string;
   skippedWithoutCoords: ItineraryItem[];
-} {
+}> {
   const dayItems = args.items
     .filter((i) => i.dayIndex === args.dayIndex)
     .sort((a, b) => a.order - b.order);
@@ -31,23 +30,13 @@ export function planDayRouteForItems(args: {
   const skippedWithoutCoords = dayItems.filter((i) => !Number.isFinite(i.lat) || !Number.isFinite(i.lng));
   const mode = args.defaultMode ?? DEFAULT_TRANSPORT_MODE;
 
-  const stops: DayStop[] = withCoords.map((item) => ({
-    id: item.id,
-    title: item.title,
-    lat: item.lat,
-    lng: item.lng,
-    dwellMinutes: visitDuration(item),
-    travelMinutes: item.travelMinutes, travelToId: item.travelToId, travelKind: item.travelKind,
-    outboundMode: resolveTransportMode(item.transportMode, mode),
-    windows: [],
-    hoursKnown: false,
-  }));
-
+  const { stops, notices } = await calendarStops(withCoords, mode, args);
   const matrix = buildHaversineMatrix(stops, mode);
   const plan = planDayRoute(stops, {
     travelMinutes: matrix,
     transportMode: mode,
   });
+  plan.warnings.unshift(...notices);
   plan.usedEstimateMatrix = true;
   plan.warnings = [
     ...plan.warnings,
@@ -59,7 +48,7 @@ export function planDayRouteForItems(args: {
     );
   }
 
-  return { plan, modeLabel: routeModeLabel(stops, plan), skippedWithoutCoords };
+  return { plan, conflict: calendarConflict(plan, notices), modeLabel: routeModeLabel(stops, plan), skippedWithoutCoords };
 }
 
 /** Applying a schedule must not turn the inherited trip mode into a saved leg override. */

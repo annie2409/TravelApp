@@ -1,5 +1,5 @@
 import { formatMinutes } from '@/lib/dayOverview';import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import ListView from '@/components/itinerary/ListView';
+import CalendarAgenda from '@/components/itinerary/CalendarAgenda';
 import { itineraryApi } from '@/lib/api';
 import { legMinutes } from '@/lib/legMinutes';
 import { useTripStore } from '@/lib/stores/tripStore';
@@ -26,7 +26,7 @@ const second = { ...first, id: 'b', title: 'Pond', order: 1, startTime: '10:20',
 
 function showTimeline(items: ItineraryItem[]) {
   useTripStore.getState().setItems(items);
-  render(<ListView defaultMode="Walking" trip={trip} userId={owner.id}
+  render(<CalendarAgenda defaultMode="Walking" trip={trip} userId={owner.id}
     onAddItem={jest.fn()} onEditItem={jest.fn()} onDeleteItem={jest.fn()} />);
 }
 
@@ -72,7 +72,7 @@ it('summarizes complete days in route order, flags partial times, and opens the 
     { ...first, id: 'c', title: 'Market', order: 2, startTime: null, endTime: null },
     { ...second, id: 'd', title: 'Museum', dayIndex: 1 },
   ]);
-  render(<ListView trip={{ ...trip, destination: 'Tokyo, Japan', description: 'Spring break' }}
+  render(<CalendarAgenda trip={{ ...trip, destination: 'Tokyo, Japan', description: 'Spring break' }}
     defaultMode="Walking" onShowDayMap={onShowDayMap} userId={owner.id}
     onAddItem={jest.fn()} onEditItem={jest.fn()} onDeleteItem={jest.fn()} />);
   expect(screen.getByRole('button', { name: 'All days (4)' })).toHaveAttribute('aria-pressed', 'true');
@@ -97,7 +97,7 @@ it('summarizes complete days in route order, flags partial times, and opens the 
 
 it('provides overview for a single undated stop without presenting missing times as zero', () => {
   useTripStore.getState().setItems([{ ...first, endTime: null }]);
-  render(<ListView trip={{ ...trip, startDate: null, endDate: null }} userId={owner.id}
+  render(<CalendarAgenda trip={{ ...trip, startDate: null, endDate: null }} userId={owner.id}
     onAddItem={jest.fn()} onEditItem={jest.fn()} onDeleteItem={jest.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: 'Overview' }));
   expect(screen.getByText('Dates not set')).toBeVisible();

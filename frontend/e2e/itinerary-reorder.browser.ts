@@ -31,7 +31,7 @@ test('reorders timed and all-day activities without changing other days', async 
     return route.fallback();
   });
   await page.goto(`/trip/${FIXTURE_TRIP_ID}`);
-  const day = (number: number) => page.getByText(`Day ${number}`, { exact: true }).locator('xpath=ancestor::div[contains(@class,"overflow-hidden")][1]');
+  const day = (number: number) => page.getByRole('region', { name: 'Daily agenda' }).getByText(`Day ${number}`, { exact: true }).locator('xpath=ancestor::div[contains(@class,"overflow-hidden")][1]');
   const titles = (number: number) => day(number).locator('[draggable="true"] h4');
   const card = (name: string) => page.locator('[draggable="true"]').filter({ has: page.getByRole('heading', { name, exact: true }) });
   const dragPoint = (name: string) => card(name).evaluate(element => {
