@@ -435,7 +435,7 @@ export function parseMapsImportText(text: string, filename?: string): MapsImport
   };
 }
 
-export function candidateToPlacePayload(c: MapsImportCandidate): Record<string, unknown> {
+export function candidateToPlacePayload(c: MapsImportCandidate) {
   return {
     name: c.name,
     address: c.address,

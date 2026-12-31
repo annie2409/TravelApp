@@ -51,7 +51,7 @@ export function tripListId(userId: string, tripId: string) {
 }
 
 export const placeListsApi = {
-  addToTrip: async (userId: string, tripId: string, placeId: string) => {
+  addToTrip: async (userId: string, tripId: string, placeId: string | string[]) => {
     const id = tripListId(userId, tripId);
     await result(
       getSupabase().from('place_lists').upsert(
@@ -59,7 +59,7 @@ export const placeListsApi = {
         { onConflict: 'id', ignoreDuplicates: true }
       )
     );
-    return placeListsApi.addPlaces(id, [placeId]);
+    return placeListsApi.addPlaces(id, Array.isArray(placeId) ? [...new Set(placeId)] : [placeId]);
   },
 
   removeFromTrip: (userId: string, tripId: string, placeId: string) =>

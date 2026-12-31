@@ -4,10 +4,15 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
-### [0104 — Budget checkbox and currency dropdown](../../change_log/0104-budget-toggle.md)
+### [0105 — Budget checkbox and currency dropdown](../../change_log/0105-budget-toggle.md)
 
 - **Summary** Set budget reveals optional amount and currency fields in both activity forms. The mobile currency dropdown opens above the form without moving the other fields.
 - **Why** Most activities can be planned without a price. The inline picker occupied much of the form and only showed the first 30 matches.
+
+### [0104 — Import Google Maps places from a trip](../../change_log/0104-trip-google-maps-import.md)
+
+- **Summary** Saved for this trip accepts Google Maps place links and selected pins from public My Maps collections. Each saved place also appears in My Saved Places.
+- **Why** Travelers can collect places while planning without switching to their library and then searching for the places again.
 
 ### [0103 — Remove mapped location counts](../../change_log/0103-remove-map-counts.md)
 
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Replaced the generic geometric line-art globe icon with a warm, slightly cartoonish travel app icon across Mobile (`mobile/`) and Web (`frontend/`). The new artwork depicts a chubby smiling airplane soaring along a bouncy dotted flight trail from…
 - **Why** The previous sparse monochrome wireframe globe read as a generic network utility rather than a joyful travel planner, and `frontend/src/app/` had no static `favicon.ico`, `icon.png`, or `apple-icon.png` assets at all.
-
-### [0085 — Remove "Optional with location" copy from activity and suggestion forms](../../change_log/0085-remove-optional-with-location-copy.md)
-
-- **Summary** Removed the `"Optional with location"` label hint and instructional placeholder copy across Add Activity, Edit Activity, and Suggest a Place forms on Web (`frontend/`) and Mobile (`mobile/`). Leaving Activity Name blank when a Location is provided…
-- **Why** The secondary `"Optional with location"` badge and `"Defaults to location name if left blank"` placeholder cluttered the Activity Name and Name fields across web modals and narrow mobile sheets when the fallback already works seamlessly in the bac…

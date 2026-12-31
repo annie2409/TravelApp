@@ -201,3 +201,27 @@ it('stores the resolved venue category for an opaque name and respects an explic
   await supabasePlacesApi.importBatch([{ name: 'Luna Hostel' }]);
   expect(rpc).toHaveBeenLastCalledWith('save_place', { payload: expect.objectContaining({ category: 'Hotel' }) });
 });
+
+it('reuses the original saved place on a duplicate map link or public map pin', async () => {
+  rpc.mockResolvedValue({ data: null, error: { code: '23505' } });
+  const place = { id: 'saved', name: 'My nickname' };
+  const eq = jest.fn().mockReturnValue({ single: async () => ({ data: place, error: null }) });
+  from.mockReturnValue({ select: () => ({ eq }) });
+  const link = await supabasePlacesApi.importUrl({
+    url: 'https://maps.app.goo.gl/abc', reuseExisting: true,
+    preview: Promise.resolve({ name: 'Gallery', address: 'Sydney', placeId: 'abc' }),
+  });
+  expect(link.data).toEqual(place);
+  expect(eq).toHaveBeenCalledWith('dedupeKey', 'gpid:abc');
+  const batch = await supabasePlacesApi.importBatch([{ name: 'Gallery', googlePlaceId: 'abc' }]);
+  expect(batch.data).toEqual({ created: [], existing: [place], skipped: 1, failed: [] });
+});
+
+it('upserts the selected trip memberships in a single deduplicated write', async () => {
+  const upsert = jest.fn().mockResolvedValue({ data: null, error: null });
+  from.mockReturnValue({ upsert });
+  await supabasePlaceListsApi.addToTrip('me', 't', ['one', 'two', 'one']);
+  const listId = tripListId('me', 't');
+  expect(upsert).toHaveBeenLastCalledWith([{ listId, placeId: 'one' }, { listId, placeId: 'two' }],
+    { onConflict: 'listId,placeId', ignoreDuplicates: true });
+});

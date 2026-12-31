@@ -280,3 +280,73 @@ assert(
 );
 
 console.log('ok - mobile location search, Maps link resolution, and clean UI verified');
+
+// Exercise the actual import and list adapters without writing to a user's library.
+const { registerHooks } = await import('node:module');
+const writes = [];
+const existing = { id: 'known', name: 'My favorite gallery' };
+const fresh = { id: 'new', name: 'Park' };
+globalThis.tripImportDb = {
+  async rpc(name, { payload }) {
+    assert.equal(name, 'save_place');
+    if (payload.googlePlaceId === 'gallery') return { error: { code: '23505' } };
+    if (payload.name === 'Unavailable') return { error: { code: '42501' } };
+    return { data: fresh.id };
+  },
+  from(table) {
+    return {
+      select: () => ({
+        eq: (field, key) => ({
+          single: async () => {
+            if (field === 'dedupeKey') {
+              assert.equal(key, 'gpid:gallery');
+              return { data: existing };
+            }
+            assert.deepEqual([field, key], ['id', fresh.id]);
+            return { data: fresh };
+          },
+        }),
+      }),
+      async upsert(rows, options) {
+        assert.equal(options.ignoreDuplicates, true);
+        writes.push([table, rows]);
+        return { data: null };
+      },
+    };
+  },
+};
+const hooks = registerHooks({
+  resolve(name, context, next) {
+    if (name === '@/lib/supabase') {
+      return { shortCircuit: true, url: 'data:text/javascript,export const getSupabase = () => globalThis.tripImportDb' };
+    }
+    if (name === '@/lib/auth/session') {
+      return { shortCircuit: true, url: 'data:text/javascript,export const fetchProfile = async () => ({})' };
+    }
+    if (name.startsWith('@/lib/')) return next(new URL('../src/' + name.slice(2) + '.ts', import.meta.url).href, context);
+    return next(name, context);
+  },
+});
+try {
+  const { placesApi } = await import('../src/lib/api/places.ts');
+  const { placeListsApi, tripListId } = await import('../src/lib/api/placeLists.ts');
+  const shared = await placesApi.importUrl({
+    url: 'https://maps.app.goo.gl/abc',
+    preview: Promise.resolve({ name: 'Gallery', placeId: 'gallery', address: 'Sydney' }),
+  });
+  assert.deepEqual(shared.data, existing);
+  const { data } = await placesApi.importBatch([
+    { name: 'Gallery', googlePlaceId: 'gallery' }, { name: 'Park' }, { name: 'Unavailable' },
+  ]);
+  assert.deepEqual(data.created, [fresh]);
+  assert.deepEqual(data.existing, [existing]);
+  assert.deepEqual(data.failed.map(row => row.index), [2]);
+  await placeListsApi.addToTrip('me', 'trip', [existing.id, fresh.id, existing.id]);
+  const listId = tripListId('me', 'trip');
+  assert.equal(writes[0][1].id, listId);
+  assert.deepEqual(writes[1], ['place_list_items', [{ listId, placeId: 'known' }, { listId, placeId: 'new' }]]);
+} finally {
+  hooks.deregister();
+  delete globalThis.tripImportDb;
+}
+console.log('ok - map imports reuse library places and batch private trip memberships');
