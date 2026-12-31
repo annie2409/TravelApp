@@ -1,4 +1,4 @@
-# 0103 — Budget checkbox and currency dropdown
+# 0104 — Budget checkbox and currency dropdown
 
 - **Date (UTC)**: 2026-12-31
 - **PR / Commit**: Pending

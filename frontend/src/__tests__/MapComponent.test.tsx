@@ -176,6 +176,8 @@ describe('MapComponent — WanderSync 5-Layer Map Theme & Decluttered Chrome', (
     });
 
     expect(screen.queryByText(/Warm Linen & Coastal Sage/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+ (?:activity )?locations? mapped/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'All Days' })).toHaveAttribute('aria-pressed', 'true');
 
     const options = latestGoogleMapProps?.options as Record<string, unknown>;
     expect(options.disableDefaultUI).toBe(true);
@@ -208,7 +210,9 @@ describe('MapComponent — WanderSync 5-Layer Map Theme & Decluttered Chrome', (
     expect(darkOptions.styles).toEqual(DARK_MAP_STYLES);
 
     // Day filter pills isolate Day 2 stops
-    fireEvent.click(screen.getByRole('button', { name: 'Day 2 (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Day 2' }));
+    expect(screen.getByRole('button', { name: 'Day 2' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText(/\d+ (?:activity )?locations? mapped/i)).not.toBeInTheDocument();
     expect(screen.getByTestId('map-selected-stop-card')).toHaveTextContent(
       'teamLab Planets'
     );

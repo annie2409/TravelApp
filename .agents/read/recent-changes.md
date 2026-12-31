@@ -4,10 +4,15 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
-### [0103 — Budget checkbox and currency dropdown](../../change_log/0103-budget-toggle.md)
+### [0104 — Budget checkbox and currency dropdown](../../change_log/0104-budget-toggle.md)
 
 - **Summary** Set budget reveals optional amount and currency fields in both activity forms. The mobile currency dropdown opens above the form without moving the other fields.
 - **Why** Most activities can be planned without a price. The inline picker occupied much of the form and only showed the first 30 matches.
+
+### [0103 — Remove mapped location counts](../../change_log/0103-remove-map-counts.md)
+
+- **Summary** Remove location totals from the trip map header and day filters on mobile and web.
+- **Why** The count took up a line above the map and repeated information in the filters.
 
 ### [0102 — Date mobile itinerary list headings](../../change_log/0102-list-day-dates.md)
 
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Removed the `"Optional with location"` label hint and instructional placeholder copy across Add Activity, Edit Activity, and Suggest a Place forms on Web (`frontend/`) and Mobile (`mobile/`). Leaving Activity Name blank when a Location is provided…
 - **Why** The secondary `"Optional with location"` badge and `"Defaults to location name if left blank"` placeholder cluttered the Activity Name and Name fields across web modals and narrow mobile sheets when the fallback already works seamlessly in the bac…
-
-### [0084 — Trip read-only share, join requests, and collaborator invite flow](../../change_log/0084-trip-share-and-invite-flow.md)
-
-- **Summary** Replaced exposed raw invite codes (`Invite · <code/ID>`) across web and mobile with two separate 3-tier semantic actions: **Share** (read-only `/share/[shareToken]` preview with **Request to Join**) and **Invite** (direct edit-access `/join/[invit…
-- **Why** Displaying raw invite codes cluttered trip headers and conflated read-only itinerary previews with full collaborator edit access, while logged-out visitors lost their trip destination after completing authentication.
