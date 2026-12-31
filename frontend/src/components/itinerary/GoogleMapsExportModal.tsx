@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Modal from '@/components/ui/Modal';
+import { withTravelModes } from '@/lib/legMinutes';
 import {
   GOOGLE_MY_MAPS_URL,
   buildTripGoogleMapsExportPlan,
@@ -25,13 +26,17 @@ function summarizeStopTrail(stops: ExportableMapStop[], maxShown = 4): string {
 
 export default function GoogleMapsExportModal({
   trip,
-  items,
+  items: activities,
   onClose,
   onAddActivity,
 }: Props) {
   const [kmlMessage, setKmlMessage] = useState<string | null>(null);
   const [kmlError, setKmlError] = useState<string | null>(null);
 
+  const items = useMemo(
+    () => withTravelModes(activities, trip.defaultTransportMode),
+    [activities, trip.defaultTransportMode]
+  );
   const plan = useMemo(
     () => buildTripGoogleMapsExportPlan(trip, items),
     [trip, items]
@@ -127,7 +132,7 @@ export default function GoogleMapsExportModal({
               </h4>
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                 {plan.exceedsSingleRouteLimit
-                  ? 'Google Maps directions support up to 10 stops per link. Open your trip in connected 10-stop legs below, open by day, or download the full .kml map.'
+                  ? 'Open each part in order. Each link uses one travel mode and supports up to 10 stops, or two for public transport.'
                   : summarizeStopTrail(plan.tripChunks[0].stops)}
               </p>
             </div>

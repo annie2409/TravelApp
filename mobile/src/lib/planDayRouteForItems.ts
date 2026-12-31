@@ -1,73 +1,24 @@
-import { visitDuration } from './smartSequence';
+import { visitDuration } from './smartSequence.ts';
 import type { ItineraryItem } from '@/types/itinerary';
 import {
   planDayRoute,
-  pickPreferredMode,
+  resolveTransportMode,
+  routeModeLabel,
   buildHaversineMatrix,
   minutesToTime,
   type DayStop,
   type DayRoutePlan,
   type TransportModeName,
   DEFAULT_TRANSPORT_MODE,
-} from '@/lib/dayRoutePlanner';
-
-const TRIP_DEFAULT_KEY = (tripId: string) => `wandersync:trip:${tripId}:defaultTransportMode`;
-const DAY_OVERRIDE_KEY = (tripId: string, dayIndex: number) =>
-  `wandersync:trip:${tripId}:day:${dayIndex}:transportMode`;
-
-let memoryStore: Record<string, string> = {};
-
-function readKey(key: string): string | null {
-  try {
-    // AsyncStorage would be ideal; sync memory + optional global for tests.
-    if (typeof globalThis !== 'undefined' && (globalThis as { localStorage?: Storage }).localStorage) {
-      return (globalThis as { localStorage: Storage }).localStorage.getItem(key);
-    }
-  } catch {
-    /* ignore */
-  }
-  return memoryStore[key] ?? null;
-}
-
-function writeKey(key: string, value: string): void {
-  memoryStore[key] = value;
-  try {
-    if (typeof globalThis !== 'undefined' && (globalThis as { localStorage?: Storage }).localStorage) {
-      (globalThis as { localStorage: Storage }).localStorage.setItem(key, value);
-    }
-  } catch {
-    /* ignore */
-  }
-}
-
-export function readTripDefaultMode(tripId: string): string | null {
-  return readKey(TRIP_DEFAULT_KEY(tripId));
-}
-
-export function writeTripDefaultMode(tripId: string, mode: TransportModeName): void {
-  writeKey(TRIP_DEFAULT_KEY(tripId), mode);
-}
-
-export function readDayModeOverride(tripId: string, dayIndex: number): string | null {
-  return readKey(DAY_OVERRIDE_KEY(tripId, dayIndex));
-}
-
-export function writeDayModeOverride(
-  tripId: string,
-  dayIndex: number,
-  mode: TransportModeName
-): void {
-  writeKey(DAY_OVERRIDE_KEY(tripId, dayIndex), mode);
-}
+} from './dayRoutePlanner.ts';
 
 export function planDayRouteForItems(args: {
-  tripId: string;
   dayIndex: number;
   items: ItineraryItem[];
-  modeOverride?: TransportModeName | null;
+  defaultMode?: TransportModeName;
 }): {
   plan: DayRoutePlan;
-  mode: TransportModeName;
+  modeLabel: string;
   skippedWithoutCoords: ItineraryItem[];
 } {
   const dayItems = args.items
@@ -75,22 +26,18 @@ export function planDayRouteForItems(args: {
     .sort((a, b) => a.order - b.order);
 
   const withCoords = dayItems.filter(
-    (i) => i.lat != null && i.lng != null && !Number.isNaN(i.lat) && !Number.isNaN(i.lng)
+    (i): i is ItineraryItem & { lat: number; lng: number } => Number.isFinite(i.lat) && Number.isFinite(i.lng)
   );
-  const skippedWithoutCoords = dayItems.filter((i) => !withCoords.includes(i));
-
-  const mode = pickPreferredMode({
-    dayOverride: args.modeOverride ?? readDayModeOverride(args.tripId, args.dayIndex),
-    tripDefault: readTripDefaultMode(args.tripId),
-    itemModes: withCoords.map((i) => i.transportMode),
-  });
+  const skippedWithoutCoords = dayItems.filter((i) => !Number.isFinite(i.lat) || !Number.isFinite(i.lng));
+  const mode = args.defaultMode ?? DEFAULT_TRANSPORT_MODE;
 
   const stops: DayStop[] = withCoords.map((item) => ({
     id: item.id,
     title: item.title,
-    lat: item.lat as number,
-    lng: item.lng as number,
+    lat: item.lat,
+    lng: item.lng,
     dwellMinutes: visitDuration(item),
+    outboundMode: resolveTransportMode(item.transportMode, mode),
     windows: [],
     hoursKnown: false,
   }));
@@ -103,39 +50,28 @@ export function planDayRouteForItems(args: {
   plan.usedEstimateMatrix = true;
   plan.warnings = [
     ...plan.warnings,
-    'Mobile uses distance estimates (no Directions matrix yet).',
+    'Travel times are estimated from distance.',
   ];
   if (skippedWithoutCoords.length) {
     plan.warnings.push(
-      `${skippedWithoutCoords.length} stop(s) without coordinates were left in place.`
+      `Stops without coordinates will follow the planned route (${skippedWithoutCoords.length}).`
     );
   }
 
-  return { plan, mode, skippedWithoutCoords };
+  return { plan, modeLabel: routeModeLabel(stops, plan), skippedWithoutCoords };
 }
 
+/** Applying a schedule must not turn the inherited trip mode into a saved leg override. */
 export function planToItemUpdates(
   plan: DayRoutePlan,
   dayIndex: number,
-  mode: TransportModeName,
   skipped: ItineraryItem[]
-): {
-  reorder: { id: string; order: number; dayIndex: number }[];
-  times: { id: string; startTime: string; endTime: string; transportMode: TransportModeName }[];
-} {
-  const reorder = plan.stops.map((s, idx) => ({
-    id: s.id,
-    order: idx,
-    dayIndex,
-  }));
-  skipped.forEach((item, i) => {
-    reorder.push({ id: item.id, order: plan.stops.length + i, dayIndex });
-  });
-  const times = plan.stops.map((s) => ({
+) {
+  const reorder = [...plan.stops, ...skipped].map(({ id }, order) => ({ id, order, dayIndex }));
+  const times = plan.stops.map(s => ({
     id: s.id,
     startTime: minutesToTime(s.startMin),
     endTime: minutesToTime(s.endMin),
-    transportMode: mode,
   }));
   return { reorder, times };
 }

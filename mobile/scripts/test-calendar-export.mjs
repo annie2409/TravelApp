@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { legMinutes, scheduledGap, withTravelModes } from '../src/lib/legMinutes.ts';
 import { tripEvents } from '../src/lib/tripEvents.ts';
 import { copyCalendar } from '../src/lib/copyCalendar.ts';
 
@@ -13,11 +14,27 @@ const from = {
   timeZone: 'Asia/Tokyo', timeZoneManual: true,
 };
 const to = { ...from, id: 'b', order: 1, title: 'Pond', startTime: '15:00', endTime: '16:00' };
+assert.equal(scheduledGap(from, to), 15);
+assert.equal(scheduledGap(from, { ...to, startTime: '14:30' }), -15);
+assert.equal(scheduledGap(from, { ...to, timeZone: 'Europe/London' }), null);
+assert.equal(scheduledGap({ ...from, endTime: '00:20' }, to), null);
+assert.equal(scheduledGap({ ...from, endTime: null }, to), null);
 const { events } = tripEvents({ startDate: '2027-02-01' }, [to, from]);
 assert.equal(events.length, 3);
 assert.equal(events[1].title, 'Drive from Waterfall to Pond');
 assert.equal(new Date(events[1].start).toISOString(), '2027-02-01T05:45:00.000Z');
 assert.equal(events[1].end, events[2].start);
+const located = withTravelModes([
+  { ...from, transportMode: null, lat: 0, lng: 0 },
+  { ...to, lat: 0, lng: 0.01 },
+  { ...to, id: 'c', order: 2, title: 'Lunch', lat: 0, lng: 0.02, startTime: '16:45', endTime: '17:30' },
+], 'Cycling');
+const routed = tripEvents({ startDate: '2027-02-01' }, located, undefined, legMinutes);
+assert.equal(routed.gaps, 0);
+assert.equal(routed.events[1].title, 'Cycle from Waterfall to Pond');
+assert.equal(routed.events[1].end - routed.events[1].start, 4 * 60000);
+assert.equal(routed.events[3].title, 'Drive from Pond to Lunch');
+assert.equal(routed.events[3].end - routed.events[3].start, 2 * 60000);
 const saved = [];
 let fail = true;
 const target = {

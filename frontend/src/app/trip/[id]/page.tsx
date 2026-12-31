@@ -189,6 +189,8 @@ function TripPageContent() {
       <TripHeader
         trip={trip}
         onBack={() => router.push('/dashboard')}
+        onTransportChanged={mode => setTrip(current => current?.id === trip.id
+          ? { ...current, defaultTransportMode: mode } : current)}
         onDatesChanged={(updated) => {
           setTrip(updated);
           store.setItems(store.items.map(item => ({
@@ -253,7 +255,7 @@ function TripPageContent() {
               onPlan={(place) => { setPlannedPlace(place); setActiveTab('itinerary'); }} />
           )}
           {activeTab === 'map' && (
-            <MapComponent items={store.items} tripId={tripId} tripStartDate={trip.startDate}
+            <MapComponent defaultMode={trip.defaultTransportMode} items={store.items} tripId={tripId} tripStartDate={trip.startDate}
               onReorder={store.reorderItems} />
           )}
           {activeTab === 'voting' && (

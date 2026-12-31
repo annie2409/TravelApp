@@ -6,7 +6,7 @@ import { supabaseCommentsApi } from '@/lib/supabaseApi';
 import type { TripComment } from '@/types';
 import { refreshCommentCounts, useCommentCounts } from './TripCommentCounts';
 
-type Props = { tripId: string; targetId: string; kind: 'activity' | 'suggestion' };
+type Props = { tripId: string; targetId: string; kind: 'activity' | 'suggestion'; inline?: boolean };
 
 function toggleLabel(open: boolean, total?: number) {
   if (open) return total ? `Hide comments (${total})` : 'Hide comments';
@@ -20,7 +20,9 @@ export default function TripComments(props: Props) {
   const { total, unread } = useCommentCounts(props.kind, props.targetId);
   const activity = props.kind === 'activity';
   return (
-    <div className="mt-3 border-t border-[var(--border-subtle)] pt-2">
+    <div className={props.inline
+      ? `min-w-0 font-normal text-[var(--text-secondary)] ${open ? 'w-full' : ''}`
+      : 'mt-3 border-t border-[var(--border-subtle)] pt-2'}>
       <button type="button" className="btn-ghost min-h-9 flex-wrap text-xs px-2.5 py-1.5" aria-expanded={open} onClick={() => setOpen(!open)}>
         {activity && (
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"

@@ -1,4 +1,5 @@
 import type { ItineraryItem, Trip } from '@/types';
+import { legMinutes, withTravelModes } from './legMinutes';
 import { tripEvents } from './tripEvents';
 export { routeKey } from './tripEvents';
 
@@ -28,14 +29,15 @@ function stamp(ms: number) {
 }
 
 export function buildItineraryCalendar(
-  trip: Pick<Trip, 'id' | 'name' | 'startDate'>,
+  trip: Pick<Trip, 'id' | 'name' | 'startDate' | 'defaultTransportMode'>,
   items: Parameters<typeof tripEvents>[1],
   estimates: ReadonlyMap<string, number> = new Map()
 ) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TravelApp//Itinerary//EN',
     'X-WR-CALNAME:' + escapeText(trip.name)];
   const created = stamp(Date.now());
-  const { events, legs, gaps } = tripEvents(trip, items, estimates);
+  const stops = withTravelModes(items, trip.defaultTransportMode);
+  const { events, legs, gaps } = tripEvents(trip, stops, estimates, legMinutes);
   for (const { ids, title, start, end, allDay, location, notes } of events) {
     const format = (ms: number) => allDay ? stamp(ms).slice(0, 8) : stamp(ms);
     const uid = [trip.id, ...ids].map(encodeURIComponent).join('/');

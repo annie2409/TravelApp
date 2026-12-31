@@ -54,7 +54,8 @@ function instant(local: string, timeZone: string) {
 export function tripEvents(
   trip: { startDate?: string | null },
   items: readonly Stop[],
-  estimates: ReadonlyMap<string, number> = new Map()
+  estimates: ReadonlyMap<string, number> = new Map(),
+  estimateMinutes?: (from: Stop, to: Stop) => number | null
 ) {
   const events: TripEvent[] = [];
   const stops = [...items].sort((a, b) => a.dayIndex - b.dayIndex || a.order - b.order ||
@@ -79,7 +80,7 @@ export function tripEvents(
     if (!times || !next?.times || item.dayIndex !== next.item.dayIndex ||
         start.slice(0, 8) !== next.start.slice(0, 8) || times.end >= next.times.start) return;
 
-    const minutes = estimates.get(routeKey(item, next.item));
+    const minutes = estimates.get(routeKey(item, next.item)) ?? estimateMinutes?.(item, next.item);
     const arrival = minutes && minutes > 0
       ? Math.min(times.end + minutes * 60000, next.times.start)
       : next.times.start;

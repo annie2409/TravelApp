@@ -6,19 +6,21 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { copyCalendar } from '@/lib/copyCalendar';
+import { legMinutes, withTravelModes } from '@/lib/legMinutes';
 import { tripEvents } from '@/lib/tripEvents';
 import type { ItineraryItem } from '@/types/itinerary';
 import type { Trip } from '@/types/trip';
 
 type CalendarExportProps = {
   trip: Trip;
+  defaultMode?: Trip['defaultTransportMode'];
   items: ItineraryItem[];
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
   onComplete: (showResult: () => void) => void;
 };
 
-export function CalendarExport({ trip, items, busy, onBusyChange, onComplete }: CalendarExportProps) {
+export function CalendarExport({ trip, defaultMode = trip.defaultTransportMode, items, busy, onBusyChange, onComplete }: CalendarExportProps) {
   const { spacing } = useTheme();
   const [choices, setChoices] = useState<ExpoCalendar[]>([]);
   const running = useRef(false);
@@ -29,7 +31,7 @@ export function CalendarExport({ trip, items, busy, onBusyChange, onComplete }: 
     running.current = true;
     onBusyChange(true);
     try {
-      const { events } = tripEvents(trip, items);
+      const { events } = tripEvents(trip, withTravelModes(items, defaultMode), undefined, legMinutes);
       if (!target) {
         const calendar = await import('expo-calendar');
         const permission = await calendar.requestCalendarPermissions();
