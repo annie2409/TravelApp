@@ -7,12 +7,13 @@ import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
 
 type SequenceListProps = {
+  children?: React.ReactNode;
   pins: MapPin[];
   selectedId: string | null;
   onSelect: (pin: MapPin) => void;
 };
 
-export function SequenceList({ pins, selectedId, onSelect }: SequenceListProps) {
+export function SequenceList({ pins, selectedId, onSelect, children }: SequenceListProps) {
   const { colors, scheme } = useTheme();
   const styles = useThemedStyles(createStyles);
   if (pins.length === 0) return null;
@@ -22,6 +23,7 @@ export function SequenceList({ pins, selectedId, onSelect }: SequenceListProps) 
       <Text variant="label" color={colors.textMuted} style={styles.heading}>
         Stop Sequence
       </Text>
+      {children}
       {pins.map((pin, index) => {
         const selected = pin.id === selectedId;
         const markerStyle = getMapMarkerStyle(pin.category, scheme, selected);

@@ -125,6 +125,7 @@ it('defaults blank activity title to the primary location name at the API bounda
     expect.objectContaining({
       title: 'Shibuya Sky',
       location: 'Shibuya Sky, Tokyo',
+      transportMode: null,
       createdById: user.id,
     })
   );

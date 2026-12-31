@@ -25,11 +25,14 @@ import {
   onGoogleMapsAuthFailure,
 } from '@/lib/maps';
 import GooglePlaceModal from './GooglePlaceModal';
+import SmartSequence from './SmartSequence';
+import type { SequenceEntry } from '@/lib/services/smartSequence';
 
 interface Props {
   items: ItineraryItem[];
   tripId: string;
   tripStartDate?: string | null;
+  onReorder?: (entries: SequenceEntry[]) => void;
 }
 
 const mapContainerStyle = {
@@ -37,7 +40,7 @@ const mapContainerStyle = {
   height: '100%',
 };
 
-export default function MapComponent({ items, tripStartDate }: Props) {
+export default function MapComponent({ items, tripId, tripStartDate, onReorder }: Props) {
   const scheme = useThemeStore((s) => s.scheme);
   const [isLoaded, setIsLoaded] = useState(false);
   const [mapKeyUnavailable, setMapKeyUnavailable] = useState(false);
@@ -295,9 +298,15 @@ export default function MapComponent({ items, tripStartDate }: Props) {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">
-        Interactive Trip Map
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base sm:text-xl font-bold text-[var(--text-primary)] tracking-tight">
+          Interactive Trip Map
+        </h2>
+        {onReorder && (
+          <SmartSequence key={`${tripId}:${activeDay}`} items={items} day={activeDay}
+            tripId={tripId} tripStartDate={tripStartDate} onReorder={onReorder} />
+        )}
+      </div>
 
       {/* Map Frame */}
       <div
@@ -769,18 +778,24 @@ function WanderSyncCartographicSurface({
           </text>
         </g>
 
-        {/* Layer 4: Contrast-cased Route Polylines */}
+      </svg>
+
+      {/* Match the percentage-positioned markers even when the background is cropped. */}
+      <svg viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true"
+        className="pointer-events-none absolute inset-0 w-full h-full">
         {projectedStops.length > 1 && (
           <g fill="none" strokeLinecap="round" strokeLinejoin="round">
             <polyline
               points={polylinePoints}
               stroke={routeStyle.casingColor}
+              vectorEffect="non-scaling-stroke"
               strokeWidth={routeStyle.casingWidth + 2}
               opacity="0.96"
             />
             <polyline
               points={polylinePoints}
               stroke={routeStyle.strokeColor}
+              vectorEffect="non-scaling-stroke"
               strokeWidth={routeStyle.strokeWidth + 0.5}
               strokeDasharray="10 7"
             />
@@ -808,7 +823,7 @@ function WanderSyncCartographicSurface({
               top: `${(y / 560) * 100}%`,
               zIndex: selected ? 18 : idx + 5,
             }}
-            className="group absolute -translate-x-1/2 -translate-y-[88%] focus:outline-none"
+            className="group absolute -translate-x-1/2 -translate-y-full focus:outline-none"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -818,7 +833,7 @@ function WanderSyncCartographicSurface({
               height={selected ? 56 : 47}
               className="transition-transform duration-150 group-hover:scale-110 drop-shadow-md"
             />
-            <span className="mt-0.5 block px-2 py-0.5 rounded-md text-[10px] font-bold bg-[var(--surface)]/95 text-[var(--text-primary)] border border-[var(--border-subtle)] shadow-xs whitespace-nowrap max-w-[140px] truncate">
+            <span className="absolute left-1/2 -translate-x-1/2 mt-0.5 block px-2 py-0.5 rounded-md text-[10px] font-bold bg-[var(--surface)]/95 text-[var(--text-primary)] border border-[var(--border-subtle)] shadow-xs whitespace-nowrap max-w-[140px] truncate">
               {item.title}
             </span>
           </button>

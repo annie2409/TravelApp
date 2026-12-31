@@ -34,6 +34,8 @@ export type MapPinCandidate = {
   placeId?: string | null;
   dayIndex: number;
   order: number;
+  date?: string | null;
+  transportMode?: string | null;
   category?: string | null;
   startTime?: string | null;
   endTime?: string | null;

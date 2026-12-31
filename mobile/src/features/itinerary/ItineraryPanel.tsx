@@ -33,14 +33,15 @@ import { buildGoogleCalendarEventUrl } from '@/lib/googleCalendar';
 import { formatTripDayHeading } from '@/lib/datetime/wallClock';
 import { googleMapsSearchUrl } from '@/lib/maps';
 import {
-  DEFAULT_TRANSPORT_MODE,
+  readDayModeOverride,
+  readTripDefaultMode,
   planDayRouteForItems,
   planToItemUpdates,
   writeDayModeOverride,
   writeTripDefaultMode,
   type TransportModeName,
 } from '@/lib/planDayRouteForItems';
-import { TRANSPORT_MODES } from '@/lib/dayRoutePlanner';
+import { resolveTransportMode, TRANSPORT_MODES } from '@/lib/dayRoutePlanner';
 import type { ItineraryItem } from '@/types/itinerary';
 import type { Trip } from '@/types/trip';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
@@ -173,8 +174,12 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
     return Math.max(...dayItems.map((i) => i.order)) + 1;
   };
 
+  const dayMode = (dayIndex: number) => dayModes[dayIndex] ?? resolveTransportMode(
+    readDayModeOverride(tripId, dayIndex), resolveTransportMode(readTripDefaultMode(tripId))
+  );
+
   const cycleDayMode = (dayIndex: number) => {
-    const current = dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE;
+    const current = dayMode(dayIndex);
     const idx = TRANSPORT_MODES.indexOf(current);
     const next = TRANSPORT_MODES[(idx + 1) % TRANSPORT_MODES.length];
     setDayModes((prev) => ({ ...prev, [dayIndex]: next }));
@@ -191,7 +196,7 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
     }
     setPlanningDay(dayIndex);
     try {
-      const mode = dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE;
+      const mode = dayMode(dayIndex);
       const { plan, skippedWithoutCoords } = planDayRouteForItems({
         tripId,
         dayIndex,
@@ -396,12 +401,12 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
                         <>
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel={`Change travel mode, ${dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE}`}
+                            accessibilityLabel={`Change travel mode, ${dayMode(dayIndex)}`}
                             onPress={() => cycleDayMode(dayIndex)}
                             style={styles.modeChip}
                           >
                             <Text variant="caption" color={colors.accentSoftFg}>
-                              {dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE}
+                              {dayMode(dayIndex)}
                             </Text>
                           </Pressable>
                           <Button

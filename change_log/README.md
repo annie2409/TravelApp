@@ -116,6 +116,7 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0106](./0106-activity-saved-places.md) | 2026-12-31 | Choose saved places in Add Activity | feat |
 | [0107](./0107-suggest-saved-places.md) | 2026-12-31 | Suggest a place from My Places | feat |
 | [0108](./0108-profile-photos.md) | 2026-12-31 | Upload profile photos | feat |
+| [0109](./0109-map-smart-sequence.md) | 2026-12-31 | Smart sequence on trip maps | feat |
 
 ---
 

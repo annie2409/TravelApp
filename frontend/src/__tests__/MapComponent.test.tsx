@@ -1,6 +1,7 @@
 import React, { act } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import MapComponent from '@/components/map/MapComponent';
+import { itineraryApi, placesApi } from '@/lib/api';
 import { useThemeStore } from '@/lib/stores/themeStore';
 import { resetGoogleMapsAuthStateForTests } from '@/lib/maps';
 import { DARK_MAP_STYLES, LIGHT_MAP_STYLES } from '@/lib/mapTheme';
@@ -14,6 +15,11 @@ const mockFitBounds = jest.fn();
 
 let latestGoogleMapProps: Record<string, unknown> | null = null;
 const renderedPolylines: Array<Record<string, unknown>> = [];
+
+jest.mock('@/lib/api', () => ({
+  itineraryApi: { list: jest.fn(), reorder: jest.fn() },
+  placesApi: { list: jest.fn() },
+}));
 
 jest.mock('@/lib/maps', () => {
   const actual = jest.requireActual('@/lib/maps');
@@ -158,6 +164,57 @@ describe('MapComponent — WanderSync 5-Layer Map Theme & Decluttered Chrome', (
 
   afterAll(() => {
     process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = originalKey;
+  });
+
+  it('keeps shared previews read-only and hides sequencing on days with one pin', () => {
+    delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    const props = { items: SAMPLE_ITEMS, tripId: 'trip-1' };
+    const { rerender } = render(<MapComponent {...props} />);
+    expect(screen.queryByRole('button', { name: 'Smart sequence' })).toBeNull();
+    rerender(<MapComponent {...props} onReorder={jest.fn()} />);
+    expect(screen.getByRole('button', { name: 'Smart sequence' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Day 2' }));
+    expect(screen.queryByRole('button', { name: 'Smart sequence' })).toBeNull();
+  });
+
+  it('saves only the selected day in one click and can restore the previous order', async () => {
+    delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    const items = SAMPLE_ITEMS.map(item => item.dayIndex ? item : { ...item, order: 1 - item.order });
+    const onReorder = jest.fn();
+    jest.mocked(placesApi.list).mockResolvedValue({ data: [] });
+    jest.mocked(itineraryApi.list).mockResolvedValueOnce({ data: items }).mockResolvedValueOnce({ data: SAMPLE_ITEMS });
+    render(<MapComponent items={items} tripId="trip-1" onReorder={onReorder} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Day 1' }));
+    const button = screen.getByRole('button', { name: 'Smart sequence' });
+    fireEvent.click(button);
+    expect(button).toBeDisabled();
+    const undo = await screen.findByRole('button', { name: 'Undo' });
+    const expected = [{ id: 'stop-1', dayIndex: 0, order: 0 }, { id: 'stop-2', dayIndex: 0, order: 1 }];
+    expect(itineraryApi.reorder).toHaveBeenCalledTimes(1);
+    expect(itineraryApi.reorder).toHaveBeenCalledWith(expected);
+    expect(onReorder).toHaveBeenCalledWith(expected);
+    fireEvent.click(undo);
+    await screen.findByText('Previous stop order restored.');
+    expect(itineraryApi.reorder).toHaveBeenLastCalledWith([
+      { id: 'stop-2', dayIndex: 0, order: 0 }, { id: 'stop-1', dayIndex: 0, order: 1 },
+    ]);
+  });
+
+  it('does not publish failed saves or overwrite a concurrent reorder on retry', async () => {
+    delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    const items = SAMPLE_ITEMS.map(item => item.dayIndex ? item : { ...item, order: 1 - item.order });
+    const onReorder = jest.fn();
+    jest.mocked(placesApi.list).mockResolvedValue({ data: [] });
+    jest.mocked(itineraryApi.list).mockResolvedValueOnce({ data: items }).mockResolvedValueOnce({ data: SAMPLE_ITEMS });
+    jest.mocked(itineraryApi.reorder).mockRejectedValueOnce(new Error('write failed'));
+    render(<MapComponent items={items} tripId="trip-1" onReorder={onReorder} />);
+    const button = screen.getByRole('button', { name: 'Smart sequence' });
+    fireEvent.click(button);
+    await screen.findByText(/Could not save the stop order/);
+    fireEvent.click(button);
+    await screen.findByText(/itinerary changed/);
+    expect(itineraryApi.reorder).toHaveBeenCalledTimes(1);
+    expect(onReorder).not.toHaveBeenCalled();
   });
 
   it('wires Light & Dark JSON styles, decluttered options (no mapId), cased polylines, day filters, and custom controls into GoogleMap', async () => {

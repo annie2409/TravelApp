@@ -84,7 +84,7 @@ export function tripEvents(
       ? Math.min(times.end + minutes * 60000, next.times.start)
       : next.times.start;
     if (!minutes) gaps++;
-    const mode = item.transportMode || 'Walking';
+    const mode = item.transportMode || 'Driving';
     events.push({
       ids: [item.id, next.item.id],
       title: (verbs[mode] || mode) + ' from ' + title + ' to ' + next.title,

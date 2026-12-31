@@ -10,14 +10,15 @@ import { useTripMapItems } from './useTripMapItems';
 type TripMapPanelProps = {
   tripId: string;
   tripStartDate?: string | null;
+  readOnly?: boolean;
 };
 
 /**
  * Trip workspace map tab: loads itinerary (+ place coords when needed)
  * and renders the shared map shell without stub demo pins.
  */
-export function TripMapPanel({ tripId, tripStartDate }: TripMapPanelProps) {
-  const { items, loading, error, reload } = useTripMapItems(tripId);
+export function TripMapPanel({ tripId, tripStartDate, readOnly }: TripMapPanelProps) {
+  const { items, loading, error, reload, onReorder } = useTripMapItems(tripId);
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
@@ -52,6 +53,7 @@ export function TripMapPanel({ tripId, tripStartDate }: TripMapPanelProps) {
       tripId={tripId}
       items={items ?? []}
       tripStartDate={tripStartDate}
+      onReorder={readOnly ? undefined : onReorder}
       embedded
     />
   );

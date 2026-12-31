@@ -34,6 +34,8 @@ Activity timezones and Google Calendar export share canonical pure helpers in `p
 
 Whole-trip calendar export uses the mirrored `tripEvents.ts` helper to turn itinerary times into events. Web downloads an iCalendar file. Native Android and iOS use Expo Calendar after the traveler grants access and selects a writable device calendar. The app checks that calendar for matching titles and times within the trip window before inserting events. Calendar data stays on device apart from the calendar provider’s own sync. The export copies locations and notes and does not update or delete existing events.
 
+Smart sequence on web and mobile runs the mirrored day planner independently for each selected day. It keeps saved start times fixed, uses the mode leaving each stop and checks the traveler's private saved hours locally. Web can also use Google Places and a bounded number of Directions lookups. Mobile and unavailable routes use mode-specific distance estimates. Only changed positions are sent to the existing `reorder_itinerary` RPC. Undo uses the same write after checking the current order.
+
 ## 4. React Native — Reference Architecture (deep research)
 
 > Current repo status: the Expo-managed app lives in `mobile/` (TypeScript,

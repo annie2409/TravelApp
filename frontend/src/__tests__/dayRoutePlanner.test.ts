@@ -47,7 +47,7 @@ describe('dayRoutePlanner', () => {
       })
     ).toBe('Public Transport');
     expect(pickPreferredMode({ itemModes: ['Cycling', 'Cycling', 'Walking'] })).toBe('Cycling');
-    expect(pickPreferredMode({})).toBe('Walking');
+    expect(pickPreferredMode({})).toBe('Driving');
   });
 
   it('orders stops to reduce travel vs reversed geographic order', () => {

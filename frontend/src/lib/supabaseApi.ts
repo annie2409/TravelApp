@@ -362,6 +362,8 @@ export const supabaseItineraryApi = {
   },
   create: async (data: unknown) => {
     const prepared = {
+      // Keep unset legs distinct from a deliberate Walking choice (the SQL default).
+      transportMode: null,
       ...itemData(data),
       createdById: (await supabaseProfile()).id,
     };

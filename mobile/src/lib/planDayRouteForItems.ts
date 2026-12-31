@@ -1,3 +1,4 @@
+import { visitDuration } from './smartSequence';
 import type { ItineraryItem } from '@/types/itinerary';
 import {
   planDayRoute,
@@ -59,17 +60,6 @@ export function writeDayModeOverride(
   writeKey(DAY_OVERRIDE_KEY(tripId, dayIndex), mode);
 }
 
-function dwellFromItem(item: ItineraryItem): number {
-  if (item.startTime && item.endTime) {
-    const [sh, sm] = item.startTime.split(':').map(Number);
-    const [eh, em] = item.endTime.split(':').map(Number);
-    const mins = eh * 60 + em - (sh * 60 + sm);
-    if (mins >= 15 && mins <= 8 * 60) return mins;
-  }
-  if (item.category === 'Food') return 75;
-  return 60;
-}
-
 export function planDayRouteForItems(args: {
   tripId: string;
   dayIndex: number;
@@ -100,7 +90,7 @@ export function planDayRouteForItems(args: {
     title: item.title,
     lat: item.lat as number,
     lng: item.lng as number,
-    dwellMinutes: dwellFromItem(item),
+    dwellMinutes: visitDuration(item),
     windows: [],
     hoursKnown: false,
   }));

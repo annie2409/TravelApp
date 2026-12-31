@@ -659,6 +659,7 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
                         {nextItem && (
                           <TravelCard
                             estimates={estimates}
+                            defaultMode={dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE}
                             currentActivity={item}
                             nextActivity={nextItem}
                           />
@@ -679,6 +680,7 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
 
 interface TravelCardProps {
   estimates?: Props["estimates"];
+  defaultMode: TransportModeName;
   currentActivity: ItineraryItem;
   nextActivity: ItineraryItem;
 }
@@ -692,14 +694,14 @@ const TRANSPORT_MODES = [
   { value: 'Cycling', label: '🚴 Cycling', googleMode: 'BICYCLING' },
 ];
 
-function TravelCard({ estimates, currentActivity, nextActivity }: TravelCardProps) {
+function TravelCard({ estimates, defaultMode, currentActivity, nextActivity }: TravelCardProps) {
   const { updateItem } = useTripStore();
   const [loading, setLoading] = useState(false);
   const [routeEstimate, setRouteEstimate] = useState<RouteEstimate | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const key = routeKey(currentActivity, nextActivity);
-  const selectedMode = currentActivity.transportMode || 'Walking';
+  const selectedMode = currentActivity.transportMode || defaultMode;
   const modeOption = TRANSPORT_MODES.find(m => m.value === selectedMode) || TRANSPORT_MODES[0];
 
   const hasLocations = 
