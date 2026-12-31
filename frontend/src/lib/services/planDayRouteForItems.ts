@@ -7,11 +7,12 @@ import {
   type TransportModeName,
   DEFAULT_TRANSPORT_MODE,
 } from '@/lib/services/dayRoutePlanner';
-import { calendarStops, type RouteHoursOptions } from './smartSequence';
+import { calendarConflict, calendarStops, type RouteHoursOptions } from './smartSequence';
 import { buildTravelMatrix } from '@/lib/services/dayRouteMatrix';
 
 export interface PlanDayForItemsResult {
   plan: DayRoutePlan;
+  conflict?: string;
   modeLabel: string;
   skippedWithoutCoords: ItineraryItem[];
   matrixNotes: string[];
@@ -60,6 +61,7 @@ export async function planDayRouteForItems(args: RouteHoursOptions & {
 
   return {
     plan,
+    conflict: calendarConflict(plan, notices),
     modeLabel: routeModeLabel(stops, plan),
     skippedWithoutCoords,
     matrixNotes: matrixResult.notes,

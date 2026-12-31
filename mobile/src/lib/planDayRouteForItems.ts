@@ -1,4 +1,4 @@
-import { calendarStops, type RouteHoursOptions } from './smartSequence.ts';
+import { calendarConflict, calendarStops, type RouteHoursOptions } from './smartSequence.ts';
 import type { ItineraryItem } from '@/types/itinerary';
 import {
   planDayRoute,
@@ -16,6 +16,7 @@ export async function planDayRouteForItems(args: RouteHoursOptions & {
   defaultMode?: TransportModeName;
 }): Promise<{
   plan: DayRoutePlan;
+  conflict?: string;
   modeLabel: string;
   skippedWithoutCoords: ItineraryItem[];
 }> {
@@ -47,7 +48,7 @@ export async function planDayRouteForItems(args: RouteHoursOptions & {
     );
   }
 
-  return { plan, modeLabel: routeModeLabel(stops, plan), skippedWithoutCoords };
+  return { plan, conflict: calendarConflict(plan, notices), modeLabel: routeModeLabel(stops, plan), skippedWithoutCoords };
 }
 
 /** Applying a schedule must not turn the inherited trip mode into a saved leg override. */

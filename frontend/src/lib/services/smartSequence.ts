@@ -7,6 +7,7 @@ import {
   timeToMinutes,
   weekdayKeyFromDate,
   windowsForWeekday,
+  type DayRoutePlan,
   type DayStop,
   type OpeningWindow,
   type TransportModeName,
@@ -122,6 +123,12 @@ export async function calendarStops(
     };
   });
   return { date, stops, notices: hours.notices };
+}
+
+export function calendarConflict(plan: DayRoutePlan, notices: string[]) {
+  const conflict = plan.stops.find(stop => stop.hoursViolation);
+  if (!conflict) return;
+  return [`Day unchanged. Check opening hours for ${conflict.title}.`, ...notices].join(' ');
 }
 
 export function visitDuration(item: Pick<Activity, 'category' | 'startTime' | 'endTime'>) {

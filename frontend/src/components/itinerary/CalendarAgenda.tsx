@@ -222,7 +222,7 @@ export default function CalendarAgenda({
     setPlanMessage(null);
     try {
       await googleMapsLoader.load().catch(() => null);
-      const { plan, skippedWithoutCoords, modeLabel } = await planDayRouteForItems({
+      const { plan, conflict, skippedWithoutCoords, modeLabel } = await planDayRouteForItems({
         dayIndex,
         ...await routeHoursOptions(trip.id),
         tripStartDate: trip.startDate,
@@ -237,10 +237,8 @@ export default function CalendarAgenda({
         return;
       }
 
-      const conflict = plan.stops.find(stop => stop.hoursViolation);
       if (conflict) {
-        setPlanMessage(`Day unchanged. Check opening hours for ${conflict.title}. ` +
-          plan.warnings.filter(warning => warning.includes('Google Maps')).join(' '));
+        setPlanMessage(conflict);
         return;
       }
 
@@ -336,11 +334,9 @@ export default function CalendarAgenda({
     setActiveDay(day);
     if (day === null) return;
     setCollapsedDays(prev => ({ ...prev, [day]: false }));
-    if (activeDay === 'overview') {
-      const button = stripRef.current?.querySelector<HTMLButtonElement>(`[data-day="${day}"]`);
-      button?.focus({ preventScroll: true });
-      button?.scrollIntoView?.({ block: 'center', inline: 'nearest' });
-    }
+    const button = stripRef.current?.querySelector<HTMLButtonElement>(`[data-day="${day}"]`);
+    if (activeDay === 'overview') button?.focus({ preventScroll: true });
+    button?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   };
 
   const overview = activeDay === 'overview';
@@ -350,12 +346,12 @@ export default function CalendarAgenda({
       : 'bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)]');
   const strip = (
     <div ref={stripRef} role="group" aria-label="Itinerary days" className="flex gap-2 overflow-x-auto pb-1">
-      <button type="button" aria-pressed={overview} className={tabStyle(overview)}
+      <button type="button" title="Overview" aria-pressed={overview} className={tabStyle(overview)}
         onClick={() => { setActiveDay('overview'); setSelectedCategoryFilter('All'); }}>
         <svg width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 16 16">
           <path d="M1.5 1.5h5v5h-5zM9.5 1.5h5v5h-5zM1.5 9.5h5v5h-5zM9.5 9.5h5v5h-5z" />
         </svg>
-        Overview
+        <span className="max-sm:sr-only">Overview</span>
       </button>
       {[null, ...days].map(day => {
         const label = day === null ? 'All days' : 'Day ' + (day + 1);
@@ -415,7 +411,6 @@ export default function CalendarAgenda({
                 </button>
               ))}
             </div>
-
           </>
         )}
         {mapButton}
@@ -431,7 +426,7 @@ export default function CalendarAgenda({
 
       {strip}
       {planMessage ? (
-        <div className="text-xs font-medium text-[var(--accent-soft-fg)] bg-[var(--accent-soft)] border border-[var(--accent-soft-border)] rounded-xl px-3 py-2">
+        <div role="status" className="text-xs font-medium text-[var(--accent-soft-fg)] bg-[var(--accent-soft)] border border-[var(--accent-soft-border)] rounded-xl px-3 py-2">
           {planMessage}
           <button
             type="button"

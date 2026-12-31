@@ -252,6 +252,10 @@ export default function CalendarView({
     onAddItem(dayIdx, startTimeStr, endTimeStr, dateAStr);
   };
 
+  // Open near the first appointment even on days that only have afternoon stops.
+  const firstVisit = events.filter(event => !event.allDay && event.extendedProps.item.dayIndex === (selectedDay ?? 0))
+    .map(event => event.start.slice(11, 16)).sort()[0];
+  const scrollHour = firstVisit ? Math.max(0, Number(firstVisit.slice(0, 2)) - 1) : 8;
   const span = Math.min(range?.days ?? 3, 3);
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
   const today = new Date();
@@ -268,6 +272,14 @@ export default function CalendarView({
           --fc-list-event-hover-bg-color: var(--accent-soft);
           --fc-today-bg-color: var(--accent-dim);
           color: var(--text-primary);
+        }
+        /* FullCalendar measures these tables in pixels. Constrain them during viewport changes. */
+        .fc-theme .fc-col-header,
+        .fc-theme .fc-daygrid-body,
+        .fc-theme .fc-timegrid-body,
+        .fc-theme .fc-scrollgrid-sync-table,
+        .fc-theme .fc-timegrid-body table {
+          max-width: 100%;
         }
         .fc-theme .fc-header-toolbar {
           margin-bottom: 0.75rem !important;
@@ -321,7 +333,7 @@ export default function CalendarView({
             margin-bottom: 0.75rem !important;
             justify-content: center;
           }
-          .fc-theme .fc-timegrid-slot { height: 1.15rem; }
+          .fc-theme .fc .fc-timegrid-slot { height: 1.1rem; }
           .fc-theme .fc-button-group { gap: 0.2rem; }
           .fc-theme .fc-toolbar .fc-button { padding: 0.25rem; }
           .fc-theme .fc-header-toolbar { gap: 0.25rem !important; }
@@ -436,8 +448,9 @@ export default function CalendarView({
         selectMirror={true}
         dayMaxEvents={true}
         nowIndicator={true}
+        windowResizeDelay={0}
         slotDuration="00:30:00"
-        scrollTime="08:00:00"
+        scrollTime={String(scrollHour).padStart(2, '0') + ':00:00'}
         eventDrop={handleEventDrop}
         eventResize={handleEventResize}
         eventClick={handleEventClick}

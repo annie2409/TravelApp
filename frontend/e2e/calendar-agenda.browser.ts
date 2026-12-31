@@ -41,3 +41,29 @@ for (const width of [390, 1440]) {
     expect(lookups).toEqual([]);
   });
 }
+
+test('Plan day route checks Google hours only on request and leaves a closed day intact', async ({ page, baseURL }) => {
+  await installMockedSession(page, baseURL);
+  await page.routeWebSocket(/.*/, socket => socket.close());
+  const rows = [
+    { id: 'a', title: 'Park', order: 0, lat: 35.68, lng: 139.7 },
+    { id: 'b', title: 'Gallery', order: 1, lat: 35.68, lng: 139.75, placeId: 'ChIJGallery' },
+  ].map(row => ({ ...row, tripId: FIXTURE_TRIP_ID, dayIndex: 0, date: '2026-04-01', category: 'Attraction' }));
+  const requests: unknown[] = [];
+  const writes: string[] = [];
+  await page.route('**/rest/v1/itinerary_items?*', route => route.fulfill({ json: rows }));
+  await page.route('**/api/places/hours', route => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ json: { hours: { ChIJGallery: { current: { '2026-04-01': [] } } }, limited: false } });
+  });
+  page.on('request', request => {
+    if (request.method() !== 'GET' && /reorder_itinerary|itinerary_items/.test(request.url())) writes.push(request.url());
+  });
+  await page.goto('/trip/' + FIXTURE_TRIP_ID);
+  await page.getByRole('button', { name: 'Day 1 (2)' }).click();
+  expect(requests).toEqual([]);
+  await page.getByRole('button', { name: 'Plan day route' }).click();
+  await expect(page.getByText(/Day unchanged.*Gallery.*Google Maps/)).toBeVisible({ timeout: 12000 });
+  expect(requests).toEqual([{ tripId: FIXTURE_TRIP_ID, placeIds: ['ChIJGallery'] }]);
+  expect(writes).toEqual([]);
+});

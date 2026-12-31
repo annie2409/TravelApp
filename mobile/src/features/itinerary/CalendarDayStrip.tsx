@@ -62,7 +62,7 @@ export function CalendarDayStrip({ days, items, startDate, selectedDay, onSelect
             onPress={() => onSelect(day)} style={[styles.day, active && styles.active]}>
             <View style={styles.line}>
               <Text variant="button" color={active ? colors.accentSoftFg : colors.textPrimary}>{title}</Text>
-              {subtitle && <Text variant="caption" color={active ? colors.accentSoftFg : colors.textSecondary}>{count}</Text>}
+              {subtitle && <Text variant="caption" style={styles.count} color={colors.textSecondary}>{count}</Text>}
             </View>
             <Text variant="caption" color={active ? colors.accentSoftFg : colors.textSecondary}>
               {subtitle ?? stops}
@@ -78,9 +78,15 @@ const createStyles = (theme: AppTheme) => ({
   strip: { flex: 1 },
   days: { gap: theme.spacing.sm },
   line: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, gap: theme.spacing.md },
+  count: {
+    minWidth: 20,
+    textAlign: 'center' as const,
+    borderRadius: theme.radii.sm,
+    backgroundColor: theme.colors.surfaceSubtle,
+  },
   day: {
     minHeight: 48,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.md,
     borderWidth: 1,

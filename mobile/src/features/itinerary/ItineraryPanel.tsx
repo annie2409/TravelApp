@@ -211,7 +211,7 @@ export function ItineraryPanel({
     }
     setPlanningDay(dayIndex);
     try {
-      const { plan, modeLabel, skippedWithoutCoords } = await planDayRouteForItems({
+      const { plan, conflict, modeLabel, skippedWithoutCoords } = await planDayRouteForItems({
         ...await routeHoursOptions(tripId),
         dayIndex, items, defaultMode, tripStartDate: trip?.startDate,
       });
@@ -223,10 +223,8 @@ export function ItineraryPanel({
         setPlanningDay(null);
         return;
       }
-      const conflict = plan.stops.find(stop => stop.hoursViolation);
       if (conflict) {
-        Alert.alert('Day unchanged', `Check opening hours for ${conflict.title}. ` +
-          plan.warnings.filter(warning => warning.includes('Google Maps')).join(' '));
+        Alert.alert('Plan day route', conflict);
         setPlanningDay(null);
         return;
       }
