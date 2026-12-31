@@ -136,3 +136,11 @@ export function addDaysToYmd(ymd: string, days: number): string {
     utc.getUTCDate()
   )}`;
 }
+
+export function formatTripDayHeading(startDate: string | null | undefined, dayIndex: number): string {
+  const label = `Day ${dayIndex + 1}`;
+  const start = startDate?.slice(0, 10);
+  if (!start || !isValidYmd(start)) return label;
+  const [year, month, day] = addDaysToYmd(start, dayIndex).split('-');
+  return `${label}: ${Number(day)} ${SHORT_MONTHS[Number(month) - 1]} ${year}`;
+}

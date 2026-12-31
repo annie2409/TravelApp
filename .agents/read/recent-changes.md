@@ -4,6 +4,16 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0102 — Date mobile itinerary list headings](../../change_log/0102-list-day-dates.md)
+
+- **Summary** Each dated itinerary list section shows the day number followed by its date.
+- **Why** Travelers can match activities to dates without switching to the calendar.
+
+### [0101 — Hide map theme names](../../change_log/0101-map-theme-labels.md)
+
+- **Summary** Remove the palette name from trip maps in both appearances.
+- **Why** The theme name looked like a place label and distracted from trip information.
+
 ### [0099 — Custom trip notification timing](../../change_log/0099-trip-notification-settings.md)
 
 - **Summary** Trip settings now has a Trip notifications button with the current reminder timing. Tap it to inherit the profile default, turn reminders off, get notified at activity start, or enter hours and minutes before an activity.
@@ -93,13 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Adding or editing an activity (and suggesting a place) across Web (`frontend/`) and Mobile (`mobile/`) no longer blocks submission when Activity Name is left blank or cleared while a Location is provided. Instead, the activity title automatically…
 - **Why** Previously, `Title *` carried HTML `required` validation on web and hard `Title is required` checks on both web and mobile whenever coordinates were already resolved or background geocoding returned no match, forcing redundant manual typing when a…
-
-### [0081 — Export to Google Maps and Google My Maps (.kml)](../../change_log/0081-export-to-google-maps.md)
-
-- **Summary** Replaced the itinerary `Export .ics` button with **Export to Google Maps** across Web (`frontend/`) and Mobile (`mobile/`). Travelers can open turn-by-turn multi-stop Google Maps routes (including per-day routes and >10-stop connected legs) or exp…
-- **Why** Travelers wanted direct one-tap handoff of planned trip stops into Google Maps and Google My Maps rather than downloading `.ics` calendar files from the itinerary toolbar.
-
-### [0080 — Codify automatic squash-and-merge PR workflow rule](../../change_log/0080-agent-guide-squash-merge-rule.md)
-
-- **Summary** Codified the repository-wide PR merge workflow in `AGENTS.md`, `.agents/read/`, and `docs/agent-harness/`: agents must sync/rebase onto `origin/main`, pass all required local and deployment checks, and automatically squash-and-merge (`--squash --d…
-- **Why** Leaving verified PRs open awaiting routine merge confirmation slowed parallel iteration and created unnecessary rebase churn across concurrent branches.
