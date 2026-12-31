@@ -45,6 +45,7 @@ test('TRAV-6: restoring an uncoded budget omits it on save', async () => {
 
 test('TRAV-6: choosing a currency for an empty budget does not clear a concurrent save', async () => {
   render(<EditItemModal item={{ ...legacy, budget: null }} onClose={jest.fn()} />);
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Set budget' }));
   fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'AUD' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
   await waitFor(() => expect(itineraryApi.update).toHaveBeenCalledTimes(1));
@@ -77,6 +78,7 @@ test.each([
 ])('saves an optional amount of "%s" without assigning a currency', async (input, budget) => {
   render(<AddItemModal tripId="trip" dayIndex={0} defaultOrder={0} onClose={jest.fn()} />);
   fireEvent.change(screen.getByLabelText('Activity Name'), { target: { value: 'Airport train' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Set budget' }));
   const amount = screen.getByLabelText('Amount');
   expect(amount).toHaveValue('');
   fireEvent.change(amount, { target: { value: input } });
@@ -105,4 +107,28 @@ test('details show time and location before a plain dollar amount and omit a mis
   rerender(detail(null));
   expect(screen.queryByText('Budget')).not.toBeInTheDocument();
   expect(screen.queryByText('$0')).not.toBeInTheDocument();
+});
+
+test('unchecking a saved zero clears both fields and skips hidden validation', async () => {
+  render(<EditItemModal item={{ ...legacy, budget: 0, budgetCurrency: 'AUD' }} onClose={jest.fn()} />);
+  const toggle = screen.getByRole('checkbox', { name: 'Set budget' });
+  expect(toggle).toBeChecked();
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: 'oops' } });
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await waitFor(() => expect(itineraryApi.update).toHaveBeenCalledWith('lantern',
+    expect.objectContaining({ budget: null, budgetCurrency: null, budgetWriteVersion: 1 })));
+});
+
+test('new activities omit a disabled budget even after drafting an amount', async () => {
+  render(<AddItemModal tripId="trip" dayIndex={0} defaultOrder={0} onClose={jest.fn()} />);
+  fireEvent.change(screen.getByLabelText('Activity Name'), { target: { value: 'Dinner' } });
+  const toggle = screen.getByRole('checkbox', { name: 'Set budget' });
+  expect(toggle).not.toBeChecked();
+  fireEvent.click(toggle);
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '30' } });
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole('button', { name: 'Add Activity' }));
+  await waitFor(() => expect(itineraryApi.create).toHaveBeenCalledWith(
+    expect.objectContaining({ budget: null, budgetCurrency: null })));
 });

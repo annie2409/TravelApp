@@ -11,13 +11,14 @@ import {
   KeyboardAwareModalSheet,
   KeyboardAwareScrollView,
 } from '@/components/keyboard';
+import { CurrencyDropdown } from './CurrencyDropdown';
 import { Button } from '@/components/ui/Button';
 import { DateTimeField } from '@/components/ui/DateTimeField';
 import { LocationSearch } from '@/components/ui/LocationSearch';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { TimeZoneSelector } from '@/components/ui/TimeZoneSelector';
-import { budgetDecimalSeparator, budgetDraftUnchanged, parseActivityBudget, searchActivityCurrencies } from '@/lib/activityCurrencies';
+import { budgetDecimalSeparator, budgetDraftUnchanged, parseActivityBudget } from '@/lib/activityCurrencies';
 import { prepareMobileActivitySubmission } from '@/features/itinerary/activityForm';
 import {
   resolveActivityTimeZone,
@@ -113,10 +114,8 @@ export function ItemFormModal({
   const [timeZoneManual, setTimeZoneManual] = useState(false);
   const [budgetAmount, setBudgetAmount] = useState('');
   const [budgetCurrency, setBudgetCurrency] = useState('');
-  const [budgetSearch, setBudgetSearch] = useState('');
+  const [budgetEnabled, setBudgetEnabled] = useState(false);
   const [budgetDirty, setBudgetDirty] = useState(false);
-  const [currencyOpen, setCurrencyOpen] = useState(false);
-  const currencyResults = useMemo(() => searchActivityCurrencies(budgetSearch), [budgetSearch]);
   const [notes, setNotes] = useState('');
   const [category, setCategory] = useState<string>('Attraction');
   const [loading, setLoading] = useState(false);
@@ -140,9 +139,8 @@ export function ItemFormModal({
     setManualTimeZone(initialManual ? (item?.timeZone ?? null) : null);
     setBudgetAmount(item?.budget == null ? '' : String(item.budget).replace('.', budgetDecimalSeparator()));
     setBudgetCurrency(item?.budgetCurrency ?? '');
-    setBudgetSearch('');
+    setBudgetEnabled(item?.budget != null);
     setBudgetDirty(false);
-    setCurrencyOpen(false);
     setNotes(item?.notes ?? '');
     setCategory(item?.category ?? (initialPlace ? groupOf(initialPlace) : 'Attraction'));
     setError('');
@@ -206,8 +204,9 @@ export function ItemFormModal({
     }
     const selectedDay = hasRange ? dateIndex(date) : dayIndex;
     const selectedOrder = selectedDay !== dayIndex ? orderForDay?.(selectedDay) ?? defaultOrder : defaultOrder;
-    const budget = parseActivityBudget(budgetAmount, budgetCurrency);
-    const budgetChanged = !editing || (budgetDirty && !budgetDraftUnchanged(budgetAmount, budgetCurrency, item?.budget, item?.budgetCurrency));
+    const amount = budgetEnabled ? budgetAmount : '';
+    const budget = parseActivityBudget(amount, budgetCurrency);
+    const budgetChanged = !editing || (budgetDirty && !budgetDraftUnchanged(amount, budgetCurrency, item?.budget, item?.budgetCurrency));
     if (budgetChanged && budget.error) { setError(budget.error); return; }
     setLoading(true);
     setError('');
@@ -380,60 +379,33 @@ export function ItemFormModal({
               </Pressable>
             ))}
           </View>
-          <Text variant="label" color={colors.textSecondary}>Budget (optional)</Text>
-          <TextField
-            label="Amount"
-            accessibilityLabel="Budget amount"
-            placeholder="Optional"
-            keyboardType="decimal-pad"
-            value={budgetAmount}
-            onChangeText={(value) => { setBudgetAmount(value); setBudgetDirty(true); }}
-          />
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={budgetCurrency ? `Currency: ${budgetCurrency}` : 'Currency (optional)'}
-            accessibilityState={{ expanded: currencyOpen }}
-            onPress={() => setCurrencyOpen(!currencyOpen)}
-            style={styles.chip}
+            accessibilityRole="checkbox"
+            accessibilityLabel="Set budget"
+            accessibilityState={{ checked: budgetEnabled }}
+            onPress={() => { setBudgetEnabled(!budgetEnabled); setBudgetDirty(true); }}
+            style={styles.budgetToggle}
           >
-            <Text>{budgetCurrency || 'Currency (optional)'}</Text>
-          </Pressable>
-          {currencyOpen ? (
-            <View>
-              <TextField
-                label="Search currency by country, name or code"
-                accessibilityLabel="Search currency"
-                value={budgetSearch}
-                onChangeText={setBudgetSearch}
-              />
-              {budgetCurrency ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => { setBudgetCurrency(''); setBudgetDirty(true); setCurrencyOpen(false); }}
-                  style={styles.chip}
-                >
-                  <Text>Remove currency</Text>
-                </Pressable>
-              ) : null}
-              {currencyResults.length > 30 ? (
-                <Text variant="caption" color={colors.textMuted}>Search to find more currencies.</Text>
-              ) : null}
-              {currencyResults.length === 0 ? (
-                <Text variant="caption" color={colors.textMuted}>No currencies found.</Text>
-              ) : null}
-              {currencyResults.slice(0, 30).map((entry) => (
-                <Pressable
-                  key={entry.code}
-                  accessibilityRole="button"
-                  onPress={() => { setBudgetCurrency(entry.code); setBudgetDirty(true); setCurrencyOpen(false); }}
-                  style={styles.chip}
-                >
-                  <Text>{entry.code} · {entry.name}</Text>
-                </Pressable>
-              ))}
+            <View style={[styles.checkbox, budgetEnabled && styles.checked]}>
+              {budgetEnabled && <Text variant="button" color={colors.accentPrimaryFg}>✓</Text>}
             </View>
-          ) : null}
-          <Text variant="caption" color={colors.textMuted}>Changing currency does not convert the amount.</Text>
+            <Text variant="label">Set budget</Text>
+          </Pressable>
+          {budgetEnabled && (
+            <>
+              <TextField
+                label="Amount"
+                accessibilityLabel="Budget amount"
+                placeholder="Optional"
+                keyboardType="decimal-pad"
+                value={budgetAmount}
+                onChangeText={(value) => { setBudgetAmount(value); setBudgetDirty(true); }}
+              />
+              <CurrencyDropdown value={budgetCurrency}
+                onChange={(value) => { setBudgetCurrency(value); setBudgetDirty(true); }} />
+              <Text variant="caption" color={colors.textMuted}>Changing currency does not convert the amount.</Text>
+            </>
+          )}
           <TextField
             label="Notes"
             accessibilityLabel="Notes"
@@ -504,6 +476,14 @@ const createStyles = (theme: AppTheme) => ({
     backgroundColor: theme.colors.accentSoft,
     borderColor: theme.colors.accentPrimary,
   },
+  budgetToggle: {
+    flexDirection: 'row' as const, alignItems: 'center' as const, gap: theme.spacing.sm, minHeight: 44,
+  },
+  checkbox: {
+    width: 22, height: 22, borderRadius: 5, borderWidth: 1, borderColor: theme.colors.textSecondary,
+    alignItems: 'center' as const, justifyContent: 'center' as const,
+  },
+  checked: { backgroundColor: theme.colors.accentPrimary, borderColor: theme.colors.accentPrimary },
   notes: {
     minHeight: 72,
     textAlignVertical: 'top' as const,

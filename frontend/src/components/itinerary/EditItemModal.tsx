@@ -46,6 +46,7 @@ export default function EditItemModal({ item, trip, onClose }: Props) {
     category: item.category || 'Attraction',
     status: item.status || 'Planned',
   });
+  const [budgetEnabled, setBudgetEnabled] = useState(item.budget != null);
   const [budgetAmount, setBudgetAmount] = useState(item.budget == null ? '' : String(item.budget).replace('.', budgetDecimalSeparator()));
   const [budgetCurrency, setBudgetCurrency] = useState(item.budgetCurrency ?? '');
   const [budgetDirty, setBudgetDirty] = useState(false);
@@ -110,8 +111,9 @@ export default function EditItemModal({ item, trip, onClose }: Props) {
     const invalidDate = activityDateError(trip, trip && !range ? '' : form.date);
     if (invalidDate) { setError(invalidDate); return; }
     const selectedDay = range ? dateDayIndex(range.start, form.date) : item.dayIndex;
-    const budget = parseActivityBudget(budgetAmount, budgetCurrency);
-    const budgetChanged = budgetDirty && !budgetDraftUnchanged(budgetAmount, budgetCurrency, item.budget, item.budgetCurrency);
+    const amount = budgetEnabled ? budgetAmount : '';
+    const budget = parseActivityBudget(amount, budgetCurrency);
+    const budgetChanged = budgetDirty && !budgetDraftUnchanged(amount, budgetCurrency, item.budget, item.budgetCurrency);
     if (budgetChanged && budget.error) { setError(budget.error); return; }
     setLoading(true);
     setError('');
@@ -322,7 +324,9 @@ export default function EditItemModal({ item, trip, onClose }: Props) {
           </div>
         </div>
 
-        <BudgetFields amount={budgetAmount} currency={budgetCurrency}
+        <BudgetFields enabled={budgetEnabled}
+            onEnabledChange={enabled => { setBudgetEnabled(enabled); setBudgetDirty(true); }}
+            amount={budgetAmount} currency={budgetCurrency}
             onAmountChange={value => { setBudgetAmount(value); setBudgetDirty(true); }}
             onCurrencyChange={value => { setBudgetCurrency(value); setBudgetDirty(true); }} />
 

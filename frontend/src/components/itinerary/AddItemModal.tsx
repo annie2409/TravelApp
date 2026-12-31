@@ -62,6 +62,7 @@ export default function AddItemModal({
     category: initialCategory,
     status: 'Planned',
   });
+  const [budgetEnabled, setBudgetEnabled] = useState(false);
   const [budgetAmount, setBudgetAmount] = useState('');
   const [budgetCurrency, setBudgetCurrency] = useState('');
   const [selectedPlace, setSelectedPlace] = useState<SelectedPlaceSnapshot | null>(
@@ -121,7 +122,8 @@ export default function AddItemModal({
     const invalidDate = activityDateError(trip, form.date);
     if (invalidDate) { setError(invalidDate); return; }
     const selectedDay = range ? dateDayIndex(range.start, form.date) : dayIndex;
-    const budget = parseActivityBudget(budgetAmount, budgetCurrency);
+    const amount = budgetEnabled ? budgetAmount : '';
+    const budget = parseActivityBudget(amount, budgetCurrency);
     if (budget.error) { setError(budget.error); return; }
     setLoading(true);
     setError('');
@@ -345,7 +347,9 @@ export default function AddItemModal({
           </div>
         </div>
 
-        <BudgetFields amount={budgetAmount} currency={budgetCurrency}
+        <BudgetFields enabled={budgetEnabled}
+            onEnabledChange={setBudgetEnabled}
+            amount={budgetAmount} currency={budgetCurrency}
             onAmountChange={setBudgetAmount}
             onCurrencyChange={setBudgetCurrency} />
 
