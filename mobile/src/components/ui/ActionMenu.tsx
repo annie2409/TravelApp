@@ -8,6 +8,7 @@ import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
 
 const icons = {
+  bell: 'M18 9a6 6 0 0 0-12 0c0 5-2 6-2 8h16c0-2-2-3-2-8M10 20a2.5 2.5 0 0 0 4 0',
   settings: 'M4 7h3m4 0h9M4 17h9m4 0h3M7 5h4v4H7zM13 15h4v4h-4z',
   export: 'M12 15V3m-5 5 5-5 5 5M4 13v7h16v-7',
   more: 'M5 12h.1M12 12h.1M19 12h.1',

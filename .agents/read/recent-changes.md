@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0099 — Custom trip notification timing](../../change_log/0099-trip-notification-settings.md)
+
+- **Summary** Trip settings now has a Trip notifications button with the current reminder timing. Tap it to inherit the profile default, turn reminders off, get notified at activity start, or enter hours and minutes before an activity.
+- **Why** The inline picker crowded the settings menu and restricted travelers to preset intervals.
+
 ### [0098 — Group trip settings and exports and align phone controls](../../change_log/0098-mobile-trip-controls.md)
 
 - **Summary** Trip settings gathers date editing, invitations, sharing and mobile trip reminders. Export groups calendar and map actions. List and Calendar stay visible alongside Export.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Codified the repository-wide PR merge workflow in `AGENTS.md`, `.agents/read/`, and `docs/agent-harness/`: agents must sync/rebase onto `origin/main`, pass all required local and deployment checks, and automatically squash-and-merge (`--squash --d…
 - **Why** Leaving verified PRs open awaiting routine merge confirmation slowed parallel iteration and created unnecessary rebase churn across concurrent branches.
-
-### [0079 — Full 3-tier design system adoption and Light/Dark Appearance settings](../../change_log/0079-full-design-system-and-dark-mode.md)
-
-- **Summary** Completed 100% 3-tier semantic design-system adoption across every web (`frontend/`) and mobile (`mobile/`) screen and added full Light & Dark Mode support with `System` / `Light` / `Dark` Appearance settings. Both platforms default to `System`, r…
-- **Why** Remaining hardcoded light surfaces (`bg-white`, `bg-slate-50`, `text-[#2c3a37]`, `bg-red-50`) and static module-load React Native `StyleSheet.create` objects prevented cohesive dark-mode rendering and runtime theme switching.
