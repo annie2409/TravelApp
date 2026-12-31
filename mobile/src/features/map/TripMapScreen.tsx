@@ -25,6 +25,7 @@ export type TripMapScreenProps = {
   /** Optional itinerary rows from Trips; omit to use stub demo pins. */
   items?: MapPinCandidate[] | null;
   tripStartDate?: string | null;
+  initialDay?: number;
   defaultMode?: TransportModeName;
   onReorder?: (entries: ReorderEntry[]) => void;
   /** When true, omit outer Screen chrome (used inside trip workspace tabs). */
@@ -39,6 +40,7 @@ export type TripMapScreenProps = {
 export function TripMapScreen({
   tripId,
   items,
+  initialDay,
   tripStartDate,
   defaultMode,
   onReorder,
@@ -53,7 +55,7 @@ export function TripMapScreen({
   );
   const allPins = useMemo(() => toMapPins(candidates), [candidates]);
   const availableDays = useMemo(() => [...new Set(allPins.map(pin => pin.dayIndex))], [allPins]);
-  const [filter, setFilter] = useState<'all' | number>('all');
+  const [filter, setFilter] = useState<'all' | number>(initialDay ?? 'all');
   const activeDay = filter !== 'all' && availableDays.includes(filter) ? filter : 'all';
   const pins = useMemo(() => activeDay === 'all' ? allPins : allPins.filter(pin => pin.dayIndex === activeDay),
     [allPins, activeDay]);

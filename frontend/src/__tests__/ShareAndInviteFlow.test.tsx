@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import SharedTripPage from '@/app/share/[token]/page';
 import TripHeader from '@/components/ui/TripHeader';
 import LoginPage from '@/app/login/page';
 import VerifySignInPage from '@/app/login/verify/page';
@@ -19,8 +20,9 @@ import {
 import { tripsApi } from '@/lib/api';
 import { completeSupabaseSignIn, startSupabaseOAuth } from '@/lib/supabaseApi';
 import { useTripStore } from '@/lib/stores/tripStore';
-import type { Trip } from '@/types';
+import type { SharedTripPreview, Trip } from '@/types';
 
+let mockShareToken = 'shared-token';
 const mockRouter = { push: jest.fn(), replace: jest.fn() };
 const mockAuthState = {
   user: { id: 'owner-1', email: 'owner@example.test', name: 'Alice Organizer', avatar: null },
@@ -31,7 +33,10 @@ const mockAuthState = {
 
 jest.mock('next/navigation', () => ({
   useRouter: () => mockRouter,
+  useParams: () => ({ token: mockShareToken }),
 }));
+
+jest.mock('@/components/map/MapComponent', () => () => null);
 
 jest.mock('@/lib/stores/authStore', () => ({
   useAuthStore: (selector?: (s: typeof mockAuthState) => unknown) =>
@@ -49,6 +54,7 @@ jest.mock('@/lib/api', () => ({
     }),
     join: jest.fn(),
     getShared: jest.fn(),
+    copy: jest.fn(),
     previewInvite: jest.fn(),
     requestToJoin: jest.fn(),
   },
@@ -101,6 +107,7 @@ const fixtureTrip: Trip = {
 describe('Trip Share & Collaborator Invite helpers and UI', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockShareToken = 'shared-token';
     clearAuthReturnContext();
     useTripStore.getState().reset();
     mockAuthState.user = {
@@ -132,6 +139,56 @@ describe('Trip Share & Collaborator Invite helpers and UI', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t save/i);
     expect(select).toHaveValue('Cycling');
     expect(saved).toHaveBeenCalledTimes(1);
+  });
+
+  const preview: SharedTripPreview = {
+    id: fixtureTrip.id, name: fixtureTrip.name, isMember: false,
+    ownerName: 'Organizer', memberCount: 1, requestStatus: null, itineraryItems: [],
+  };
+
+  it('confirms a member copy in settings before opening the private trip', async () => {
+    jest.mocked(tripsApi.copy).mockResolvedValueOnce('copy-id');
+    render(<TripHeader trip={fixtureTrip} onBack={jest.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Trip settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy itinerary' }));
+    const dialog = screen.getByRole('dialog', { name: 'Copy itinerary?' });
+    expect(dialog).toHaveTextContent('Budgets are included.');
+    expect(dialog).toHaveTextContent('Activities reset to Planned.');
+    expect(tripsApi.copy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Create copy' }));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/trip/copy-id'));
+    expect(tripsApi.copy).toHaveBeenCalledTimes(1);
+    expect(tripsApi.copy).toHaveBeenCalledWith(fixtureTrip.id, undefined);
+  });
+
+  it('copies from a live preview without joining or exposing errors, and allows a retry', async () => {
+    jest.mocked(tripsApi.getShared).mockResolvedValueOnce({ data: preview });
+    jest.mocked(tripsApi.copy).mockRejectedValueOnce(new Error('private database details'))
+      .mockResolvedValueOnce('viewer-copy');
+    render(<SharedTripPage />);
+    const copy = await screen.findByRole('button', { name: 'Copy itinerary' });
+    fireEvent.click(copy);
+    expect(screen.getByRole('dialog')).toHaveTextContent('Budgets stay private.');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(tripsApi.copy).not.toHaveBeenCalled();
+    fireEvent.click(copy);
+    fireEvent.click(screen.getByRole('button', { name: 'Create copy' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check your trips');
+    expect(screen.queryByText(/private database details/)).toBeNull();
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Create copy' }));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/trip/viewer-copy'));
+    expect(tripsApi.copy).toHaveBeenCalledWith(fixtureTrip.id, mockShareToken);
+    expect(tripsApi.requestToJoin).not.toHaveBeenCalled();
+  });
+
+  it.each(['signed-out', 'snapshot'])('hides copying for a %s preview', async source => {
+    if (source === 'signed-out') mockAuthState.user = null as unknown as typeof mockAuthState.user;
+    else mockShareToken = encodeFallbackShareToken(fixtureTrip, []);
+    jest.mocked(tripsApi.getShared).mockResolvedValueOnce({ data: preview });
+    render(<SharedTripPage />);
+    expect(await screen.findByText('Read-only preview')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Copy itinerary' })).toBeNull();
   });
 
   it('sanitizes next return URLs and preserves auth return context across OAuth and OTP verify', async () => {

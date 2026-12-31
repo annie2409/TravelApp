@@ -1,6 +1,6 @@
 import { calculateTravelRoute } from '@/lib/services/routingService';
 import {
-  buildHaversineMatrix,
+  buildHaversineMatrix, transferMinutes,
   type DayStop,
   type TransportModeName,
   TRANSPORT_MODES,
@@ -37,6 +37,10 @@ export function createTravelMatrixBuilder() {
       async function worker() {
         while (pairs.length && Date.now() < deadline) {
           const { i, j } = pairs.pop()!;
+          if (transferMinutes(stops[i], stops[j]) != null) {
+            exact++;
+            continue;
+          }
           const mode = stops[i].outboundMode ?? preferred;
           const route = await Promise.race([
             calculateTravelRoute(stops[i], stops[j], mode, departure).catch(() => null),

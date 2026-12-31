@@ -174,17 +174,17 @@ export function GoogleMapsExportModal({
                   <Text variant="body" style={styles.boldText}>
                     {plan.totalStops === 1
                       ? 'Open Stop in Google Maps'
-                      : 'Turn-by-Turn Route in Google Maps'}
+                      : 'Stops and routes in Google Maps'}
                   </Text>
                   <Text variant="caption" color={colors.textSecondary}>
                     {plan.exceedsSingleRouteLimit
-                      ? 'Open each part in order. Each link uses one travel mode and supports up to 10 stops, or two for public transport.'
+                      ? 'Open each part in order. Routes use one mode per link. Flights, ferries and custom transfers open map pins.'
                       : summarizeStopTrail(plan.tripChunks[0].stops, 4)}
                   </Text>
 
                   {!plan.exceedsSingleRouteLimit && plan.primaryUrl ? (
                     <Button
-                      label="Open Route in Google Maps"
+                      label={plan.tripChunks[0].transferLabel ?? 'Open Route in Google Maps'}
                       variant="primary"
                       onPress={() => {
                         void openExternalUrl(plan.primaryUrl!);
@@ -229,7 +229,7 @@ export function GoogleMapsExportModal({
                         </View>
                         {day.chunks.length === 1 ? (
                           <Button
-                            label={`Open Day ${day.dayNumber}`}
+                            label={day.chunks[0].transferLabel ?? `Open Day ${day.dayNumber}`}
                             variant="secondary"
                             onPress={() => {
                               void openExternalUrl(day.primaryUrl);
@@ -240,7 +240,7 @@ export function GoogleMapsExportModal({
                             {day.chunks.map((chunk) => (
                               <Button
                                 key={chunk.index}
-                                label={`Day ${day.dayNumber} · Stops ${chunk.startStopNumber}–${chunk.endStopNumber}`}
+                                label={chunk.label}
                                 variant="secondary"
                                 onPress={() => {
                                   void openExternalUrl(chunk.url);

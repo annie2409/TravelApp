@@ -56,6 +56,8 @@ export const tripsApi = {
     return { data: tripRow(data) };
   },
 
+  copy: (sourceId: string, shareToken?: string) =>
+    rpcString('copy_itinerary', { source_id: sourceId, share_token: shareToken ?? null }),
   create: async (payload: CreateTripInput) => {
     const id = await rpcString('create_trip', { payload });
     return tripsApi.get(id);

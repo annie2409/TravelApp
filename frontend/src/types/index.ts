@@ -54,6 +54,9 @@ export interface SharedTripItem {
   category?: string | null;
   status?: string | null;
   transportMode?: string | null;
+  travelMinutes?: number | null;
+  travelToId?: string | null;
+  travelKind?: string | null;
 }
 
 export interface SharedTripPreview {
@@ -119,6 +122,9 @@ export interface ItineraryItem {
   budgetCurrency?: string | null;
   status?: string | null;
   transportMode?: string | null;
+  travelMinutes?: number | null;
+  travelToId?: string | null;
+  travelKind?: string | null;
   createdAt: string;
   updatedAt: string;
   createdBy: User;

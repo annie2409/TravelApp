@@ -47,6 +47,9 @@ export type SharedTripItem = {
   category?: string | null;
   status?: string | null;
   transportMode?: string | null;
+  travelMinutes?: number | null;
+  travelKind?: string | null;
+  travelToId?: string | null;
 };
 
 export type SharedTripPreview = {

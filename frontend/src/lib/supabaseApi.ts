@@ -135,6 +135,8 @@ export const supabaseTripsApi = {
     const { data } = await result(getSupabase().from('trips').select(tripColumns).eq('id', id).single<TripRow>());
     return { data: tripRow(data) };
   },
+  copy: (sourceId: string, shareToken?: string) =>
+    rpcString('copy_itinerary', { source_id: sourceId, share_token: shareToken ?? null }),
   create: async (payload: unknown) => {
     const id = await rpcString('create_trip', { payload });
     return supabaseTripsApi.get(id);

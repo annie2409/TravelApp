@@ -1,3 +1,5 @@
+import { formatMinutes } from '@/lib/dayOverview';
+import { STAY_PRESETS, stayDuration } from '@/lib/stayDuration';
 import { savedActivityFields } from '@/lib/placeGroups';
 import { useAuthStore } from '@/features/auth/authStore';
 import { PlaceSources, SavedPlacePicker, type PlaceSource } from '@/features/places/SavedPlacePicker';
@@ -113,7 +115,9 @@ export function ItemFormModal({
     useState<SelectedPlaceSnapshot | null>(null);
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
-  const [endTime, setEndTime] = useState('');
+  const [manualEnd, setManualEnd] = useState('');
+  const [durationDraft, setDurationDraft] = useState<string | null>(null);
+  const stay = stayDuration(startTime, manualEnd, durationDraft);
   const [manualTimeZone, setManualTimeZone] = useState<string | null>(null);
   const [timeZoneManual, setTimeZoneManual] = useState(false);
   const [budgetAmount, setBudgetAmount] = useState('');
@@ -139,7 +143,8 @@ export function ItemFormModal({
     setSelectedPlace(initial ? { name: initial.title, location: initial.location } : null);
     setDate(item?.date ? item.date.slice(0, 10) : defaultDayDate);
     setStartTime(item?.startTime ?? '');
-    setEndTime(item?.endTime ?? '');
+    setManualEnd(item?.endTime ?? '');
+    setDurationDraft(null);
     const initialManual = Boolean(item?.timeZoneManual && item?.timeZone);
     setTimeZoneManual(initialManual);
     setManualTimeZone(initialManual ? (item?.timeZone ?? null) : null);
@@ -216,6 +221,7 @@ export function ItemFormModal({
   };
 
   const handleSubmit = async () => {
+    if (stay.error) return;
     if (hasRange && (!isValidYmd(date) || date < startBound! || date > endBound!)) {
       setError('Choose an activity date within the trip dates.');
       return;
@@ -240,7 +246,7 @@ export function ItemFormModal({
         selectedPlace,
         date: hasRange ? date : '',
         startTime,
-        endTime,
+        endTime: stay.endTime,
         timeZone: resolvedTz.timeZone,
         timeZoneManual: resolvedTz.isManual,
         notes,
@@ -256,7 +262,14 @@ export function ItemFormModal({
       return;
     }
 
-    const payload = { ...prepared.payload, ...(hasRange ? { dayIndex: selectedDay, ...(selectedDay !== dayIndex ? { order: selectedOrder } : {}) } : {}), ...(budgetChanged ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency, ...(editing ? { budgetWriteVersion: 1 } : {}) } : {}) };
+    const payload = {
+      ...prepared.payload,
+      // Omitted update fields would leave a previously saved time unchanged.
+      ...(item?.startTime && !startTime ? { startTime: '' } : {}),
+      ...(item?.endTime && !stay.endTime ? { endTime: '' } : {}),
+      ...(hasRange ? { dayIndex: selectedDay, ...(selectedDay !== dayIndex ? { order: selectedOrder } : {}) } : {}),
+      ...(budgetChanged ? { budget: budget.budget, budgetCurrency: budget.budgetCurrency, ...(editing ? { budgetWriteVersion: 1 } : {}) } : {}),
+    };
 
     try {
       const res =
@@ -361,17 +374,50 @@ export function ItemFormModal({
                 mode="time"
                 label="End"
                 placeholder="Select end"
-                value={endTime}
+                value={stay.endTime}
                 defaultHour={11}
                 initiallyExpanded={initialExpandedPicker === 'end'}
                 onChange={(nextEnd) => {
-                  setEndTime(nextEnd);
+                  setDurationDraft(null);
+                  setManualEnd(nextEnd);
                   setError('');
                 }}
                 accessibilityLabel="End Time"
               />
             </View>
           </View>
+          {!!startTime && (
+            <View style={styles.duration}>
+              <TextField
+                label="Stay duration (minutes)"
+                accessibilityLabel="Stay duration (minutes)"
+                placeholder="Custom"
+                value={stay.value}
+                keyboardType="number-pad"
+                selectTextOnFocus
+                onChangeText={setDurationDraft}
+              />
+              <View style={styles.categories}>
+                {STAY_PRESETS.map(minutes => {
+                  const selected = stay.value === String(minutes);
+                  return (
+                    <Button key={minutes} label={formatMinutes(minutes)}
+                      accessibilityLabel={`Stay ${minutes} minutes`}
+                      accessibilityState={{ selected }}
+                      variant={selected ? 'soft' : 'secondary'}
+                      style={styles.durationButton}
+                      onPress={() => setDurationDraft(String(minutes))} />
+                  );
+                })}
+              </View>
+              {!!(stay.error || stay.hint) && (
+                <Text variant="caption" accessibilityLiveRegion="polite"
+                  color={stay.error ? colors.status.danger.fg : colors.textSecondary}>
+                  {stay.error || stay.hint}
+                </Text>
+              )}
+            </View>
+          )}
           <TimeZoneSelector
             timeZone={resolvedTz.timeZone}
             source={resolvedTz.source}
@@ -461,6 +507,7 @@ export function ItemFormModal({
             <Button
               label={editing ? 'Save' : 'Add Activity'}
               loading={loading}
+              disabled={!!stay.error}
               onPress={() => {
                 void handleSubmit();
               }}
@@ -488,6 +535,10 @@ const createStyles = (theme: AppTheme) => ({
   half: {
     flexGrow: 1,
     flexBasis: 136,
+  },
+  duration: { gap: theme.spacing.sm },
+  durationButton: {
+    flexGrow: 1, minWidth: 48, paddingHorizontal: theme.spacing.sm,
   },
   categories: {
     flexDirection: 'row' as const,

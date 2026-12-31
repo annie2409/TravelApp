@@ -10,6 +10,8 @@ import { useAuthStore } from '@/lib/stores/authStore';
 import { useTripStore } from '@/lib/stores/tripStore';
 import AppearanceControl from '@/components/ui/AppearanceControl';
 import MapComponent from '@/components/map/MapComponent';
+import { isFallbackShareToken } from '@/lib/shareSnapshot';
+import CopyItineraryModal from '@/components/trip/CopyItineraryModal';
 import SharedItineraryTimeline from '@/components/trip/SharedItineraryTimeline';
 
 type SharedTab = 'itinerary' | 'map';
@@ -35,6 +37,8 @@ export default function SharedTripPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<SharedTab>('itinerary');
+
+  const [showCopy, setShowCopy] = useState(false);
 
   // Join request composer state
   const [showRequestForm, setShowRequestForm] = useState(false);
@@ -275,6 +279,18 @@ export default function SharedTripPage() {
                 </p>
               )}
             </div>
+            {user && !sharedTrip.isSnapshotFallback && !isFallbackShareToken(shareToken) && (
+              <>
+                <button type="button" className="btn-secondary min-h-11 shrink-0 text-sm"
+                  aria-haspopup="dialog" onClick={() => setShowCopy(true)}>
+                  Copy itinerary
+                </button>
+                {showCopy && (
+                  <CopyItineraryModal trip={sharedTrip} shareToken={shareToken}
+                    isMember={sharedTrip.isMember} onClose={() => setShowCopy(false)} />
+                )}
+              </>
+            )}
           </div>
 
           {/* Collaboration / Request-to-Join Callout */}

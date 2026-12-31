@@ -73,6 +73,7 @@ async function saveMapPlace(payload: CreatePlacePayload): Promise<{ data: Place;
 }
 
 export const placesApi = {
+  saveMapPlace,
   list: async (params?: { q?: string; tag?: string }) => {
     const { data } = await result(
       getSupabase()

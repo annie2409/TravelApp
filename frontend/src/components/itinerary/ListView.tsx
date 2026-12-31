@@ -14,6 +14,11 @@ import { buildGoogleCalendarEventUrl } from '@/lib/googleCalendar';
 import { useTripStore } from '@/lib/stores/tripStore';
 import { googleMapsLoader } from '@/lib/maps';
 import TravelLeg from './TravelLeg';
+import MapComponent from '@/components/map/MapComponent';
+import { useStopHearts } from './useStopHearts';
+import { located } from '@/lib/legMinutes';
+import TripOverview, { CategoryIcon, DayMapButton } from './TripOverview';
+import { formatMinutes, stayMinutes } from '@/lib/dayOverview';
 import {
   type TransportModeName,
   DEFAULT_TRANSPORT_MODE,
@@ -30,7 +35,10 @@ import {
 } from '@/lib/designTokens';
 
 interface Props {
+  sideMap?: boolean;
   defaultMode?: TransportModeName;
+  emptyState?: React.ReactNode;
+  onShowDayMap?: (day: number) => void;
   estimates?: React.RefObject<Map<string, number>>;
   trip: Trip;
   userId: string;
@@ -39,8 +47,11 @@ interface Props {
   onAddItem: (dayIndex: number, startTime?: string, endTime?: string, dateStr?: string) => void;
 }
 
-export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimates, trip, onEditItem, onDeleteItem, onAddItem }: Props) {
+export default function ListView({
+  sideMap = false, defaultMode = DEFAULT_TRANSPORT_MODE, estimates, trip, userId, emptyState, onShowDayMap, onEditItem, onDeleteItem, onAddItem,
+}: Props) {
   const { items, setItems, addItem, setFocusedItemId, setActiveTab } = useTripStore();
+  const renderHeart = useStopHearts(userId, trip.id);
   const [collapsedDays, setCollapsedDays] = useState<Record<number, boolean>>({});
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('All');
   const [planningDay, setPlanningDay] = useState<number | null>(null);
@@ -49,15 +60,16 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
   const handleLocationClick = (item: ItineraryItem) => {
     if (item.lat !== undefined && item.lat !== null && item.lng !== undefined && item.lng !== null) {
       setFocusedItemId(item.id);
-      setActiveTab('map');
+      if (!sideMap) setActiveTab('map');
     }
   };
 
   const range = tripDateRange(trip);
   const tripStartDate = useMemo(() => parseTripStartLocal(trip.startDate), [trip.startDate]);
-  const [activeDay, setActiveDay] = useState<number | null>(null);
+  const [activeDay, setActiveDay] = useState<number | null | 'overview'>(null);
+  const stripRef = React.useRef<HTMLDivElement>(null);
   const days = useMemo(() => tripDays(trip.startDate, trip.endDate, items, 5), [trip.startDate, trip.endDate, items]);
-  const selectedDay = activeDay != null && days.includes(activeDay) ? activeDay : null;
+  const selectedDay = typeof activeDay === 'number' && days.includes(activeDay) ? activeDay : null;
 
   // Toggle day collapse
   const toggleCollapse = (dayIdx: number) => {
@@ -107,20 +119,20 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
       tripId: item.tripId,
       title: `${item.title} (Copy)`,
       location: item.location || undefined,
-      lat: item.lat || undefined,
-      lng: item.lng || undefined,
+      lat: item.lat ?? undefined,
+      lng: item.lng ?? undefined,
       placeId: item.placeId || undefined,
       date: item.date || undefined,
       startTime: item.startTime || undefined,
       endTime: item.endTime || undefined,
       timeZone: item.timeZone || undefined,
-      timeZoneManual: item.timeZoneManual || undefined,
+      timeZoneManual: item.timeZoneManual ?? undefined,
       notes: item.notes || undefined,
       category: item.category || 'Attraction',
       budget: item.budget ?? null,
       budgetCurrency: item.budgetCurrency ?? null,
       status: item.status || 'Planned',
-      order: item.order + 1,
+      order: nextDayOrder(items, item.dayIndex),
       dayIndex: item.dayIndex,
     };
     try {
@@ -304,8 +316,79 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
     }
   };
 
-  return (
-    <div className="space-y-3 sm:space-y-4">
+  const openDay = (day: number | null) => {
+    setActiveDay(day);
+    if (day === null) return;
+    setCollapsedDays(prev => ({ ...prev, [day]: false }));
+    if (activeDay === 'overview') {
+      const button = stripRef.current?.querySelector<HTMLButtonElement>(`[data-day="${day}"]`);
+      button?.focus({ preventScroll: true });
+      button?.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+    }
+  };
+
+  const overview = activeDay === 'overview';
+  const tabStyle = (active: boolean) =>
+    'flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ' +
+    (active ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+      : 'bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)]');
+  const strip = (
+    <div ref={stripRef} role="group" aria-label="Itinerary days" className="flex gap-2 overflow-x-auto pb-1">
+      <button type="button" aria-pressed={overview} className={tabStyle(overview)}
+        onClick={() => { setActiveDay('overview'); setSelectedCategoryFilter('All'); }}>
+        <svg width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 16 16">
+          <path d="M1.5 1.5h5v5h-5zM9.5 1.5h5v5h-5zM1.5 9.5h5v5h-5zM9.5 9.5h5v5h-5z" />
+        </svg>
+        Overview
+      </button>
+      {[null, ...days].map(day => {
+        const label = day === null ? 'All days' : 'Day ' + (day + 1);
+        const count = day === null ? filteredCount : daysGrouped[day].length;
+        const active = !overview && selectedDay === day;
+        return (
+          <button key={day ?? 'all'} type="button" data-day={day} aria-pressed={active}
+            aria-label={`${label} (${count})`} onClick={() => openDay(day)} className={tabStyle(active)}>
+            {label}
+            <span className="grid min-h-5 min-w-5 place-items-center rounded-full bg-black/10 px-1 text-xs font-medium tabular-nums">
+              {count}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const mappedDay = selectedDay === null ? items : allDays[selectedDay];
+  const layout = (content: React.ReactNode) => (
+    <div className={sideMap ? 'grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[1.15fr_1fr]' : ''}>
+      <div className="min-w-0 space-y-3 sm:space-y-4">
+        {strip}
+        {content}
+      </div>
+      {sideMap && (
+        <aside aria-label="Itinerary map"
+          className="sticky top-20 hidden max-h-[calc(100dvh-6rem)] min-w-0 space-y-3 overflow-y-auto lg:block">
+          <h3 className="flex min-h-11 items-center font-display font-semibold text-[var(--text-primary)]">
+            {selectedDay === null ? 'All days' : `Day ${selectedDay + 1}`} map
+          </h3>
+          {mappedDay.some(located) ? (
+            <MapComponent embedded items={mappedDay} tripId={trip.id} tripStartDate={trip.startDate} />
+          ) : (
+            <p className="card p-5 text-sm text-[var(--text-secondary)]">Add a stop with a location to see it on the map.</p>
+          )}
+        </aside>
+      )}
+    </div>
+  );
+
+  if (overview) return layout(
+    <TripOverview trip={trip} days={days} allDays={allDays} defaultMode={defaultMode}
+      onOpenDay={openDay} onShowDayMap={sideMap ? openDay : onShowDayMap} />
+  );
+  if (!items.length && selectedDay === null && emptyState) return layout(emptyState);
+
+  return layout(
+    <>
       {/* Filters bar */}
       <div className="flex items-center justify-between gap-3">
         <select
@@ -357,26 +440,6 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
         </div>
       ) : null}
 
-      {days.length > 1 && (
-        <div role="group" aria-label="Itinerary days" className="flex gap-2 overflow-x-auto pb-1">
-          {[null, ...days].map((day) => (
-            <button key={day ?? 'all'} aria-pressed={selectedDay === day}
-              aria-label={(day === null ? 'All days' : 'Day ' + (day + 1)) + ' (' + (day === null ? filteredCount : daysGrouped[day].length) + ')'}
-              onClick={() => {
-                setActiveDay(day);
-                if (day !== null) setCollapsedDays((prev) => ({ ...prev, [day]: false }));
-              }}
-              className={'flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold ' +
-                (selectedDay === day ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
-                  : 'bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)]')}>
-              {day === null ? 'All days' : 'Day ' + (day + 1)}
-              <span className="grid size-5 place-items-center rounded-full bg-black/10 text-xs font-medium tabular-nums">
-                {day === null ? filteredCount : daysGrouped[day].length}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
       {/* Days List */}
       <div className="space-y-4">
         {(selectedDay === null ? days : [selectedDay]).map((dayIndex) => {
@@ -423,14 +486,18 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
                     {planningDay === dayIndex ? 'Planning…' : 'Plan day route'}
                   </button>
                 )}
-                <button
-                  type="button"
-                  disabled={Boolean(range && dayIndex >= range.days)}
-                  onClick={() => onAddItem(dayIndex)}
-                  className="btn-ghost col-start-2 row-start-1 min-h-11 rounded-lg px-2 py-2 text-xs"
-                >
-                  + Add
-                </button>
+                <div className="col-start-2 row-start-1 flex items-center">
+                  {(!sideMap || selectedDay !== dayIndex) && allDays[dayIndex].some(located) &&
+                    <DayMapButton day={dayIndex} onShowDayMap={sideMap ? openDay : onShowDayMap} />}
+                  <button
+                    type="button"
+                    disabled={Boolean(range && dayIndex >= range.days)}
+                    onClick={() => onAddItem(dayIndex)}
+                    className="btn-ghost min-h-11 rounded-lg px-2 py-2 text-xs"
+                  >
+                    + Add
+                  </button>
+                </div>
               </div>
 
               {/* Day Contents */}
@@ -442,6 +509,9 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
                     </p>
                   ) : (
                     dayItems.map((item, idx) => {
+                      const heart = renderHeart(item);
+                      const actionSpace = sideMap ? (heart ? 'pr-10' : '') : heart ? 'pr-10 sm:pr-44' : 'sm:pr-36';
+                      const stay = stayMinutes(item);
                       const categoryClasses = getCategoryBadgeClasses(item.category);
                       const statusClasses = getStatusBadgeClasses(item.status);
                       const index = stopIndex.get(item.id)!;
@@ -471,19 +541,20 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
                             </div>
 
                             <div className="min-w-0">
-                              <div className="flex min-h-7 flex-wrap items-center gap-x-2 text-sm font-bold tabular-nums text-[var(--accent-text)] sm:pr-36">
+                              <div className={`flex min-h-7 flex-wrap items-center gap-x-2 text-sm font-bold tabular-nums text-[var(--accent-text)] ${actionSpace}`}>
                                 <span>
                                   {item.startTime || item.endTime
                                     ? `${item.startTime || 'Until'}${item.endTime ? `${item.startTime ? ' – ' : ' '}${item.endTime}` : ''}`
                                     : 'All Day'}
                                 </span>
+                                {stay !== null && <span className="text-xs font-semibold">· {formatMinutes(stay)} stay</span>}
                                 {(item.startTime || item.endTime || item.timeZoneManual) && (
                                   <span className="break-all text-xs font-normal text-[var(--text-muted)]">
                                     {resolveActivityTimeZone(item).timeZone}
                                   </span>
                                 )}
                               </div>
-                              <h4 className={`mt-1 break-words text-base font-bold leading-snug sm:pr-36 ${item.status === 'Completed'
+                              <h4 className={`mt-1 break-words text-base font-bold leading-snug ${actionSpace} ${item.status === 'Completed'
                                 ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'}`}>
                                 {item.title}
                               </h4>
@@ -499,7 +570,9 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
                                 </button>
                               )}
                               <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                <span className={`badge ${categoryClasses}`}>{item.category || 'Attraction'}</span>
+                                <span className={`badge ${categoryClasses}`}>
+                                  <CategoryIcon category={item.category} />{item.category || 'Attraction'}
+                                </span>
                                 <span className={statusClasses}>{item.status || 'Planned'}</span>
                                 {item.budget != null && (
                                   <span className="text-xs font-medium text-[var(--text-secondary)]">
@@ -507,6 +580,7 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
                                   </span>
                                 )}
                               </div>
+                              {heart}
                               {item.notes && (
                                 <p className="break-words text-xs text-[var(--text-secondary)] mt-2 italic border-l-2 border-[var(--accent-primary)] pl-2.5 bg-[var(--input-bg)] py-1 pr-2 rounded-r-md">
                                   {item.notes}
@@ -549,7 +623,7 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
                                   </div>
                                 )}
                               </div>
-                              <div className="ml-auto flex sm:absolute sm:right-2 sm:top-2 sm:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
+                              <div className={sideMap ? "ml-auto flex" : `ml-auto flex sm:absolute sm:top-1 sm:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity ${heart ? 'sm:right-12' : 'sm:right-2'}`}>
                                 <button
                                   onClick={() => onEditItem(item)}
                                   className="grid size-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:bg-[var(--surface-subtle)] transition-colors"
@@ -605,6 +679,6 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
           );
         })}
       </div>
-    </div>
+    </>
   );
 }
