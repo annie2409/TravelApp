@@ -20,9 +20,7 @@ test.describe('WanderSync 5-Layer Map Theme & Decluttered Chrome', () => {
     await expect(
       page.getByRole('heading', { name: 'Interactive Trip Map' })
     ).toBeVisible();
-    await expect(page.getByTestId('map-theme-badge')).toHaveText(
-      'Warm Linen & Coastal Sage'
-    );
+    await expect(page.getByText('Warm Linen & Coastal Sage')).toHaveCount(0);
 
     const mapFrame = page.getByTestId('wandersync-map-frame');
     await expect(mapFrame).toHaveAttribute('data-map-scheme', 'light');
@@ -54,9 +52,7 @@ test.describe('WanderSync 5-Layer Map Theme & Decluttered Chrome', () => {
     await page.getByRole('radio', { name: 'Dark' }).click();
 
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.getByTestId('map-theme-badge')).toHaveText(
-      'Botanical Night Pine'
-    );
+    await expect(page.getByText('Botanical Night Pine')).toHaveCount(0);
     await expect(mapFrame).toHaveAttribute('data-map-scheme', 'dark');
     await expect
       .poll(() =>

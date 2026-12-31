@@ -3,7 +3,6 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Screen } from '@/components/Screen';
-import { Badge } from '@/components/ui/Badge';
 import { Text } from '@/components/ui/Text';
 import {
   googleMapsSearchUrl,
@@ -12,7 +11,6 @@ import {
   type MapPin,
   type MapPinCandidate,
 } from '@/lib/maps';
-import { getMapTheme } from '@/theme/mapTheme';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
 
@@ -39,8 +37,7 @@ export function TripMapScreen({
   embedded = false,
 }: TripMapScreenProps) {
   const router = useRouter();
-  const { colors, scheme, isDark, setMode } = useTheme();
-  const mapTheme = useMemo(() => getMapTheme(scheme), [scheme]);
+  const { colors, isDark, setMode } = useTheme();
   const styles = useThemedStyles(createStyles);
   const { pins: candidates, usingStub } = useMemo(
     () => resolveMapCandidates(tripId, items),
@@ -100,12 +97,9 @@ export function TripMapScreen({
             </Pressable>
           </View>
         )}
-        <View style={styles.titleRow}>
-          <Text variant={embedded ? 'subheading' : 'heading'}>
-            {embedded ? 'Map' : 'Trip map'}
-          </Text>
-          <Badge label={mapTheme.name} tone="sage" />
-        </View>
+        <Text variant={embedded ? 'subheading' : 'heading'}>
+          {embedded ? 'Map' : 'Trip map'}
+        </Text>
         <Text variant="bodySmall" color={colors.textSecondary}>
           {pins.length} location{pins.length === 1 ? '' : 's'} mapped
           {usingStub ? ' · demo sequence' : ''}
@@ -176,13 +170,6 @@ const createStyles = (theme: AppTheme) => ({
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.surface,
-  },
-  titleRow: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    justifyContent: 'space-between' as const,
-    flexWrap: 'wrap' as const,
-    gap: theme.spacing.sm,
   },
   sequenceBlock: {
     marginTop: theme.spacing.lg,
