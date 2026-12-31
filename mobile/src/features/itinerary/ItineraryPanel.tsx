@@ -30,6 +30,7 @@ import { resolveActivityTimeZone } from '@/lib/activityTimeZone';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { itineraryApi } from '@/lib/api/itinerary';
 import { buildGoogleCalendarEventUrl } from '@/lib/googleCalendar';
+import { formatTripDayHeading } from '@/lib/datetime/wallClock';
 import { googleMapsSearchUrl } from '@/lib/maps';
 import {
   DEFAULT_TRANSPORT_MODE,
@@ -386,7 +387,9 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
             grouped.map(([dayIndex, dayItems]) => (
               <View key={dayIndex} style={styles.day}>
                 <View style={styles.dayHeader}>
-                  <Text variant="subheading">Day {dayIndex + 1}</Text>
+                  <Text variant="subheading">
+                    {formatTripDayHeading(trip?.startDate, dayIndex)}
+                  </Text>
                   {!readOnly ? (
                     <View style={styles.dayActions}>
                       {dayItems.length >= 2 ? (

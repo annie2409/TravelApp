@@ -108,6 +108,8 @@ entry here. See [`../AGENTS.md` §6](../AGENTS.md#6-change-log-workflow-mandator
 | [0098](./0098-mobile-trip-controls.md) | 2026-12-31 | Group trip settings and exports and align phone controls | feat |
 | [0099](./0099-trip-notification-settings.md) | 2026-12-31 | Custom trip notification timing | feat |
 | [0100](./0100-optional-trip-budget.md) | 2026-12-31 | Optional activity budgets and currencies | fix |
+| [0101](./0101-map-theme-labels.md) | 2026-12-31 | Hide map theme names | fix |
+| [0102](./0102-list-day-dates.md) | 2026-12-31 | Date mobile itinerary list headings | fix |
 
 ---
 

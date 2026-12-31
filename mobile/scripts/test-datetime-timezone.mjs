@@ -57,6 +57,7 @@ const {
 
 const {
   addDaysToYmd,
+  formatTripDayHeading,
   formatDisplayDate,
   formatDisplayTime,
   formatPickerDateToHm,
@@ -77,6 +78,12 @@ const pickerDate = parseYmdToLocalPickerDate('2026-04-01');
 assert.equal(formatPickerDateToYmd(pickerDate), '2026-04-01');
 assert.equal(formatDisplayDate('2026-04-01'), 'Wed, Apr 1, 2026');
 assert.equal(addDaysToYmd('2026-04-01', 2), '2026-04-03');
+assert.equal(formatTripDayHeading('2027-09-30T00:00:00Z', 0), 'Day 1: 30 Sep 2027');
+assert.equal(formatTripDayHeading('2027-09-30', 1), 'Day 2: 1 Oct 2027');
+assert.equal(formatTripDayHeading('2027-12-31', 2), 'Day 3: 2 Jan 2028');
+assert.equal(formatTripDayHeading('2028-02-28', 1), 'Day 2: 29 Feb 2028');
+assert.equal(formatTripDayHeading(null, 1), 'Day 2');
+assert.equal(formatTripDayHeading('2027-02-29', 0), 'Day 1');
 
 const pickerTime = parseHmToLocalPickerDate('09:00');
 assert.equal(formatPickerDateToHm(pickerTime), '09:00');
