@@ -33,6 +33,14 @@
       ["expo-notifications", { "enableRemoteNotifications": false }],
       "expo-router",
       "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo for your profile.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       ["expo-calendar", { "calendarPermission": "Choose a calendar to add itinerary stops and travel, and check for duplicate events.", "remindersPermission": false }],
       [
         "expo-splash-screen",

@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router';
 
 import { BrandMark } from '@/components/brand/BrandMark';
 import { Screen } from '@/components/Screen';
+import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useAuthStore } from '@/features/auth/authStore';
@@ -136,9 +137,7 @@ export function DashboardScreen() {
             onPress={() => router.push('/profile')}
             style={[styles.navLink, styles.profile]}
           >
-            <Text variant="caption" numberOfLines={1} color={colors.accentText}>
-              {user?.name ?? 'Profile'}
-            </Text>
+            <Avatar name={user?.name ?? 'Profile'} avatar={user?.avatar} size={32} />
           </Pressable>
         </View>
       </View>

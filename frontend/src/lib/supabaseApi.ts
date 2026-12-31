@@ -104,14 +104,21 @@ export const supabaseAuthApi = {
     return { data: { success: true } };
   },
   me: async () => ({ data: await supabaseProfile() }),
-  updateProfile: async (data: { email: string; name: string; avatar: string | null }) => {
+  updateProfile: async (data: { email: string; name: string; photo?: string | null }) => {
     const user = await supabaseProfile();
     if (data.email !== user.email) {
       const { error } = await getSupabase().auth.updateUser({ email: data.email }, { emailRedirectTo: signInCallbackUrl() });
       if (error) throw error;
       // Auth confirms the new email before the public profile can change.
     }
-    return result(getSupabase().from('users').update({ name: data.name, avatar: data.avatar }).eq('id', user.id).select(profileColumns).single<User>());
+    if (data.photo !== undefined) {
+      const { data: profile, error } = await getSupabase()
+        .rpc('save_profile_photo', { profile_name: data.name, photo_base64: data.photo })
+        .single<User>();
+      if (error || !profile) throw new Error('Could not save your profile photo. Please try again.');
+      return { data: profile };
+    }
+    return result(getSupabase().from('users').update({ name: data.name }).eq('id', user.id).select(profileColumns).single<User>());
   },
 };
 

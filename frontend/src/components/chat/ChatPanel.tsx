@@ -195,7 +195,7 @@ function MessageGroup({ group, currentUserId }: { group: MessageGroupType; curre
 
   return (
     <div className={`flex items-end gap-2 py-1 animate-fade-in ${isOwn ? 'flex-row-reverse' : 'flex-row'}`}>
-      {!isOwn && <Avatar name={group.userName} size="sm" className="flex-shrink-0 mb-1" />}
+      {!isOwn && <Avatar name={group.userName} avatar={group.userAvatar} size="sm" className="flex-shrink-0 mb-1" />}
 
       <div className={`flex min-w-0 flex-col gap-0.5 max-w-[75%] [overflow-wrap:anywhere] ${isOwn ? 'items-end' : 'items-start'}`}>
         {!isOwn && (

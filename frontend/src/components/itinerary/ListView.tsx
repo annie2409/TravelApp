@@ -3,6 +3,7 @@ import { dateForTripDay, nextDayOrder, tripDateRange } from '@/lib/tripDates';
 import { tripDays } from '@/lib/placeGroups';
 import { parseTripStartLocal } from '@/lib/googleMapsExport';
 import { formatActivityBudget } from '@/lib/activityCurrencies';
+import Avatar from '@/components/ui/Avatar';
 import TripComments from '@/components/trip/TripComments';
 import React, { useState, useMemo, useEffect } from 'react';
 import { format, addDays } from 'date-fns';
@@ -611,9 +612,7 @@ export default function ListView({ estimates, trip, userId, onEditItem, onDelete
                             {/* Creator tag */}
                             {item.createdBy && (
                               <div className="flex items-center gap-1.5 mt-2.5">
-                                <div className="w-4 h-4 rounded-full bg-[var(--accent-primary)] flex items-center justify-center text-[9px] text-[var(--accent-primary-fg)] font-bold">
-                                  {item.createdBy.name ? item.createdBy.name[0].toUpperCase() : '?'}
-                                </div>
+                                <Avatar name={item.createdBy.name || '?'} avatar={item.createdBy.avatar} size="xs" />
                                 <span className="text-[11px] text-[var(--text-muted)]">Added by {item.createdBy.name || 'Unknown'}</span>
                               </div>
                             )}

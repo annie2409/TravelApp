@@ -1,14 +1,10 @@
 export type ProfileFormValues = {
   name: string;
   email: string;
-  avatar: string;
+  photo?: string | null;
 };
 
-export type ProfileUpdateInput = {
-  name: string;
-  email: string;
-  avatar: string | null;
-};
+export type ProfileUpdateInput = ProfileFormValues;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -17,7 +13,6 @@ export function normalizeProfileForm(
 ): { data?: ProfileUpdateInput; error?: string } {
   const name = values.name.trim();
   const email = values.email.trim().toLowerCase();
-  const avatar = values.avatar.trim();
 
   if (!name) return { error: 'Name is required' };
   if (!email) return { error: 'Email is required' };
@@ -27,7 +22,7 @@ export function normalizeProfileForm(
     data: {
       name,
       email,
-      avatar: avatar || null,
+      photo: values.photo,
     },
   };
 }

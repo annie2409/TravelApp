@@ -4,10 +4,15 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
-### [0108 — Smart sequence on trip maps](../../change_log/0108-map-smart-sequence.md)
+### [0109 — Smart sequence on trip maps](../../change_log/0109-map-smart-sequence.md)
 
 - **Summary** Smart sequence reorders mapped stops in one action on web and mobile. Select a day or arrange each day independently. Undo restores the previous order.
 - **Why** Travelers can reduce backtracking around opening hours while keeping their appointments and transport choices.
+
+### [0108 — Upload profile photos](../../change_log/0108-profile-photos.md)
+
+- **Summary** Travelers can choose a photo from their device, crop it, preview it and save it. They can replace a picture, undo a change or remove the picture to show initials.
+- **Why** The old form required travelers to host a photo elsewhere and paste its URL.
 
 ### [0107 — Suggest a place from My Places](../../change_log/0107-suggest-saved-places.md)
 
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Activity budgets can carry an explicitly selected currency on web and mobile. Currency search uses a pinned offline ISO 4217 circulating-currency catalogue and accepts country, currency name and code.
 - **Why** A dollar sign alone does not identify the currency of an activity in a multi-country itinerary.
-
-### [0089 — Disposable local Supabase validation](../../change_log/0089-disposable-local-supabase-validation.md)
-
-- **Summary** Added an isolated workflow to apply migrations, run the SQL suites, and point web and mobile at one local Supabase backend.
-- **Why** The SQL-only instructions excluded the local email inbox. Testing authenticated activity persistence across clients should not require staging sign-in, shared data, or cloud credentials.
