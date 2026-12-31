@@ -6,6 +6,7 @@ import {
   View,
 } from 'react-native';
 
+import { Avatar } from '@/components/ui/Avatar';
 import { Text } from '@/components/ui/Text';
 import { useAuthStore } from '@/features/auth/authStore';
 import { useKeyboardBottomInset } from '@/hooks/useKeyboardBottomInset';
@@ -178,9 +179,12 @@ export function ChatPanel({ tripId }: Props) {
               style={[styles.group, isOwn ? styles.groupOwn : styles.groupOther]}
             >
               {!isOwn ? (
-                <Text variant="caption" color={colors.textMuted}>
-                  {group.userName}
-                </Text>
+                <View style={styles.author}>
+                  <Avatar name={group.userName} avatar={group.messages[0].user?.avatar} size={22} />
+                  <Text variant="caption" numberOfLines={1} color={colors.textMuted} style={styles.authorName}>
+                    {group.userName}
+                  </Text>
+                </View>
               ) : null}
               {group.messages.map((msg) => (
                 <View
@@ -286,6 +290,12 @@ const createStyles = (theme: AppTheme) => ({
     justifyContent: 'center' as const,
     paddingVertical: theme.spacing['4xl'],
   },
+  author: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: theme.spacing.xs,
+  },
+  authorName: { flexShrink: 1 },
   group: {
     gap: theme.spacing.xs,
     maxWidth: '85%' as const,

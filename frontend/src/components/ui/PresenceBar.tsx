@@ -22,7 +22,7 @@ export default function PresenceBar({ users, currentUserId }: Props) {
         <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
           {others.slice(0, 6).map(u => (
             <div key={u.userId} className="flex shrink-0 items-center gap-1 bg-[var(--accent-soft)] border border-[var(--accent-soft-border)] rounded-full pl-0.5 pr-2 py-0.5">
-              <Avatar name={u.name} size="xs" />
+              <Avatar name={u.name} avatar={u.avatar} size="xs" />
               <span className="max-w-28 truncate text-[11px] font-medium text-[var(--accent-soft-fg)]">{u.name.split(' ')[0]}</span>
             </div>
           ))}

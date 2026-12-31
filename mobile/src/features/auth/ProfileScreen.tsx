@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   Alert,
-  Image,
   Pressable,
   View,
 } from 'react-native';
@@ -10,24 +9,19 @@ import { useRouter } from 'expo-router';
 import { KeyboardAwareScrollView } from '@/components/keyboard';
 import { Screen } from '@/components/Screen';
 import { AppearanceSelector } from '@/components/ui/AppearanceSelector';
+import { Avatar } from '@/components/ui/Avatar';
+import { pickProfilePhoto } from '@/features/auth/pickProfilePhoto';
 import { Button } from '@/components/ui/Button';
 import { ReminderPicker } from '@/features/reminders/ReminderPicker';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { useAuthStore } from '@/features/auth/authStore';
-import { normalizeProfileForm } from '@/features/auth/profileForm';
+import { normalizeProfileForm, type ProfileFormValues } from '@/features/auth/profileForm';
 import { profileApi } from '@/lib/api/profile';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
-}
 
 export function ProfileScreen() {
   const router = useRouter();
@@ -38,11 +32,11 @@ export function ProfileScreen() {
   const styles = useThemedStyles(createStyles);
 
   const [signingOut, setSigningOut] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<ProfileFormValues>({
     name: user?.name ?? '',
     email: user?.email ?? '',
-    avatar: user?.avatar ?? '',
   });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -52,9 +46,30 @@ export function ProfileScreen() {
     setForm({
       name: user.name,
       email: user.email,
-      avatar: user.avatar ?? '',
+      photo: undefined,
     });
   }, [user]);
+
+  const busy = saving || signingOut || picking;
+
+  function changePhoto(photo: string | null | undefined) {
+    setForm(current => ({ ...current, photo }));
+    setError('');
+    setSuccess('');
+  }
+
+  async function choosePhoto() {
+    setPicking(true);
+    try {
+      const jpeg = await pickProfilePhoto();
+      if (jpeg) changePhoto(jpeg);
+    } catch {
+      setError('Could not open that photo. Check photo access or choose another image.');
+      setSuccess('');
+    } finally {
+      setPicking(false);
+    }
+  }
 
   const onSignOut = () => {
     Alert.alert('Sign out?', 'You can sign back in anytime.', [
@@ -81,7 +96,7 @@ export function ProfileScreen() {
   };
 
   const onSave = async () => {
-    if (!user) return;
+    if (!user || busy) return;
     const normalized = normalizeProfileForm(form);
     if (normalized.error || !normalized.data) {
       setError(normalized.error ?? 'Check your profile details');
@@ -111,6 +126,9 @@ export function ProfileScreen() {
     return null;
   }
 
+  const preview = form.photo === undefined ? user.avatar
+    : form.photo && `data:image/jpeg;base64,${form.photo}`;
+
   return (
     <Screen inset={false}>
       <View style={styles.nav}>
@@ -133,33 +151,33 @@ export function ProfileScreen() {
       >
         <Card style={styles.card}>
           <View style={styles.identity}>
-            {form.avatar ? (
-              <Image
-                source={{ uri: form.avatar }}
-                style={styles.avatarImage}
-                accessibilityIgnoresInvertColors
-              />
-            ) : (
-              <View
-                style={styles.avatarFallback}
-                accessibilityRole="image"
-                accessibilityLabel={`Avatar for ${form.name || 'user'}`}
-              >
-                <Text variant="subheading" color={colors.onAccent}>
-                  {initials(form.name || user.name)}
-                </Text>
-              </View>
-            )}
+            <Avatar name={form.name || user.name} avatar={preview} size={80} />
             <View style={styles.identityText}>
-              <Text variant="title">{form.name || user.name}</Text>
+              <Text variant="title" numberOfLines={2}>{form.name || user.name}</Text>
               <Text variant="caption" color={colors.textMuted}>
-                Signed in
+                {form.photo === null ? 'Photo will be removed when you save.' : 'Signed in'}
               </Text>
             </View>
+          </View>
+          <View style={styles.photoActions}>
+            <Button
+              label={preview ? 'Change photo' : 'Choose photo'}
+              variant="soft"
+              disabled={busy}
+              loading={picking}
+              onPress={choosePhoto}
+            />
+            {form.photo !== undefined ? (
+              <Button label="Undo" accessibilityLabel="Undo photo change" variant="ghost"
+                disabled={busy} onPress={() => changePhoto(undefined)} />
+            ) : user.avatar ? (
+              <Button label="Remove photo" variant="ghost" disabled={busy} onPress={() => changePhoto(null)} />
+            ) : null}
           </View>
 
           <View style={styles.fields}>
             <TextField
+              editable={!busy}
               label="Name *"
               value={form.name}
               onChangeText={(name) => {
@@ -170,6 +188,7 @@ export function ProfileScreen() {
               autoCapitalize="words"
             />
             <TextField
+              editable={!busy}
               label="Email *"
               value={form.email}
               onChangeText={(email) => {
@@ -179,18 +198,6 @@ export function ProfileScreen() {
               }}
               autoCapitalize="none"
               keyboardType="email-address"
-            />
-            <TextField
-              label="Avatar URL"
-              placeholder="https://images.unsplash.com/..."
-              value={form.avatar}
-              onChangeText={(avatar) => {
-                setForm((current) => ({ ...current, avatar }));
-                setError('');
-                setSuccess('');
-              }}
-              autoCapitalize="none"
-              keyboardType="url"
             />
             {error ? (
               <Text variant="caption" color={colors.status.danger.fg}>
@@ -204,6 +211,7 @@ export function ProfileScreen() {
             ) : null}
             <Button
               label="Save changes"
+              disabled={busy}
               loading={saving}
               onPress={() => {
                 void onSave();
@@ -230,6 +238,7 @@ export function ProfileScreen() {
         <Button
           label="Sign out"
           variant="danger"
+          disabled={busy}
           loading={signingOut}
           onPress={onSignOut}
           accessibilityLabel="Sign out of WanderSync"
@@ -284,19 +293,10 @@ const createStyles = (theme: AppTheme) => ({
     flex: 1,
     gap: theme.spacing.xs,
   },
-  avatarImage: {
-    width: 64,
-    height: 64,
-    borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.accentSoft,
-  },
-  avatarFallback: {
-    width: 64,
-    height: 64,
-    borderRadius: theme.radii.full,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    backgroundColor: theme.colors.accentPrimary,
+  photoActions: {
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    gap: theme.spacing.sm,
   },
   fields: {
     gap: theme.spacing.lg,
