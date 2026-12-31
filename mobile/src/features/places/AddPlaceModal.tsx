@@ -43,14 +43,16 @@ type Tab = keyof typeof sources;
 type AddPlaceModalProps = {
   visible: boolean;
   onClose: () => void;
+  tripImport?: boolean;
   initialUrl?: string;
-  onImported: (places: Place[]) => void;
-  onCreated: (place: Place, tripId?: string) => void;
+  onImported: (places: Place[]) => void | Promise<void>;
+  onCreated: (place: Place, tripId?: string) => void | Promise<void>;
 };
 
 export function AddPlaceModal({
   visible,
   initialUrl = '',
+  tripImport = false,
   onImported,
   onClose,
   onCreated,
@@ -68,12 +70,13 @@ export function AddPlaceModal({
   const [savedPlace, setSavedPlace] = useState<Place | null>(null);
 
   useEffect(() => {
+    if (tripImport) return;
     let active = true;
     tripsApi.list()
       .then(({ data }) => { if (active) setTrips(data); })
       .catch(() => { if (active) setTripError(true); });
     return () => { active = false; };
-  }, [attempt]);
+  }, [attempt, tripImport]);
   const [hintName, setHintName] = useState('');
   const [resolvedPreviewAddress, setResolvedPreviewAddress] = useState('');
   const [lookingUp, setLookingUp] = useState(isGoogleMapsUrlInput(initialUrl));
@@ -132,7 +135,7 @@ export function AddPlaceModal({
 
   const handleClose = () => {
     if (loading) return;
-    if (savedPlace) onCreated(savedPlace);
+    if (savedPlace && !tripImport) onCreated(savedPlace);
     onClose();
   };
 
@@ -157,6 +160,17 @@ export function AddPlaceModal({
         preview: preview.current?.input === url.trim() ? preview.current.request : undefined,
         hint: Object.keys(hint).length ? hint : undefined,
       })).data;
+      if (tripImport) {
+        try {
+          await onCreated(place);
+        } catch {
+          setSavedPlace(place);
+          setUrlError('Saved in My Saved Places. Retry to add it to this trip.');
+          return;
+        }
+        onClose();
+        return;
+      }
       if (tripId) {
         try {
           await placeListsApi.addToTrip(place.userId, tripId, place.id);
@@ -248,7 +262,7 @@ export function AddPlaceModal({
     }
   };
 
-  const saveLabel = tripId
+  const saveLabel = (tripImport || tripId)
     ? (savedPlace ? 'Retry adding to trip' : 'Save to trip')
     : 'Save place';
 
@@ -268,7 +282,7 @@ export function AddPlaceModal({
         ]}
       >
         <View style={styles.sheetHeader}>
-          <Text variant="heading" style={styles.title}>Add a Place</Text>
+          <Text variant="heading" style={styles.title}>{tripImport ? 'Import from Google Maps' : 'Add a Place'}</Text>
           <Pressable onPress={handleClose} accessibilityRole="button" style={styles.closeButton}>
             <Text variant="body" color={colors.accentText}>
               Close
@@ -276,7 +290,11 @@ export function AddPlaceModal({
           </Pressable>
         </View>
 
-        <View style={styles.tabs}>
+        {tripImport ? (
+          <Text variant="bodySmall" style={styles.destination} color={colors.textSecondary}>
+            Save privately to this trip and My Saved Places.
+          </Text>
+        ) : <View style={styles.tabs}>
           {(Object.keys(sources) as Tab[]).map((t) => (
             <Pressable
               key={t}
@@ -295,7 +313,7 @@ export function AddPlaceModal({
               </Text>
             </Pressable>
           ))}
-        </View>
+        </View>}
 
         <KeyboardAwareScrollView key={tab} contentContainerStyle={styles.form}>
           {tab === 'youtube' ? (
@@ -308,6 +326,7 @@ export function AddPlaceModal({
           ) : tab === 'url' && review ? (
             <MapsImportReview
               {...review}
+              tripImport={tripImport}
               loading={loading}
               setLoading={setLoading}
               onBack={() => setReview(null)}
@@ -383,7 +402,7 @@ export function AddPlaceModal({
                       </View>
                     )}
                   </View>
-                  <View style={{ gap: 8 }}>
+                  {!tripImport && <View style={{ gap: 8 }}>
                     <Label>Save to</Label>
                     <View style={styles.categoryWrap} pointerEvents={loading ? 'none' : 'auto'}>
                       <Chip label="My Saved Places" selected={!tripId} onPress={() => setTripId('')} />
@@ -406,7 +425,7 @@ export function AddPlaceModal({
                     ) : tripId ? (
                       <Text variant="caption" color={colors.textSecondary}>Also saved in My Saved Places.</Text>
                     ) : null}
-                  </View>
+                  </View>}
                 </>
               )}
               <Button
@@ -512,6 +531,7 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.sm,
   },
   title: { flex: 1 },
+  destination: { paddingHorizontal: theme.spacing.lg },
   closeButton: {
     minHeight: 44,
     minWidth: 44,

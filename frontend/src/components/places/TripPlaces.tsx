@@ -3,6 +3,7 @@
 import { groupPlaces, categoryOf } from '@/lib/placeGroups';
 import { groupLayout, PlaceGroup } from './PlaceGroup';
 import type { Place } from '@/types';
+import AddPlaceModal from './AddPlaceModal';
 import { useTripPlaces } from './useTripPlaces';
 
 type Props = {
@@ -12,7 +13,7 @@ type Props = {
 };
 
 export function TripPlaces({ userId, tripId, onPlan }: Props) {
-  const { places, ids, importing, setImporting, loading, busy, error, retry, search, setSearch, toggle } =
+  const { mapsOpen, setMapsOpen, saveImported, places, ids, importing, setImporting, loading, busy, error, retry, search, setSearch, toggle } =
     useTripPlaces(userId, tripId);
 
   const sections = groupPlaces(places);
@@ -27,14 +28,29 @@ export function TripPlaces({ userId, tripId, onPlan }: Props) {
             {importing ? 'Choose places to consider for this trip.' : 'Only you can see this list. Choose Plan to review a stop before sharing it on the itinerary.'}
           </p>
         </div>
-        <button
-          className="btn-primary min-h-11 shrink-0"
-          disabled={!!busy}
-          onClick={() => { setSearch(''); setImporting(!importing); }}
-        >
-          {importing ? 'Done' : 'Import from My Saved Places'}
-        </button>
+        <div className="flex flex-wrap gap-2 sm:justify-end">
+          {!importing && (
+            <button className="btn-primary min-h-11" disabled={!!busy || !!error} onClick={() => setMapsOpen(true)}>
+              Import from Google Maps
+            </button>
+          )}
+          <button
+            className="btn-secondary min-h-11"
+            disabled={!!busy}
+            onClick={() => { setSearch(''); setImporting(!importing); }}
+          >
+            {importing ? 'Done' : 'Import from My Saved Places'}
+          </button>
+        </div>
       </div>
+      {mapsOpen && (
+        <AddPlaceModal
+          tripImport
+          onClose={() => setMapsOpen(false)}
+          onCreated={place => saveImported([place])}
+          onImported={saveImported}
+        />
+      )}
       {importing && (
         <input
           type="search"

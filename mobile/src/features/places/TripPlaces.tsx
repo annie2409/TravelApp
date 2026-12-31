@@ -7,6 +7,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { groupPlaces, categoryOf } from '@/lib/placeGroups';
 import { PlaceGroup } from './PlaceGroup';
 import type { Place } from '@/types/place';
+import { AddPlaceModal } from './AddPlaceModal';
 import { useTripPlaces } from './useTripPlaces';
 
 type Props = {
@@ -17,7 +18,7 @@ type Props = {
 
 export function TripPlaces({ userId, tripId, onPlan }: Props) {
   const { colors, spacing } = useTheme();
-  const { places, ids, importing, setImporting, loading, busy, error, retry, search, setSearch, toggle } =
+  const { mapsOpen, setMapsOpen, saveImported, places, ids, importing, setImporting, loading, busy, error, retry, search, setSearch, toggle } =
     useTripPlaces(userId, tripId);
 
   if (loading) return <ActivityIndicator style={{ margin: spacing['2xl'] }} color={colors.accent} />;
@@ -30,7 +31,20 @@ export function TripPlaces({ userId, tripId, onPlan }: Props) {
           {importing ? 'Choose places to consider for this trip.' : 'Private to you. Plan adds an activity to the shared itinerary after you confirm.'}
         </Text>
       </View>
+      {mapsOpen && (
+        <AddPlaceModal
+          visible
+          tripImport
+          onClose={() => setMapsOpen(false)}
+          onCreated={place => saveImported([place])}
+          onImported={saveImported}
+        />
+      )}
+      {!importing && (
+        <Button label="Import from Google Maps" disabled={!!busy || !!error} onPress={() => setMapsOpen(true)} />
+      )}
       <Button
+        variant={importing ? 'primary' : 'secondary'}
         label={importing ? 'Done' : 'Import from My Saved Places'}
         disabled={!!busy}
         onPress={() => { setSearch(''); setImporting(!importing); }}

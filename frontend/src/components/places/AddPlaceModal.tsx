@@ -15,8 +15,9 @@ import { Place, PlaceResult } from '@/types';
 
 interface Props {
   onClose: () => void;
-  onImported: (places: Place[]) => void;
-  onCreated: (place: Place) => void;
+  tripImport?: boolean;
+  onImported: (places: Place[]) => void | Promise<void>;
+  onCreated: (place: Place) => void | Promise<void>;
 }
 
 const sources = { url: 'Google Maps', youtube: 'YouTube', manual: 'Manual' };
@@ -24,10 +25,11 @@ type Tab = keyof typeof sources;
 
 const CATEGORIES = ['Restaurant', 'Hotel', 'Attraction', 'Café', 'Bar', 'Museum', 'Park', 'Shopping', 'Other'];
 
-export default function AddPlaceModal({ onClose, onCreated, onImported }: Props) {
+export default function AddPlaceModal({ onClose, onCreated, onImported, tripImport = false }: Props) {
   const [tab, setTab] = useState<Tab>('url');
 
   // URL tab state
+  const [savedPlace, setSavedPlace] = useState<Place | null>(null);
   const [url, setUrl] = useState('');
   const [hintName, setHintName] = useState('');
   const [resolvedPreviewAddress, setResolvedPreviewAddress] = useState('');
@@ -102,12 +104,19 @@ export default function AddPlaceModal({ onClose, onCreated, onImported }: Props)
       const hint: Record<string, unknown> = {};
       if (linkCategory) hint.category = linkCategory;
       if (hintName.trim()) hint.name = hintName.trim();
-      const res = await placesApi.importUrl({
+      const place = savedPlace ?? (await placesApi.importUrl({
+        reuseExisting: tripImport,
         url: url.trim(),
         preview: preview.current?.input === url.trim() ? preview.current.request : undefined,
         hint: Object.keys(hint).length ? hint : undefined,
-      });
-      onCreated(res.data);
+      })).data;
+      try {
+        await onCreated(place);
+      } catch {
+        setSavedPlace(place);
+        setUrlError('Saved in My Saved Places. Retry to add it to this trip.');
+        return;
+      }
       onClose();
     } catch (err: unknown) {
       setUrlError(getApiErrorMessage(err, 'Could not import this place.'));
@@ -184,24 +193,29 @@ export default function AddPlaceModal({ onClose, onCreated, onImported }: Props)
   };
 
   return (
-    <Modal title="Add a Place" onClose={() => { if (!loading) onClose(); }} width="max-w-xl">
-      {/* Tabs */}
-      <div className="segmented flex items-stretch w-full mb-4">
-        {(Object.keys(sources) as Tab[]).map((t) => (
-          <button
-            key={t}
-            type="button"
-            disabled={loading}
-            aria-pressed={tab === t}
-            onClick={() => setTab(t)}
-            className={`segmented-item min-h-11 sm:min-h-9 px-1 sm:px-3 flex-auto sm:flex-1 text-xs sm:text-sm ${
-              tab === t ? 'segmented-item-active' : ''
-            }`}
-          >
-            {sources[t]}
-          </button>
-        ))}
-      </div>
+    <Modal title={tripImport ? 'Import from Google Maps' : 'Add a Place'} onClose={() => { if (!loading) onClose(); }} width="max-w-xl">
+      {tripImport ? (
+        <p className="mb-4 text-sm text-[var(--text-secondary)]">
+          Save privately to this trip and My Saved Places.
+        </p>
+      ) : (
+        <div className="segmented flex items-stretch w-full mb-4">
+          {(Object.keys(sources) as Tab[]).map((t) => (
+            <button
+              key={t}
+              type="button"
+              disabled={loading}
+              aria-pressed={tab === t}
+              onClick={() => setTab(t)}
+              className={`segmented-item min-h-11 sm:min-h-9 px-1 sm:px-3 flex-auto sm:flex-1 text-xs sm:text-sm ${
+                tab === t ? 'segmented-item-active' : ''
+              }`}
+            >
+              {sources[t]}
+            </button>
+          ))}
+        </div>
+      )}
 
       {tab === 'youtube' ? (
         <YoutubeImportForm
@@ -213,6 +227,7 @@ export default function AddPlaceModal({ onClose, onCreated, onImported }: Props)
       ) : tab === 'url' && review ? (
         <MapsImportReview
           {...review}
+          tripImport={tripImport}
           loading={loading}
           setLoading={setLoading}
           onBack={() => setReview(null)}
@@ -234,7 +249,7 @@ export default function AddPlaceModal({ onClose, onCreated, onImported }: Props)
               id="map-url"
               value={url}
               onChange={(e) => changeUrl(e.target.value)}
-              disabled={loading}
+              disabled={loading || !!savedPlace}
               placeholder="Paste a Google Maps or Apple Maps link"
               rows={3}
               required
@@ -254,6 +269,7 @@ export default function AddPlaceModal({ onClose, onCreated, onImported }: Props)
               </label>
               <input
                 type="text"
+                disabled={loading || !!savedPlace}
                 value={hintName}
                 onChange={(e) => setHintName(e.target.value)}
                 placeholder="Auto-filled from link when available"
@@ -264,7 +280,7 @@ export default function AddPlaceModal({ onClose, onCreated, onImported }: Props)
           {!collectionUrl && (
             <label className="block text-xs font-medium text-[var(--text-secondary)]">
               Category
-              <select className="input mt-1" value={linkCategory} disabled={loading}
+              <select className="input mt-1" value={linkCategory} disabled={loading || !!savedPlace}
                 onChange={(e) => setLinkCategory(e.target.value)}>
                 <option value="">{suggested ? 'Auto · ' + suggested : 'Auto'}</option>
                 {CATEGORIES.map((value) => <option key={value}>{value}</option>)}
@@ -272,9 +288,9 @@ export default function AddPlaceModal({ onClose, onCreated, onImported }: Props)
             </label>
           )}
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="btn-ghost">Cancel</button>
+            <button type="button" disabled={loading} onClick={onClose} className="btn-ghost">Cancel</button>
             <button type="submit" disabled={loading || !url.trim()} className="btn-primary disabled:opacity-50">
-              {collectionUrl ? (loading ? 'Fetching…' : 'Fetch places') : (loading ? 'Importing…' : 'Import')}
+              {collectionUrl ? (loading ? 'Fetching…' : 'Fetch places') : (loading ? 'Importing…' : savedPlace ? 'Retry adding to trip' : tripImport ? 'Save to trip' : 'Import')}
             </button>
           </div>
         </form>

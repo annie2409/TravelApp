@@ -55,6 +55,23 @@ export function getApiErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
+// Reuse the owner's library row without overwriting its edits, notes or tags.
+async function saveMapPlace(payload: CreatePlacePayload): Promise<{ data: Place; existing: boolean }> {
+  const { data: id, error } = await getSupabase().rpc('save_place', {
+    payload: { ...payload, category: payload.category || inferCategory(payload.name) },
+  });
+  if (error?.code === '23505') {
+    const { data } = await result(
+      getSupabase().from('places').select(placeColumns)
+        .eq('dedupeKey', dedupeKey(payload)).single<Place>()
+    );
+    return { data, existing: true };
+  }
+  if (error || typeof id !== 'string') throw new Error('Could not save this place. Try again.');
+  const { data } = await placesApi.get(id);
+  return { data, existing: false };
+}
+
 export const placesApi = {
   list: async (params?: { q?: string; tag?: string }) => {
     const { data } = await result(
@@ -127,38 +144,23 @@ export const placesApi = {
       name,
       importSourceUrl: url,
     };
-    // A repeated share can add an existing library entry to another trip.
-    const { data: id, error } = await getSupabase().rpc('save_place', { payload });
-    if (error?.code === '23505') {
-      return result(
-        getSupabase().from('places').select(placeColumns)
-          .eq('dedupeKey', dedupeKey(payload)).single<Place>()
-      );
-    }
-    if (error || typeof id !== 'string') throw new Error('Could not save this place. Try again.');
-    return placesApi.get(id);
+    const { data: place } = await saveMapPlace(payload);
+    return { data: place };
   },
 
-  /** Bulk import with partial-failure tolerance (created | skipped | failed). */
   importBatch: async (payloads: CreatePlacePayload[]) => {
     const created: Place[] = [];
-    let skipped = 0;
+    const existing: Place[] = [];
     const failed: { index: number; message: string }[] = [];
-    for (let i = 0; i < payloads.length; i += 1) {
+    for (const [index, payload] of payloads.entries()) {
       try {
-        const res = await placesApi.create(payloads[i]);
-        created.push(res.data);
-      } catch (err: unknown) {
-        const message =
-          err instanceof Error ? err.message : 'Import failed.';
-        if (/already exists/i.test(message)) {
-          skipped += 1;
-        } else {
-          failed.push({ index: i, message });
-        }
+        const saved = await saveMapPlace(payload);
+        (saved.existing ? existing : created).push(saved.data);
+      } catch (err) {
+        failed.push({ index, message: err instanceof Error ? err.message : 'Import failed.' });
       }
     }
-    return { data: { created, skipped, failed } };
+    return { data: { created, existing, skipped: existing.length, failed } };
   },
 
   delete: (id: string) =>
