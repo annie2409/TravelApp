@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0103 — Remove mapped location counts](../../change_log/0103-remove-map-counts.md)
+
+- **Summary** Remove location totals from the trip map header and day filters on mobile and web.
+- **Why** The count took up a line above the map and repeated information in the filters.
+
 ### [0102 — Date mobile itinerary list headings](../../change_log/0102-list-day-dates.md)
 
 - **Summary** Each dated itinerary list section shows the day number followed by its date.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Replaced exposed raw invite codes (`Invite · <code/ID>`) across web and mobile with two separate 3-tier semantic actions: **Share** (read-only `/share/[shareToken]` preview with **Request to Join**) and **Invite** (direct edit-access `/join/[invit…
 - **Why** Displaying raw invite codes cluttered trip headers and conflated read-only itinerary previews with full collaborator edit access, while logged-out visitors lost their trip destination after completing authentication.
-
-### [0083 — Custom 5-layer WanderSync Map SDK theme and decluttered chrome](../../change_log/0083-custom-map-sdk-theme.md)
-
-- **Summary** Introduces a unified 5-layer WanderSync Map SDK Design System across Web (`frontend/src/lib/mapTheme.ts`) and Mobile (`mobile/src/theme/mapTheme.ts`) with instant Light (`Warm Linen & Coastal Sage`) and Dark (`Botanical Night Pine`) cartography, P…
-- **Why** Default Google/OS map palettes, noisy commercial POI icons, and stock bottom-right widgets (`Keyboard shortcuts`, Street View, camera/toolbar popups) clashed with WanderSync's 3-tier botanical-sage & warm-linen design system and competed visually…

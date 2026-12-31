@@ -348,12 +348,11 @@ export function MapCanvas({
                 }
                 style={styles.dayPillText}
               >
-                All ({pins.length})
+                All
               </Text>
             </Pressable>
 
             {availableDays.map((dayIdx) => {
-              const dayCount = pins.filter((p) => p.dayIndex === dayIdx).length;
               const isSelected = activeDay === dayIdx;
               return (
                 <Pressable
@@ -378,7 +377,7 @@ export function MapCanvas({
                     }
                     style={styles.dayPillText}
                   >
-                    Day {dayIdx + 1} ({dayCount})
+                    Day {dayIdx + 1}
                   </Text>
                 </Pressable>
               );

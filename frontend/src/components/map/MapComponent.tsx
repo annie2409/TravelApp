@@ -295,16 +295,9 @@ export default function MapComponent({ items, tripStartDate }: Props) {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">
-          Interactive Trip Map
-        </h2>
-        <p className="text-xs text-[var(--text-muted)] mt-0.5">
-          {visibleItems.length} activity location
-          {visibleItems.length !== 1 ? 's' : ''} mapped
-          {activeDay !== 'all' ? ` · Day ${activeDay + 1}` : ''}
-        </p>
-      </div>
+      <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">
+        Interactive Trip Map
+      </h2>
 
       {/* Map Frame */}
       <div
@@ -396,12 +389,9 @@ export default function MapComponent({ items, tripStartDate }: Props) {
                   : 'bg-[var(--surface)]/95 backdrop-blur-md text-[var(--text-primary)] border-[var(--border)] hover:bg-[var(--surface-subtle)]'
               }`}
             >
-              All Days ({locatedItems.length})
+              All Days
             </button>
             {availableDays.map((dayIdx) => {
-              const count = locatedItems.filter(
-                (i) => i.dayIndex === dayIdx
-              ).length;
               const isSelected = activeDay === dayIdx;
               return (
                 <button
@@ -415,7 +405,7 @@ export default function MapComponent({ items, tripStartDate }: Props) {
                       : 'bg-[var(--surface)]/95 backdrop-blur-md text-[var(--text-primary)] border-[var(--border)] hover:bg-[var(--surface-subtle)]'
                   }`}
                 >
-                  Day {dayIdx + 1} ({count})
+                  Day {dayIdx + 1}
                 </button>
               );
             })}

@@ -100,10 +100,9 @@ export function TripMapScreen({
         <Text variant={embedded ? 'subheading' : 'heading'}>
           {embedded ? 'Map' : 'Trip map'}
         </Text>
-        <Text variant="bodySmall" color={colors.textSecondary}>
-          {pins.length} location{pins.length === 1 ? '' : 's'} mapped
-          {usingStub ? ' · demo sequence' : ''}
-        </Text>
+        {usingStub && (
+          <Text variant="bodySmall" color={colors.textSecondary}>Demo sequence</Text>
+        )}
       </View>
 
       <MapCanvas pins={pins} selectedId={selectedId} onSelect={onSelect} />

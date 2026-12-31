@@ -21,6 +21,7 @@ test.describe('WanderSync 5-Layer Map Theme & Decluttered Chrome', () => {
       page.getByRole('heading', { name: 'Interactive Trip Map' })
     ).toBeVisible();
     await expect(page.getByText('Warm Linen & Coastal Sage')).toHaveCount(0);
+    await expect(page.getByText(/\d+ (?:activity )?locations? mapped/i)).toHaveCount(0);
 
     const mapFrame = page.getByTestId('wandersync-map-frame');
     await expect(mapFrame).toHaveAttribute('data-map-scheme', 'light');
@@ -34,7 +35,7 @@ test.describe('WanderSync 5-Layer Map Theme & Decluttered Chrome', () => {
       'Senso-ji Temple'
     );
     await expect(
-      page.getByRole('button', { name: 'All Days (3)' })
+      page.getByRole('button', { name: 'All Days', exact: true })
     ).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Fit trip to view' })
@@ -74,11 +75,11 @@ test.describe('WanderSync 5-Layer Map Theme & Decluttered Chrome', () => {
     }
 
     // Filter by Day 2 and verify mobile responsive layout without overflow
-    await page.getByRole('button', { name: 'Day 2 (1)' }).click();
+    await page.getByRole('button', { name: 'Day 2', exact: true }).click();
     await expect(page.getByTestId('map-selected-stop-card')).toContainText(
       'TeamLab Planets'
     );
-    await page.getByRole('button', { name: 'All Days (3)' }).click();
+    await page.getByRole('button', { name: 'All Days', exact: true }).click();
 
     await page.setViewportSize(MOBILE_VIEWPORT);
     await assertNoHorizontalOverflow(page);
