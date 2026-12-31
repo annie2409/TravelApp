@@ -281,6 +281,18 @@ export function ItemFormModal({
     }
   };
 
+  const picker = visible && !editing && userId && placeSource ? (
+    <SavedPlacePicker
+      key={JSON.stringify([userId, tripId])}
+      userId={userId}
+      tripId={tripId}
+      source={placeSource}
+      onSource={setPlaceSource}
+      onSelect={handleSavedPlace}
+      onBack={handleClose}
+    />
+  ) : null;
+
   return (
     <Modal
       visible={visible}
@@ -290,20 +302,9 @@ export function ItemFormModal({
     >
       <KeyboardAwareModalSheet onBackdropPress={handleClose}>
         <Text variant="subheading" style={styles.title}>
-          {editing ? 'Edit Activity' : 'Add Activity'}
+          {picker ? 'Choose a place' : editing ? 'Edit Activity' : 'Add Activity'}
         </Text>
-        {visible && !editing && userId && placeSource ? (
-          <SavedPlacePicker
-            key={JSON.stringify([userId, tripId])}
-            userId={userId}
-            tripId={tripId}
-            source={placeSource}
-            onSource={setPlaceSource}
-            onSelect={handleSavedPlace}
-            onBack={handleClose}
-          />
-        ) : (
-        <KeyboardAwareScrollView
+        {picker ?? <KeyboardAwareScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.form}
         >
@@ -464,8 +465,7 @@ export function ItemFormModal({
               }}
             />
           </View>
-        </KeyboardAwareScrollView>
-        )}
+        </KeyboardAwareScrollView>}
       </KeyboardAwareModalSheet>
     </Modal>
   );

@@ -42,6 +42,7 @@ beforeEach(() => {
 it('copies only activity details from the shortlist and waits for confirmation', async () => {
   const close = open();
   expect(placesApi.list).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Set budget' }));
   fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '25' } });
   fireEvent.change(screen.getByPlaceholderText(/Any notes/), { target: { value: 'Meet outside' } });
   const saved = screen.getByRole('button', { name: 'Saved for this trip' });

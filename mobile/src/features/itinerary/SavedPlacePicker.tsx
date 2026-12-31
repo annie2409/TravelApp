@@ -57,11 +57,13 @@ export function SavedPlacePicker({ userId, tripId, source, onSource, onSelect, o
       ) : (
         <>
           <TextField label="Search saved places" accessibilityLabel="Search saved places"
-            placeholder="Name, address or category" value={search} onChangeText={setSearch} />
+            placeholder="Name, address or category" autoCorrect={false} returnKeyType="search"
+            value={search} onChangeText={setSearch} />
           <FlatList
             key={source}
             data={results}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             keyExtractor={item => item.id}
             ListEmptyComponent={
               <Text color={colors.textSecondary} accessibilityLiveRegion="polite">
@@ -73,7 +75,7 @@ export function SavedPlacePicker({ userId, tripId, source, onSource, onSelect, o
                 accessibilityRole="button"
                 onPress={() => onSelect(item)}
                 style={({ pressed }) => ({
-                  padding: spacing.md, gap: spacing.xs, borderRadius: radii.md,
+                  minHeight: 44, padding: spacing.md, gap: spacing.xs, borderRadius: radii.md,
                   backgroundColor: pressed ? colors.accentSoft : colors.surface,
                 })}
               >

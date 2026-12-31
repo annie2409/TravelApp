@@ -31,14 +31,14 @@ export default function SavedPlacePicker({ userId, tripId, onSelect }: Props) {
         close();
       }
     }}>
-      <div role="group" aria-label="Choose a saved place" className="grid grid-cols-2 gap-2">
+      <div role="group" aria-label="Choose a saved place" className="grid grid-cols-[1.3fr_1fr] gap-2 sm:grid-cols-2">
         {sources.map(label => (
           <button
             key={label}
             type="button"
             aria-expanded={source === label}
             aria-controls={source === label ? panelId : undefined}
-            className={`min-h-11 px-2 ${source === label ? 'btn-primary' : 'btn-soft'}`}
+            className={`min-h-11 px-2 text-xs sm:text-sm ${source === label ? 'btn-primary' : 'btn-soft'}`}
             onClick={event => {
               trigger.current = event.currentTarget;
               setSource(source === label ? null : label);
@@ -79,7 +79,7 @@ function PlaceResults({ userId, tripId, source, onSelect }: Props & { source: So
   if (error) return (
     <div role="alert" className="flex items-center justify-between gap-2 text-sm">
       {error}
-      <button type="button" className="btn-secondary" onClick={retry}>Retry</button>
+      <button type="button" className="btn-secondary min-h-11" onClick={retry}>Retry</button>
     </div>
   );
 
