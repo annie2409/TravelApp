@@ -290,6 +290,7 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
                 key={mode}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
+                hitSlop={{ top: 4, bottom: 4 }}
                 onPress={() => setViewMode(mode)}
                 style={[styles.segmentBtn, selected && styles.segmentBtnActive]}
               >
@@ -581,7 +582,9 @@ const createStyles = (theme: AppTheme) => ({
   },
   segment: {
     flexGrow: 1,
-    flexBasis: 'auto' as const,
+    // Reserve room for both labels before sharing the row with Export.
+    flexBasis: 164,
+    flexShrink: 1,
     maxWidth: '100%' as const,
     flexDirection: 'row' as const,
     borderRadius: theme.radii.md,
