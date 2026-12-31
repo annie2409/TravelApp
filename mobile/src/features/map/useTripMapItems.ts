@@ -4,6 +4,7 @@ import { itineraryApi } from '@/lib/api/itinerary';
 import { placesApi } from '@/lib/api/places';
 import { getApiErrorMessage } from '@/lib/api/result';
 import { readActiveTripCacheForTrip } from '@/lib/cache';
+import type { ReorderEntry } from '@/types/itinerary';
 import {
   candidatesFromItinerary,
   enrichCandidatesWithPlaces,
@@ -15,6 +16,7 @@ type UseTripMapItemsResult = {
   loading: boolean;
   error: string;
   reload: () => void;
+  onReorder?: (entries: ReorderEntry[]) => void;
 };
 
 /** Load itinerary pins for a trip, enriching missing coords from places (cache-aware). */
@@ -22,6 +24,7 @@ export function useTripMapItems(tripId: string): UseTripMapItemsResult {
   const [items, setItems] = useState<MapPinCandidate[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [editable, setEditable] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -32,8 +35,10 @@ export function useTripMapItems(tripId: string): UseTripMapItemsResult {
         return placeRes.data;
       });
       setItems(enriched);
+      setEditable(true);
       setError('');
     } catch (err) {
+      setEditable(false);
       const cached = await readActiveTripCacheForTrip(tripId);
       if (cached) {
         const placeById = new Map(cached.places.map((p) => [p.id, p]));
@@ -62,6 +67,12 @@ export function useTripMapItems(tripId: string): UseTripMapItemsResult {
     items,
     loading,
     error,
+    onReorder: editable ? entries => {
+      const order = new Map(entries.map(entry => [entry.id, entry.order]));
+      setItems(prev => prev?.map(item => ({
+        ...item, order: order.get(item.id) ?? item.order,
+      })) ?? null);
+    } : undefined,
     reload: () => {
       setLoading(true);
       void load();

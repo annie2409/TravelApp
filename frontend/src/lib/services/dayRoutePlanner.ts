@@ -16,7 +16,7 @@ export const TRANSPORT_MODES: TransportModeName[] = [
   'Cycling',
 ];
 
-export const DEFAULT_TRANSPORT_MODE: TransportModeName = 'Walking';
+export const DEFAULT_TRANSPORT_MODE: TransportModeName = 'Driving';
 
 /** Metres per minute for haversine fallback estimates. */
 const MODE_SPEED_M_PER_MIN: Record<TransportModeName, number> = {
@@ -39,7 +39,11 @@ export interface DayStop {
   lng: number;
   /** Dwell in minutes; default 60. */
   dwellMinutes?: number;
-  /** Empty / omitted = assume open all day. */
+  /** Used by Smart sequence to respect existing appointments. */
+  fixedStartMin?: number;
+  /** Mode leaving this stop, including when it moves. */
+  outboundMode?: TransportModeName;
+  /** Known hours with no matching window means closed for the day. */
   windows?: OpeningWindow[];
   hoursKnown?: boolean;
 }
@@ -78,9 +82,10 @@ export interface DayRoutePlan {
 
 export function timeToMinutes(t: string | null | undefined): number | null {
   if (!t) return null;
-  const m = t.trim().match(/^(\d{1,2}):(\d{2})$/);
+  const m = t.trim().match(/^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$/);
   if (!m) return null;
-  return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+  const minutes = Number(m[1]) * 60 + Number(m[2]);
+  return minutes <= 1440 ? minutes : null;
 }
 
 export function minutesToTime(min: number): string {
@@ -102,18 +107,18 @@ export function windowsForWeekday(
   weekday: string
 ): OpeningWindow[] {
   if (!periods?.length) return [];
+  const day = WEEKDAY_KEYS.findIndex(key => key === weekday);
+  if (day < 0) return [];
+  const previous = WEEKDAY_KEYS[(day + 6) % 7];
   const windows: OpeningWindow[] = [];
   for (const p of periods) {
-    if (p.weekday !== weekday) continue;
     const openMin = timeToMinutes(p.open);
     const closeMin = timeToMinutes(p.close);
     if (openMin == null || closeMin == null) continue;
-    if (closeMin <= openMin) {
-      // Overnight close
-      windows.push({ openMin, closeMin: 24 * 60 });
-      if (closeMin > 0) windows.push({ openMin: 0, closeMin });
-    } else {
-      windows.push({ openMin, closeMin });
+    if (p.weekday === weekday) {
+      windows.push({ openMin, closeMin: closeMin <= openMin ? 1440 : closeMin });
+    } else if (p.weekday === previous && closeMin <= openMin && closeMin > 0) {
+      windows.push({ openMin: 0, closeMin });
     }
   }
   return windows;
@@ -127,17 +132,21 @@ export function windowsFromGooglePeriods(
   if (!periods?.length) return [];
   const windows: OpeningWindow[] = [];
   for (const p of periods) {
-    if (p.open?.day !== dayOfWeek) continue;
+    if (p.open?.day == null) continue;
+    // Places represents an always-open business with Sunday midnight and no close.
+    if (!p.close) return [{ openMin: 0, closeMin: 1440 }];
     const openMin = (p.open.hours ?? 0) * 60 + (p.open.minutes ?? 0);
-    let closeMin = 24 * 60;
-    if (p.close) {
-      closeMin = (p.close.hours ?? 0) * 60 + (p.close.minutes ?? 0);
-      if (p.close.day !== dayOfWeek && p.close.day != null) {
-        closeMin = 24 * 60;
-      }
+    const closeMin = (p.close.hours ?? 0) * 60 + (p.close.minutes ?? 0);
+    const span = ((p.close.day ?? p.open.day) - p.open.day + 7) % 7;
+    const offset = (dayOfWeek - p.open.day + 7) % 7;
+    const end = span * 1440 + closeMin;
+    const start = offset * 1440;
+    if (offset === 0 || start < end) {
+      windows.push({
+        openMin: offset === 0 ? openMin : 0,
+        closeMin: end <= openMin ? 1440 : Math.min(1440, end - start),
+      });
     }
-    if (closeMin <= openMin) closeMin = 24 * 60;
-    windows.push({ openMin, closeMin });
   }
   return windows;
 }
@@ -177,7 +186,7 @@ export function buildHaversineMatrix(
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
       if (i === j) continue;
-      matrix[i][j] = estimateTravelMinutes(stops[i], stops[j], mode);
+      matrix[i][j] = estimateTravelMinutes(stops[i], stops[j], stops[i].outboundMode ?? mode);
     }
   }
   return matrix;
@@ -239,16 +248,23 @@ function simulateOrder(
       score += travel;
     }
 
-    const { start, wait, violation } = earliestFeasibleStart(cursor, dwell, stop.windows);
+    const arrival = cursor;
+    const fixed = stop.fixedStartMin;
+    const { start, violation } = earliestFeasibleStart(Math.max(cursor, fixed ?? 0), dwell, stop.windows);
+    const wait = start - arrival;
+    const closed = stop.hoursKnown === true && !stop.windows?.length;
+    const missed = fixed != null && start !== fixed;
     cursor = start;
     totalWait += wait;
     score += wait * waitPenalty;
 
     const end = cursor + dwell;
-    if (violation) {
+    if (closed || missed || violation) {
       feasible = false;
       score += 10_000;
-      warnings.push(`${stop.title} may be closed during the planned visit.`);
+      if (closed) warnings.push(`${stop.title} is closed that day.`);
+      else if (missed) warnings.push(`${stop.title} cannot fit at its saved time.`);
+      else warnings.push(`${stop.title} may be closed during the planned visit.`);
     }
     if (stop.hoursKnown === false) {
       warnings.push(`No opening hours for ${stop.title}; assumed open.`);
@@ -268,7 +284,7 @@ function simulateOrder(
       endMin: end,
       travelFromPrevMin: travel,
       waitMin: wait,
-      hoursViolation: violation,
+      hoursViolation: closed || violation || missed,
     });
     cursor = end;
   }
@@ -401,20 +417,23 @@ export function planDayRoute(stops: DayStop[], options: PlanDayOptions): DayRout
     };
   }
 
-  let bestOrder: number[];
+  // Keep the original order on ties, including on days using the heuristic.
+  let bestOrder = stops.map((_, i) => i);
+  const score = (order: number[]) =>
+    simulateOrder(stops, order, travelMinutes, dayStartMin, dayEndMin, waitPenalty).score;
+  let bestScore = score(bestOrder);
   if (stops.length <= 7) {
-    let bestScore = Infinity;
-    bestOrder = permutations(stops.length)[0];
     for (const order of permutations(stops.length)) {
-      const sim = simulateOrder(stops, order, travelMinutes, dayStartMin, dayEndMin, waitPenalty);
-      if (sim.score < bestScore) {
-        bestScore = sim.score;
+      const value = score(order);
+      if (value < bestScore) {
+        bestScore = value;
         bestOrder = order;
       }
     }
   } else {
     const nn = nearestNeighborOrder(stops.length, travelMinutes);
-    bestOrder = twoOptImprove(nn, stops, travelMinutes, dayStartMin, dayEndMin, waitPenalty);
+    const improved = twoOptImprove(nn, stops, travelMinutes, dayStartMin, dayEndMin, waitPenalty);
+    if (score(improved) < bestScore) bestOrder = improved;
     warnings.push('Large day: used nearest-neighbour + 2-opt (not exhaustive).');
   }
 
@@ -444,7 +463,7 @@ export function resolveTransportMode(
   return fallback;
 }
 
-/** Preference cascade: day override → trip default → item mode → Walking. */
+/** Preference cascade for the single-mode day planner. */
 export function pickPreferredMode(args: {
   dayOverride?: string | null;
   tripDefault?: string | null;

@@ -38,6 +38,9 @@ import type { AppTheme } from '@/theme/tokens';
 
 type MapCanvasProps = {
   pins: MapPin[];
+  activeDay: 'all' | number;
+  availableDays: number[];
+  onDayChange: (day: 'all' | number) => void;
   selectedId: string | null;
   onSelect: (pin: MapPin) => void;
   style?: StyleProp<ViewStyle>;
@@ -63,7 +66,10 @@ function MapUnavailableFallback({
 }
 
 export function MapCanvas({
-  pins,
+  pins: visiblePins,
+  activeDay,
+  availableDays,
+  onDayChange,
   selectedId,
   onSelect,
   style,
@@ -71,7 +77,6 @@ export function MapCanvas({
   const { colors, scheme, isDark } = useTheme();
   const styles = useThemedStyles(createStyles);
   const mapRef = useRef<MapViewRef | null>(null);
-  const [activeDay, setActiveDay] = useState<'all' | number>('all');
   const [cardDismissed, setCardDismissed] = useState(false);
 
   const mapTheme = useMemo(() => getMapTheme(scheme), [scheme]);
@@ -84,23 +89,6 @@ export function MapCanvas({
       ),
     [scheme, activeDay]
   );
-
-  const availableDays = useMemo(() => {
-    return Array.from(new Set(pins.map((p) => p.dayIndex))).sort(
-      (a, b) => a - b
-    );
-  }, [pins]);
-
-  useEffect(() => {
-    if (activeDay !== 'all' && !availableDays.includes(activeDay)) {
-      setActiveDay('all');
-    }
-  }, [activeDay, availableDays]);
-
-  const visiblePins = useMemo(() => {
-    if (activeDay === 'all') return pins;
-    return pins.filter((p) => p.dayIndex === activeDay);
-  }, [pins, activeDay]);
 
   const initialRegion = useMemo(
     () => regionForPins(visiblePins),
@@ -262,7 +250,7 @@ export function MapCanvas({
           const markerStyle = getMapMarkerStyle(pin.category, scheme, selected);
           return (
             <Marker
-              key={`${pin.id}:${scheme}:${selected ? 'sel' : 'idle'}`}
+              key={`${pin.id}:${index}:${scheme}:${selected ? 'sel' : 'idle'}`}
               coordinate={{
                 latitude: pin.latitude,
                 longitude: pin.longitude,
@@ -330,10 +318,7 @@ export function MapCanvas({
               accessibilityRole="button"
               accessibilityState={{ selected: activeDay === 'all' }}
               accessibilityLabel="Show all trip days on map"
-              onPress={() => {
-                setActiveDay('all');
-                if (pins[0]) onSelect(pins[0]);
-              }}
+              onPress={() => onDayChange('all')}
               style={[
                 styles.dayPill,
                 activeDay === 'all' ? styles.dayPillActive : null,
@@ -360,11 +345,7 @@ export function MapCanvas({
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
                   accessibilityLabel={`Filter map to Day ${dayIdx + 1}`}
-                  onPress={() => {
-                    setActiveDay(dayIdx);
-                    const firstForDay = pins.find((p) => p.dayIndex === dayIdx);
-                    if (firstForDay) onSelect(firstForDay);
-                  }}
+                  onPress={() => onDayChange(dayIdx)}
                   style={[
                     styles.dayPill,
                     isSelected ? styles.dayPillActive : null,
@@ -447,7 +428,7 @@ export function MapCanvas({
         />
       ) : null}
 
-      {pins.length === 0 ? (
+      {visiblePins.length === 0 ? (
         <View style={styles.emptyBanner} pointerEvents="none">
           <Text variant="caption" color={colors.textPrimary}>
             No activity locations mapped yet. Add locations to see them here.

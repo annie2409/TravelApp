@@ -262,7 +262,7 @@ export function TripWorkspaceScreen({
                 onPlan={(place) => { setPlannedPlace(place); setTab('itinerary'); }} />
             )
           ) : tab === 'map' ? (
-            <TripMapPanel tripId={tripId} tripStartDate={trip.startDate} />
+            <TripMapPanel tripId={tripId} tripStartDate={trip.startDate} readOnly={offline || !user} />
           ) : tab === 'voting' ? (
             offline ? (
               <OfflineTabHint label="Voting needs a connection" />

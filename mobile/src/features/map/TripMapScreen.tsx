@@ -13,27 +13,32 @@ import {
 } from '@/lib/maps';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import type { AppTheme } from '@/theme/tokens';
+import type { ReorderEntry } from '@/types/itinerary';
 
 import { MapCanvas } from './MapCanvas';
 import { SequenceList } from './SequenceList';
+import { SmartSequence } from './SmartSequence';
 
 export type TripMapScreenProps = {
   tripId: string;
   /** Optional itinerary rows from Trips; omit to use stub demo pins. */
   items?: MapPinCandidate[] | null;
   tripStartDate?: string | null;
+  onReorder?: (entries: ReorderEntry[]) => void;
   /** When true, omit outer Screen chrome (used inside trip workspace tabs). */
   embedded?: boolean;
 };
 
 /**
- * Read-only native map shell: custom WanderSync 5-layer themed map,
+ * Native map shell: custom WanderSync 5-layer themed map,
  * cased sequence polylines, category stop pins, and stop list.
  * Standalone at `/map/[tripId]`; embedded under the trip workspace Map tab.
  */
 export function TripMapScreen({
   tripId,
   items,
+  tripStartDate,
+  onReorder,
   embedded = false,
 }: TripMapScreenProps) {
   const router = useRouter();
@@ -43,7 +48,12 @@ export function TripMapScreen({
     () => resolveMapCandidates(tripId, items),
     [tripId, items]
   );
-  const pins = useMemo(() => toMapPins(candidates), [candidates]);
+  const allPins = useMemo(() => toMapPins(candidates), [candidates]);
+  const availableDays = useMemo(() => [...new Set(allPins.map(pin => pin.dayIndex))], [allPins]);
+  const [filter, setFilter] = useState<'all' | number>('all');
+  const activeDay = filter !== 'all' && availableDays.includes(filter) ? filter : 'all';
+  const pins = useMemo(() => activeDay === 'all' ? allPins : allPins.filter(pin => pin.dayIndex === activeDay),
+    [allPins, activeDay]);
   const [selectedId, setSelectedId] = useState<string | null>(
     pins[0]?.id ?? null
   );
@@ -105,14 +115,29 @@ export function TripMapScreen({
         )}
       </View>
 
-      <MapCanvas pins={pins} selectedId={selectedId} onSelect={onSelect} />
+      <MapCanvas
+        pins={pins}
+        selectedId={selectedId}
+        onSelect={onSelect}
+        activeDay={activeDay}
+        availableDays={availableDays}
+        onDayChange={day => {
+          setFilter(day);
+          setSelectedId(allPins.find(pin => day === 'all' || pin.dayIndex === day)?.id ?? null);
+        }}
+      />
 
       <View style={styles.sequenceBlock}>
         <SequenceList
           pins={pins}
           selectedId={selectedId}
           onSelect={onSelect}
-        />
+        >
+          {!usingStub && onReorder && (
+            <SmartSequence key={`${tripId}:${activeDay}`} day={activeDay} tripId={tripId} tripStartDate={tripStartDate}
+              items={candidates} onReorder={onReorder} />
+          )}
+        </SequenceList>
       </View>
 
       {selected ? (

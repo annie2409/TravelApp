@@ -1,10 +1,6 @@
-// Builds a travel-time matrix for day planning using Directions (preferred)
-// with mode fallbacks, then haversine estimates.
-
 import { calculateTravelRoute } from '@/lib/services/routingService';
 import {
   buildHaversineMatrix,
-  estimateTravelMinutes,
   type DayStop,
   type TransportModeName,
   TRANSPORT_MODES,
@@ -17,116 +13,57 @@ export interface MatrixResult {
   notes: string[];
 }
 
-const FALLBACK_ORDER: TransportModeName[] = [
-  'Walking',
-  'Driving',
-  'Public Transport',
-  'Cycling',
-  'Taxi / Ride Share',
-];
+/** Bound Directions fan-out across all days of one map action. */
+export function createTravelMatrixBuilder() {
+  let remaining = 56; // All directed pairs for eight stops.
+  const deadline = Date.now() + 8000;
 
-function fallbackModes(preferred: TransportModeName): TransportModeName[] {
-  const rest = FALLBACK_ORDER.filter((m) => m !== preferred);
-  return [preferred, ...rest];
-}
-
-async function legMinutes(
-  a: DayStop,
-  b: DayStop,
-  mode: TransportModeName,
-  departure: Date | null
-): Promise<{ minutes: number | null; unavailable: boolean }> {
-  try {
-    const route = await calculateTravelRoute(
-      { lat: a.lat, lng: a.lng },
-      { lat: b.lat, lng: b.lng },
-      mode,
-      departure
-    );
-    if (!route.unavailable && route.durationMinutes != null) {
-      return { minutes: route.durationMinutes, unavailable: false };
-    }
-    return { minutes: null, unavailable: true };
-  } catch {
-    return { minutes: null, unavailable: true };
-  }
-}
-
-/**
- * For each OD pair: try preferred mode, then Walking, then shortest of remaining.
- * If Google Maps is unavailable, fill the whole matrix with haversine estimates.
- */
-export async function buildTravelMatrix(
-  stops: DayStop[],
-  preferred: TransportModeName,
-  departureTime?: Date | null
-): Promise<MatrixResult> {
-  const n = stops.length;
-  const notes: string[] = [];
-  const mapsReady =
-    typeof window !== 'undefined' &&
-    Boolean(window.google?.maps?.DirectionsService);
-
-  if (!mapsReady || n === 0) {
-    notes.push('Using walking-distance estimates (Maps Directions unavailable).');
-    return {
-      matrix: buildHaversineMatrix(stops, preferred),
-      usedEstimate: true,
-      modeUsed: preferred,
-      notes,
-    };
-  }
-
-  const matrix: number[][] = Array.from({ length: n }, () => Array(n).fill(0));
-  let anyEstimate = false;
-  const modes = fallbackModes(preferred);
-
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < n; j++) {
-      if (i === j) continue;
-
-      let chosen: number | null = null;
-
-      // 1) Preferred mode
-      const primary = await legMinutes(stops[i], stops[j], preferred, departureTime ?? null);
-      if (primary.minutes != null) {
-        chosen = primary.minutes;
-      } else {
-        // 2) Walking fallback
-        if (preferred !== 'Walking') {
-          const walk = await legMinutes(stops[i], stops[j], 'Walking', departureTime ?? null);
-          if (walk.minutes != null) chosen = walk.minutes;
-        }
-        // 3) Shortest of remaining modes
-        if (chosen == null) {
-          const candidates: number[] = [];
-          for (const mode of modes) {
-            if (mode === preferred || mode === 'Walking') continue;
-            const r = await legMinutes(stops[i], stops[j], mode, departureTime ?? null);
-            if (r.minutes != null) candidates.push(r.minutes);
+  return async function build(
+    stops: DayStop[],
+    preferred: TransportModeName,
+    departure?: Date | null
+  ): Promise<MatrixResult> {
+    // Keep a same-mode estimate for every pair, even if a lookup fails.
+    const matrix = buildHaversineMatrix(stops, preferred);
+    const count = stops.length * (stops.length - 1);
+    let exact = 0;
+    if (count <= remaining && typeof window !== 'undefined' && window.google?.maps?.DirectionsService) {
+      remaining -= count;
+      const pairs = stops.flatMap((_, i) => stops.map((_, j) => ({ i, j })).filter(pair => pair.j !== i));
+      let timeout: ReturnType<typeof setTimeout>;
+      const expired = new Promise<null>(resolve => {
+        timeout = setTimeout(() => resolve(null), Math.max(0, deadline - Date.now()));
+      });
+      async function worker() {
+        while (pairs.length && Date.now() < deadline) {
+          const { i, j } = pairs.pop()!;
+          const mode = stops[i].outboundMode ?? preferred;
+          const route = await Promise.race([
+            calculateTravelRoute(stops[i], stops[j], mode, departure).catch(() => null),
+            expired,
+          ]);
+          if (route && !route.unavailable && route.durationMinutes != null) {
+            matrix[i][j] = route.durationMinutes;
+            if (!route.isFallbackEstimate) exact++;
           }
-          if (candidates.length) chosen = Math.min(...candidates);
         }
       }
-
-      if (chosen == null) {
-        chosen = estimateTravelMinutes(stops[i], stops[j], preferred);
-        anyEstimate = true;
-      }
-      matrix[i][j] = chosen;
+      await Promise.all(Array.from({ length: Math.min(count, 4) }, worker));
+      clearTimeout(timeout!);
     }
-  }
-
-  if (anyEstimate) {
-    notes.push('Some legs used distance estimates after Directions failures.');
-  }
-
-  return {
-    matrix,
-    usedEstimate: anyEstimate,
-    modeUsed: preferred,
-    notes,
+    return {
+      matrix,
+      usedEstimate: exact < count,
+      modeUsed: preferred,
+      notes: exact < count ? ['Some travel times use distance estimates.'] : [],
+    };
   };
+}
+
+export function buildTravelMatrix(
+  stops: DayStop[], preferred: TransportModeName, departure?: Date | null
+) {
+  return createTravelMatrixBuilder()(stops, preferred, departure);
 }
 
 export function isTransportMode(value: string): value is TransportModeName {

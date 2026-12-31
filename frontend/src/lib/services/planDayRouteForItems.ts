@@ -1,11 +1,9 @@
 import { placesApi } from '@/lib/api';
-import type { ItineraryItem, OpeningHourPeriod, Place } from '@/types';
+import type { ItineraryItem, Place } from '@/types';
 import { addDays } from 'date-fns';
 import {
   planDayRoute,
   pickPreferredMode,
-  weekdayKeyFromDate,
-  windowsForWeekday,
   windowsFromGooglePeriods,
   minutesToTime,
   type DayStop,
@@ -13,6 +11,7 @@ import {
   type TransportModeName,
   DEFAULT_TRANSPORT_MODE,
 } from '@/lib/services/dayRoutePlanner';
+import { visitDuration, visitWindows } from './smartSequence';
 import { buildTravelMatrix } from '@/lib/services/dayRouteMatrix';
 
 const TRIP_DEFAULT_KEY = (tripId: string) => `wandersync:trip:${tripId}:defaultTransportMode`;
@@ -59,68 +58,23 @@ export function writeDayModeOverride(
   }
 }
 
-function dwellFromItem(item: ItineraryItem): number {
-  if (item.startTime && item.endTime) {
-    const [sh, sm] = item.startTime.split(':').map(Number);
-    const [eh, em] = item.endTime.split(':').map(Number);
-    const mins = eh * 60 + em - (sh * 60 + sm);
-    if (mins >= 15 && mins <= 8 * 60) return mins;
-  }
-  if (item.category === 'Food') return 75;
-  if (item.category === 'Hotel') return 30;
-  return 60;
-}
-
-async function fetchGoogleWindows(
-  placeId: string,
-  dayOfWeek: number
-): Promise<{ windows: ReturnType<typeof windowsFromGooglePeriods>; known: boolean }> {
-  if (typeof window === 'undefined' || !window.google?.maps?.places) {
-    return { windows: [], known: false };
-  }
-  return new Promise((resolve) => {
+export async function fetchGoogleWindows(placeId: string, dayOfWeek: number) {
+  if (typeof window === 'undefined' || !window.google?.maps?.places) return undefined;
+  return new Promise<ReturnType<typeof windowsFromGooglePeriods> | undefined>((resolve) => {
+    const timeout = setTimeout(() => resolve(undefined), 5000);
     try {
       const service = new google.maps.places.PlacesService(document.createElement('div'));
-      service.getDetails(
-        { placeId, fields: ['opening_hours'] },
-        (place, status) => {
-          if (
-            status === google.maps.places.PlacesServiceStatus.OK &&
-            place?.opening_hours?.periods
-          ) {
-            resolve({
-              windows: windowsFromGooglePeriods(place.opening_hours.periods, dayOfWeek),
-              known: true,
-            });
-          } else {
-            resolve({ windows: [], known: false });
-          }
-        }
-      );
+      service.getDetails({ placeId, fields: ['opening_hours'] }, (place, status) => {
+        clearTimeout(timeout);
+        const periods = place?.opening_hours?.periods;
+        resolve(status === 'OK' && periods?.length
+          ? windowsFromGooglePeriods(periods, dayOfWeek) : undefined);
+      });
     } catch {
-      resolve({ windows: [], known: false });
+      clearTimeout(timeout);
+      resolve(undefined);
     }
   });
-}
-
-function libraryWindows(
-  places: Place[],
-  item: ItineraryItem,
-  weekday: string
-): { windows: ReturnType<typeof windowsForWeekday>; known: boolean } | null {
-  const match = places.find(
-    (p) =>
-      (item.placeId && (p.googlePlaceId === item.placeId || p.id === item.placeId)) ||
-      (item.lat != null &&
-        item.lng != null &&
-        p.lat != null &&
-        p.lng != null &&
-        Math.abs(p.lat - item.lat) < 1e-5 &&
-        Math.abs(p.lng - item.lng) < 1e-5)
-  );
-  if (!match?.openingHours?.length) return null;
-  const windows = windowsForWeekday(match.openingHours as OpeningHourPeriod[], weekday);
-  return { windows, known: windows.length > 0 };
 }
 
 export interface PlanDayForItemsResult {
@@ -142,9 +96,9 @@ export async function planDayRouteForItems(args: {
     .sort((a, b) => a.order - b.order);
 
   const withCoords = dayItems.filter(
-    (i) => i.lat != null && i.lng != null && !Number.isNaN(i.lat) && !Number.isNaN(i.lng)
+    (i): i is ItineraryItem & { lat: number; lng: number } => Number.isFinite(i.lat) && Number.isFinite(i.lng)
   );
-  const skippedWithoutCoords = dayItems.filter((i) => !withCoords.includes(i));
+  const skippedWithoutCoords = dayItems.filter((i) => !Number.isFinite(i.lat) || !Number.isFinite(i.lng));
 
   const mode = pickPreferredMode({
     dayOverride: args.modeOverride ?? readDayModeOverride(args.tripId, args.dayIndex),
@@ -153,8 +107,6 @@ export async function planDayRouteForItems(args: {
   });
 
   const dayDate = addDays(args.tripStartDate, args.dayIndex);
-  const weekday = weekdayKeyFromDate(dayDate);
-  const dayOfWeek = dayDate.getDay();
 
   let places: Place[] = [];
   try {
@@ -166,27 +118,15 @@ export async function planDayRouteForItems(args: {
 
   const stops: DayStop[] = [];
   for (const item of withCoords) {
-    let windows: DayStop['windows'] = [];
-    let hoursKnown = false;
-
-    const fromLib = libraryWindows(places, item, weekday);
-    if (fromLib && fromLib.known) {
-      windows = fromLib.windows;
-      hoursKnown = true;
-    } else if (item.placeId) {
-      const fromGoogle = await fetchGoogleWindows(item.placeId, dayOfWeek);
-      windows = fromGoogle.windows;
-      hoursKnown = fromGoogle.known && fromGoogle.windows.length > 0;
-    }
-
+    const windows = await visitWindows(item, dayDate, places, fetchGoogleWindows);
     stops.push({
       id: item.id,
       title: item.title,
-      lat: item.lat as number,
-      lng: item.lng as number,
-      dwellMinutes: dwellFromItem(item),
+      lat: item.lat,
+      lng: item.lng,
+      dwellMinutes: visitDuration(item),
       windows,
-      hoursKnown,
+      hoursKnown: windows !== undefined,
     });
   }
 

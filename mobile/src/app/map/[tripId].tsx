@@ -39,7 +39,7 @@ export default function TripMapRoute() {
 }
 
 function LiveTripMapRoute({ tripId }: { tripId: string }) {
-  const { items, loading, error } = useTripMapItems(tripId);
+  const { items, loading, error, onReorder } = useTripMapItems(tripId);
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
@@ -68,7 +68,7 @@ function LiveTripMapRoute({ tripId }: { tripId: string }) {
     );
   }
 
-  return <TripMapScreen tripId={tripId} items={items ?? []} />;
+  return <TripMapScreen tripId={tripId} items={items ?? []} onReorder={onReorder} />;
 }
 
 const createStyles = (theme: AppTheme) => ({

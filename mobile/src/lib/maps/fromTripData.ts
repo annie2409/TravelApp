@@ -10,6 +10,8 @@ export type ItineraryMapSource = {
   placeId?: string | null;
   dayIndex: number;
   order: number;
+  date?: string | null;
+  transportMode?: string | null;
   category?: string | null;
   startTime?: string | null;
   endTime?: string | null;
@@ -37,6 +39,8 @@ export function candidatesFromItinerary(
     placeId: item.placeId,
     dayIndex: item.dayIndex,
     order: item.order,
+    date: item.date,
+    transportMode: item.transportMode,
     category: item.category,
     startTime: item.startTime,
     endTime: item.endTime,

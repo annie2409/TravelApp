@@ -253,7 +253,8 @@ function TripPageContent() {
               onPlan={(place) => { setPlannedPlace(place); setActiveTab('itinerary'); }} />
           )}
           {activeTab === 'map' && (
-            <MapComponent items={store.items} tripId={tripId} tripStartDate={trip.startDate} />
+            <MapComponent items={store.items} tripId={tripId} tripStartDate={trip.startDate}
+              onReorder={store.reorderItems} />
           )}
           {activeTab === 'voting' && (
             <VotingPanel tripId={tripId} userId={user!.id} />
