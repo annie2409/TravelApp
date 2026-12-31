@@ -482,7 +482,7 @@ test.describe('Trip Share (Read-Only + Request to Join) & Collaborator Invite fl
       page.getByText('Join request sent — waiting for trip member approval')
     ).toBeVisible();
 
-    // 5. Switch session to Trip Owner -> sees Share & Invite buttons + pending badge on Invite
+    // 5. Switch session to Trip Owner -> sees the pending badge on Trip settings and opens sharing actions
     const ownerProfile = {
       id: OWNER_ID,
       email: 'alice@example.test',
@@ -494,9 +494,10 @@ test.describe('Trip Share (Read-Only + Request to Join) & Collaborator Invite fl
 
     await page.goto(`/trip/${TRIP_ID}`);
     await expect(page.getByRole('heading', { name: 'Trip Itinerary' })).toBeVisible();
+    await expect(page.getByTestId('invite-pending-badge')).toHaveText('1');
+    await page.getByRole('button', { name: 'Trip settings' }).click();
     await expect(page.getByRole('button', { name: 'Share' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Invite' })).toBeVisible();
-    await expect(page.getByTestId('invite-pending-badge')).toHaveText('1');
 
     // Zero raw IDs or invite codes in Trip workspace
     const workspaceText = await page.locator('body').innerText();

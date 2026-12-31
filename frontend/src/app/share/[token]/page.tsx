@@ -144,11 +144,11 @@ export default function SharedTripPage() {
 
   if (error || !sharedTrip) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--canvas)] px-4 relative">
-        <div className="fixed top-4 right-4 z-30">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--canvas)] px-4 pt-16 pb-6 sm:py-16 relative">
+        <div className="absolute top-4 right-4 z-30">
           <AppearanceControl variant="compact" />
         </div>
-        <div className="card p-8 max-w-sm w-full text-center space-y-4">
+        <div className="card p-4 sm:p-8 [overflow-wrap:anywhere] max-w-sm w-full text-center space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] flex items-center justify-center mx-auto">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-[var(--status-danger-fg)]">
               <circle cx="12" cy="12" r="10" />
@@ -181,20 +181,19 @@ export default function SharedTripPage() {
     <div className="min-h-screen bg-[var(--canvas)] flex flex-col">
       {/* Sticky Read-Only Top Bar */}
       <header className="border-b border-[var(--border-subtle)] bg-[var(--canvas)]/95 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => router.push(user ? '/dashboard' : '/login')}
               aria-label="WanderSync"
-              className="inline-flex items-center gap-2 shrink-0 text-[var(--accent-text)] hover:opacity-85 transition-opacity"
+              className="inline-flex min-h-11 min-w-11 justify-center items-center gap-2 shrink-0 text-[var(--accent-text)] hover:opacity-85 transition-opacity"
             >
               <BrandMark />
               <span className="font-display font-semibold tracking-tight hidden sm:inline">
                 WanderSync
               </span>
             </button>
-            <span className="badge-sage shrink-0">Read-only preview</span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -203,7 +202,7 @@ export default function SharedTripPage() {
               <button
                 type="button"
                 onClick={() => router.push(`/trip/${sharedTrip.id}`)}
-                className="btn-primary text-xs px-3.5 py-2 min-h-10"
+                className="btn-primary text-xs px-2 sm:px-3.5 py-2 min-h-11"
               >
                 Open Full Trip
               </button>
@@ -212,14 +211,14 @@ export default function SharedTripPage() {
                 <button
                   type="button"
                   onClick={() => goToAuthForJoin('login')}
-                  className="btn-ghost text-xs px-3 py-2 min-h-10"
+                  className="btn-ghost text-xs px-2 sm:px-3 py-2 min-h-11"
                 >
                   Log in
                 </button>
                 <button
                   type="button"
                   onClick={() => goToAuthForJoin('signup')}
-                  className="btn-primary text-xs px-3.5 py-2 min-h-10"
+                  className="btn-primary text-xs px-2 sm:px-3.5 py-2 min-h-11"
                 >
                   Request to Join
                 </button>
@@ -230,7 +229,7 @@ export default function SharedTripPage() {
               <button
                 type="button"
                 onClick={() => setShowRequestForm(true)}
-                className="btn-primary text-xs px-3.5 py-2 min-h-10"
+                className="btn-primary text-xs px-2 sm:px-3.5 py-2 min-h-11"
               >
                 Request to Join
               </button>
@@ -241,9 +240,10 @@ export default function SharedTripPage() {
 
       {/* Hero Trip Summary + Collaboration CTA Card */}
       <section className="border-b border-[var(--border-subtle)] bg-[var(--surface)]">
-        <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8 space-y-5">
+        <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8 space-y-5 [overflow-wrap:anywhere]">
           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
             <div className="space-y-2 min-w-0">
+              <span className="badge-sage">Read-only preview</span>
               <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
                 {sharedTrip.name}
               </h1>
@@ -291,7 +291,7 @@ export default function SharedTripPage() {
               <button
                 type="button"
                 onClick={() => router.push(`/trip/${sharedTrip.id}`)}
-                className="btn-primary text-xs px-4 py-2.5 shrink-0"
+                className="btn-primary min-h-11 text-xs px-4 py-2.5 shrink-0"
               >
                 Open Full Trip
               </button>
@@ -320,18 +320,18 @@ export default function SharedTripPage() {
                   request edit access from the organizers.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => goToAuthForJoin('signup')}
-                  className="btn-primary text-xs px-4 py-2.5"
+                  className="btn-primary min-h-11 text-xs px-4 py-2.5"
                 >
                   Sign up / Request to Join
                 </button>
                 <button
                   type="button"
                   onClick={() => goToAuthForJoin('login')}
-                  className="btn-secondary text-xs px-3.5 py-2.5"
+                  className="btn-secondary min-h-11 text-xs px-3.5 py-2.5"
                 >
                   Log in
                 </button>
@@ -404,7 +404,7 @@ export default function SharedTripPage() {
               <button
                 type="button"
                 onClick={() => setShowRequestForm(true)}
-                className="btn-primary text-xs px-4 py-2.5 shrink-0"
+                className="btn-primary min-h-11 text-xs px-4 py-2.5 shrink-0"
               >
                 Request to Join
               </button>

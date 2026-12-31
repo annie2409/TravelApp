@@ -13,18 +13,18 @@ const icons: Record<Group, string> = {
 };
 
 export function PlaceGroup({ group, count }: { group: Group; count: number }) {
-  const { colors } = useTheme();
+  const { colors, spacing, radii } = useTheme();
   const tone = colors.category[group];
   return (
     <View accessible accessibilityRole="header"
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }}>
-      <View style={{ backgroundColor: tone.softBg, borderRadius: 11, padding: 8 }}>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm }}>
+      <View style={{ backgroundColor: tone.softBg, borderRadius: radii.md, padding: spacing.sm }}>
         <Svg width={20} height={20} viewBox="0 0 24 24">
           <Path d={icons[group]} fill="none" stroke={tone.softFg} strokeWidth={1.8}
             strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
       </View>
-      <Text variant="subheading">{placeGroups[group]}</Text>
+      <Text variant="subheading" style={{ flexShrink: 1 }}>{placeGroups[group]}</Text>
       <Text variant="caption" color={colors.textSecondary}>{count}</Text>
     </View>
   );

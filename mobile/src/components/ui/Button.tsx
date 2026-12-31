@@ -116,6 +116,7 @@ const createStyles = (theme: AppTheme) => ({
     justifyContent: 'center' as const,
     gap: theme.spacing.sm,
     minHeight: 44,
+    maxWidth: '100%' as const,
     paddingHorizontal: theme.spacing.xl,
     paddingVertical: 10,
     borderRadius: theme.radii.md,
@@ -135,6 +136,8 @@ const createStyles = (theme: AppTheme) => ({
   },
   label: {
     ...theme.typography.button,
+    textAlign: 'center' as const,
+    flexShrink: 1,
   },
   variantPrimary: {
     backgroundColor: theme.colors.accentPrimary,

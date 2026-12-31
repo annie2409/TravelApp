@@ -40,6 +40,7 @@ test('edit the trip date range and add only within it on a phone-sized web view'
   });
   await page.goto(`/trip/${FIXTURE_TRIP_ID}`);
   await expect(page.getByRole('heading', { name: 'Trip Itinerary' })).toBeVisible();
+  await page.getByRole('button', { name: 'Trip settings' }).click();
   await page.getByRole('button', { name: 'Edit trip dates' }).click();
   await expect(page.getByRole('heading', { name: 'Edit trip dates' })).toBeVisible();
   await page.getByLabel('Start date').fill('2027-01-20');

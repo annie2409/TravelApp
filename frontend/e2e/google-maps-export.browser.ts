@@ -8,7 +8,7 @@ import {
 } from './helpers/mobileAuth';
 
 test.describe('Export to Google Maps flow', () => {
-  test('replaces Export .ics with Export to Google Maps, exposes multi-stop & per-day Google Maps links, and downloads valid KML', async ({
+  test('exports multi-stop and per-day Google Maps links and valid KML through Export', async ({
     page,
     baseURL,
   }) => {
@@ -21,10 +21,11 @@ test.describe('Export to Google Maps flow', () => {
     ).toBeVisible();
     await expect(page.getByText('Senso-ji Temple')).toBeVisible();
 
-    // Ensure legacy ".ics" button is gone and "Export to Google Maps" is visible
+    // Calendar and Maps share a single Export button.
     await expect(page.getByRole('button', { name: /Export \.ics/i })).toHaveCount(
       0
     );
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
     const exportButton = page.getByRole('button', {
       name: 'Export to Google Maps',
     });
@@ -90,6 +91,7 @@ test.describe('Export to Google Maps flow', () => {
     await page.getByRole('button', { name: 'Appearance' }).click();
     await page.getByRole('radio', { name: 'Dark' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
     await exportButton.click();
     await expect(primaryRouteLink).toBeVisible();
   });

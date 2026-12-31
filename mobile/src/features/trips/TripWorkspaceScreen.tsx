@@ -9,6 +9,8 @@ import Svg, { Path } from 'react-native-svg';
 import type { Place } from '@/types/place';
 import { useRouter } from 'expo-router';
 
+import { ActionMenu, MenuAction } from '@/components/ui/ActionMenu';
+import { ReminderPicker } from '@/features/reminders/ReminderPicker';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/ui/Text';
 import { ChatPanel } from '@/features/chat/ChatPanel';
@@ -160,7 +162,7 @@ export function TripWorkspaceScreen({
             <Pressable
               accessibilityRole="button"
               onPress={() => router.replace('/dashboard')}
-              hitSlop={8}
+              style={styles.navLink}
             >
               <Text variant="caption" color={colors.accentText}>
                 ← Trips
@@ -171,7 +173,7 @@ export function TripWorkspaceScreen({
                 accessibilityRole="button"
                 accessibilityLabel="Saved places"
                 onPress={() => router.push('/places')}
-                hitSlop={8}
+                style={styles.navLink}
               >
                 <Text variant="caption" color={colors.accentText}>
                   My places
@@ -182,69 +184,40 @@ export function TripWorkspaceScreen({
                 accessibilityRole="button"
                 accessibilityLabel="Profile and settings"
                 onPress={() => router.push('/profile')}
-                hitSlop={8}
+                style={styles.navLink}
               >
                 <Text variant="caption" color={colors.accentText}>
-                  Settings
+                  Profile
                 </Text>
               </Pressable>
             </View>
           </View>
-          <Text variant="heading" style={styles.tripName}>
-            {trip.name}
-          </Text>
+          <View style={styles.titleRow}>
+            <Text variant="heading" numberOfLines={2} style={styles.tripName}>
+              {trip.name}
+            </Text>
+            <ActionMenu key={tripId} icon="settings" label="Trip settings" count={pendingCount}>
+              {(select) => (
+                <>
+                  {!offline && (
+                    <MenuAction icon="edit" label="Edit trip details and dates"
+                      onPress={() => select(() => setActiveSheet('editTrip'))} />
+                  )}
+                  <MenuAction icon="share" label="Share read-only trip link"
+                    onPress={() => select(() => setActiveSheet('share'))} />
+                  <MenuAction icon="invite" label="Invite collaborators"
+                    detail={pendingCount ? `${pendingCount} pending ${pendingCount === 1 ? 'request' : 'requests'}` : 'Manage members and join requests'}
+                    onPress={() => select(() => setActiveSheet('invite'))} />
+                  <ReminderPicker tripId={tripId} />
+                </>
+              )}
+            </ActionMenu>
+          </View>
           {trip.destination || dates ? (
             <Text variant="caption" color={colors.textSecondary} numberOfLines={2}>
               {[trip.destination, dates].filter(Boolean).join('  ·  ')}
             </Text>
           ) : null}
-          <View style={styles.shareActionsRow}>
-            {!offline ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Edit trip details and dates"
-                onPress={() => setActiveSheet('editTrip')}
-                style={styles.sharePill}
-              >
-                <Text variant="caption" color={colors.textPrimary}>
-                  Edit trip
-                </Text>
-              </Pressable>
-            ) : null}
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Share read-only trip link"
-              onPress={() => setActiveSheet('share')}
-              style={styles.sharePill}
-            >
-              <Text variant="caption" color={colors.textPrimary}>
-                Share
-              </Text>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Invite collaborators"
-              onPress={() => setActiveSheet('invite')}
-              style={styles.invitePill}
-            >
-              <Text variant="caption" color={colors.accentSoftFg}>
-                Invite
-              </Text>
-              {pendingCount > 0 ? (
-                <View style={styles.pendingBadge}>
-                  <Text
-                    variant="caption"
-                    color={colors.status.warning.solidFg}
-                    style={styles.pendingBadgeText}
-                  >
-                    {String(pendingCount)}
-                  </Text>
-                </View>
-              ) : null}
-            </Pressable>
-          </View>
         </View>
 
         {offline ? <OfflineBanner syncedAt={snapshot?.syncedAt} /> : null}
@@ -350,90 +323,59 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.md,
   },
   header: {
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingTop: theme.spacing.md,
-    paddingBottom: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.xs,
+    paddingBottom: theme.spacing.md,
     gap: theme.spacing.xs,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.borderSubtle,
   },
   headerNav: {
+    flexWrap: 'wrap' as const,
+    gap: theme.spacing.sm,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
   },
   headerActions: {
+    flexWrap: 'wrap' as const,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: theme.spacing.md,
   },
-  tripName: {
-    marginTop: theme.spacing.xs,
+  navLink: {
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: 'center' as const,
   },
-  shareActionsRow: {
+  titleRow: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
+    flexWrap: 'wrap' as const,
     gap: theme.spacing.sm,
-    marginTop: theme.spacing.xs,
   },
-  sharePill: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.border,
-    borderWidth: 1,
-    borderRadius: theme.radii.md,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 6,
-    minHeight: 36,
-  },
-  invitePill: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    gap: 6,
-    backgroundColor: theme.colors.accentSoft,
-    borderColor: theme.colors.accentSoftBorder,
-    borderWidth: 1,
-    borderRadius: theme.radii.md,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 6,
-    minHeight: 36,
-  },
-  pendingBadge: {
-    minWidth: 18,
-    height: 18,
-    borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.status.warning.solid,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    paddingHorizontal: 4,
-  },
-  pendingBadgeText: {
-    fontSize: 10,
-    fontWeight: '700' as const,
-    lineHeight: 13,
-  },
+  tripName: { flexGrow: 1, flexBasis: 116 },
   tabs: {
     flexDirection: 'row' as const,
-    padding: 6,
-    gap: 3,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+    gap: theme.spacing.xs,
     backgroundColor: theme.colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.borderSubtle,
   },
   tab: {
     flex: 1,
-    gap: 3,
+    gap: theme.spacing.xs,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    paddingVertical: 6,
+    paddingVertical: theme.spacing.xs,
+    minHeight: 48,
     borderRadius: theme.radii.lg,
   },
   tabActive: { backgroundColor: theme.colors.accentSoft },
-  tabLabel: { fontFamily: theme.fontFamilies.bodyMedium, fontSize: 12 },
-  activeLabel: { fontFamily: theme.fontFamilies.bodyBold, fontSize: 12 },
+  tabLabel: { fontFamily: theme.fontFamilies.bodyMedium, fontSize: 12, lineHeight: 16, textAlign: 'center' as const },
+  activeLabel: { fontFamily: theme.fontFamilies.bodyBold, fontSize: 12, lineHeight: 16, textAlign: 'center' as const },
   body: {
     flex: 1,
   },

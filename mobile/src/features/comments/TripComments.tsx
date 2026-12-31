@@ -184,8 +184,7 @@ function CommentThread({ tripId, targetId, kind }: Props) {
 
 const createStyles = (theme: AppTheme) => ({
   wrap: {
-    marginTop: theme.spacing.md,
-    paddingTop: theme.spacing.sm,
+    paddingTop: theme.spacing.xs,
     borderTopWidth: 1,
     borderTopColor: theme.colors.borderSubtle,
     gap: theme.spacing.sm,
@@ -195,7 +194,7 @@ const createStyles = (theme: AppTheme) => ({
     alignItems: 'center' as const,
     gap: theme.spacing.sm,
     alignSelf: 'flex-start' as const,
-    minHeight: 32,
+    minHeight: 44,
   },
   badge: {
     minWidth: 20,

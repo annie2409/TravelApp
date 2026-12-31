@@ -7,6 +7,8 @@ import { itineraryApi } from '@/lib/api';
 import { parseTripStartLocal } from '@/lib/googleMapsExport';
 import { downloadItineraryCalendar } from '@/lib/itineraryCalendar';
 import { nextDayOrder, tripDateRange } from '@/lib/tripDates';
+import Modal from '@/components/ui/Modal';
+import TripAction from '@/components/trip/TripAction';
 import AddItemModal from './AddItemModal';
 import EditItemModal from './EditItemModal';
 import GoogleMapsExportModal from './GoogleMapsExportModal';
@@ -33,8 +35,11 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
   const [showAdd, setShowAdd] = useState(!!initialPlace);
   const estimates = useRef(new Map<string, number>());
   const [exportMessage, setExportMessage] = useState('');
+  const [exportDialog, setExportDialog] = useState<'options' | 'maps' | null>(null);
+  const needsDates = !trip?.startDate && items.some(item => !item.date);
   const exportCalendar = () => {
-    if (!trip || !items.length) return;
+    if (!trip || !items.length || needsDates) return;
+    setExportDialog(null);
     try {
       const { legs, gaps } = downloadItineraryCalendar(trip, items, estimates.current);
       setExportMessage(
@@ -45,7 +50,6 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
       setExportMessage('Could not download the calendar. Check trip dates and activity times, then try again.');
     }
   };
-  const [showMapsExport, setShowMapsExport] = useState(false);
   const [editItem, setEditItem] = useState<ItineraryItem | null>(null);
   const [addDayIndex, setAddDayIndex] = useState(0);
   const [prefilledStartTime, setPrefilledStartTime] = useState<string | undefined>(undefined);
@@ -86,56 +90,18 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
 
   return (
     <div className="max-w-4xl mx-auto space-y-3 sm:space-y-4">
-      {/* Title & View Selector */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="contents">
-          <h2 className="sr-only sm:not-sr-only font-display text-2xl font-semibold text-[var(--text-primary)] tracking-tight">Trip Itinerary</h2>
-        </div>
-
-        <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto">
-          <button
-            type="button"
-            onClick={() => setShowMapsExport(true)}
-            disabled={!trip}
-            aria-label="Export to Google Maps"
-            className="btn-secondary order-last text-xs min-h-10 px-3 py-1.5"
-            title="Open trip route in Google Maps or download a Google My Maps (.kml) file"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <path d="M12 21s-7-5.686-7-11a7 7 0 1114 0c0 5.314-7 11-7 11z" />
-              <circle cx="12" cy="10" r="2.5" />
-            </svg>
-            <span>Export<span className="hidden sm:inline"> to Google Maps</span></span>
-          </button>
-
-          <button
-            type="button"
-            className="btn-secondary order-last text-xs min-h-10 px-3 py-1.5"
-            disabled={!trip || !items.length || (!trip.startDate && items.some(item => !item.date))}
-            onClick={exportCalendar}
-            aria-label="Export itinerary to Google Calendar"
-            title="Download all dated activities and travel between stops as a Google Calendar file (.ics)"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
-            </svg>
-            Google Calendar
-          </button>
-          <div className="segmented">
+        <h2 className="sr-only font-display text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:not-sr-only">
+          Trip Itinerary
+        </h2>
+        <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto">
+          <div className="segmented" role="group" aria-label="Itinerary view">
             <button
               type="button"
               aria-pressed={viewMode === 'list'}
               aria-label="List view"
               onClick={() => setViewMode('list')}
-              className={`segmented-item capitalize ${
+              className={`segmented-item min-h-10 min-w-14 disabled:cursor-not-allowed disabled:text-[var(--disabled-fg)] ${
                 viewMode === 'list' ? 'segmented-item-active' : ''
               }`}
             >
@@ -148,13 +114,26 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
               aria-pressed={viewMode === 'calendar'}
               aria-label="Calendar view"
               onClick={() => setViewMode('calendar')}
-              className={`segmented-item capitalize ${
+              className={`segmented-item min-h-10 min-w-14 disabled:cursor-not-allowed disabled:text-[var(--disabled-fg)] ${
                 viewMode === 'calendar' ? 'segmented-item-active' : ''
               }`}
             >
               Calendar<span className="hidden sm:inline"> view</span>
             </button>
           </div>
+          <button
+            type="button"
+            className="btn-secondary min-h-11 px-3 py-2 text-sm"
+            aria-haspopup="dialog"
+            aria-expanded={exportDialog === 'options'}
+            disabled={!trip}
+            onClick={() => setExportDialog('options')}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6" />
+            </svg>
+            Export
+          </button>
         </div>
       </div>
 
@@ -214,13 +193,37 @@ export default function ItineraryPanel({ tripId, userId, trip, initialPlace, onF
         />
       )}
 
-      {showMapsExport && trip && (
+      {exportDialog === 'options' && (
+        <Modal title="Export itinerary" onClose={() => setExportDialog(null)}>
+          <div className="grid gap-3">
+            <TripAction
+              icon="download"
+              label="Export itinerary to Google Calendar"
+              disabled={!items.length || needsDates}
+              description={!items.length
+                ? 'Add an activity before exporting a calendar.'
+                : needsDates
+                  ? 'Set trip dates in Trip settings to export undated activities.'
+                  : 'Download activities and travel times as a calendar file (.ics).'}
+              onClick={exportCalendar}
+            />
+            <TripAction
+              icon="maps"
+              label="Export to Google Maps"
+              description="Open routes or download a My Maps file (.kml)."
+              onClick={() => setExportDialog('maps')}
+            />
+          </div>
+        </Modal>
+      )}
+
+      {exportDialog === 'maps' && trip && (
         <GoogleMapsExportModal
           trip={trip}
           items={items}
-          onClose={() => setShowMapsExport(false)}
+          onClose={() => setExportDialog(null)}
           onAddActivity={() => {
-            setShowMapsExport(false);
+            setExportDialog(null);
             openAdd(0);
           }}
         />
@@ -239,7 +242,7 @@ function EmptyState({
   calendarAvailable: boolean;
 }) {
   return (
-    <div className="text-center py-20 border border-dashed border-[var(--border)] rounded-2xl bg-[var(--bg-card)]">
+    <div className="text-center px-4 py-10 sm:py-16 border border-dashed border-[var(--border)] rounded-2xl bg-[var(--bg-card)]">
       <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[var(--bg-primary)]/50 mb-4 border border-[var(--border)]">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-sand-500">
           <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2M12 12h.01M12 16h.01M8 12h.01M8 16h.01"/>

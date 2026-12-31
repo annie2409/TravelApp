@@ -229,6 +229,7 @@ export function PlaceDetailScreen() {
           onPress={() => router.replace('/places')}
           accessibilityRole="button"
           accessibilityLabel="Back to places"
+          style={styles.backButton}
         >
           <Text variant="body" color={colors.accentText}>
             ← Places
@@ -296,7 +297,7 @@ export function PlaceDetailScreen() {
 
         <View style={styles.section}>
           <View style={styles.switchRow}>
-            <Text variant="body" color={colors.textSecondary}>
+            <Text variant="body" style={styles.switchLabel} color={colors.textSecondary}>
               Override opening hours
             </Text>
             <Switch
@@ -371,13 +372,17 @@ export function PlaceDetailScreen() {
 
 const createStyles = (theme: AppTheme) => ({
   nav: {
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingVertical: theme.spacing.md,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.borderSubtle,
   },
+  backButton: {
+    minHeight: 44,
+    justifyContent: 'center' as const,
+  },
   content: {
-    padding: theme.spacing['2xl'],
+    padding: theme.spacing.lg,
     paddingBottom: theme.spacing['4xl'],
     gap: theme.spacing['2xl'],
   },
@@ -396,6 +401,8 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.sm,
   },
   categoryChip: {
+    minHeight: 40,
+    justifyContent: 'center' as const,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.full,
@@ -407,7 +414,9 @@ const createStyles = (theme: AppTheme) => ({
     backgroundColor: theme.colors.accentSoft,
     borderColor: theme.colors.accentPrimary,
   },
+  switchLabel: { flex: 1 },
   switchRow: {
+    gap: theme.spacing.md,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,

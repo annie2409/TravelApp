@@ -73,7 +73,7 @@ export function TripCard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Delete trip ${trip.name}`}
-            hitSlop={8}
+            hitSlop={4}
             onPress={(e) => {
               e.stopPropagation?.();
               onDelete();
@@ -96,6 +96,7 @@ const createStyles = (theme: AppTheme) => ({
     transform: [{ scale: 0.99 }],
   },
   card: {
+    padding: theme.spacing.lg,
     gap: theme.spacing.xs,
   },
   titleRow: {
@@ -103,7 +104,7 @@ const createStyles = (theme: AppTheme) => ({
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
     gap: theme.spacing.sm,
-    marginBottom: 2,
+    marginBottom: theme.spacing.xs,
   },
   title: {
     flexShrink: 1,
@@ -116,6 +117,9 @@ const createStyles = (theme: AppTheme) => ({
   },
   delete: {
     alignSelf: 'flex-start' as const,
-    marginTop: theme.spacing.md,
+    minWidth: 44,
+    minHeight: 36,
+    justifyContent: 'center' as const,
+    marginTop: theme.spacing.xs,
   },
 });

@@ -2,6 +2,7 @@ import {
   Alert,
   Modal,
   Pressable,
+  ScrollView,
   Share,
   View,
 } from 'react-native';
@@ -67,14 +68,14 @@ export function ShareTripModal({
     >
       <View style={styles.backdrop}>
         <Pressable style={styles.dismiss} onPress={onClose} />
-        <View style={styles.sheet}>
+        <ScrollView style={styles.sheet} contentContainerStyle={styles.content}>
           <View style={styles.headerRow}>
             <Text variant="subheading">Share Trip</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close share sheet"
               onPress={onClose}
-              hitSlop={8}
+              style={styles.closeButton}
             >
               <Text variant="caption" color={colors.textSecondary}>
                 Close
@@ -118,7 +119,7 @@ export function ShareTripModal({
               onPress={onSwitchToInvite}
             />
           </View>
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -134,20 +135,33 @@ const createStyles = (theme: AppTheme) => ({
     flex: 1,
   },
   sheet: {
+    maxHeight: '85%' as const,
+    flexGrow: 0,
     backgroundColor: theme.colors.surface,
     borderTopLeftRadius: theme.radii.xl,
     borderTopRightRadius: theme.radii.xl,
     borderTopWidth: 1,
     borderColor: theme.colors.borderSubtle,
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingTop: theme.spacing['2xl'],
+  },
+  content: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.md,
     paddingBottom: theme.spacing['3xl'],
     gap: theme.spacing.md,
   },
   headerRow: {
+    minHeight: 44,
+    gap: theme.spacing.sm,
+    flexWrap: 'wrap' as const,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
+  },
+  closeButton: {
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center' as const,
+    alignItems: 'flex-end' as const,
   },
   callout: {
     backgroundColor: theme.colors.accentSoft,

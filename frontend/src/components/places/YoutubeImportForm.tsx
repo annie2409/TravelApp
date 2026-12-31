@@ -328,7 +328,7 @@ export default function YoutubeImportForm({ onClose, onImported, loading, setLoa
                 key={mode}
                 type="button"
                 onClick={() => setDestMode(mode)}
-                className={`flex-1 py-1.5 text-xs font-medium rounded-md ${
+                className={`flex-1 min-h-11 sm:min-h-9 py-1.5 text-xs font-medium rounded-md ${
                   destMode === mode
                     ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm'
                     : 'text-[var(--text-muted)]'
@@ -363,7 +363,7 @@ export default function YoutubeImportForm({ onClose, onImported, loading, setLoa
                   value={newListName}
                   onChange={(e) => setNewListName(e.target.value)}
                   placeholder="New list name"
-                  className="flex-1 px-3 py-2 bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                  className="flex-1 min-w-0 px-3 py-2 bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
                 />
                 <button type="button" className="btn-secondary" onClick={() => void createListInline()} disabled={loading}>
                   Add

@@ -62,20 +62,38 @@ describe('ItineraryPanel & GoogleMapsExportModal', () => {
     });
   });
 
-  it('downloads the complete calendar in one click alongside Maps export', () => {
+  it('offers calendar and Maps together under Export and disables calendar for empty trips', () => {
     const create = jest.fn(() => 'blob:calendar');
     Object.defineProperty(URL, 'createObjectURL', { configurable: true, writable: true, value: create });
     const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     render(<ItineraryPanel tripId={sampleTrip.id} userId={owner.id} trip={sampleTrip} />);
+    expect(screen.queryByRole('button', { name: /export itinerary to google calendar/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /export to google maps/i })).toBeNull();
+    const trigger = screen.getByRole('button', { name: 'Export' });
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /export to google maps/i })).toBeEnabled();
     const button = screen.getByRole('button', { name: /export itinerary to google calendar/i });
     expect(button).toBeDisabled();
     act(() => useTripStore.getState().setItems([makeItem({ id: 'a', title: 'Tokyo Tower' })]));
     fireEvent.click(button);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(click).toHaveBeenCalledTimes(1);
     expect(click.mock.contexts[0]).toHaveProperty('download', 'Tokyo-Spring.ics');
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'text/calendar;charset=utf-8' }));
     expect(screen.getByRole('status')).toHaveTextContent('Import & export');
     click.mockRestore();
+  });
+
+  it('explains when dates are missing and keeps Maps available', () => {
+    act(() => useTripStore.getState().setItems([makeItem({ id: 'a', title: 'Dinner' })]));
+    render(<ItineraryPanel tripId={sampleTrip.id} userId={owner.id}
+      trip={{ ...sampleTrip, startDate: null, endDate: null }} />);
+    expect(screen.getByRole('button', { name: 'Calendar view' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    expect(screen.getByRole('button', { name: /export itinerary to google calendar/i })).toBeDisabled();
+    expect(screen.getByText(/set trip dates in trip settings/i)).toBeVisible();
+    expect(screen.getByRole('button', { name: /export to google maps/i })).toBeEnabled();
   });
 
   it('handles unlocated trips gracefully for Google Maps', () => {
@@ -95,6 +113,7 @@ describe('ItineraryPanel & GoogleMapsExportModal', () => {
       <ItineraryPanel tripId={sampleTrip.id} userId={owner.id} trip={sampleTrip} />
     );
 
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
     const exportBtn = screen.getByRole('button', {
       name: /export to google maps/i,
     });

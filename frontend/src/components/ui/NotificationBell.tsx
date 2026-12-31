@@ -105,12 +105,12 @@ export default function NotificationBell() {
   };
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="sm:relative" ref={ref}>
       <button
         aria-label="Notifications"
         aria-expanded={open}
         onClick={() => setOpen(v => !v)}
-        className="relative min-w-9 min-h-9 w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-all shrink-0"
+        className="relative w-11 h-11 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-all shrink-0"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/>
@@ -123,17 +123,17 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-11 w-[min(20rem,calc(100vw-1.5rem))] card shadow-lg overflow-hidden z-50 animate-slide-up">
-          <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between">
+        <div className="absolute right-4 sm:right-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] card shadow-lg overflow-hidden z-50 animate-slide-up">
+          <div className="px-4 min-h-12 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-[var(--text-primary)]">Notifications</span>
             {unread > 0 && (
-              <button onClick={handleMarkAllRead} className="text-xs font-medium text-[var(--accent-text)] hover:underline">
+              <button onClick={handleMarkAllRead} className="text-xs min-h-11 font-medium text-[var(--accent-text)] hover:underline">
                 Mark all read
               </button>
             )}
           </div>
 
-          <div className="max-h-80 overflow-y-auto">
+          <div className="max-h-[min(20rem,calc(100dvh-9rem))] overflow-y-auto overscroll-contain">
             {notifications.length === 0 ? (
               <div className="py-8 text-center text-sm text-[var(--text-muted)]">
                 All caught up!
@@ -151,7 +151,7 @@ export default function NotificationBell() {
                     {typeIcons[n.type] || '🔔'}
                   </span>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-[var(--text-primary)] leading-snug">{n.message}</p>
+                    <p className="text-sm text-[var(--text-primary)] leading-snug [overflow-wrap:anywhere]">{n.message}</p>
                     <p className="text-xs text-[var(--text-muted)] mt-0.5">
                       {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
                     </p>

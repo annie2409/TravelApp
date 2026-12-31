@@ -41,7 +41,7 @@ const createStyles = (theme: AppTheme) => ({
     backgroundColor: theme.colors.background,
   },
   inset: {
-    paddingHorizontal: theme.spacing['2xl'],
+    paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.lg,
   },
   scrollContent: {

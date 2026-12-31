@@ -268,8 +268,8 @@ export function AddPlaceModal({
         ]}
       >
         <View style={styles.sheetHeader}>
-          <Text variant="heading">Add a Place</Text>
-          <Pressable onPress={handleClose} accessibilityRole="button">
+          <Text variant="heading" style={styles.title}>Add a Place</Text>
+          <Pressable onPress={handleClose} accessibilityRole="button" style={styles.closeButton}>
             <Text variant="body" color={colors.accentText}>
               Close
             </Text>
@@ -367,10 +367,10 @@ export function AddPlaceModal({
                       accessibilityState={{ expanded: choosingCategory }}
                       disabled={loading || !!savedPlace}
                       onPress={() => setChoosingCategory(!choosingCategory)}
-                      style={{ flexDirection: 'row', minHeight: 44, alignItems: 'center', justifyContent: 'space-between' }}
+                      style={styles.categoryButton}
                     >
                       <Text variant="bodySmall" color={colors.textSecondary}>Category</Text>
-                      <Text variant="button" color={colors.accentText}>
+                      <Text variant="button" style={styles.categoryLabel} color={colors.accentText}>
                         {linkCategory || (suggested ? 'Auto · ' + suggested : 'Auto')} {choosingCategory ? '⌃' : '⌄'}
                       </Text>
                     </Pressable>
@@ -507,13 +507,20 @@ const createStyles = (theme: AppTheme) => ({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingTop: theme.spacing['2xl'],
-    paddingBottom: theme.spacing.md,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.sm,
+    gap: theme.spacing.sm,
+  },
+  title: { flex: 1 },
+  closeButton: {
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: 'center' as const,
+    alignItems: 'flex-end' as const,
   },
   tabs: {
     flexDirection: 'row' as const,
-    marginHorizontal: theme.spacing['2xl'],
+    marginHorizontal: theme.spacing.lg,
     padding: 4,
     borderRadius: theme.radii.md,
     backgroundColor: theme.colors.surfaceSubtle,
@@ -522,6 +529,7 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.xs,
   },
   tab: {
+    minHeight: 44,
     flexGrow: 1,
     flexShrink: 1,
     justifyContent: 'center' as const,
@@ -533,7 +541,7 @@ const createStyles = (theme: AppTheme) => ({
     backgroundColor: theme.colors.accentPrimary,
   },
   form: {
-    padding: theme.spacing['2xl'],
+    padding: theme.spacing.lg,
     paddingBottom: theme.spacing['4xl'],
   },
   fields: {
@@ -565,12 +573,25 @@ const createStyles = (theme: AppTheme) => ({
     borderRadius: theme.radii.md,
     padding: theme.spacing.md,
   },
+  categoryButton: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    minHeight: 44,
+    gap: theme.spacing.sm,
+  },
+  categoryLabel: {
+    flexShrink: 1,
+    textAlign: 'right' as const,
+  },
   categoryWrap: {
     flexDirection: 'row' as const,
     flexWrap: 'wrap' as const,
     gap: theme.spacing.sm,
   },
   categoryChip: {
+    minHeight: 40,
+    justifyContent: 'center' as const,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.full,

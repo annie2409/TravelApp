@@ -161,13 +161,17 @@ const createStyles = (theme: AppTheme) => ({
     marginBottom: theme.spacing.md,
   },
   topBar: {
+    flexWrap: 'wrap' as const,
+    gap: theme.spacing.sm,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
   },
   themeToggleBtn: {
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: 4,
+    minHeight: 40,
+    justifyContent: 'center' as const,
+    paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.full,
     borderWidth: 1,
     borderColor: theme.colors.border,
@@ -184,6 +188,8 @@ const createStyles = (theme: AppTheme) => ({
     marginTop: theme.spacing.lg,
   },
   externalLink: {
+    minHeight: 44,
+    justifyContent: 'center' as const,
     marginTop: theme.spacing.lg,
     alignSelf: 'flex-start' as const,
     paddingVertical: theme.spacing.sm,
@@ -192,7 +198,7 @@ const createStyles = (theme: AppTheme) => ({
     flex: 1,
   },
   embeddedContent: {
-    paddingHorizontal: theme.spacing['2xl'],
+    paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.lg,
     flexGrow: 1,
   },

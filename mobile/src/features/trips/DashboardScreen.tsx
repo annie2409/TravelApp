@@ -6,6 +6,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -32,6 +33,7 @@ import type { AppTheme } from '@/theme/tokens';
 
 export function DashboardScreen() {
   const router = useRouter();
+  const { width, fontScale } = useWindowDimensions();
   const user = useAuthStore((s) => s.user);
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -115,13 +117,13 @@ export function DashboardScreen() {
   return (
     <Screen inset={false}>
       <View style={styles.nav}>
-        <BrandMark size="sm" />
+        <BrandMark size="sm" showWordmark={width / fontScale >= 360} />
         <View style={styles.navActions}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Saved places"
             onPress={() => router.push('/places')}
-            hitSlop={8}
+            style={styles.navLink}
           >
             <Text variant="caption" color={colors.accentText}>
               Places
@@ -132,9 +134,9 @@ export function DashboardScreen() {
             accessibilityRole="button"
             accessibilityLabel="Open profile"
             onPress={() => router.push('/profile')}
-            hitSlop={8}
+            style={[styles.navLink, styles.profile]}
           >
-            <Text variant="caption" color={colors.accentText}>
+            <Text variant="caption" numberOfLines={1} color={colors.accentText}>
               {user?.name ?? 'Profile'}
             </Text>
           </Pressable>
@@ -246,8 +248,9 @@ const createStyles = (theme: AppTheme) => ({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingVertical: theme.spacing.md,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.sm,
+    gap: theme.spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.borderSubtle,
     backgroundColor: theme.colors.background,
@@ -255,17 +258,26 @@ const createStyles = (theme: AppTheme) => ({
   navActions: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    gap: theme.spacing.lg,
+    flexShrink: 1,
+    gap: theme.spacing.md,
+  },
+  navLink: {
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
+  },
+  profile: {
+    flexShrink: 1,
   },
   content: {
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingVertical: theme.spacing.xl,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.lg,
     gap: theme.spacing.lg,
     flexGrow: 1,
   },
   header: {
-    gap: theme.spacing.lg,
-    marginBottom: theme.spacing.sm,
+    gap: theme.spacing.md,
   },
   headerText: {
     gap: theme.spacing.xs,
@@ -275,7 +287,7 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.sm,
   },
   headerBtn: {
-    flexGrow: 0,
+    flex: 1,
   },
   error: {
     marginBottom: theme.spacing.sm,

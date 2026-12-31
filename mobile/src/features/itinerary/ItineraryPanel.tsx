@@ -1,5 +1,6 @@
 import { refreshReminders } from '@/features/reminders/store';
-import { CalendarExport } from "./CalendarExport";
+import { CalendarExport } from './CalendarExport';
+import { ActionMenu, MenuAction } from '@/components/ui/ActionMenu';
 import type { Place } from '@/types/place';
 import { tripDays } from '@/lib/placeGroups';
 import { Chip } from '@/components/ui/Chip';
@@ -68,6 +69,7 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
   const [refreshing, setRefreshing] = useState(false);
   const [formVisible, setFormVisible] = useState(!!initialPlace);
   const [exportVisible, setExportVisible] = useState(false);
+  const [calendarBusy, setCalendarBusy] = useState(false);
   const [editItem, setEditItem] = useState<ItineraryItem | null>(null);
   const [addDayIndex, setAddDayIndex] = useState(0);
   const [planningDay, setPlanningDay] = useState<number | null>(null);
@@ -281,60 +283,42 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
     <View style={styles.root}>
       <View style={styles.toolbar}>
         <View style={styles.segment}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: viewMode === 'list' }}
-            onPress={() => setViewMode('list')}
-            style={[
-              styles.segmentBtn,
-              viewMode === 'list' && styles.segmentBtnActive,
-            ]}
-          >
-            <Text
-              variant={viewMode === 'list' ? 'button' : 'caption'}
-              color={
-                viewMode === 'list'
-                  ? colors.accentPrimaryFg
-                  : colors.textSecondary
-              }
-            >
-              List
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: viewMode === 'calendar' }}
-            onPress={() => setViewMode('calendar')}
-            style={[
-              styles.segmentBtn,
-              viewMode === 'calendar' && styles.segmentBtnActive,
-            ]}
-          >
-            <Text
-              variant={viewMode === 'calendar' ? 'button' : 'caption'}
-              color={
-                viewMode === 'calendar'
-                  ? colors.accentPrimaryFg
-                  : colors.textSecondary
-              }
-            >
-              Calendar
-            </Text>
-          </Pressable>
+          {(['list', 'calendar'] as const).map((mode) => {
+            const selected = viewMode === mode;
+            return (
+              <Pressable
+                key={mode}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => setViewMode(mode)}
+                style={[styles.segmentBtn, selected && styles.segmentBtnActive]}
+              >
+                <Text variant="caption" style={styles.segmentLabel}
+                  color={selected ? colors.accentPrimaryFg : colors.textSecondary}>
+                  {mode === 'list' ? 'List' : 'Calendar'}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
-        <Button
-          label="Export to Google Maps"
-          variant="secondary"
-          disabled={!trip}
-          onPress={() => setExportVisible(true)}
-        />
+        {trip && (
+          <ActionMenu key={trip.id} icon="export" label="Export" busy={calendarBusy}>
+            {(select) => (
+              <>
+                <MenuAction icon="map" label="Export to Google Maps" disabled={calendarBusy}
+                  detail="Directions and Google My Maps files"
+                  onPress={() => select(() => setExportVisible(true))} />
+                <CalendarExport trip={trip} items={items} busy={calendarBusy} onBusyChange={setCalendarBusy} onComplete={select} />
+              </>
+            )}
+          </ActionMenu>
+        )}
       </View>
 
-      {trip && !loading && <CalendarExport key={trip.id} trip={trip} items={items} />}
       {viewMode === 'list' && days.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false}
-          style={{ flexGrow: 0, flexShrink: 0 }}
-          contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 10, alignItems: 'center' }}>
+          style={styles.dayStrip}
+          contentContainerStyle={styles.dayChips}>
           <Chip label="All days" selected={selectedDay === null} onPress={() => setActiveDay(null)} />
           {days.map((day) => (
             <Chip key={day} label={'Day ' + (day + 1)} selected={selectedDay === day}
@@ -366,7 +350,6 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
             />
           }
         >
-          <ReminderPicker tripId={tripId} />
           {readOnly ? (
             <Text variant="caption" color={colors.textMuted}>
               Read-only offline itinerary
@@ -408,6 +391,8 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
                       {dayItems.length >= 2 ? (
                         <>
                           <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Change travel mode, ${dayModes[dayIndex] || DEFAULT_TRANSPORT_MODE}`}
                             onPress={() => cycleDayMode(dayIndex)}
                             style={styles.modeChip}
                           >
@@ -418,12 +403,14 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
                           <Button
                             label={planningDay === dayIndex ? '…' : 'Plan route'}
                             variant="soft"
+                            style={styles.dayButton}
                             onPress={() => handlePlanDay(dayIndex)}
                           />
                         </>
                       ) : null}
                       <Button
                         label="Add"
+                        style={styles.dayButton}
                         variant="ghost"
                         onPress={() => openAdd(dayIndex)}
                       />
@@ -436,130 +423,83 @@ export function ItineraryPanel({ tripId, trip, initialPlace, onFinishPlan }: Iti
                   .sort((a, b) => a.order - b.order)
                   .map((item, idx, arr) => (
                     <Card key={item.id} style={styles.item}>
-                      <Pressable onPress={() => openEdit(item)}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                          <View style={{ minWidth: 24, minHeight: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft }}>
-                            <Text variant="caption" color={colors.accentSoftFg}>{idx + 1}</Text>
-                          </View>
-                          <Text variant="body" style={[styles.itemTitle, { flex: 1 }]}>{item.title}</Text>
+                      <View style={styles.itemHeader}>
+                        <View style={styles.stopNumber}>
+                          <Text variant="caption" color={colors.accentSoftFg}>{idx + 1}</Text>
                         </View>
-                        {item.budget != null ? <Text variant="caption" color={colors.textSecondary}>{formatActivityBudget(item.budget, item.budgetCurrency)}</Text> : null}
-                        {item.location ? (
-                          <Text
-                            variant="caption"
-                            color={colors.textSecondary}
-                          >
-                            {item.location}
-                          </Text>
-                        ) : null}
-                        <Text variant="caption" color={colors.textMuted}>
-                          {[item.startTime, item.endTime]
-                            .filter(Boolean)
-                            .join(' – ') || 'Time TBD'}
-                          {item.startTime || item.endTime || item.timeZoneManual
-                            ? ` · ${
-                                resolveActivityTimeZone({
-                                  lat: item.lat,
-                                  lng: item.lng,
-                                  location: item.location,
-                                  timeZone: item.timeZone,
-                                  timeZoneManual: item.timeZoneManual,
-                                }).timeZone
-                              }`
-                            : ''}
-                          {item.category ? ` · ${item.category}` : ''}
-                        </Text>
-                      </Pressable>
-                      {item.startTime && <ReminderPicker tripId={tripId} eventId={item.id} />}
-                      {!readOnly ? (
-                        <View style={styles.itemActions}>
-                          <Pressable
-                            disabled={idx === 0}
-                            onPress={() => {
-                              void moveItem(item, -1);
-                            }}
-                            style={[styles.iconBtn, idx === 0 && styles.disabled]}
-                          >
+                        <Pressable
+                          accessibilityRole={readOnly ? undefined : 'button'}
+                          disabled={readOnly}
+                          style={styles.summary}
+                          onPress={() => openEdit(item)}
+                        >
+                          <Text variant="body" style={styles.itemTitle}>{item.title}</Text>
+                          {item.budget != null ? <Text variant="caption" color={colors.textSecondary}>{formatActivityBudget(item.budget, item.budgetCurrency)}</Text> : null}
+                          {item.location ? (
                             <Text
                               variant="caption"
-                              color={colors.accentText}
+                              color={colors.textSecondary}
                             >
-                              Up
+                              {item.location}
                             </Text>
-                          </Pressable>
-                          <Pressable
-                            disabled={idx === arr.length - 1}
-                            onPress={() => {
-                              void moveItem(item, 1);
-                            }}
-                            style={[
-                              styles.iconBtn,
-                              idx === arr.length - 1 && styles.disabled,
-                            ]}
-                          >
-                            <Text
-                              variant="caption"
-                              color={colors.accentText}
-                            >
-                              Down
-                            </Text>
-                          </Pressable>
-                          <Pressable
-                            onPress={() => handleDelete(item)}
-                            style={styles.iconBtn}
-                          >
-                            <Text variant="caption" color={colors.status.danger.fg}>
-                              Delete
-                            </Text>
-                          </Pressable>
-                          {item.location || (item.lat != null && item.lng != null) ? (
-                            <Pressable
-                              accessibilityRole="link"
-                              accessibilityLabel={`Open ${item.title} in Google Maps`}
-                              onPress={() => {
-                                void Linking.openURL(
-                                  googleMapsSearchUrl({
-                                    id: item.id,
-                                    title: item.title,
-                                    latitude: item.lat ?? 0,
-                                    longitude: item.lng ?? 0,
-                                    dayIndex: item.dayIndex,
-                                    order: item.order,
-                                    location:
-                                      item.location ||
-                                      (item.lat != null && item.lng != null
-                                        ? `${item.lat},${item.lng}`
-                                        : item.title),
-                                    placeId: item.placeId,
-                                  })
-                                );
-                              }}
-                              style={styles.iconBtn}
-                            >
-                              <Text variant="caption" color={colors.accentText}>
-                                Open in Google Maps
-                              </Text>
-                            </Pressable>
                           ) : null}
-                          <Pressable
-                            accessibilityRole="link"
-                            accessibilityLabel={`Add ${item.title} to Google Calendar`}
-                            onPress={() => {
-                              void Linking.openURL(
-                                buildGoogleCalendarEventUrl(item, {
-                                  tripName: trip?.name,
-                                  tripStartDate: trip?.startDate,
-                                })
-                              );
-                            }}
-                            style={styles.iconBtn}
-                          >
-                            <Text variant="caption" color={colors.accentText}>
-                              Google Calendar
-                            </Text>
-                          </Pressable>
-                        </View>
-                      ) : null}
+                          <Text variant="caption" color={colors.textMuted}>
+                            {[item.startTime, item.endTime]
+                              .filter(Boolean)
+                              .join(' – ') || 'Time TBD'}
+                            {item.startTime || item.endTime || item.timeZoneManual
+                              ? ` · ${
+                                  resolveActivityTimeZone({
+                                    lat: item.lat,
+                                    lng: item.lng,
+                                    location: item.location,
+                                    timeZone: item.timeZone,
+                                    timeZoneManual: item.timeZoneManual,
+                                  }).timeZone
+                                }`
+                              : ''}
+                            {item.category ? ` · ${item.category}` : ''}
+                          </Text>
+                        </Pressable>
+                        {!readOnly && (
+                          <ActionMenu icon="more" label={`Actions for ${item.title}`}>
+                            {(select) => (
+                              <>
+                                <MenuAction icon="edit" label="Edit activity" onPress={() => select(() => openEdit(item))} />
+                                {arr.length > 1 && (
+                                  <>
+                                    <MenuAction icon="up" label="Move up" disabled={idx === 0}
+                                      onPress={() => select(() => void moveItem(item, -1))} />
+                                    <MenuAction icon="down" label="Move down" disabled={idx === arr.length - 1}
+                                      onPress={() => select(() => void moveItem(item, 1))} />
+                                  </>
+                                )}
+                                {(item.location || (item.lat != null && item.lng != null)) && (
+                                  <MenuAction icon="map" label="Open in Google Maps"
+                                    onPress={() => select(() => void Linking.openURL(googleMapsSearchUrl({
+                                      id: item.id,
+                                      title: item.title,
+                                      latitude: item.lat ?? 0,
+                                      longitude: item.lng ?? 0,
+                                      dayIndex: item.dayIndex,
+                                      order: item.order,
+                                      location: item.location || `${item.lat},${item.lng}`,
+                                      placeId: item.placeId,
+                                    })))} />
+                                )}
+                                <MenuAction icon="calendar" label="Add to Google Calendar"
+                                  onPress={() => select(() => void Linking.openURL(buildGoogleCalendarEventUrl(item, {
+                                    tripName: trip?.name,
+                                    tripStartDate: trip?.startDate,
+                                  })))} />
+                                <MenuAction icon="delete" label="Delete activity"
+                                  onPress={() => select(() => handleDelete(item))} />
+                              </>
+                            )}
+                          </ActionMenu>
+                        )}
+                      </View>
+                      {!!item.startTime && <ReminderPicker tripId={tripId} eventId={item.id} />}
                       {!readOnly ? (
                         <TripComments
                           kind="activity"
@@ -635,28 +575,44 @@ const createStyles = (theme: AppTheme) => ({
     flexWrap: 'wrap' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingTop: theme.spacing.md,
-    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
+    gap: theme.spacing.md,
   },
   segment: {
+    flexGrow: 1,
+    flexBasis: 'auto' as const,
+    maxWidth: '100%' as const,
     flexDirection: 'row' as const,
     borderRadius: theme.radii.md,
     borderWidth: 1,
     borderColor: theme.colors.borderSubtle,
     backgroundColor: theme.colors.surfaceSubtle,
-    padding: 3,
+    padding: theme.spacing.xs - 1,
   },
   segmentBtn: {
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 60,
+    minHeight: 36,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    paddingHorizontal: theme.spacing.sm,
     borderRadius: theme.radii.sm,
   },
+  segmentLabel: { fontFamily: theme.fontFamilies.bodyBold },
   segmentBtnActive: {
     backgroundColor: theme.colors.accentPrimary,
   },
+  dayStrip: { flexGrow: 0, flexShrink: 0 },
+  dayChips: {
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.lg,
+    paddingBottom: theme.spacing.md,
+    alignItems: 'center' as const,
+  },
   content: {
-    padding: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.lg,
     gap: theme.spacing.lg,
     paddingBottom: theme.spacing['4xl'],
   },
@@ -674,6 +630,7 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.md,
   },
   dayHeader: {
+    flexWrap: 'wrap' as const,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
@@ -685,9 +642,12 @@ const createStyles = (theme: AppTheme) => ({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     flexWrap: 'wrap' as const,
-    gap: theme.spacing.xs,
+    gap: theme.spacing.sm,
   },
+  dayButton: { paddingHorizontal: theme.spacing.sm },
   modeChip: {
+    minHeight: 44,
+    justifyContent: 'center' as const,
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xs,
     borderRadius: theme.radii.md,
@@ -696,21 +656,23 @@ const createStyles = (theme: AppTheme) => ({
     borderColor: theme.colors.accentSoftBorder,
   },
   item: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
     gap: theme.spacing.sm,
   },
-  itemTitle: {
-    fontFamily: theme.fontFamilies.bodyMedium,
-  },
-  itemActions: {
+  itemHeader: {
     flexDirection: 'row' as const,
-    flexWrap: 'wrap' as const,
-    gap: theme.spacing.md,
-    marginTop: theme.spacing.sm,
+    alignItems: 'flex-start' as const,
+    gap: theme.spacing.sm,
   },
-  iconBtn: {
-    paddingVertical: theme.spacing.xs,
+  stopNumber: {
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    minWidth: 24,
+    minHeight: 24,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.accentSoft,
   },
-  disabled: {
-    opacity: 0.35,
-  },
+  summary: { flex: 1, gap: theme.spacing.xs, minHeight: 44 },
+  itemTitle: { fontFamily: theme.fontFamilies.bodyBold },
 });

@@ -78,8 +78,8 @@ export default function ChatPanel({ tripId, userId, userName }: Props) {
   const grouped = groupMessages(messages);
 
   return (
-    <div className="max-w-2xl mx-auto flex flex-col h-[calc(100vh-220px)]">
-      <div className="flex items-center justify-between mb-4">
+    <div className="max-w-2xl mx-auto flex flex-col min-h-72 h-[calc(100dvh-15rem)] sm:h-[calc(100dvh-13rem)]">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="section-title">Chat</h2>
         <span className="text-xs text-[var(--text-muted)]">{messages.length} messages</span>
       </div>
@@ -129,9 +129,9 @@ export default function ChatPanel({ tripId, userId, userName }: Props) {
 
       {sendError && <p role="alert" className="text-sm font-medium text-[var(--status-danger-fg)]">{sendError}</p>}
       {/* Input */}
-      <div className="mt-4 card border-[var(--border)] p-3 flex items-end gap-3">
+      <div className="mt-3 card border-[var(--border)] p-2 flex items-center gap-3">
         <textarea
-          className="flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] resize-none focus:outline-none max-h-32"
+          className="min-w-0 flex-1 bg-transparent px-1 text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] resize-none focus:outline-none max-h-32"
           placeholder="Type a message..."
           rows={1}
           value={input}
@@ -143,7 +143,7 @@ export default function ChatPanel({ tripId, userId, userName }: Props) {
           onClick={sendMessage}
           disabled={!input.trim() || sending}
           aria-label="Send message"
-          className="w-9 h-9 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] flex items-center justify-center enabled:hover:bg-[var(--accent-primary-hover)] transition-colors disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] disabled:cursor-not-allowed flex-shrink-0"
+          className="size-11 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] flex items-center justify-center enabled:hover:bg-[var(--accent-primary-hover)] transition-colors disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] disabled:cursor-not-allowed flex-shrink-0"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
@@ -197,7 +197,7 @@ function MessageGroup({ group, currentUserId }: { group: MessageGroupType; curre
     <div className={`flex items-end gap-2 py-1 animate-fade-in ${isOwn ? 'flex-row-reverse' : 'flex-row'}`}>
       {!isOwn && <Avatar name={group.userName} size="sm" className="flex-shrink-0 mb-1" />}
 
-      <div className={`flex flex-col gap-0.5 max-w-[75%] ${isOwn ? 'items-end' : 'items-start'}`}>
+      <div className={`flex min-w-0 flex-col gap-0.5 max-w-[75%] [overflow-wrap:anywhere] ${isOwn ? 'items-end' : 'items-start'}`}>
         {!isOwn && (
           <span className="text-xs text-[var(--text-muted)] px-1">{group.userName}</span>
         )}

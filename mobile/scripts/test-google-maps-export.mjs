@@ -134,15 +134,20 @@ assert(mobileKml.includes('<name>Kyoto &amp; Osaka &lt;Autumn&gt;</name>'));
 assert(mobileKml.includes('<coordinates>135.7727,34.9671,0</coordinates>'));
 assert(mobileKml.includes('<address>Chuo Ward, Osaka</address>'));
 
-// 6. Verify mobile UI exposes "Export to Google Maps" and removes "Export .ics"
+// Both whole-trip exports belong in the same menu in either itinerary view.
 const itineraryPanelSrc = fs.readFileSync(
   path.join(root, 'src/features/itinerary/ItineraryPanel.tsx'),
   'utf8'
 );
-assert(
-  itineraryPanelSrc.includes('Export to Google Maps'),
-  'Mobile ItineraryPanel must expose "Export to Google Maps" button'
-);
+const exportMenu = itineraryPanelSrc.match(/<ActionMenu\b[^>]*label="Export"[\s\S]*?<\/ActionMenu>/)?.[0];
+assert(exportMenu?.includes('Export to Google Maps'), 'Maps must be available in Export.');
+assert(exportMenu.includes('<CalendarExport'), 'The calendar picker must open inside Export.');
+assert.equal(itineraryPanelSrc.match(/<CalendarExport\b/g)?.length, 1, 'Avoid a second calendar action outside the menu.');
+const workspace = fs.readFileSync('src/features/trips/TripWorkspaceScreen.tsx', 'utf8');
+const settings = workspace.match(/<ActionMenu\b[^>]*label="Trip settings"[\s\S]*?<\/ActionMenu>/)?.[0];
+for (const action of ['editTrip', 'share', 'invite', '<ReminderPicker']) {
+  assert(settings?.includes(action), `Missing ${action} from Trip settings`);
+}
 assert(
   !itineraryPanelSrc.includes('Export .ics'),
   'Mobile ItineraryPanel must not expose "Export .ics"'

@@ -97,7 +97,7 @@ export function JoinScreen({ code }: JoinScreenProps) {
     : '';
 
   return (
-    <Screen>
+    <Screen scroll>
       <View style={styles.center}>
         <Card style={styles.card}>
           {status === 'error' ? (
@@ -163,11 +163,12 @@ export function JoinScreen({ code }: JoinScreenProps) {
 
 const createStyles = (theme: AppTheme) => ({
   center: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
   card: {
+    padding: theme.spacing.lg,
     width: '100%' as const,
     maxWidth: 380,
     alignItems: 'center' as const,

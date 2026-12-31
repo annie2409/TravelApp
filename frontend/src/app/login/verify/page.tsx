@@ -64,7 +64,7 @@ function VerifySignInContent() {
   };
 
   return (
-    <div className="card p-8 text-center max-w-sm w-full space-y-6 animate-fade-in">
+    <div className="card p-4 sm:p-8 [overflow-wrap:anywhere] text-center max-w-sm w-full space-y-6 animate-fade-in">
       <div className="flex justify-center">
         <BrandMark size={48} />
       </div>
@@ -101,8 +101,8 @@ function VerifySignInContent() {
 
 export default function VerifySignInPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4 relative">
-      <div className="fixed top-4 right-4 z-30">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4 pt-16 pb-6 sm:py-16 relative">
+      <div className="absolute top-4 right-4 z-30">
         <AppearanceControl variant="compact" />
       </div>
       {/* Background texture */}

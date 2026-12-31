@@ -119,11 +119,11 @@ export default function PlacesPage() {
     <div className="min-h-screen bg-[var(--canvas)]">
       {/* Nav */}
       <nav className="border-b border-[var(--border-subtle)] bg-[var(--canvas)] backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.push('/dashboard')}
-              className="min-w-10 min-h-10 w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-colors"
+              className="shrink-0 w-11 h-11 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-colors"
               aria-label="Back to dashboard"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -137,7 +137,7 @@ export default function PlacesPage() {
           </div>
           <div className="flex items-center gap-2">
             <AppearanceControl variant="compact" />
-            <span className="max-w-32 truncate text-xs font-medium text-[var(--text-secondary)]">{user.name}</span>
+            <span className="hidden sm:inline max-w-32 truncate text-xs font-medium text-[var(--text-secondary)]">{user.name}</span>
           </div>
         </div>
       </nav>
@@ -154,10 +154,10 @@ export default function PlacesPage() {
                 {places.length} {places.length === 1 ? 'place' : 'places'} saved
               </p>
             </div>
-            <div role="group" aria-label="Organize saved places" className="flex rounded-xl bg-[var(--surface-subtle)] p-1">
+            <div role="group" aria-label="Organize saved places" className="flex w-full sm:w-auto rounded-xl bg-[var(--surface-subtle)] p-1 gap-1">
               {['By type', 'Recent'].map((label, index) => (
                 <button key={label} aria-pressed={recent === (index === 1)} onClick={() => setRecent((index === 1))}
-                  className={'rounded-lg px-3 py-2 text-sm font-semibold ' + (recent === (index === 1)
+                  className={'flex-1 sm:flex-auto min-h-11 sm:min-h-9 rounded-lg px-3 py-2 text-sm font-semibold ' + (recent === (index === 1)
                     ? 'bg-[var(--surface)] text-[var(--accent-text)] shadow-sm' : 'text-[var(--text-secondary)]')}>
                   {label}
                 </button>
@@ -168,7 +168,7 @@ export default function PlacesPage() {
             <select
               value={activeListId}
               onChange={(e) => void handleListChange(e.target.value)}
-              className="px-3 py-2.5 min-h-11 bg-[var(--surface)] border border-[var(--border)] rounded-xl text-sm font-medium text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--focus-ring-alpha)] max-w-full w-full sm:w-auto"
+              className="px-3 py-2.5 min-h-11 bg-[var(--surface)] border border-[var(--border)] rounded-xl text-sm font-medium text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--focus-ring-alpha)] max-w-full w-full sm:w-auto sm:max-w-[40%]"
               aria-label="Filter by list"
             >
               <option value="all">All places</option>
@@ -190,11 +190,12 @@ export default function PlacesPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                aria-label="Search places"
                 placeholder="Search places…"
                 className="pl-9 pr-4 py-2.5 min-h-11 bg-[var(--surface)] border border-[var(--border)] rounded-xl text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--focus-ring-alpha)] w-full"
               />
             </div>
-            <button onClick={() => setShowAdd(true)} className="btn-primary whitespace-nowrap min-h-11">
+            <button onClick={() => setShowAdd(true)} className="btn-primary px-3 sm:px-5 whitespace-nowrap min-h-11">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <path d="M12 5v14M5 12h14"/>
               </svg>

@@ -16,18 +16,20 @@ type Props = {
 };
 
 export function TripPlaces({ userId, tripId, onPlan }: Props) {
-  const { colors } = useTheme();
+  const { colors, spacing } = useTheme();
   const { places, ids, importing, setImporting, loading, busy, error, retry, search, setSearch, toggle } =
     useTripPlaces(userId, tripId);
 
-  if (loading) return <ActivityIndicator style={{ margin: 24 }} color={colors.accent} />;
+  if (loading) return <ActivityIndicator style={{ margin: spacing['2xl'] }} color={colors.accent} />;
 
   return (
-    <View style={{ flex: 1, gap: 12, padding: 16 }}>
-      <Text variant="heading">{importing ? 'My Saved Places' : 'Saved for this trip'}</Text>
-      <Text variant="caption" color={colors.textSecondary}>
-        {importing ? 'Choose places to consider for this trip.' : 'Private to you. Plan adds an activity to the shared itinerary after you confirm.'}
-      </Text>
+    <View style={{ flex: 1, gap: spacing.md, padding: spacing.lg }}>
+      <View style={{ gap: spacing.xs }}>
+        <Text variant="heading">{importing ? 'My Saved Places' : 'Saved for this trip'}</Text>
+        <Text variant="caption" color={colors.textSecondary}>
+          {importing ? 'Choose places to consider for this trip.' : 'Private to you. Plan adds an activity to the shared itinerary after you confirm.'}
+        </Text>
+      </View>
       <Button
         label={importing ? 'Done' : 'Import from My Saved Places'}
         disabled={!!busy}
@@ -37,7 +39,7 @@ export function TripPlaces({ userId, tripId, onPlan }: Props) {
         <TextField label="Search your library" placeholder="Search by name, address or category" value={search} onChangeText={setSearch} />
       )}
       {error ? (
-        <View>
+        <View style={{ gap: spacing.sm }}>
           <Text accessibilityRole="alert" color={colors.status.danger.fg}>{error}</Text>
           <Button variant="ghost" label="Retry" onPress={retry} />
         </View>
@@ -50,7 +52,8 @@ export function TripPlaces({ userId, tripId, onPlan }: Props) {
             ? <PlaceGroup group={section.group} count={section.data.length} />
             : null}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ gap: 10, paddingBottom: 24 }}
+          contentContainerStyle={{ paddingBottom: spacing['2xl'] }}
+          ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
           ListEmptyComponent={
             <Text color={colors.textSecondary}>
               {importing ? (search ? 'No matching places.' : 'Save a place in your library first.') : 'No places saved for this trip yet.'}
@@ -59,26 +62,26 @@ export function TripPlaces({ userId, tripId, onPlan }: Props) {
           renderItem={({ item }) => {
             const saved = ids.has(item.id);
             return (
-              <Card padded style={{ gap: 10 }}>
-                <View style={{ gap: 4 }}>
+              <Card style={{ padding: spacing.md, gap: spacing.md }}>
+                <View style={{ gap: spacing.xs }}>
                   <Text variant="subheading">{item.name}</Text>
                   <Text variant="caption" color={colors.textSecondary} numberOfLines={2}>
                     {[categoryOf(item), item.address].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
                   {!importing && onPlan && (
                     <Button label="+ Plan" accessibilityLabel={'Plan ' + item.name} variant="soft"
                       disabled={!!busy} onPress={() => onPlan(item)} />
                   )}
-                <Button
-                  label={saved ? (importing ? 'Added' : 'Remove') : 'Add'}
-                  accessibilityLabel={saved ? 'Remove ' + item.name + ' from trip' : 'Add ' + item.name + ' to trip'}
-                  variant={saved ? 'ghost' : 'soft'}
-                  disabled={!!busy}
-                  loading={busy === item.id}
-                  onPress={() => void toggle(item.id)}
-                />
+                  <Button
+                    label={saved ? (importing ? 'Added' : 'Remove') : 'Add'}
+                    accessibilityLabel={saved ? 'Remove ' + item.name + ' from trip' : 'Add ' + item.name + ' to trip'}
+                    variant={saved ? 'ghost' : 'soft'}
+                    disabled={!!busy}
+                    loading={busy === item.id}
+                    onPress={() => void toggle(item.id)}
+                  />
                 </View>
               </Card>
             );

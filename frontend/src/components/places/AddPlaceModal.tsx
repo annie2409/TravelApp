@@ -186,7 +186,7 @@ export default function AddPlaceModal({ onClose, onCreated, onImported }: Props)
   return (
     <Modal title="Add a Place" onClose={() => { if (!loading) onClose(); }} width="max-w-xl">
       {/* Tabs */}
-      <div className="segmented flex w-full mb-5">
+      <div className="segmented flex items-stretch w-full mb-4">
         {(Object.keys(sources) as Tab[]).map((t) => (
           <button
             key={t}
@@ -194,7 +194,7 @@ export default function AddPlaceModal({ onClose, onCreated, onImported }: Props)
             disabled={loading}
             aria-pressed={tab === t}
             onClick={() => setTab(t)}
-            className={`segmented-item flex-1 py-1.5 text-sm ${
+            className={`segmented-item min-h-11 sm:min-h-9 px-1 sm:px-3 flex-auto sm:flex-1 text-xs sm:text-sm ${
               tab === t ? 'segmented-item-active' : ''
             }`}
           >

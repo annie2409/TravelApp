@@ -193,6 +193,7 @@ export function NoteList({ placeId }: NoteListProps) {
                       onPress={() => startEdit(note)}
                       accessibilityRole="button"
                       accessibilityLabel="Edit note"
+                      style={styles.noteButton}
                     >
                       <Text variant="caption" color={colors.accentText}>
                         Edit
@@ -204,6 +205,7 @@ export function NoteList({ placeId }: NoteListProps) {
                       }}
                       accessibilityRole="button"
                       accessibilityLabel="Delete note"
+                      style={styles.noteButton}
                     >
                       <Text variant="caption" color={colors.status.danger.fg}>
                         Delete
@@ -263,8 +265,13 @@ const createStyles = (theme: AppTheme) => ({
   noteActions: {
     flexDirection: 'row' as const,
     justifyContent: 'flex-end' as const,
-    gap: theme.spacing.lg,
-    marginTop: theme.spacing.xs,
+    gap: theme.spacing.sm,
+  },
+  noteButton: {
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   editActions: {
     flexDirection: 'row' as const,

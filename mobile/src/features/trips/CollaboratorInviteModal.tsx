@@ -114,12 +114,12 @@ export function CollaboratorInviteModal({
         <Pressable style={styles.dismiss} onPress={onClose} />
         <View style={styles.sheet}>
           <View style={styles.headerRow}>
-            <Text variant="subheading">Invite Collaborators</Text>
+            <Text variant="subheading" style={styles.flex}>Invite Collaborators</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close invite sheet"
               onPress={onClose}
-              hitSlop={8}
+              style={styles.closeButton}
             >
               <Text variant="caption" color={colors.textSecondary}>
                 Close
@@ -241,7 +241,7 @@ export function CollaboratorInviteModal({
               </Text>
               {trip.members.map((member) => (
                 <View key={member.id} style={styles.memberRow}>
-                  <Text variant="body" color={colors.textPrimary}>
+                  <Text variant="body" color={colors.textPrimary} style={styles.flex}>
                     {member.user.name}
                   </Text>
                   <Badge
@@ -274,15 +274,24 @@ const createStyles = (theme: AppTheme) => ({
     borderTopRightRadius: theme.radii.xl,
     borderTopWidth: 1,
     borderColor: theme.colors.borderSubtle,
-    paddingHorizontal: theme.spacing['2xl'],
-    paddingTop: theme.spacing['2xl'],
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.md,
     paddingBottom: theme.spacing['3xl'],
     gap: theme.spacing.md,
   },
+  flex: { flex: 1 },
   headerRow: {
+    gap: theme.spacing.sm,
+    minHeight: 44,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
+  },
+  closeButton: {
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center' as const,
+    alignItems: 'flex-end' as const,
   },
   scroll: {
     flexGrow: 0,
@@ -322,6 +331,8 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.sm,
   },
   sectionHeader: {
+    flexWrap: 'wrap' as const,
+    gap: theme.spacing.sm,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
@@ -353,11 +364,13 @@ const createStyles = (theme: AppTheme) => ({
   },
   requestActions: {
     flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     justifyContent: 'flex-end' as const,
     gap: theme.spacing.sm,
     marginTop: theme.spacing.xs,
   },
   memberRow: {
+    gap: theme.spacing.sm,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,

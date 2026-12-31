@@ -184,8 +184,8 @@ const createStyles = (theme: AppTheme) => ({
   },
   actions: {
     flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     justifyContent: 'space-between' as const,
-    gap: theme.spacing.md,
-    marginTop: theme.spacing.md,
+    gap: theme.spacing.sm,
   },
 });

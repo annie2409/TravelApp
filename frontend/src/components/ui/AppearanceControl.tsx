@@ -85,7 +85,7 @@ export default function AppearanceControl({
                 role="radio"
                 aria-checked={active}
                 onClick={() => setMode(opt.id)}
-                className={`segmented-item flex-1 inline-flex items-center justify-center gap-1.5 py-2 ${
+                className={`segmented-item flex-1 inline-flex items-center justify-center gap-1 px-1 min-h-11 sm:min-h-9 ${
                   active ? 'segmented-item-active' : ''
                 }`}
               >
@@ -104,14 +104,14 @@ export default function AppearanceControl({
   }
 
   return (
-    <div className={`relative ${className}`} ref={containerRef}>
+    <div className={`sm:relative ${className}`} ref={containerRef}>
       <button
         type="button"
         aria-label="Appearance"
         aria-expanded={open}
         title={`Appearance: ${OPTIONS.find((o) => o.id === mode)?.label ?? 'System'}`}
         onClick={() => setOpen((prev) => !prev)}
-        className="min-w-9 min-h-9 w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0"
+        className="w-11 h-11 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0"
       >
         <ModeIcon mode={mode === 'system' ? scheme : mode} size={16} />
       </button>
@@ -120,7 +120,7 @@ export default function AppearanceControl({
         <div
           role="dialog"
           aria-label="Appearance settings"
-          className="absolute right-0 top-11 w-56 card p-3 shadow-lg z-50 animate-slide-up space-y-2"
+          className="absolute right-4 sm:right-0 top-full mt-2 w-[min(17rem,calc(100vw-3rem))] card p-3 shadow-lg z-50 animate-slide-up space-y-2"
         >
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
@@ -147,7 +147,7 @@ export default function AppearanceControl({
                     setMode(opt.id);
                     setOpen(false);
                   }}
-                  className={`segmented-item flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 ${
+                  className={`segmented-item flex-1 inline-flex items-center justify-center gap-1 min-h-11 sm:min-h-9 px-1 ${
                     active ? 'segmented-item-active' : ''
                   }`}
                 >

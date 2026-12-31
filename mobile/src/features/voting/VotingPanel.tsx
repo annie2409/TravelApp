@@ -526,6 +526,7 @@ const createStyles = (theme: AppTheme) => ({
     borderRadius: theme.radii.lg,
   },
   card: {
+    padding: theme.spacing.lg,
     gap: theme.spacing.sm,
   },
   cardTop: {
@@ -575,10 +576,13 @@ const createStyles = (theme: AppTheme) => ({
     gap: theme.spacing.sm,
   },
   votes: {
+    flexWrap: 'wrap' as const,
     flexDirection: 'row' as const,
     gap: theme.spacing.sm,
   },
   voteBtn: {
+    justifyContent: 'center' as const,
+    minHeight: 44,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.md,
@@ -618,6 +622,7 @@ const createStyles = (theme: AppTheme) => ({
   },
   modalActions: {
     flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     justifyContent: 'flex-end' as const,
     gap: theme.spacing.sm,
   },

@@ -79,11 +79,11 @@ export default function CreateTripModal({ onClose, onCreate }: Props) {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid min-[420px]:grid-cols-2 gap-3">
           <div>
             <label className="label" htmlFor="trip-start-date">Start Date</label>
             <input
-              className="input"
+              className="input min-w-0 min-h-11"
               type="date"
               id="trip-start-date"
               max={startMax}
@@ -96,7 +96,7 @@ export default function CreateTripModal({ onClose, onCreate }: Props) {
           <div>
             <label className="label" htmlFor="trip-end-date">End Date</label>
             <input
-              className="input"
+              className="input min-w-0 min-h-11"
               type="date"
               id="trip-end-date"
               min={endMin}

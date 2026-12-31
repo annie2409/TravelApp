@@ -235,7 +235,7 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
   };
 
   return (
-    <div className="flex flex-col bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm h-[80vh] p-4 fc-theme relative">
+    <div className="flex flex-col bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm h-[80vh] min-h-[28rem] p-3 sm:p-4 fc-theme relative">
       <style jsx global>{`
         .fc-theme .fc {
           height: 100%;
@@ -255,7 +255,15 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
         .fc-theme .fc-toolbar-chunk {
           display: flex !important;
           flex-wrap: wrap !important;
-          gap: 0.25rem !important;
+          gap: 0.5rem !important;
+        }
+        .fc-theme .fc-button-group {
+          gap: 0.5rem;
+        }
+        .fc-theme .fc-toolbar .fc-button {
+          margin-inline-start: 0 !important;
+          min-height: 2.75rem;
+          min-width: 2.75rem;
         }
         .fc-theme .fc-toolbar-title {
           font-size: 1.1rem !important;
@@ -268,11 +276,25 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
           color: var(--text-secondary) !important;
         }
         @media (max-width: 640px) {
+          .fc-theme .fc-col-header-cell-cushion {
+            display: block;
+            padding: 0.25rem 0;
+          }
+          .fc-theme .fc-timegrid-axis,
+          .fc-theme .fc-timegrid-slot-label {
+            font-size: 0.75rem;
+          }
           .fc-theme .fc-toolbar-title {
             font-size: 0.95rem !important;
           }
           .fc-theme .fc-header-toolbar {
             margin-bottom: 0.75rem !important;
+            justify-content: center;
+          }
+          .fc-theme .fc-toolbar-chunk:nth-child(2) {
+            order: -1;
+            flex-basis: 100%;
+            justify-content: center;
           }
         }
         .fc-theme .fc-button-primary {
@@ -337,6 +359,17 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
         ref={calendarRef}
         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
         initialView="timeGridWeek"
+        dayHeaderContent={({ date, text, view }) => (
+          <>
+            <span className="hidden sm:inline">{text}</span>
+            <span className="flex flex-col items-center text-[10px] leading-4 sm:hidden">
+              {format(date, 'EEE')}
+              {view.type !== 'dayGridMonth' && (
+                <span className="text-xs font-bold tabular-nums">{format(date, 'd')}</span>
+              )}
+            </span>
+          </>
+        )}
         headerToolbar={{
           left: 'prev,next today',
           center: 'title',
