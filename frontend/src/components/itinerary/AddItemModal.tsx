@@ -18,7 +18,7 @@ import {
   type SelectedPlaceSnapshot,
 } from '@/lib/placeParser';
 import { savedActivityFields } from '@/lib/placeGroups';
-import SavedPlacePicker from './SavedPlacePicker';
+import SavedPlacePicker from '@/components/places/SavedPlacePicker';
 import { Place, PlaceResult } from '@/types';
 import Modal from '@/components/ui/Modal';
 import { useTripStore } from '@/lib/stores/tripStore';

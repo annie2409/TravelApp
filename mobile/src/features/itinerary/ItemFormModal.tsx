@@ -1,6 +1,6 @@
 import { savedActivityFields } from '@/lib/placeGroups';
 import { useAuthStore } from '@/features/auth/authStore';
-import { PlaceSources, SavedPlacePicker, type PlaceSource } from './SavedPlacePicker';
+import { PlaceSources, SavedPlacePicker, type PlaceSource } from '@/features/places/SavedPlacePicker';
 import type { Place } from '@/types/place';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -289,6 +289,7 @@ export function ItemFormModal({
       source={placeSource}
       onSource={setPlaceSource}
       onSelect={handleSavedPlace}
+      backLabel="Back to activity"
       onBack={handleClose}
     />
   ) : null;

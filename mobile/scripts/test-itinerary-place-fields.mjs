@@ -25,7 +25,8 @@ const {
   searchLocations,
 } = await import(searchPath);
 
-const { inferCategory, groupPlaces, tripDays, filterSavedPlaces, savedActivityFields } = await import('../src/lib/placeGroups.ts');
+const { inferCategory, groupPlaces, tripDays, filterSavedPlaces, savedActivityFields, savedPlaceLocation } =
+  await import('../src/lib/placeGroups.ts');
 assert.equal(inferCategory('Senso-ji', ['temple']), 'Attraction');
 assert.equal(inferCategory('星光咖啡'), 'Café');
 assert.equal(inferCategory('Grand Hotel'), 'Hotel');
@@ -50,6 +51,14 @@ assert.deepEqual(savedActivityFields(hotel, cafe.name, cafe.name), {
   title: 'Bay Hotel', location: 'Bay Hotel', category: 'Hotel', lat: undefined, lng: undefined, placeId: '',
 });
 assert.equal(savedActivityFields(cafe, 'Breakfast', hotel.name).title, 'Breakfast');
+
+assert.deepEqual(filterSavedPlaces(library, null, 'private'), []);
+assert.deepEqual(savedPlaceLocation(cafe), {
+  name: 'Kumo Coffee', address: 'Ginza, Tokyo', placeId: 'provider', lat: 0, lng: 139.76,
+});
+assert.deepEqual(savedPlaceLocation(hotel), {
+  name: 'Bay Hotel', address: 'Bay Hotel', placeId: '', lat: undefined, lng: undefined,
+});
 
 const { myMapsUrl, previewMapLink } = await import('../src/lib/mapImport.ts');
 const collection = 'https://www.google.com/maps/d/viewer?mid=map1';
