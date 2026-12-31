@@ -28,6 +28,7 @@ import { OfflineBanner } from '@/features/offline';
 import { useActiveTripOffline } from '@/features/offline/useActiveTripOffline';
 import { CollaboratorInviteModal } from '@/features/trips/CollaboratorInviteModal';
 import { CreateTripModal } from '@/features/trips/CreateTripModal';
+import { useCopyItinerary } from './useCopyItinerary';
 import { formatTripDates } from '@/features/trips/formatTripDates';
 import { ShareTripModal } from '@/features/trips/ShareTripModal';
 import { VotingPanel } from '@/features/voting/VotingPanel';
@@ -81,6 +82,7 @@ export function TripWorkspaceScreen({
   initialInvite = false,
 }: TripWorkspaceScreenProps) {
   const router = useRouter();
+  const { copying, confirmCopy } = useCopyItinerary();
   const user = useAuthStore((s) => s.user);
   const onlineUsers = useCollabStore((s) => s.onlineUsers);
   const joinRequests = useCollabStore((s) => s.joinRequests);
@@ -88,6 +90,7 @@ export function TripWorkspaceScreen({
 
   const { trip, snapshot, loading, error, source, refresh, updateTransport } =
     useActiveTripOffline(tripId);
+  const [mapDay, setMapDay] = useState<number>();
   const [plannedPlace, setPlannedPlace] = useState<Place>();
   const [tab, setTab] = useState<Tab>(() => normalizeTab(initialTab));
   const [activeSheet, setActiveSheet] = useState<
@@ -226,6 +229,12 @@ export function TripWorkspaceScreen({
                     <MenuAction icon="map" label="Default transport" detail={defaultMode}
                       onPress={() => select(() => setActiveSheet('transport'))} />
                   )}
+                  {user && !offline && (
+                    <MenuAction icon="copy" label={copying ? 'Copying…' : 'Copy itinerary'}
+                      detail="Create a private trip with the same days and stops."
+                      disabled={copying || savingTransport}
+                      onPress={() => select(() => confirmCopy(trip))} />
+                  )}
                   <MenuAction icon="share" label="Share read-only trip link"
                     onPress={() => select(() => setActiveSheet('share'))} />
                   <MenuAction icon="invite" label="Invite collaborators"
@@ -256,7 +265,7 @@ export function TripWorkspaceScreen({
               key={t.id}
               accessibilityRole="tab"
               accessibilityState={{ selected: tab === t.id }}
-              onPress={() => { setPlannedPlace(undefined); setTab(t.id); }}
+              onPress={() => { setMapDay(undefined); setPlannedPlace(undefined); setTab(t.id); }}
               style={[styles.tab, tab === t.id && styles.tabActive]}
             >
               <Svg width={19} height={19} viewBox="0 0 24 24">
@@ -275,7 +284,8 @@ export function TripWorkspaceScreen({
 
         <View style={styles.body}>
           {tab === 'itinerary' ? (
-            <ItineraryPanel defaultMode={defaultMode} tripId={tripId} trip={trip} initialPlace={plannedPlace}
+            <ItineraryPanel onOpenSaved={() => setTab('saved')} onShowDayMap={day => { setMapDay(day); setTab('map'); }}
+              defaultMode={defaultMode} tripId={tripId} trip={trip} initialPlace={plannedPlace}
               onFinishPlan={() => setPlannedPlace(undefined)} />
           ) : tab === 'saved' ? (
             offline || !user ? (
@@ -285,7 +295,7 @@ export function TripWorkspaceScreen({
                 onPlan={(place) => { setPlannedPlace(place); setTab('itinerary'); }} />
             )
           ) : tab === 'map' ? (
-            <TripMapPanel defaultMode={defaultMode} tripId={tripId} tripStartDate={trip.startDate} readOnly={offline || !user} />
+            <TripMapPanel initialDay={mapDay} defaultMode={defaultMode} tripId={tripId} tripStartDate={trip.startDate} readOnly={offline || !user} />
           ) : tab === 'voting' ? (
             offline ? (
               <OfflineTabHint label="Voting needs a connection" />

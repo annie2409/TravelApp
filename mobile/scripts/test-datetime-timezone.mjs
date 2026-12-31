@@ -4,12 +4,30 @@
  * Google Calendar export URLs, and cross-package parity.
  */
 import assert from 'node:assert/strict';
+import { stayDuration } from '../src/lib/stayDuration.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const mobileRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = path.join(mobileRoot, '..');
+
+assert.equal(
+  fs.readFileSync(path.join(mobileRoot, 'src/lib/stayDuration.ts'), 'utf8'),
+  fs.readFileSync(path.join(repoRoot, 'frontend/src/lib/stayDuration.ts'), 'utf8'),
+  'Stay duration must behave consistently on mobile and web'
+);
+assert.equal(stayDuration('23:45', '', '15').endTime, '00:00');
+assert.equal(stayDuration('23:45', '', '25').endTime, '00:10');
+assert.match(stayDuration('23:45', '00:10', null).hint, /next day/);
+assert.equal(stayDuration('23:45', '00:10', null).value, '25');
+assert.equal(stayDuration('09:15', '10:10', null).value, '55');
+assert.equal(stayDuration('09:15', '10:10', '').endTime, '');
+assert.equal(stayDuration('', '', '60').endTime, '');
+assert.equal(stayDuration('09:15', '', '1439').endTime, '09:14');
+for (const value of ['-1', '0', '1e2', '1.5', '1440']) {
+  assert(stayDuration('09:15', '', value).error);
+}
 
 const mobileTzPath = path.join(mobileRoot, 'src/lib/activityTimeZone.ts');
 const webTzPath = path.join(repoRoot, 'frontend/src/lib/activityTimeZone.ts');

@@ -32,7 +32,28 @@ export interface OpeningWindow {
   closeMin: number;
 }
 
-export interface DayStop {
+export type Transfer = {
+  travelToId?: string | null;
+  travelMinutes?: number | null;
+  travelKind?: string | null;
+};
+
+export const TRANSFER_KINDS = ['Flight', 'Train', 'Bus', 'Ferry', 'Custom'] as const;
+
+export function transferPatch(toId: string, minutes: string, kind: string): Transfer | null {
+  if (!/^\d{1,4}$/.test(minutes) || Number(minutes) > 1440) return null;
+  if (kind && !TRANSFER_KINDS.some(option => option === kind)) return null;
+  return { travelToId: toId, travelMinutes: Number(minutes), travelKind: kind || null };
+}
+
+export const CLEAR_TRANSFER = { travelToId: null, travelMinutes: null, travelKind: null };
+
+/** An entered time belongs to a directed pair, never to a replacement destination. */
+export function transferMinutes(from: Transfer, to: { id?: string }): number | null {
+  return from.travelToId && from.travelToId === to.id ? from.travelMinutes ?? null : null;
+}
+
+export interface DayStop extends Transfer {
   id: string;
   title: string;
   lat: number;
@@ -186,7 +207,7 @@ export function buildHaversineMatrix(
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
       if (i === j) continue;
-      matrix[i][j] = estimateTravelMinutes(stops[i], stops[j], stops[i].outboundMode ?? mode);
+      matrix[i][j] = transferMinutes(stops[i], stops[j]) ?? estimateTravelMinutes(stops[i], stops[j], stops[i].outboundMode ?? mode);
     }
   }
   return matrix;
@@ -419,8 +440,12 @@ export function planDayRoute(stops: DayStop[], options: PlanDayOptions): DayRout
 
   // Keep the original order on ties, including on days using the heuristic.
   let bestOrder = stops.map((_, i) => i);
-  const score = (order: number[]) =>
-    simulateOrder(stops, order, travelMinutes, dayStartMin, dayEndMin, waitPenalty).score;
+  // Keep booked connections together, even when reversing a pair would look faster.
+  const connections = bestOrder.filter(i => i + 1 < stops.length && transferMinutes(stops[i], stops[i + 1]) != null);
+  const score = (order: number[]) => {
+    if (connections.some(i => order[order.indexOf(i) + 1] !== i + 1)) return Infinity;
+    return simulateOrder(stops, order, travelMinutes, dayStartMin, dayEndMin, waitPenalty).score;
+  };
   let bestScore = score(bestOrder);
   if (stops.length <= 7) {
     for (const order of permutations(stops.length)) {
@@ -465,9 +490,11 @@ export function resolveTransportMode(
 
 /** Only modes leaving stops that have a successor contribute to the trip. */
 export function routeModeLabel(stops: DayStop[], plan: DayRoutePlan): string {
-  const last = plan.stops.at(-1)?.id;
-  const modes = new Set(stops
-    .filter(stop => stop.id !== last)
-    .map(stop => stop.outboundMode ?? plan.transportMode));
+  const byId = new Map(stops.map(stop => [stop.id, stop]));
+  const modes = new Set(plan.stops.slice(0, -1).map((planned, index) => {
+    const from = byId.get(planned.id);
+    const kind = from && transferMinutes(from, plan.stops[index + 1]) != null ? from.travelKind : null;
+    return kind || from?.outboundMode || plan.transportMode;
+  }));
   return modes.size > 1 ? 'Mixed transport' : [...modes][0] ?? plan.transportMode;
 }

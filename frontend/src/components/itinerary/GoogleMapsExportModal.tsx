@@ -128,11 +128,11 @@ export default function GoogleMapsExportModal({
               <h4 className="text-sm font-bold text-[var(--text-primary)]">
                 {plan.totalStops === 1
                   ? 'Open Stop in Google Maps'
-                  : 'Turn-by-Turn Route in Google Maps'}
+                  : 'Stops and routes in Google Maps'}
               </h4>
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                 {plan.exceedsSingleRouteLimit
-                  ? 'Open each part in order. Each link uses one travel mode and supports up to 10 stops, or two for public transport.'
+                  ? 'Open each part in order. Routes use one mode per link. Flights, ferries and custom transfers open map pins.'
                   : summarizeStopTrail(plan.tripChunks[0].stops)}
               </p>
             </div>
@@ -157,7 +157,7 @@ export default function GoogleMapsExportModal({
                   <path d="M12 21s-7-5.686-7-11a7 7 0 1114 0c0 5.314-7 11-7 11z" />
                   <circle cx="12" cy="10" r="2.5" />
                 </svg>
-                Open Route in Google Maps
+                {plan.tripChunks[0].transferLabel ?? 'Open Route in Google Maps'}
                 <span aria-hidden="true">↗</span>
               </a>
             ) : (
@@ -172,7 +172,7 @@ export default function GoogleMapsExportModal({
                       idx === 0 ? 'btn-primary' : 'btn-secondary'
                     } w-full justify-between text-xs px-3.5 py-2.5`}
                   >
-                    <span className="truncate">{chunk.label}</span>
+                    <span className="min-w-0 whitespace-normal text-left">{chunk.label}</span>
                     <span className="shrink-0" aria-hidden="true">
                       Open ↗
                     </span>
@@ -221,10 +221,10 @@ export default function GoogleMapsExportModal({
                         rel="noopener noreferrer"
                         className="btn-secondary text-xs px-3 py-1.5 shrink-0 self-start sm:self-center"
                       >
-                        Open Day {day.dayNumber} ↗
+                        {day.chunks[0].transferLabel ?? `Open Day ${day.dayNumber}`} ↗
                       </a>
                     ) : (
-                      <div className="flex flex-wrap gap-1.5 shrink-0">
+                      <div className="flex min-w-0 flex-col gap-1.5">
                         {day.chunks.map((chunk) => (
                           <a
                             key={chunk.index}
@@ -233,7 +233,7 @@ export default function GoogleMapsExportModal({
                             rel="noopener noreferrer"
                             className="btn-secondary text-[11px] px-2.5 py-1.5"
                           >
-                            Stops {chunk.startStopNumber}–{chunk.endStopNumber} ↗
+                            {chunk.label} ↗
                           </a>
                         ))}
                       </div>

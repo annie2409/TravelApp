@@ -11,6 +11,7 @@ import { useTripMapItems } from './useTripMapItems';
 type TripMapPanelProps = {
   tripId: string;
   tripStartDate?: string | null;
+  initialDay?: number;
   defaultMode?: TransportModeName;
   readOnly?: boolean;
 };
@@ -19,7 +20,7 @@ type TripMapPanelProps = {
  * Trip workspace map tab: loads itinerary (+ place coords when needed)
  * and renders the shared map shell without stub demo pins.
  */
-export function TripMapPanel({ tripId, tripStartDate, defaultMode, readOnly }: TripMapPanelProps) {
+export function TripMapPanel({ initialDay, tripId, tripStartDate, defaultMode, readOnly }: TripMapPanelProps) {
   const { items, loading, error, reload, onReorder } = useTripMapItems(tripId);
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -52,6 +53,7 @@ export function TripMapPanel({ tripId, tripStartDate, defaultMode, readOnly }: T
 
   return (
     <TripMapScreen
+      initialDay={initialDay}
       tripId={tripId}
       items={items ?? []}
       tripStartDate={tripStartDate}

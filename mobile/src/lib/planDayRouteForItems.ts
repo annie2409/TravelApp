@@ -37,6 +37,7 @@ export function planDayRouteForItems(args: {
     lat: item.lat,
     lng: item.lng,
     dwellMinutes: visitDuration(item),
+    travelMinutes: item.travelMinutes, travelToId: item.travelToId, travelKind: item.travelKind,
     outboundMode: resolveTransportMode(item.transportMode, mode),
     windows: [],
     hoursKnown: false,

@@ -1,14 +1,16 @@
 import { resolveActivityTimeZone } from './activityTimeZone';
-import { estimateTravelMinutes, resolveTransportMode, timeToMinutes, type TransportModeName } from './services/dayRoutePlanner';
+import { estimateTravelMinutes, resolveTransportMode, transferMinutes, type Transfer, timeToMinutes, type TransportModeName } from './services/dayRoutePlanner';
 
-type Point = { lat?: number | null; lng?: number | null };
+type Point = { id?: string; lat?: number | null; lng?: number | null };
 
-function located(p: Point): p is { lat: number; lng: number } {
+export function located(p: Point): p is { lat: number; lng: number } {
   return p.lat != null && p.lng != null && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
 }
 
 /** Same distance and speed model as the planner when directions are unavailable. */
-export function legMinutes(from: Point & { transportMode?: string | null }, to: Point, mode = resolveTransportMode(from.transportMode)): number | null {
+export function legMinutes(from: Point & Transfer & { transportMode?: string | null }, to: Point, mode = resolveTransportMode(from.transportMode)): number | null {
+  const saved = transferMinutes(from, to);
+  if (saved != null) return saved;
   return located(from) && located(to) ? estimateTravelMinutes(from, to, mode) : null;
 }
 

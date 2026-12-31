@@ -222,6 +222,33 @@ describe('googleMapsExport utilities', () => {
     });
   });
 
+  describe('saved transfers', () => {
+    const stops = ['a', 'b', 'c', 'd'].map((id, order) => ({
+      id, order, dayIndex: 0, title: id, location: id, transportMode: 'Driving',
+    }));
+
+    it.each(['Flight', 'Ferry', 'Custom'])('separates %s pins from ordinary routes', travelKind => {
+      const items = [stops[0], { ...stops[1], travelKind, travelMinutes: 0, travelToId: 'c' }, ...stops.slice(2)];
+      const plan = buildTripGoogleMapsExportPlan(sampleTrip, items);
+      for (const chunks of [plan.tripChunks, plan.days[0].chunks]) {
+        const urls = chunks.map(chunk => new URL(chunk.url));
+        expect(urls.map(url => url.searchParams.get('travelmode'))).toEqual(['driving', null, 'driving']);
+        expect(urls[0].searchParams.get('destination')).toBe('b');
+        expect(urls[1].pathname).toBe('/maps/search/');
+        expect(urls[1].searchParams.get('query')).toBe('c');
+        expect(urls[2].searchParams.get('origin')).toBe('c');
+        expect(chunks[1].label).toContain(`${travelKind} · 0 min · Arrival pin`);
+      }
+    });
+
+    it('ignores a transfer after a different stop is inserted before its destination', () => {
+      const items = [{ ...stops[0], travelKind: 'Flight', travelMinutes: 15, travelToId: 'd' }, ...stops.slice(1)];
+      const plan = buildTripGoogleMapsExportPlan(sampleTrip, items);
+      expect(plan.tripChunks).toHaveLength(1);
+      expect(new URL(plan.primaryUrl!).searchParams.get('travelmode')).toBe('driving');
+    });
+  });
+
   describe('>10 stop chunking and multi-day grouping', () => {
     it('chunks 11 and 20 stops into connected <=10-stop route legs with handoff overlap', () => {
       const makeStops = (count: number) =>

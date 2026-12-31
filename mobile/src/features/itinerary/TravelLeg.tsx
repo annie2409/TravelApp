@@ -3,8 +3,7 @@ import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 import { Text } from '@/components/ui/Text';
 import { itineraryApi } from '@/lib/api/itinerary';
-import { getApiErrorMessage } from '@/lib/api/result';
-import { resolveTransportMode, type TransportModeName } from '@/lib/dayRoutePlanner';
+import { CLEAR_TRANSFER, transferMinutes, resolveTransportMode, type Transfer, type TransportModeName } from '@/lib/dayRoutePlanner';
 import { legMinutes, scheduledGap } from '@/lib/legMinutes';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { ItineraryItem } from '@/types/itinerary';
@@ -16,7 +15,7 @@ type Props = {
   to: ItineraryItem;
   defaultMode: TransportModeName;
   readOnly: boolean;
-  onSaved: (mode: string | null) => void;
+  onSaved: (changes: Partial<ItineraryItem>) => void;
 };
 
 export function TravelLeg({ from, to, defaultMode, readOnly, onSaved }: Props) {
@@ -25,28 +24,30 @@ export function TravelLeg({ from, to, defaultMode, readOnly, onSaved }: Props) {
   const { colors, spacing, radii } = useTheme();
   const mode = resolveTransportMode(from.transportMode, defaultMode);
   const gap = scheduledGap(from, to);
+  const entered = transferMinutes(from, to);
+  const label = (entered != null && from.travelKind) || mode;
   const minutes = legMinutes(from, to, mode);
-  const duration = minutes != null ? `≈ ${minutes} min` :
+  const duration = entered != null ? entered + ' min' : minutes != null ? `≈ ${minutes} min` :
     gap != null && gap > 0 ? `${gap} min gap` : 'Time unavailable';
   const warning = gap != null && gap < 0 ? `Stops overlap by ${-gap} min` :
     gap != null && minutes != null && minutes > gap ? `${minutes - gap} min short` : null;
 
-  async function choose(next: TransportModeName | null) {
+  async function save(changes: Transfer & { transportMode?: string | null }) {
     setOpen(false);
-    if (readOnly || saving || next === (from.transportMode ?? null)) return;
+    if (readOnly || saving) return;
     setSaving(true);
     try {
-      const result = await itineraryApi.update(from.id, { transportMode: next });
-      onSaved(result.data.transportMode ?? null);
-    } catch (error) {
-      Alert.alert('Transport not updated', getApiErrorMessage(error, 'Please try again.'));
+      await itineraryApi.update(from.id, changes);
+      onSaved(changes);
+    } catch {
+      Alert.alert('Transport not updated', 'Check your connection and try again.');
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <View style={{ flexDirection: 'row', paddingLeft: spacing.lg + 14, gap: spacing.md }}>
+    <View style={{ flexDirection: 'row', paddingLeft: spacing.lg + 22, gap: spacing.md }}>
       <View style={{ width: 2, alignSelf: 'stretch' }}>
         <Svg width={2} height="100%" style={{ position: 'absolute' }}>
           <Line x1={1} x2={1} y1={0} y2="100%" stroke={colors.border} strokeWidth={2} strokeDasharray="4 4" />
@@ -54,8 +55,8 @@ export function TravelLeg({ from, to, defaultMode, readOnly, onSaved }: Props) {
       </View>
       <Pressable
         accessibilityRole={readOnly ? 'text' : 'button'}
-        accessibilityLabel={[`${from.title} to ${to.title}`, mode, duration, warning].filter(Boolean).join(', ')}
-        accessibilityHint={readOnly ? undefined : 'Change transport for this leg'}
+        accessibilityLabel={[`${from.title} to ${to.title}`, label, duration, warning].filter(Boolean).join(', ')}
+        accessibilityHint={readOnly ? undefined : 'Change transport or travel time for this leg'}
         accessibilityState={{ busy: saving, expanded: open }}
         disabled={readOnly || saving}
         onPress={() => setOpen(true)}
@@ -65,10 +66,10 @@ export function TravelLeg({ from, to, defaultMode, readOnly, onSaved }: Props) {
           backgroundColor: pressed ? colors.accentSoft : 'transparent',
         })}
       >
-        <TransportIcon mode={mode} color={colors.accentText} />
+        <TransportIcon mode={label} color={colors.accentText} />
         <View style={{ flexShrink: 1 }}>
           <Text variant="bodySmall" color={colors.textSecondary}>
-            <Text variant="button" color={colors.accentText}>{mode}</Text> · {duration}
+            <Text variant="button" color={colors.accentText}>{label}</Text> · {duration}
           </Text>
           {!!warning && <Text variant="caption" color={colors.status.warning.fg}>{warning}</Text>}
         </View>
@@ -82,7 +83,9 @@ export function TravelLeg({ from, to, defaultMode, readOnly, onSaved }: Props) {
       {open && !readOnly && (
         <TransportModeSheet title={`${from.title} → ${to.title}`}
           value={mode === from.transportMode ? mode : null} defaultMode={defaultMode}
-          onClose={() => setOpen(false)} onSelect={choice => void choose(choice)} />
+          manual={{ minutes: entered, kind: from.travelKind, toId: to.id, mode, onSave: save }}
+          onClose={() => setOpen(false)}
+          onSelect={choice => void save({ ...(entered != null ? CLEAR_TRANSFER : {}), transportMode: choice })} />
       )}
     </View>
   );

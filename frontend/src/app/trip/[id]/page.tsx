@@ -28,6 +28,7 @@ function TripPageContent() {
   const { user, hydrate, isLoading } = useAuthStore();
   const store = useTripStore();
 
+  const [mapDay, setMapDay] = useState<number>();
   const [plannedPlace, setPlannedPlace] = useState<Place>();
   const [trip, setTrip] = useState<Trip | null>(null);
   const activeTab = useTripStore(s => s.activeTab);
@@ -224,7 +225,7 @@ function TripPageContent() {
         {tabs.map(({ id, label, icon, badge }) => (
           <button
             key={id}
-            onClick={() => setActiveTab(id)}
+            onClick={() => { setMapDay(undefined); setActiveTab(id); }}
             aria-label={label}
             aria-current={activeTab === id ? 'page' : undefined}
             className={'relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold transition-colors sm:flex-row sm:gap-2 sm:text-sm lg:justify-start lg:px-3 ' +
@@ -247,7 +248,11 @@ function TripPageContent() {
       <TripCommentCounts key={`${user!.id}:${tripId}`} tripId={tripId}>
         <div className="min-w-0 flex-1 w-full px-4 py-3 sm:py-5">
           {activeTab === 'itinerary' && (
-            <ItineraryPanel tripId={tripId} userId={user!.id} trip={trip}
+            <ItineraryPanel onShowDayMap={day => {
+              store.setFocusedItemId(null);
+              setMapDay(day);
+              setActiveTab('map');
+            }} tripId={tripId} userId={user!.id} trip={trip}
               initialPlace={plannedPlace} onFinishPlan={() => setPlannedPlace(undefined)} />
           )}
           {activeTab === 'saved' && (
@@ -255,7 +260,7 @@ function TripPageContent() {
               onPlan={(place) => { setPlannedPlace(place); setActiveTab('itinerary'); }} />
           )}
           {activeTab === 'map' && (
-            <MapComponent defaultMode={trip.defaultTransportMode} items={store.items} tripId={tripId} tripStartDate={trip.startDate}
+            <MapComponent initialDay={mapDay} defaultMode={trip.defaultTransportMode} items={store.items} tripId={tripId} tripStartDate={trip.startDate}
               onReorder={store.reorderItems} />
           )}
           {activeTab === 'voting' && (
