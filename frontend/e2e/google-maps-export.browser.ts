@@ -19,7 +19,7 @@ test.describe('Export to Google Maps flow', () => {
     await expect(
       page.getByRole('heading', { name: 'Trip Itinerary' })
     ).toBeVisible();
-    await expect(page.getByText('Senso-ji Temple')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Senso-ji Temple' })).toBeVisible();
 
     // Calendar and Maps share a single Export button.
     await expect(page.getByRole('button', { name: /Export \.ics/i })).toHaveCount(

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import ListView from '@/components/itinerary/ListView';
+import CalendarAgenda from '@/components/itinerary/CalendarAgenda';
 import { itineraryApi } from '@/lib/api';
 import { legMinutes } from '@/lib/legMinutes';
 import { useTripStore } from '@/lib/stores/tripStore';
@@ -25,7 +25,7 @@ const second = { ...first, id: 'b', title: 'Pond', order: 1, startTime: '10:20',
 
 function showTimeline(items: ItineraryItem[]) {
   useTripStore.getState().setItems(items);
-  render(<ListView defaultMode="Walking" trip={trip} userId={owner.id}
+  render(<CalendarAgenda defaultMode="Walking" trip={trip} userId={owner.id}
     onAddItem={jest.fn()} onEditItem={jest.fn()} onDeleteItem={jest.fn()} />);
 }
 

@@ -1,15 +1,13 @@
 import { planDayRouteForItems, planToItemUpdates } from '@/lib/services/planDayRouteForItems';
 import type { ItineraryItem } from '@/types';
 
-jest.mock('@/lib/api', () => ({ placesApi: { list: async () => ({ data: [] }) } }));
-
 const base: ItineraryItem = {
   id: 'a', tripId: 'trip', dayIndex: 0, order: 0, title: 'Hotel', lat: 0, lng: 0,
   createdById: 'user', createdAt: '', updatedAt: '',
   createdBy: { id: 'user', name: 'Traveler', email: 'traveler@example.test' },
 };
 const stops = [base, { ...base, id: 'b', title: 'Museum', order: 1, lng: 0.1 }];
-const args = { dayIndex: 0, tripStartDate: new Date(2027, 1, 1), items: stops };
+const args = { dayIndex: 0, tripStartDate: '2027-02-01', places: [], items: stops };
 
 it('uses the selected trip mode even if an earlier session set a day preference', async () => {
   const key = 'wandersync:trip:trip:day:0:transportMode';
@@ -55,4 +53,28 @@ it('preserves the order and times of stops without coordinates after the route',
   const { reorder, times } = planToItemUpdates(plan, 0, skippedWithoutCoords);
   expect(reorder.map(row => row.id)).toEqual(['a', 'b', 'c', 'd']);
   expect(times.map(row => row.id)).toEqual(['a', 'b']);
+});
+
+it('checks a repeated Google ID once for the actual visit date and reports closures', async () => {
+  const items = stops.map(item => ({ ...item, dayIndex: 1, placeId: 'ChIJGallery' }));
+  const loadHours = jest.fn(async () => ({
+    hours: { ChIJGallery: { current: { '2027-02-02': [] } } }, limited: false,
+  }));
+  const { plan } = await planDayRouteForItems({ ...args, dayIndex: 1, items, loadHours });
+  expect(loadHours).toHaveBeenCalledTimes(1);
+  expect(loadHours).toHaveBeenCalledWith(['ChIJGallery']);
+  expect(plan.stops.every(stop => stop.hoursViolation)).toBe(true);
+  expect(plan.warnings).toContain('Opening hours from Google Maps.');
+});
+
+it('skips external lookups without a visit date or when saved hours exist', async () => {
+  const items = stops.map(item => ({ ...item, placeId: 'ChIJGallery' }));
+  const loadHours = jest.fn();
+  const undated = await planDayRouteForItems({ ...args, items, tripStartDate: null, loadHours });
+  expect(undated.plan.feasible).toBe(true);
+  const places = [{ id: 'gallery', googlePlaceId: 'ChIJGallery',
+    openingHours: [{ weekday: 'mon', open: '11:00', close: '18:00' }] }];
+  const saved = await planDayRouteForItems({ ...args, items, places, loadHours });
+  expect(saved.plan.stops[0].startMin).toBe(11 * 60);
+  expect(loadHours).not.toHaveBeenCalled();
 });

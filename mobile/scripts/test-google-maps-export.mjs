@@ -145,11 +145,15 @@ assert(mobileKml.includes('<name>Kyoto &amp; Osaka &lt;Autumn&gt;</name>'));
 assert(mobileKml.includes('<coordinates>135.7727,34.9671,0</coordinates>'));
 assert(mobileKml.includes('<address>Chuo Ward, Osaka</address>'));
 
-// Both whole-trip exports belong in the same menu in either itinerary view.
+// Both whole-trip exports belong in the calendar toolbar menu.
 const itineraryPanelSrc = fs.readFileSync(
   path.join(root, 'src/features/itinerary/ItineraryPanel.tsx'),
   'utf8'
 );
+assert(!itineraryPanelSrc.includes('viewMode'), 'The itinerary should always show the calendar.');
+for (const control of ['CalendarDayStrip', 'TravelLeg', 'ReminderPicker', 'TripComments', 'RefreshControl']) {
+  assert(itineraryPanelSrc.includes('<' + control), 'Missing calendar control ' + control);
+}
 const exportMenu = itineraryPanelSrc.match(/<ActionMenu\b[^>]*label="Export"[\s\S]*?<\/ActionMenu>/)?.[0];
 assert(exportMenu?.includes('Export to Google Maps'), 'Maps must be available in Export.');
 assert(exportMenu.includes('<CalendarExport'), 'The calendar picker must open inside Export.');

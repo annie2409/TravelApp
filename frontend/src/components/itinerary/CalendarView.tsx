@@ -1,6 +1,6 @@
 'use client';
 import { dateForTripDay, nextDayOrder, tripDateRange } from '@/lib/tripDates';
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { format, addDays, differenceInDays } from 'date-fns';
 import { ItineraryItem, Trip } from '@/types';
 import { itineraryApi } from '@/lib/api';
@@ -19,6 +19,9 @@ import { getCategorySolidColor } from '@/lib/designTokens';
 
 interface Props {
   trip: Trip;
+  category?: string;
+  selectedDay?: number | null;
+  onSelectDay?: (day: number) => void;
   userId: string;
   onEditItem: (item: ItineraryItem) => void;
   onDeleteItem: (id: string) => void;
@@ -33,11 +36,14 @@ function formatTime(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem }: Props) {
+export default function CalendarView({
+  trip, category = 'All', selectedDay = null, onSelectDay, onEditItem, onDeleteItem, onAddItem,
+}: Props) {
   const { items, setItems, addItem } = useTripStore();
   const [copiedItem, setCopiedItem] = useState<ItineraryItem | null>(null);
   const [detailItem, setDetailItem] = useState<ItineraryItem | null>(null);
   const [pasteError, setPasteError] = useState<string | null>(null);
+  const visibleRange = useRef('');
   const calendarRef = useRef<FullCalendar | null>(null);
   const range = tripDateRange(trip);
 
@@ -62,8 +68,18 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
     return addDays(tripStartDate, Math.max(6, maxItemDay + 1));
   }, [trip.endDate, tripStartDate, items]);
 
+  const focusDate = useMemo(() => selectedDay !== null && selectedDay < (range?.days ?? Infinity)
+    ? addDays(tripStartDate, selectedDay) : null, [selectedDay, range?.days, tripStartDate]);
+
+  useEffect(() => {
+    const calendar = calendarRef.current?.getApi();
+    if (calendar && focusDate && localDateString(calendar.getDate()) !== localDateString(focusDate)) {
+      calendar.gotoDate(focusDate);
+    }
+  }, [focusDate]);
+
   const events = useMemo(() => {
-    return items.map(item => {
+    return items.filter(item => category === 'All' || item.category === category).map(item => {
       const itemDate = addDays(tripStartDate, item.dayIndex);
       const dateStr = format(itemDate, 'yyyy-MM-dd');
 
@@ -72,11 +88,11 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
       let allDay = true;
 
       if (item.startTime) {
-        start = `${dateStr}T${item.startTime}:00`;
+        start = `${dateStr}T${item.startTime.slice(0, 5)}:00`;
         allDay = false;
 
         if (item.endTime) {
-          end = `${dateStr}T${item.endTime}:00`;
+          end = `${dateStr}T${item.endTime.slice(0, 5)}:00`;
         } else {
           const parts = item.startTime.split(':');
           let hour = parseInt(parts[0], 10) + 1;
@@ -101,7 +117,7 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
         },
       };
     });
-  }, [items, tripStartDate]);
+  }, [items, tripStartDate, category]);
 
   const dayIndexFromDate = (date: Date) => {
     const dA = new Date(localDateString(date) + 'T00:00:00');
@@ -178,6 +194,7 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
 
   const handleEventClick = (info: EventClickArg) => {
     const item = info.event.extendedProps.item as ItineraryItem;
+    onSelectDay?.(item.dayIndex);
     setDetailItem(item);
   };
 
@@ -190,6 +207,7 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
     const dayIdx = dayIndexFromDate(start);
     if (dayIdx < 0 || (range && dayIdx >= range.days)) return;
 
+    onSelectDay?.(dayIdx);
     if (copiedItem) {
       const timeStr = selectInfo.allDay ? undefined : formatTime(start);
 
@@ -199,8 +217,8 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
           tripId: copiedItem.tripId,
           title: `${copiedItem.title} (Copy)`,
           location: copiedItem.location || undefined,
-          lat: copiedItem.lat || undefined,
-          lng: copiedItem.lng || undefined,
+          lat: copiedItem.lat ?? undefined,
+          lng: copiedItem.lng ?? undefined,
           placeId: copiedItem.placeId || undefined,
           date: range ? dateAStr : null,
           startTime: timeStr || copiedItem.startTime || undefined,
@@ -234,8 +252,12 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
     onAddItem(dayIdx, startTimeStr, endTimeStr, dateAStr);
   };
 
+  const span = Math.min(range?.days ?? 3, 3);
+  const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
+  const today = new Date();
+  const showToday = today >= tripStartDate && today < addDays(tripEndDate, 1);
   return (
-    <div className="flex flex-col bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm h-[80vh] min-h-[28rem] p-3 sm:p-4 fc-theme relative">
+    <div className="flex flex-col bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm min-w-0 h-[clamp(20rem,44vh,26rem)] p-2 sm:p-3 fc-theme relative xl:sticky xl:top-24 xl:h-[calc(100dvh-17rem)] xl:min-h-[26rem]">
       <style jsx global>{`
         .fc-theme .fc {
           height: 100%;
@@ -248,7 +270,7 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
           color: var(--text-primary);
         }
         .fc-theme .fc-header-toolbar {
-          margin-bottom: 1rem !important;
+          margin-bottom: 0.75rem !important;
           flex-wrap: wrap !important;
           gap: 0.5rem !important;
         }
@@ -275,6 +297,14 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
         .fc-theme .fc-daygrid-day-number {
           color: var(--text-secondary) !important;
         }
+        .fc-theme .selected-day {
+          background: var(--accent-soft);
+        }
+        .fc-theme .fc-toolbar-chunk:nth-child(2) {
+          order: -1;
+          flex-basis: 100%;
+          justify-content: center;
+        }
         @media (max-width: 640px) {
           .fc-theme .fc-col-header-cell-cushion {
             display: block;
@@ -291,11 +321,10 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
             margin-bottom: 0.75rem !important;
             justify-content: center;
           }
-          .fc-theme .fc-toolbar-chunk:nth-child(2) {
-            order: -1;
-            flex-basis: 100%;
-            justify-content: center;
-          }
+          .fc-theme .fc-timegrid-slot { height: 1.15rem; }
+          .fc-theme .fc-button-group { gap: 0.2rem; }
+          .fc-theme .fc-toolbar .fc-button { padding: 0.25rem; }
+          .fc-theme .fc-header-toolbar { gap: 0.25rem !important; }
         }
         .fc-theme .fc-button-primary {
           background-color: var(--input-bg) !important;
@@ -358,7 +387,27 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
       <FullCalendar
         ref={calendarRef}
         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-        initialView="timeGridWeek"
+        initialView={span === 1 || narrow ? 'timeGridDay' : 'timeGridTrip'}
+        views={{
+          timeGridTrip: { type: 'timeGrid', duration: { days: span }, buttonText: span + ' days' },
+        }}
+        navLinks
+        navLinkDayClick={date => {
+          const day = dayIndexFromDate(date);
+          if (day >= 0 && (!range || day < range.days)) onSelectDay?.(day);
+        }}
+        datesSet={({ start, end, view }) => {
+          // FullCalendar also emits datesSet when React refreshes its options.
+          // Only navigation to a new interval should move the agenda.
+          const interval = start.getTime() + '/' + end.getTime();
+          const moved = visibleRange.current && visibleRange.current !== interval;
+          visibleRange.current = interval;
+          if (moved && (view.type === 'timeGridDay' || (focusDate && (focusDate < start || focusDate >= end)))) {
+            const day = Math.max(0, dayIndexFromDate(start));
+            if (day !== selectedDay) onSelectDay?.(day);
+          }
+        }}
+        dayCellClassNames={({ date }) => dayIndexFromDate(date) === selectedDay ? ['selected-day'] : []}
         dayHeaderContent={({ date, text, view }) => (
           <>
             <span className="hidden sm:inline">{text}</span>
@@ -371,9 +420,10 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
           </>
         )}
         headerToolbar={{
-          left: 'prev,next today',
+          left: showToday ? 'prev,next today' : 'prev,next',
           center: 'title',
-          right: 'dayGridMonth,timeGridWeek,timeGridDay',
+          right: span === 1 || narrow ? 'dayGridMonth,timeGridWeek,timeGridDay'
+            : 'dayGridMonth,timeGridWeek,timeGridTrip,timeGridDay',
         }}
         initialDate={tripStartDate}
         validRange={{
@@ -387,6 +437,7 @@ export default function CalendarView({ trip, onEditItem, onDeleteItem, onAddItem
         dayMaxEvents={true}
         nowIndicator={true}
         slotDuration="00:30:00"
+        scrollTime="08:00:00"
         eventDrop={handleEventDrop}
         eventResize={handleEventResize}
         eventClick={handleEventClick}

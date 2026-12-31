@@ -35,12 +35,13 @@ type MenuProps = {
   label: string;
   icon: 'settings' | 'export' | 'more';
   count?: number;
+  compact?: boolean;
   busy?: boolean;
   children: (select: (action: () => void) => void) => ReactNode;
 };
 
 /** Secondary actions share a scrollable sheet and leave the main toolbar in place. */
-export function ActionMenu({ label, icon, count = 0, busy = false, children }: MenuProps) {
+export function ActionMenu({ label, icon, compact = icon === 'more', count = 0, busy = false, children }: MenuProps) {
   const [open, setOpen] = useState(false);
   const pending = useRef<(() => void) | null>(null);
   const styles = useThemedStyles(createStyles);
@@ -69,12 +70,12 @@ export function ActionMenu({ label, icon, count = 0, busy = false, children }: M
         accessibilityValue={count ? { text: `${count} pending requests` } : undefined}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
-          styles.trigger, icon === 'more' ? styles.more : styles.outline,
+          styles.trigger, compact ? styles.more : styles.outline,
           pressed && styles.pressed,
         ]}
       >
         <Icon name={icon} color={colors.accentText} />
-        {icon !== 'more' && <Text variant="caption" color={colors.accentText} style={styles.label}>{label}</Text>}
+        {!compact && <Text variant="caption" color={colors.accentText} style={styles.label}>{label}</Text>}
         {count > 0 && (
           <View style={styles.badge}>
             <Text variant="caption" color={colors.status.warning.solidFg} style={styles.count}>

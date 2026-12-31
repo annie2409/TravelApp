@@ -108,7 +108,10 @@ test('trip controls are aligned and menus stay within the viewport', async ({ pa
   await installMockedSession(page, baseURL);
   await page.goto(`/trip/${FIXTURE_TRIP_ID}`);
   const settings = page.getByRole('button', { name: 'Trip settings' });
-  const view = page.getByRole('group', { name: 'Itinerary view' });
+  const add = page.getByRole('button', { name: '+ Add Activity' });
+  await expect(page.getByRole('group', { name: 'Itinerary view' })).toHaveCount(0);
+  await expect(page.locator('.fc-header-toolbar')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Daily agenda' })).toBeVisible();
   const trigger = page.getByRole('button', { name: 'Export', exact: true });
   const maps = page.getByRole('button', { name: 'Export to Google Maps' });
   const calendar = page.getByRole('button', { name: 'Export itinerary to Google Calendar' });
@@ -117,12 +120,12 @@ test('trip controls are aligned and menus stay within the viewport', async ({ pa
     await page.setViewportSize({ width, height: 760 });
     await assertVisibleInViewport(page, settings);
     await assertVisibleInViewport(page, trigger);
-    const switchBox = await view.boundingBox();
+    const addBox = await add.boundingBox();
     const exportBox = await trigger.boundingBox();
-    if (!switchBox || !exportBox) throw new Error('Missing itinerary controls');
-    expect(exportBox.x - switchBox.x - switchBox.width).toBeGreaterThanOrEqual(12);
+    if (!addBox || !exportBox) throw new Error('Missing itinerary controls');
+    expect(exportBox.x - addBox.x - addBox.width).toBeGreaterThanOrEqual(8);
     const center = (box: { y: number; height: number }) => box.y + box.height / 2;
-    expect(Math.abs(center(exportBox) - center(switchBox))).toBeLessThan(1);
+    expect(Math.abs(center(exportBox) - center(addBox))).toBeLessThan(1);
     await assertNoHorizontalOverflow(page);
   }
 
@@ -150,7 +153,6 @@ test('trip controls are aligned and menus stay within the viewport', async ({ pa
   await assertNoHorizontalOverflow(page);
   await page.keyboard.press('Escape');
   await expect(settings).toBeFocused();
-  await page.getByRole('button', { name: 'Calendar view' }).click();
   await expect(page.locator('.fc-header-toolbar')).toBeVisible();
   await assertNoHorizontalOverflow(page);
 });

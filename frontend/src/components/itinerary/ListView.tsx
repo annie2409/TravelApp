@@ -6,12 +6,14 @@ import { formatActivityBudget } from '@/lib/activityCurrencies';
 import Avatar from '@/components/ui/Avatar';
 import TripComments from '@/components/trip/TripComments';
 import React, { useState, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { format, addDays } from 'date-fns';
 import { ItineraryItem, Trip } from '@/types';
 import { resolveActivityTimeZone } from '@/lib/activityTimeZone';
 import { fetchDayStopNotes, getApiErrorMessage, itineraryApi } from '@/lib/api';
 import { buildGoogleCalendarEventUrl } from '@/lib/googleCalendar';
 import { useTripStore } from '@/lib/stores/tripStore';
+import { routeHoursOptions } from '@/lib/services/routeHoursOptions';
 import { googleMapsLoader } from '@/lib/maps';
 import TravelLeg from './TravelLeg';
 import {
@@ -29,7 +31,13 @@ import {
   getStatusBadgeClasses,
 } from '@/lib/designTokens';
 
+const CalendarView = dynamic(() => import('./CalendarView'), {
+  ssr: false,
+  loading: () => <div className="h-80 animate-pulse rounded-2xl bg-[var(--surface-subtle)] xl:h-[65vh]" />,
+});
+
 interface Props {
+  exportButton?: React.ReactNode;
   defaultMode?: TransportModeName;
   estimates?: React.RefObject<Map<string, number>>;
   trip: Trip;
@@ -39,7 +47,7 @@ interface Props {
   onAddItem: (dayIndex: number, startTime?: string, endTime?: string, dateStr?: string) => void;
 }
 
-export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimates, trip, onEditItem, onDeleteItem, onAddItem }: Props) {
+export default function CalendarAgenda({ defaultMode = DEFAULT_TRANSPORT_MODE, estimates, trip, userId, exportButton, onEditItem, onDeleteItem, onAddItem }: Props) {
   const { items, setItems, addItem, setFocusedItemId, setActiveTab } = useTripStore();
   const [collapsedDays, setCollapsedDays] = useState<Record<number, boolean>>({});
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('All');
@@ -58,6 +66,11 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
   const [activeDay, setActiveDay] = useState<number | null>(null);
   const days = useMemo(() => tripDays(trip.startDate, trip.endDate, items, 5), [trip.startDate, trip.endDate, items]);
   const selectedDay = activeDay != null && days.includes(activeDay) ? activeDay : null;
+
+  const selectDay = (day: number | null) => {
+    setActiveDay(day);
+    if (day !== null) setCollapsedDays(prev => ({ ...prev, [day]: false }));
+  };
 
   // Toggle day collapse
   const toggleCollapse = (dayIdx: number) => {
@@ -107,8 +120,8 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
       tripId: item.tripId,
       title: `${item.title} (Copy)`,
       location: item.location || undefined,
-      lat: item.lat || undefined,
-      lng: item.lng || undefined,
+      lat: item.lat ?? undefined,
+      lng: item.lng ?? undefined,
       placeId: item.placeId || undefined,
       date: item.date || undefined,
       startTime: item.startTime || undefined,
@@ -204,7 +217,8 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
       await googleMapsLoader.load().catch(() => null);
       const { plan, skippedWithoutCoords, modeLabel } = await planDayRouteForItems({
         dayIndex,
-        tripStartDate,
+        ...await routeHoursOptions(trip.id),
+        tripStartDate: trip.startDate,
         items,
         defaultMode,
       });
@@ -213,6 +227,13 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
         setPlanMessage(
           plan.warnings[0] || 'Need at least two stops with coordinates to optimise order.'
         );
+        return;
+      }
+
+      const conflict = plan.stops.find(stop => stop.hoursViolation);
+      if (conflict) {
+        setPlanMessage(`Day unchanged. Check opening hours for ${conflict.title}. ` +
+          plan.warnings.filter(warning => warning.includes('Google Maps')).join(' '));
         return;
       }
 
@@ -306,21 +327,21 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
 
   return (
     <div className="space-y-3 sm:space-y-4">
-      {/* Filters bar */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
+        <h2 className="sr-only">Trip Itinerary</h2>
         <select
           aria-label="Filter activities by category"
           value={selectedCategoryFilter}
           onChange={event => setSelectedCategoryFilter(event.target.value)}
-          className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text-primary)] sm:hidden"
+          className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-1 text-xs font-medium text-[var(--text-primary)] min-[375px]:px-3 min-[375px]:text-sm lg:hidden"
         >
           <option value="All">All categories</option>
           {Object.keys(CATEGORY_BADGE_CLASSES).map(category => (
             <option key={category} value={category}>{category}</option>
           ))}
         </select>
-        <div className="hidden sm:flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <span className="text-xs font-bold text-[var(--text-secondary)] mr-1 shrink-0">Filter:</span>
+        <div className="hidden lg:flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <span className="text-xs font-bold text-[var(--text-secondary)] mr-1 shrink-0">Show</span>
           {['All', ...Object.keys(CATEGORY_BADGE_CLASSES)].map(category => (
             <button
               key={category}
@@ -338,10 +359,11 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
         <button
           disabled={Boolean(range && selectedDay !== null && selectedDay >= range.days)}
           onClick={() => onAddItem(selectedDay ?? 0)}
-          className="btn-primary shrink-0 text-xs px-3 min-h-11 py-2 rounded-xl"
+          className="btn-primary shrink-0 text-xs px-2 min-h-11 py-2 rounded-xl sm:px-3"
         >
           + Add Activity
         </button>
+        {exportButton}
       </div>
 
       {planMessage ? (
@@ -362,14 +384,16 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
           {[null, ...days].map((day) => (
             <button key={day ?? 'all'} aria-pressed={selectedDay === day}
               aria-label={(day === null ? 'All days' : 'Day ' + (day + 1)) + ' (' + (day === null ? filteredCount : daysGrouped[day].length) + ')'}
-              onClick={() => {
-                setActiveDay(day);
-                if (day !== null) setCollapsedDays((prev) => ({ ...prev, [day]: false }));
-              }}
+              onClick={() => selectDay(day)}
               className={'flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold ' +
                 (selectedDay === day ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
                   : 'bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)]')}>
-              {day === null ? 'All days' : 'Day ' + (day + 1)}
+              <span className="text-left">
+                {day === null ? 'All days' : 'Day ' + (day + 1)}
+                {day !== null && range && day < range.days && (
+                  <span className="block text-xs font-normal">{format(addDays(tripStartDate, day), 'EEE, MMM d')}</span>
+                )}
+              </span>
               <span className="grid size-5 place-items-center rounded-full bg-black/10 text-xs font-medium tabular-nums">
                 {day === null ? filteredCount : daysGrouped[day].length}
               </span>
@@ -377,233 +401,270 @@ export default function ListView({ defaultMode = DEFAULT_TRANSPORT_MODE, estimat
           ))}
         </div>
       )}
-      {/* Days List */}
-      <div className="space-y-4">
-        {(selectedDay === null ? days : [selectedDay]).map((dayIndex) => {
-          const dayDate = addDays(tripStartDate, dayIndex);
-          const dayItems = daysGrouped[dayIndex] || [];
-          const stopIndex = new Map(allDays[dayIndex].map((item, index) => [item.id, index]));
-          const isCollapsed = collapsedDays[dayIndex] || false;
+      <div className={range ? 'grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]' : 'mx-auto max-w-4xl'}>
+        {range && (
+          <CalendarView
+            key={range.start + '/' + range.end}
+            trip={trip}
+            userId={userId}
+            selectedDay={selectedDay}
+            onSelectDay={selectDay}
+            category={selectedCategoryFilter}
+            onEditItem={onEditItem}
+            onDeleteItem={onDeleteItem}
+            onAddItem={onAddItem}
+          />
+        )}
+        <section aria-label="Daily agenda" className="min-w-0 space-y-4">
+          {!items.length ? <EmptyState onAdd={() => onAddItem(selectedDay ?? 0)} /> : (
+            (selectedDay === null ? days : [selectedDay]).map((dayIndex) => {
+              const dayDate = addDays(tripStartDate, dayIndex);
+              const dayItems = daysGrouped[dayIndex] || [];
+              const stopIndex = new Map(allDays[dayIndex].map((item, index) => [item.id, index]));
+              const isCollapsed = collapsedDays[dayIndex] || false;
 
-          return (
-            <div
-              key={dayIndex}
-              onDragOver={e => e.preventDefault()}
-              onDrop={e => handleDrop(e, dayIndex)}
-              className={`border border-[var(--border-subtle)] rounded-2xl overflow-hidden transition-all bg-[var(--surface)] shadow-xs ${
-                dayItems.length === 0 ? 'border-dashed' : ''
-              }`}
-            >
-              {/* Day Header Block */}
-              <div
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 p-3 sm:flex sm:flex-wrap sm:justify-between hover:bg-[var(--input-bg)] select-none border-b border-[var(--border-subtle)]"
-              >
-                <button type="button" aria-expanded={!isCollapsed}
-                  onClick={() => toggleCollapse(dayIndex)}
-                  className="flex min-h-11 min-w-0 items-center gap-2 text-left sm:mr-auto">
-                  <span className="text-xs text-[var(--text-secondary)] transform transition-transform duration-200 font-bold shrink-0">
-                    {isCollapsed ? '▶' : '▼'}
-                  </span>
-                  <span className="text-xs font-bold text-[var(--accent-soft-fg)] uppercase tracking-wider bg-[var(--accent-soft)] border border-[var(--accent-soft-border)] px-2.5 py-0.5 rounded-lg shrink-0">
-                    Day {dayIndex + 1}
-                  </span>
-                  <span className="text-xs font-semibold text-[var(--text-secondary)] truncate">
-                    <span className="sm:hidden">{range && dayIndex < range.days ? format(dayDate, 'EEE, MMM d') : range ? 'Outside trip dates' : 'Date not set'}</span>
-                    <span className="hidden sm:inline">{range && dayIndex < range.days ? format(dayDate, 'eeee, MMMM d, yyyy') : range ? 'Outside trip dates' : 'Date not set'}</span>
-                  </span>
-                </button>
-
-                {allDays[dayIndex].length >= 2 && (
-                  <button
-                    type="button"
-                    disabled={planningDay === dayIndex}
-                    onClick={() => void handlePlanDayRoute(dayIndex)}
-                    className="btn-soft col-span-2 row-start-2 min-h-11 rounded-lg px-3 py-2 text-xs"
-                  >
-                    {planningDay === dayIndex ? 'Planning…' : 'Plan day route'}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  disabled={Boolean(range && dayIndex >= range.days)}
-                  onClick={() => onAddItem(dayIndex)}
-                  className="btn-ghost col-start-2 row-start-1 min-h-11 rounded-lg px-2 py-2 text-xs"
+              return (
+                <div
+                  key={dayIndex}
+                  onDragOver={e => e.preventDefault()}
+                  onDrop={e => handleDrop(e, dayIndex)}
+                  className={`border border-[var(--border-subtle)] rounded-2xl overflow-hidden transition-all bg-[var(--surface)] shadow-xs ${
+                    dayItems.length === 0 ? 'border-dashed' : ''
+                  }`}
                 >
-                  + Add
-                </button>
-              </div>
+                  {/* Day Header Block */}
+                  <div
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 p-3 sm:flex sm:flex-wrap sm:justify-between hover:bg-[var(--input-bg)] select-none border-b border-[var(--border-subtle)]"
+                  >
+                    <button type="button" aria-expanded={!isCollapsed}
+                      onClick={() => toggleCollapse(dayIndex)}
+                      className="flex min-h-11 min-w-0 items-center gap-2 text-left sm:mr-auto">
+                      <span className="text-xs text-[var(--text-secondary)] transform transition-transform duration-200 font-bold shrink-0">
+                        {isCollapsed ? '▶' : '▼'}
+                      </span>
+                      <span className="text-xs font-bold text-[var(--accent-soft-fg)] uppercase tracking-wider bg-[var(--accent-soft)] border border-[var(--accent-soft-border)] px-2.5 py-0.5 rounded-lg shrink-0">
+                        Day {dayIndex + 1}
+                      </span>
+                      <span className="text-xs font-semibold text-[var(--text-secondary)] truncate">
+                        <span className="sm:hidden">{range && dayIndex < range.days ? format(dayDate, 'EEE, MMM d') : range ? 'Outside trip dates' : 'Date not set'}</span>
+                        <span className="hidden sm:inline">{range && dayIndex < range.days ? format(dayDate, 'eeee, MMMM d, yyyy') : range ? 'Outside trip dates' : 'Date not set'}</span>
+                      </span>
+                    </button>
 
-              {/* Day Contents */}
-              {!isCollapsed && (
-                <div className="p-3 sm:p-4">
-                  {dayItems.length === 0 ? (
-                    <p className="text-xs text-center text-[var(--text-muted)] py-4">
-                      Drag activities here or click Add to plan this day.
-                    </p>
-                  ) : (
-                    dayItems.map((item, idx) => {
-                      const categoryClasses = getCategoryBadgeClasses(item.category);
-                      const statusClasses = getStatusBadgeClasses(item.status);
-                      const index = stopIndex.get(item.id)!;
-                      const nextItem = dayItems[idx + 1];
-                      const adjacent = nextItem && nextItem === allDays[dayIndex][index + 1];
-                      return (
-                        <React.Fragment key={item.id}>
-                          <div
-                            draggable
-                            onDragStart={e => handleDragStart(e, item.id)}
-                            onDrop={e => void handleCardDrop(e, item)}
-                            className="group relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-3 transition-colors hover:border-[var(--border)] cursor-grab active:cursor-grabbing"
-                          >
-                            <div className="flex flex-col items-center">
-                              <span className="grid size-7 place-items-center rounded-full bg-[var(--accent-primary)] text-sm font-bold text-[var(--accent-primary-fg)]">
-                                {index + 1}
-                              </span>
-                              <label className="grid h-11 w-7 cursor-pointer place-items-center">
-                                <input
-                                  type="checkbox"
-                                  checked={item.status === 'Completed'}
-                                  onChange={() => handleToggleStatus(item)}
-                                  aria-label={`Mark ${item.title} as ${item.status === 'Completed' ? 'planned' : 'completed'}`}
-                                  className="size-4 cursor-pointer rounded accent-[var(--accent-primary)]"
-                                />
-                              </label>
-                            </div>
+                    {allDays[dayIndex].length >= 2 && (
+                      <button
+                        type="button"
+                        disabled={planningDay !== null}
+                        onClick={() => void handlePlanDayRoute(dayIndex)}
+                        className="btn-soft col-span-2 row-start-2 min-h-11 rounded-lg px-3 py-2 text-xs"
+                      >
+                        {planningDay === dayIndex ? 'Planning…' : 'Plan day route'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={Boolean(range && dayIndex >= range.days)}
+                      onClick={() => onAddItem(dayIndex)}
+                      className="btn-ghost col-start-2 row-start-1 min-h-11 rounded-lg px-2 py-2 text-xs"
+                    >
+                      + Add
+                    </button>
+                  </div>
 
-                            <div className="min-w-0">
-                              <div className="flex min-h-7 flex-wrap items-center gap-x-2 text-sm font-bold tabular-nums text-[var(--accent-text)] sm:pr-36">
-                                <span>
-                                  {item.startTime || item.endTime
-                                    ? `${item.startTime || 'Until'}${item.endTime ? `${item.startTime ? ' – ' : ' '}${item.endTime}` : ''}`
-                                    : 'All Day'}
-                                </span>
-                                {(item.startTime || item.endTime || item.timeZoneManual) && (
-                                  <span className="break-all text-xs font-normal text-[var(--text-muted)]">
-                                    {resolveActivityTimeZone(item).timeZone}
-                                  </span>
-                                )}
-                              </div>
-                              <h4 className={`mt-1 break-words text-base font-bold leading-snug sm:pr-36 ${item.status === 'Completed'
-                                ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'}`}>
-                                {item.title}
-                              </h4>
-                              {item.location && (
-                                <button
-                                  type="button"
-                                  disabled={item.lat == null || item.lng == null}
-                                  onClick={() => handleLocationClick(item)}
-                                  className="mt-1 block max-w-full truncate text-left text-xs text-[var(--text-secondary)] enabled:hover:underline"
-                                  title={item.location}
-                                >
-                                  {item.location}
-                                </button>
-                              )}
-                              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                <span className={`badge ${categoryClasses}`}>{item.category || 'Attraction'}</span>
-                                <span className={statusClasses}>{item.status || 'Planned'}</span>
-                                {item.budget != null && (
-                                  <span className="text-xs font-medium text-[var(--text-secondary)]">
-                                    {formatActivityBudget(item.budget, item.budgetCurrency)}
-                                  </span>
-                                )}
-                              </div>
-                              {item.notes && (
-                                <p className="break-words text-xs text-[var(--text-secondary)] mt-2 italic border-l-2 border-[var(--accent-primary)] pl-2.5 bg-[var(--input-bg)] py-1 pr-2 rounded-r-md">
-                                  {item.notes}
-                                </p>
-                              )}
-                            </div>
-                            <div className="col-span-2 mt-1 flex flex-wrap items-center text-xs font-semibold text-[var(--accent-text)] sm:col-span-1 sm:col-start-2 sm:gap-x-3">
-                              {item.location && (
-                                <a href={getMapsUrl(item)} target="_blank" rel="noopener noreferrer"
-                                  title="Open in Google Maps"
-                                  className="inline-flex size-11 items-center justify-center hover:underline sm:h-9 sm:w-auto">
-                                  <svg width="17" height="17" className="sm:hidden" aria-hidden="true"
-                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                                    <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
-                                    <circle cx="12" cy="10" r="3" />
-                                  </svg>
-                                  <span className="max-sm:sr-only">Google Maps ↗</span>
-                                </a>
-                              )}
-                              <a
-                                href={buildGoogleCalendarEventUrl(item, { tripName: trip.name, tripStartDate: trip.startDate })}
-                                target="_blank" rel="noopener noreferrer"
-                                data-testid={`gcal-export-${item.id}`}
-                                title="Add to Google Calendar"
-                                className="inline-flex size-11 items-center justify-center hover:underline sm:h-9 sm:w-auto"
+                  {/* Day Contents */}
+                  {!isCollapsed && (
+                    <div className="p-3 sm:p-4">
+                      {dayItems.length === 0 ? (
+                        <p className="text-xs text-center text-[var(--text-muted)] py-4">
+                          {allDays[dayIndex].length ? 'No activities match this category.' : 'Drag activities here or click Add to plan this day.'}
+                        </p>
+                      ) : (
+                        dayItems.map((item, idx) => {
+                          const categoryClasses = getCategoryBadgeClasses(item.category);
+                          const statusClasses = getStatusBadgeClasses(item.status);
+                          const index = stopIndex.get(item.id)!;
+                          const nextItem = dayItems[idx + 1];
+                          const adjacent = nextItem && nextItem === allDays[dayIndex][index + 1];
+                          return (
+                            <React.Fragment key={item.id}>
+                              <div
+                                draggable
+                                onDragStart={e => handleDragStart(e, item.id)}
+                                onDrop={e => void handleCardDrop(e, item)}
+                                className="group relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-3 transition-colors hover:border-[var(--border)] cursor-grab active:cursor-grabbing"
                               >
-                                <svg width="17" height="17" className="sm:hidden" aria-hidden="true"
-                                  viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                                  <rect x="3" y="5" width="18" height="16" rx="2" />
-                                  <path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5" />
-                                </svg>
-                                <span className="max-sm:sr-only">Google Calendar ↗</span>
-                              </a>
-                              <div className="order-first flex w-full flex-wrap items-center justify-between gap-x-1 sm:contents">
-                                <TripComments inline kind="activity" tripId={trip.id} targetId={item.id} />
-                                {item.createdBy && (
-                                  <div className="flex min-w-0 max-w-full items-center gap-1.5 font-normal text-[var(--text-muted)]">
-                                    <Avatar name={item.createdBy.name || '?'} avatar={item.createdBy.avatar} size="xs" />
-                                    <span className="truncate"><span className="max-sm:sr-only">Added by </span>{item.createdBy.name || 'Unknown'}</span>
+                                <div className="flex flex-col items-center">
+                                  <span className="grid size-7 place-items-center rounded-full bg-[var(--accent-primary)] text-sm font-bold text-[var(--accent-primary-fg)]">
+                                    {index + 1}
+                                  </span>
+                                  <label className="grid h-11 w-7 cursor-pointer place-items-center">
+                                    <input
+                                      type="checkbox"
+                                      checked={item.status === 'Completed'}
+                                      onChange={() => handleToggleStatus(item)}
+                                      aria-label={`Mark ${item.title} as ${item.status === 'Completed' ? 'planned' : 'completed'}`}
+                                      className="size-4 cursor-pointer rounded accent-[var(--accent-primary)]"
+                                    />
+                                  </label>
+                                </div>
+
+                                <div className="min-w-0">
+                                  <div className="flex min-h-7 flex-wrap items-center gap-x-2 text-sm font-bold tabular-nums text-[var(--accent-text)] sm:pr-36">
+                                    <span>
+                                      {item.startTime || item.endTime
+                                        ? `${item.startTime || 'Until'}${item.endTime ? `${item.startTime ? ' – ' : ' '}${item.endTime}` : ''}`
+                                        : 'All Day'}
+                                    </span>
+                                    {(item.startTime || item.endTime || item.timeZoneManual) && (
+                                      <span className="break-all text-xs font-normal text-[var(--text-muted)]">
+                                        {resolveActivityTimeZone(item).timeZone}
+                                      </span>
+                                    )}
                                   </div>
-                                )}
+                                  <h4 className={`mt-1 break-words text-base font-bold leading-snug sm:pr-36 ${item.status === 'Completed'
+                                    ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'}`}>
+                                    {item.title}
+                                  </h4>
+                                  {item.location && (
+                                    <button
+                                      type="button"
+                                      disabled={item.lat == null || item.lng == null}
+                                      onClick={() => handleLocationClick(item)}
+                                      className="mt-1 block max-w-full truncate text-left text-xs text-[var(--text-secondary)] enabled:hover:underline"
+                                      title={item.location}
+                                    >
+                                      {item.location}
+                                    </button>
+                                  )}
+                                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                    <span className={`badge ${categoryClasses}`}>{item.category || 'Attraction'}</span>
+                                    <span className={statusClasses}>{item.status || 'Planned'}</span>
+                                    {item.budget != null && (
+                                      <span className="text-xs font-medium text-[var(--text-secondary)]">
+                                        {formatActivityBudget(item.budget, item.budgetCurrency)}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {item.notes && (
+                                    <p className="break-words text-xs text-[var(--text-secondary)] mt-2 italic border-l-2 border-[var(--accent-primary)] pl-2.5 bg-[var(--input-bg)] py-1 pr-2 rounded-r-md">
+                                      {item.notes}
+                                    </p>
+                                  )}
+                                </div>
+                                <div className="col-span-2 mt-1 flex flex-wrap items-center text-xs font-semibold text-[var(--accent-text)] sm:col-span-1 sm:col-start-2 sm:gap-x-3">
+                                  {item.location && (
+                                    <a href={getMapsUrl(item)} target="_blank" rel="noopener noreferrer"
+                                      title="Open in Google Maps"
+                                      className="inline-flex size-11 items-center justify-center hover:underline sm:h-9 sm:w-auto">
+                                      <svg width="17" height="17" className="sm:hidden" aria-hidden="true"
+                                        viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                                        <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
+                                        <circle cx="12" cy="10" r="3" />
+                                      </svg>
+                                      <span className="max-sm:sr-only">Google Maps ↗</span>
+                                    </a>
+                                  )}
+                                  <a
+                                    href={buildGoogleCalendarEventUrl(item, { tripName: trip.name, tripStartDate: trip.startDate })}
+                                    target="_blank" rel="noopener noreferrer"
+                                    data-testid={`gcal-export-${item.id}`}
+                                    title="Add to Google Calendar"
+                                    className="inline-flex size-11 items-center justify-center hover:underline sm:h-9 sm:w-auto"
+                                  >
+                                    <svg width="17" height="17" className="sm:hidden" aria-hidden="true"
+                                      viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                                      <rect x="3" y="5" width="18" height="16" rx="2" />
+                                      <path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5" />
+                                    </svg>
+                                    <span className="max-sm:sr-only">Google Calendar ↗</span>
+                                  </a>
+                                  <div className="order-first flex w-full flex-wrap items-center justify-between gap-x-1 sm:contents">
+                                    <TripComments inline kind="activity" tripId={trip.id} targetId={item.id} />
+                                    {item.createdBy && (
+                                      <div className="flex min-w-0 max-w-full items-center gap-1.5 font-normal text-[var(--text-muted)]">
+                                        <Avatar name={item.createdBy.name || '?'} avatar={item.createdBy.avatar} size="xs" />
+                                        <span className="truncate"><span className="max-sm:sr-only">Added by </span>{item.createdBy.name || 'Unknown'}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="ml-auto flex sm:absolute sm:right-2 sm:top-2 sm:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
+                                    <button
+                                      onClick={() => onEditItem(item)}
+                                      className="grid size-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:bg-[var(--surface-subtle)] transition-colors"
+                                      title="Edit"
+                                      aria-label="Edit activity"
+                                    >
+                                      <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M14 5l5 5M4 15l12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1 1-6Z" />
+                                      </svg>
+                                    </button>
+                                    <button
+                                      onClick={() => handleDuplicate(item)}
+                                      className="grid size-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:bg-[var(--surface-subtle)] transition-colors"
+                                      title="Duplicate"
+                                      aria-label="Duplicate activity"
+                                    >
+                                      <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M9 9h11v12H9zM15 6V3H4v12h2" />
+                                      </svg>
+                                    </button>
+                                    <button
+                                      onClick={() => onDeleteItem(item.id)}
+                                      className="grid size-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] transition-colors"
+                                      title="Delete"
+                                      aria-label="Delete activity"
+                                    >
+                                      <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M3 6h18m-12 0V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7" />
+                                      </svg>
+                                    </button>
+                                  </div>
+                                </div>
                               </div>
-                              <div className="ml-auto flex sm:absolute sm:right-2 sm:top-2 sm:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
-                                <button
-                                  onClick={() => onEditItem(item)}
-                                  className="grid size-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:bg-[var(--surface-subtle)] transition-colors"
-                                  title="Edit"
-                                  aria-label="Edit activity"
-                                >
-                                  <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M14 5l5 5M4 15l12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1 1-6Z" />
-                                  </svg>
-                                </button>
-                                <button
-                                  onClick={() => handleDuplicate(item)}
-                                  className="grid size-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:bg-[var(--surface-subtle)] transition-colors"
-                                  title="Duplicate"
-                                  aria-label="Duplicate activity"
-                                >
-                                  <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M9 9h11v12H9zM15 6V3H4v12h2" />
-                                  </svg>
-                                </button>
-                                <button
-                                  onClick={() => onDeleteItem(item.id)}
-                                  className="grid size-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] transition-colors"
-                                  title="Delete"
-                                  aria-label="Delete activity"
-                                >
-                                  <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M3 6h18m-12 0V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7" />
-                                  </svg>
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                          {adjacent ? (
-                            <TravelLeg
-                              key={nextItem.id}
-                              estimates={estimates}
-                              defaultMode={defaultMode}
-                              from={item}
-                              to={nextItem}
-                            />
-                          ) : nextItem ? <div className="h-3" /> : null}
-                        </React.Fragment>
-                      );
-                    })
+                              {adjacent ? (
+                                <TravelLeg
+                                  key={nextItem.id}
+                                  estimates={estimates}
+                                  defaultMode={defaultMode}
+                                  from={item}
+                                  to={nextItem}
+                                />
+                              ) : nextItem ? <div className="h-3" /> : null}
+                            </React.Fragment>
+                          );
+                        })
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
-          );
-        })}
+              );
+            })
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ onAdd }: { onAdd: () => void }) {
+  return (
+    <div className="text-center px-4 py-10 sm:py-16 border border-dashed border-[var(--border)] rounded-2xl bg-[var(--bg-card)]">
+      <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[var(--bg-primary)]/50 mb-4 border border-[var(--border)]">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-sand-500">
+          <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2M12 12h.01M12 16h.01M8 12h.01M8 16h.01"/>
+        </svg>
+      </div>
+      <h3 className="font-display text-lg font-semibold text-[var(--text-primary)] mb-1">No activities planned</h3>
+      <p className="text-xs text-[var(--text-muted)] mb-5 max-w-sm mx-auto">
+        Start scheduling sights, meals, and bookings to build your complete itinerary.
+      </p>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <button onClick={onAdd} className="btn-primary text-xs px-4 py-2">
+          Create First Activity
+        </button>
       </div>
     </div>
   );

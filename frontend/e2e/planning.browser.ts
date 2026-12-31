@@ -23,10 +23,10 @@ for (const width of [390, 1280]) {
     await expect(page.getByText('Tokyo Bay Hotel')).toBeVisible();
     await page.goto('/trip/' + FIXTURE_TRIP_ID);
     await page.getByRole('button', { name: /^Day 2 / }).click();
-    await expect(page.getByText('Senso-ji Temple')).toHaveCount(0);
-    await expect(page.getByText('TeamLab Planets')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Senso-ji Temple' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'TeamLab Planets' })).toBeVisible();
     await page.getByRole('button', { name: /^All days/ }).click();
-    await expect(page.getByText('Senso-ji Temple')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Senso-ji Temple' })).toBeVisible();
     await assertNoHorizontalOverflow(page);
     await page.getByRole('navigation', { name: 'Trip planning' }).getByText('Saved').click();
     await expect(page.getByRole('heading', { name: /Food & drink/ })).toBeVisible();

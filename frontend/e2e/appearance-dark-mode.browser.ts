@@ -41,7 +41,7 @@ test.describe('Appearance settings (System / Light / Dark) & Dark Mode tokens', 
     await installMockedSession(page, baseURL);
     await page.goto(`/trip/${FIXTURE_TRIP_ID}`);
     await expect(page.getByRole('heading', { name: 'Trip Itinerary' })).toBeVisible();
-    await expect(page.getByText('Senso-ji Temple')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Senso-ji Temple' })).toBeVisible();
     if (screenshotDir) {
       await page.waitForTimeout(300);
       await page.screenshot({ path: `${screenshotDir}/web-trip-light.png` });

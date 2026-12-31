@@ -1,38 +1,14 @@
-import { placesApi } from '@/lib/api';
-import type { ItineraryItem, Place } from '@/types';
-import { addDays } from 'date-fns';
+import type { ItineraryItem } from '@/types';
 import {
   planDayRoute,
-  resolveTransportMode,
   routeModeLabel,
-  windowsFromGooglePeriods,
   minutesToTime,
-  type DayStop,
   type DayRoutePlan,
   type TransportModeName,
   DEFAULT_TRANSPORT_MODE,
 } from '@/lib/services/dayRoutePlanner';
-import { visitDuration, visitWindows } from './smartSequence';
+import { calendarStops, type RouteHoursOptions } from './smartSequence';
 import { buildTravelMatrix } from '@/lib/services/dayRouteMatrix';
-
-export async function fetchGoogleWindows(placeId: string, dayOfWeek: number) {
-  if (typeof window === 'undefined' || !window.google?.maps?.places) return undefined;
-  return new Promise<ReturnType<typeof windowsFromGooglePeriods> | undefined>((resolve) => {
-    const timeout = setTimeout(() => resolve(undefined), 5000);
-    try {
-      const service = new google.maps.places.PlacesService(document.createElement('div'));
-      service.getDetails({ placeId, fields: ['opening_hours'] }, (place, status) => {
-        clearTimeout(timeout);
-        const periods = place?.opening_hours?.periods;
-        resolve(status === 'OK' && periods?.length
-          ? windowsFromGooglePeriods(periods, dayOfWeek) : undefined);
-      });
-    } catch {
-      clearTimeout(timeout);
-      resolve(undefined);
-    }
-  });
-}
 
 export interface PlanDayForItemsResult {
   plan: DayRoutePlan;
@@ -41,9 +17,8 @@ export interface PlanDayForItemsResult {
   matrixNotes: string[];
 }
 
-export async function planDayRouteForItems(args: {
+export async function planDayRouteForItems(args: RouteHoursOptions & {
   dayIndex: number;
-  tripStartDate: Date;
   items: ItineraryItem[];
   defaultMode?: TransportModeName;
 }): Promise<PlanDayForItemsResult> {
@@ -57,32 +32,8 @@ export async function planDayRouteForItems(args: {
   const skippedWithoutCoords = dayItems.filter((i) => !Number.isFinite(i.lat) || !Number.isFinite(i.lng));
   const mode = args.defaultMode ?? DEFAULT_TRANSPORT_MODE;
 
-  const dayDate = addDays(args.tripStartDate, args.dayIndex);
-
-  let places: Place[] = [];
-  try {
-    const { data } = await placesApi.list();
-    places = data;
-  } catch {
-    places = [];
-  }
-
-  const stops: DayStop[] = [];
-  for (const item of withCoords) {
-    const windows = await visitWindows(item, dayDate, places, fetchGoogleWindows);
-    stops.push({
-      id: item.id,
-      title: item.title,
-      lat: item.lat,
-      lng: item.lng,
-      dwellMinutes: visitDuration(item),
-      outboundMode: resolveTransportMode(item.transportMode, mode),
-      windows,
-      hoursKnown: windows !== undefined,
-    });
-  }
-
-  const departure = new Date(dayDate);
+  const { date, stops, notices } = await calendarStops(withCoords, mode, args);
+  const departure = date ?? new Date();
   departure.setHours(9, 0, 0, 0);
   if (departure.getTime() < Date.now()) {
     departure.setTime(Date.now() + 60_000);
@@ -95,6 +46,7 @@ export async function planDayRouteForItems(args: {
     dayStartMin: 9 * 60,
     dayEndMin: 21 * 60,
   });
+  plan.warnings.unshift(...notices);
   plan.usedEstimateMatrix = matrixResult.usedEstimate;
   if (matrixResult.notes.length) {
     plan.warnings = [...new Set([...plan.warnings, ...matrixResult.notes])];

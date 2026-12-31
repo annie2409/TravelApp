@@ -7,7 +7,7 @@ import {
 import ActivityDetailModal from '@/components/itinerary/ActivityDetailModal';
 import AddItemModal from '@/components/itinerary/AddItemModal';
 import EditItemModal from '@/components/itinerary/EditItemModal';
-import ListView from '@/components/itinerary/ListView';
+import CalendarAgenda from '@/components/itinerary/CalendarAgenda';
 import {
   applyActivityDateTimeChange,
   applyActivityLocationChange,
@@ -375,10 +375,10 @@ describe('Activity location timezone resolution, override, and Google Calendar e
       '20260401T170000/20260401T174500'
     );
 
-    // Render ListView and verify anchor hrefs
+    // Render CalendarAgenda and verify anchor hrefs
     useTripStore.getState().setItems([tokyoItem, noLocationItem, overriddenItem]);
     render(
-      <ListView
+      <CalendarAgenda
         trip={sampleTrip}
         userId={sampleOwner.id}
         onEditItem={jest.fn()}

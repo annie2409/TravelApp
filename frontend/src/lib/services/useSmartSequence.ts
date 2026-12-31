@@ -1,7 +1,6 @@
-import { getSupabase } from '@/lib/supabase';
-import { requestPlaceHours } from './placeHours';
+import { routeHoursOptions } from './routeHoursOptions';
 import { useEffect, useRef, useState } from 'react';
-import { itineraryApi, placesApi } from '@/lib/api';
+import { itineraryApi } from '@/lib/api';
 import { createTravelMatrixBuilder } from './dayRouteMatrix';
 import type { TransportModeName } from './dayRoutePlanner';
 import { planSmartSequence, sequenceDays, type SequenceEntry } from './smartSequence';
@@ -34,12 +33,8 @@ export function useSmartSequence(
     try {
       const change = restore ? last : await planSmartSequence(days, {
         tripStartDate,
-        places: await placesApi.list().then(res => res.data).catch(() => []),
+        ...await routeHoursOptions(tripId),
         tripMode: defaultMode ?? null,
-        loadHours: async ids => {
-          const { data } = await getSupabase().auth.getSession();
-          return requestPlaceHours('', tripId, ids, data.session?.access_token);
-        },
         travelMatrix: createTravelMatrixBuilder(),
       });
       if (!change || !active.current) return;

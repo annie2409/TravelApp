@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0113 — Plan trips in one calendar](../../change_log/0113-calendar-agenda.md)
+
+- **Summary** Calendar is the itinerary on web and mobile. Export is in the upper right beside the activity controls on web and the date strip on mobile. The menu still offers Google Maps and calendar files.
+- **Why** Switching views hid transport controls and route planning. One calendar makes those actions available as travelers choose dates and adjust stops.
+
 ### [0112 — Check Google opening hours in Smart sequence](../../change_log/0112-smart-sequence-place-hours.md)
 
 - **Summary** Smart sequence on web and mobile checks hours for activities with a saved Google place ID and a visit date. The traveler’s saved hours take precedence. Google Maps directions links use the destination ID.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Travelers can download one .ics file from the web itinerary and import it into Google Calendar. The file includes separate events for activities and travel between timed stops.
 - **Why** Single-activity links required repeated saves and left transportation out.
-
-### [0093 — Mobile itinerary reminders](../../change_log/0093-mobile-itinerary-reminders.md)
-
-- **Summary** Timed activities default to a 30-minute reminder. Travelers can change the default in Profile and override it or turn it off for a trip or activity in the itinerary list.
-- **Why** Travelers need a heads-up during their trip even when the app is closed.
