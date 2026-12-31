@@ -4,6 +4,11 @@ Context: .agents/read/recent-changes.md
 
 Generated from the [change log](../../change_log/README.md). Open an entry for its full decision record and sources.
 
+### [0110 — Show itinerary comment totals](../../change_log/0110-itinerary-comment-counts.md)
+
+- **Summary** Itinerary threads start collapsed. Each activity shows “No comments”, “1 comment” or the total, with a separate unread badge. Travelers can open an empty thread to post the first comment.
+- **Why** The unread badge disappears after reading. Travelers still need to see which activities have a discussion.
+
 ### [0109 — Smart sequence on trip maps](../../change_log/0109-map-smart-sequence.md)
 
 - **Summary** Smart sequence reorders mapped stops in one action on web and mobile. Select a day or arrange each day independently. Undo restores the previous order.
@@ -98,8 +103,3 @@ Generated from the [change log](../../change_log/README.md). Open an entry for i
 
 - **Summary** Share map links to My Saved Places or a trip. Organize personal and trip lists by type, then open an editable activity from a private shortlist.
 - **Why** Saving a place used to repeat the preview lookup and delay list updates. Travelers also needed a way to collect candidates before choosing an itinerary.
-
-### [0090 — Activity budget currencies](../../change_log/0090-activity-budget-currencies.md)
-
-- **Summary** Activity budgets can carry an explicitly selected currency on web and mobile. Currency search uses a pinned offline ISO 4217 circulating-currency catalogue and accepts country, currency name and code.
-- **Why** A dollar sign alone does not identify the currency of an activity in a multi-country itinerary.
