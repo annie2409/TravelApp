@@ -237,7 +237,7 @@ export function MapCanvas({
           currentRegionRef.current = region;
         }}
         {...DECLUTTERED_MOBILE_MAP_UI_OPTIONS}
-        accessibilityLabel={`Trip map (${mapTheme.name})`}
+        accessibilityLabel="Trip map"
       >
         {visiblePins.length > 1 ? (
           <>
