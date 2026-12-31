@@ -145,9 +145,10 @@ assert(exportMenu.includes('<CalendarExport'), 'The calendar picker must open in
 assert.equal(itineraryPanelSrc.match(/<CalendarExport\b/g)?.length, 1, 'Avoid a second calendar action outside the menu.');
 const workspace = fs.readFileSync('src/features/trips/TripWorkspaceScreen.tsx', 'utf8');
 const settings = workspace.match(/<ActionMenu\b[^>]*label="Trip settings"[\s\S]*?<\/ActionMenu>/)?.[0];
-for (const action of ['editTrip', 'share', 'invite', '<ReminderPicker']) {
+for (const action of ['editTrip', 'share', 'invite', '<TripNotificationAction', "setActiveSheet('notifications')"]) {
   assert(settings?.includes(action), `Missing ${action} from Trip settings`);
 }
+assert.match(workspace, /activeSheet === 'notifications' && \(\s*<ReminderSheet/);
 assert(
   !itineraryPanelSrc.includes('Export .ics'),
   'Mobile ItineraryPanel must not expose "Export .ics"'

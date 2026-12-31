@@ -10,7 +10,7 @@ import type { Place } from '@/types/place';
 import { useRouter } from 'expo-router';
 
 import { ActionMenu, MenuAction } from '@/components/ui/ActionMenu';
-import { ReminderPicker } from '@/features/reminders/ReminderPicker';
+import { ReminderSheet, TripNotificationAction } from '@/features/reminders/ReminderPicker';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/ui/Text';
 import { ChatPanel } from '@/features/chat/ChatPanel';
@@ -88,7 +88,7 @@ export function TripWorkspaceScreen({
   const [plannedPlace, setPlannedPlace] = useState<Place>();
   const [tab, setTab] = useState<Tab>(() => normalizeTab(initialTab));
   const [activeSheet, setActiveSheet] = useState<
-    'share' | 'invite' | 'editTrip' | null
+    'share' | 'invite' | 'editTrip' | 'notifications' | null
   >(initialInvite ? 'invite' : null);
   const offline = source === 'cache';
   const { colors } = useTheme();
@@ -208,7 +208,8 @@ export function TripWorkspaceScreen({
                   <MenuAction icon="invite" label="Invite collaborators"
                     detail={pendingCount ? `${pendingCount} pending ${pendingCount === 1 ? 'request' : 'requests'}` : 'Manage members and join requests'}
                     onPress={() => select(() => setActiveSheet('invite'))} />
-                  <ReminderPicker tripId={tripId} />
+                  <TripNotificationAction tripId={tripId}
+                    onPress={() => select(() => setActiveSheet('notifications'))} />
                 </>
               )}
             </ActionMenu>
@@ -275,6 +276,9 @@ export function TripWorkspaceScreen({
           )}
         </View>
 
+        {activeSheet === 'notifications' && (
+          <ReminderSheet key={tripId} tripId={tripId} onClose={() => setActiveSheet(null)} />
+        )}
         <ShareTripModal
           visible={activeSheet === 'share'}
           trip={trip}
